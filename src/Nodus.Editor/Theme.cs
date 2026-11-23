@@ -69,7 +69,8 @@ namespace Nodus.Editor
             {
                 case "Params": return C("#3FB68B");
                 case "Math": return C("#5B8DEF");
-                case "Logic": return C("#B07CE8");
+                case "Logic":
+                case "Logic & Sets": return C("#B07CE8");
                 case "Lists": return C("#33B5C9");
                 case "Sets": return C("#E0A33B");
                 case "Trees": return C("#E5793B");
@@ -90,7 +91,8 @@ namespace Nodus.Editor
             {
                 case "Params": return "◆";
                 case "Math": return "∑";
-                case "Logic": return "≟";
+                case "Logic":
+                case "Logic & Sets": return "≟";
                 case "Lists": return "≡";
                 case "Sets": return "∪";
                 case "Trees": return "⌥";

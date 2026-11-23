@@ -17,16 +17,16 @@ namespace Nodus.Nodes.Standard
         protected override void Solve(SolveAccess da) => da.Set(0, Op(da.Get<bool>(0), da.Get<bool>(1)));
     }
 
-    [Node("std.logic.and", "And", "Logic", "Boolean", Description = "A AND B")]
+    [Node("std.logic.and", "And", "Logic & Sets", "Boolean", Description = "A AND B")]
     public sealed class AndNode : BoolBinaryNode { protected override bool Op(bool a, bool b) => a && b; }
 
-    [Node("std.logic.or", "Or", "Logic", "Boolean", Description = "A OR B")]
+    [Node("std.logic.or", "Or", "Logic & Sets", "Boolean", Description = "A OR B")]
     public sealed class OrNode : BoolBinaryNode { protected override bool Op(bool a, bool b) => a || b; }
 
-    [Node("std.logic.xor", "Xor", "Logic", "Boolean", Description = "A XOR B", Keywords = "exclusive")]
+    [Node("std.logic.xor", "Xor", "Logic & Sets", "Boolean", Description = "A XOR B", Keywords = "exclusive")]
     public sealed class XorNode : BoolBinaryNode { protected override bool Op(bool a, bool b) => a ^ b; }
 
-    [Node("std.logic.not", "Not", "Logic", "Boolean", Description = "NOT A", Keywords = "invert negate")]
+    [Node("std.logic.not", "Not", "Logic & Sets", "Boolean", Description = "NOT A", Keywords = "invert negate")]
     public sealed class NotNode : Node
     {
         protected override void DefinePorts()
@@ -52,7 +52,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.logic.compare", "Compare", "Logic", "Comparison", Description = "Compares A and B (numbers with tolerance, otherwise text).", Keywords = "equal equals larger smaller greater less = < >")]
+    [Node("std.logic.compare", "Compare", "Logic & Sets", "Comparison", Description = "Compares A and B (numbers with tolerance, otherwise text).", Keywords = "equal equals larger smaller greater less = < >")]
     public sealed class CompareNode : Node
     {
         protected override void DefinePorts()
@@ -74,7 +74,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.logic.ifelse", "If Else", "Logic", "Flow", Description = "Returns A if the condition is true, otherwise B.", Keywords = "condition ternary switch gate")]
+    [Node("std.logic.ifelse", "If Else", "Logic & Sets", "Flow", Description = "Returns A if the condition is true, otherwise B.", Keywords = "condition ternary switch gate")]
     public sealed class IfElseNode : Node
     {
         protected override void DefinePorts()
@@ -87,7 +87,7 @@ namespace Nodus.Nodes.Standard
         protected override void Solve(SolveAccess da) => da.Set(0, da.Get<bool>(0) ? da.GetRaw(1) : da.GetRaw(2));
     }
 
-    [Node("std.logic.isvalid", "Is Valid", "Logic", "Flow", Description = "Checks whether a value exists (not null, not empty text).", Keywords = "null empty exists")]
+    [Node("std.logic.isvalid", "Is Valid", "Logic & Sets", "Flow", Description = "Checks whether a value exists (not null, not empty text).", Keywords = "null empty exists")]
     public sealed class IsValidNode : Node
     {
         protected override void DefinePorts()

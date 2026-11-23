@@ -122,7 +122,7 @@ namespace Nodus.Editor
         {
             if (_selectionPending) return;
             _selectionPending = true;
-            Dispatcher.BeginInvoke(new Action(() => { _selectionPending = false; SelectionChanged?.Invoke(this, EventArgs.Empty); }), DispatcherPriority.Background);
+            Dispatcher.BeginInvoke(new Action(() => { _selectionPending = false; UpdateRemoteLinks(); SelectionChanged?.Invoke(this, EventArgs.Empty); }), DispatcherPriority.Background);
         }
 
         public GraphCanvas()
@@ -175,7 +175,7 @@ namespace Nodus.Editor
         {
             Graph.Clear();
             _nodeLayer.Children.Clear();
-            _wireLayer.Children.Clear();
+            _wireLayer.Children.Clear(); _remoteLinks.Clear();
             ClearGroupViews();
             _views.Clear();
             _wires.Clear();
@@ -305,7 +305,7 @@ namespace Nodus.Editor
         public void ReloadViews(IEnumerable<Node> select = null)
         {
             _nodeLayer.Children.Clear();
-            _wireLayer.Children.Clear();
+            _wireLayer.Children.Clear(); _remoteLinks.Clear();
             ClearGroupViews();
             _views.Clear();
             _wires.Clear();
@@ -427,6 +427,43 @@ namespace Nodus.Editor
             catch (InvalidOperationException) { return null; }
         }
 
+        private readonly List<Path> _remoteLinks = new List<Path>();
+        private static readonly Brush RemoteLinkBrush = new SolidColorBrush(Color.FromArgb(0xE0, 0x4E, 0xC9, 0xB0));
+
+        /// <summary>Selected Remote Sender/Receiver: dashed lines to the partners with the same name.</summary>
+        private void UpdateRemoteLinks()
+        {
+            var sel = _views.Values.Where(v => v.IsSelected && v.Node is RemoteNodeBase).Select(v => (RemoteNodeBase)v.Node).ToList();
+            var pairs = new List<(NodeView s, NodeView r)>();
+            if (sel.Count > 0)
+            {
+                var senders = _views.Values.Where(v => v.Node is RemoteSenderNode).ToList();
+                var receivers = _views.Values.Where(v => v.Node is RemoteReceiverNode).ToList();
+                foreach (var sv in senders)
+                    foreach (var rv in receivers)
+                    {
+                        if (!RemoteNodeBase.Same(((RemoteNodeBase)sv.Node).Key, ((RemoteNodeBase)rv.Node).Key)) continue;
+                        if (sel.Contains(sv.Node) || sel.Contains(rv.Node)) pairs.Add((sv, rv));
+                    }
+            }
+            while (_remoteLinks.Count < pairs.Count)
+            {
+                var p = new Path { Stroke = RemoteLinkBrush, StrokeThickness = 1.6, StrokeDashArray = new DoubleCollection { 5, 4 }, IsHitTestVisible = false };
+                _remoteLinks.Add(p);
+                _wireLayer.Children.Add(p);
+            }
+            for (int i = 0; i < _remoteLinks.Count; i++)
+            {
+                var path = _remoteLinks[i];
+                if (i >= pairs.Count) { path.Visibility = Visibility.Collapsed; continue; }
+                var (sv, rv) = pairs[i];
+                var a = PortCenter(sv.Node.Outputs[0]) ?? new Point(sv.Node.X + sv.ActualWidth, sv.Node.Y + sv.ActualHeight / 2);
+                var b = new Point(rv.Node.X, rv.Node.Y + rv.ActualHeight / 2);
+                path.Data = Bezier(a, b);
+                path.Visibility = Visibility.Visible;
+            }
+        }
+
         private static Geometry Bezier(Point a, Point b)
         {
             var dx = Math.Max(40, Math.Abs(b.X - a.X) * 0.5);
@@ -453,6 +490,7 @@ namespace Nodus.Editor
                 _wireEnds[kv.Value] = ends;
                 kv.Value.Data = Bezier(a.Value, b.Value);
             }
+            UpdateRemoteLinks();
             if (_wireEnds.Count > _wires.Count * 2 + 16)
                 foreach (var dead in _wireEnds.Keys.Where(p => !_wires.ContainsValue(p)).ToList()) _wireEnds.Remove(dead);
             UpdateGroups();

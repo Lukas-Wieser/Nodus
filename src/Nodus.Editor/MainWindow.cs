@@ -360,7 +360,8 @@ namespace Nodus.Editor
             {
                 case "Params": return 0;
                 case "Math": return 1;
-                case "Logic": return 2;
+                case "Logic":
+                case "Logic & Sets": return 2;
                 case "Lists": return 3;
                 case "Sets": return 4;
                 case "Trees": return 5;

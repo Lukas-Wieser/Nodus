@@ -60,7 +60,7 @@ Gesamt: **191 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Util | Square Root | `std.math.sqrt` | Square root of x. |
 | Util | Statistics | `std.math.statistics` | Sum, average, min, max, median, count of a list. |
 
-## Logic
+## Logic & Sets
 
 | Gruppe | Node | Id | Beschreibung |
 |---|---|---|---|
@@ -71,6 +71,14 @@ Gesamt: **191 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Comparison | Compare | `std.logic.compare` | Compares A and B (numbers with tolerance, otherwise text). |
 | Flow | If Else | `std.logic.ifelse` | Returns A if the condition is true, otherwise B. |
 | Flow | Is Valid | `std.logic.isvalid` | Checks whether a value exists (not null, not empty text). |
+| Sets | Distinct | `std.set.distinct` | Unique items of a list plus a map from every original item to its unique index. |
+| Sets | Group By Key | `std.set.groupby` | Groups values by equal keys into branches. |
+| Set Info | Contains | `std.set.contains` | Tests whether a set contains an item. |
+| Set Info | Is Subset | `std.set.subset` | Checks whether all items of A are in B. |
+| Set Operations | Difference | `std.set.difference` | Items in A that are not in B. |
+| Set Operations | Intersection | `std.set.intersection` | Distinct items contained in A and B. |
+| Set Operations | Symmetric Difference | `std.set.symdifference` | Items in A or B but not in both. |
+| Set Operations | Union | `std.set.union` | Distinct items contained in A or B. |
 
 ## Lists
 
@@ -98,19 +106,6 @@ Gesamt: **191 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Modify | Slice | `std.list.slice` | Items from Start with given Count. |
 | Modify | Sort Items | `std.list.sortitems` | Sorts keys (numbers or text) and reorders an optional value list in sync. |
 | Modify | Split At Index | `std.list.splitat` | Splits a list at an index into two lists. |
-
-## Sets
-
-| Gruppe | Node | Id | Beschreibung |
-|---|---|---|---|
-| Create | Distinct | `std.set.distinct` | Unique items of a list plus a map from every original item to its unique index. |
-| Create | Group By Key | `std.set.groupby` | Groups values by equal keys into branches. |
-| Info | Contains | `std.set.contains` | Tests whether a set contains an item. |
-| Info | Is Subset | `std.set.subset` | Checks whether all items of A are in B. |
-| Operations | Difference | `std.set.difference` | Items in A that are not in B. |
-| Operations | Intersection | `std.set.intersection` | Distinct items contained in A and B. |
-| Operations | Symmetric Difference | `std.set.symdifference` | Items in A or B but not in both. |
-| Operations | Union | `std.set.union` | Distinct items contained in A or B. |
 
 ## Trees
 
