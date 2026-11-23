@@ -6,6 +6,8 @@
     <AssemblyName>Nodus</AssemblyName>
     <PlatformTarget>x64</PlatformTarget>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Eigenes Programmsymbol, erzeugt mit tools/gen-app-icon.py -->
+    <ApplicationIcon>Assets\nodus.ico</ApplicationIcon>
   </PropertyGroup>
   <!-- Code-only WPF (kein XAML), damit das Projekt auch ohne Windows Desktop SDK baut -->
   <ItemGroup>
@@ -14,6 +16,9 @@
     <Reference Include="WindowsBase" />
     <Reference Include="System.Xaml" />
     <Reference Include="Microsoft.VisualBasic" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\nodus.ico" LogicalName="Nodus.Editor.nodus.ico" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Nodus.Core\Nodus.Core.csproj" />

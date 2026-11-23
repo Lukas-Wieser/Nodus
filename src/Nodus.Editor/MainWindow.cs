@@ -40,6 +40,7 @@ namespace Nodus.Editor
 
         public MainWindow()
         {
+            Icon = AppIcon.Image;
             Width = 1400;
             Height = 850;
             Background = Theme.ChromeBackground;
@@ -141,6 +142,16 @@ namespace Nodus.Editor
             edit.Items.Add(M("_Delete", ApplicationCommands.Delete));
             edit.Items.Add(M("Select _All", ApplicationCommands.SelectAll));
             edit.Items.Add(M("_Group selection…", GroupCmd, gesture: "Ctrl+G"));
+            var alignHost = new MenuItem { Header = "_Align", Foreground = Brushes.Black };
+            alignHost.Items.Add(new MenuItem());   // placeholder, filled on open
+            alignHost.SubmenuOpened += (s, e) =>
+            {
+                if (e.OriginalSource != alignHost) return;
+                alignHost.Items.Clear();
+                var src = _canvas.AlignMenu();
+                foreach (var it in src.Items.Cast<object>().ToList()) { src.Items.Remove(it); if (it is MenuItem mi) mi.Foreground = Brushes.Black; alignHost.Items.Add(it); }
+            };
+            edit.Items.Add(alignHost);
             edit.Items.Add(new Separator());
             edit.Items.Add(M("Add _node…", AddCmd, gesture: "Ctrl+Space / double click"));
             menu.Items.Add(edit);

@@ -40,6 +40,9 @@ namespace Nodus.Editor
         private ComboBox _picker;
         private bool _updating;
         private bool _selected;
+        private FrameworkElement _info;
+        private UIElement _custom;
+        private readonly List<TextBlock> _portLabels = new List<TextBlock>();
 
         public const double PortSize = 10;
 
@@ -76,6 +79,7 @@ namespace Nodus.Editor
                 BorderBrush = Theme.TextDim, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Help,
                 Child = new TextBlock { Text = "i", FontSize = 10.5, FontWeight = FontWeights.Bold, FontStyle = FontStyles.Italic, FontFamily = new FontFamily("Georgia"), Foreground = Theme.TextDim, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
             };
+            _info = info;
             headGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             _badgeText = new TextBlock { FontSize = 10, FontWeight = FontWeights.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             _badge = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center, Child = _badgeText, Visibility = Visibility.Collapsed };
@@ -95,6 +99,7 @@ namespace Nodus.Editor
             root.Children.Add(_footer);
 
             var custom = BuildCustomControl();
+            _custom = custom;
             if (custom != null)
             {
                 Grid.SetRow(custom, 1);
@@ -112,7 +117,8 @@ namespace Nodus.Editor
             {
                 if (e.ClickCount == 2)
                 {
-                    if (Node is Nodus.Core.Nodes.ComponentNode cn) ComponentEditing.Edit(_canvas, cn);
+                    if (Node is RemoteNodeBase) ToggleCollapsed();
+                    else if (Node is Nodus.Core.Nodes.ComponentNode cn) ComponentEditing.Edit(_canvas, cn);
                     else if (Node is Nodus.Scripting.ScriptNode sn) ScriptEditing.Edit(_canvas, sn);
                     else if (Node is Nodus.Nodes.Standard.StairTowerLayoutNode &&
                              MessageBox.Show(Window.GetWindow(this), "The Stair Tower Layout is built-in C#. Replace it by an editable C# Script node with the same inputs, outputs and result?", "Nodus", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
@@ -122,7 +128,13 @@ namespace Nodus.Editor
                 }
                 else _canvas.BeginNodeDrag(this, e);
             };
-            MouseLeftButtonDown += (s, e) => { if (!e.Handled) _canvas.BeginNodeDrag(this, e); };
+            MouseLeftButtonDown += (s, e) =>
+            {
+                if (e.Handled) return;
+                if (e.ClickCount == 2 && Node is RemoteNodeBase && !(e.OriginalSource is Ellipse)) { ToggleCollapsed(); e.Handled = true; return; }
+                _canvas.BeginNodeDrag(this, e);
+            };
+            ApplyCollapsed();
             ContextMenu = new ContextMenu();
             ContextMenuOpening += (s, e) => _canvas.FillNodeMenu(this, ContextMenu);
         }
@@ -137,6 +149,49 @@ namespace Nodus.Editor
                 UpdateBorder();
                 _canvas.NotifySelection();
             }
+        }
+
+        /// <summary>Remote nodes: switches between the full and the small (symbol + name) form.</summary>
+        public void ToggleCollapsed()
+        {
+            if (!(Node is RemoteNodeBase r)) return;
+            _canvas.Snapshot();
+            r.Collapsed = !r.Collapsed;
+            ApplyCollapsed();
+            _canvas.SetDirty(true);
+        }
+
+        public bool IsCollapsed => Node is RemoteNodeBase r && r.Collapsed;
+
+        /// <summary>Shows or hides everything except symbol, name and port dots.</summary>
+        public void ApplyCollapsed()
+        {
+            bool c = IsCollapsed;
+            var vis = c ? Visibility.Collapsed : Visibility.Visible;
+            _info.Visibility = vis;
+            if (_custom != null) _custom.Visibility = vis;
+            foreach (var l in _portLabels) l.Visibility = vis;
+            MinWidth = c ? 0 : 110;
+            _title.FontSize = c ? 11 : 12.5;
+            _title.MaxWidth = c ? 130 : double.PositiveInfinity;
+            _title.Text = c && Node is RemoteNodeBase rn ? rn.Key : Node.DisplayName;
+            if (c) _footer.Visibility = Visibility.Collapsed;
+        }
+
+        /// <summary>Smallest text box width: the box never gets narrower than the node itself (title, ports, minimum width).</summary>
+        private double MinBoxWidth()
+        {
+            var root = (Grid)Child;
+            double w = MinWidth;
+            foreach (UIElement c in root.Children)
+            {
+                var row = Grid.GetRow(c);
+                if (row == 1 || row == 3) continue;   // the text box itself, the message footer
+                c.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                w = Math.Max(w, c.DesiredSize.Width);
+            }
+            var border = BorderThickness.Left + BorderThickness.Right;
+            return Math.Max(40, Math.Ceiling(w - 12 - border));   // 12 = margin of the box host
         }
 
         private void UpdateBorder()
@@ -170,6 +225,7 @@ namespace Nodus.Editor
             if (old != null) root.Children.Remove(old);
             _ports.Clear();
             _inputLabels.Clear();
+            _portLabels.Clear();
             var p = BuildPorts();
             Grid.SetRow(p, 2);
             root.Children.Add(p);
@@ -213,6 +269,8 @@ namespace Nodus.Editor
             var label = new TextBlock { Text = p.Name, Foreground = Theme.TextDim, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Tag = p };
             if (optional && ((InputPort)p).Optional) label.FontStyle = FontStyles.Italic;
             if (input) _inputLabels[(InputPort)p] = label;
+            _portLabels.Add(label);
+            if (IsCollapsed) label.Visibility = Visibility.Collapsed;
 
             var tip = new ToolTip();
             row.ToolTip = tip;
@@ -357,7 +415,7 @@ namespace Nodus.Editor
                     grip.DragStarted += (o, e) => _canvas.Snapshot();
                     grip.DragDelta += (o, e) =>
                     {
-                        p.BoxWidth = Math.Max(80, _panelBox.Width + e.HorizontalChange);
+                        p.BoxWidth = Math.Max(MinBoxWidth(), _panelBox.Width + e.HorizontalChange);
                         p.BoxHeight = Math.Max(40, _panelBox.Height + e.VerticalChange);
                         _panelBox.Width = p.BoxWidth;
                         _panelBox.Height = p.BoxHeight;
@@ -366,6 +424,11 @@ namespace Nodus.Editor
                     grip.PreviewMouseLeftButtonDown += (o, e) => { /* keep the node from starting a drag */ };
                     grip.MouseLeftButtonDown += (o, e) => e.Handled = true;
                     host.Children.Add(grip);
+                    Loaded += (o, e) =>
+                    {
+                        var min = MinBoxWidth();
+                        if (_panelBox.Width < min) { p.BoxWidth = min; _panelBox.Width = min; }
+                    };
                     return host;
                 }
                 case ValuePickerNode v:
@@ -448,7 +511,7 @@ namespace Nodus.Editor
             _updating = true;
             try
             {
-                _title.Text = Node.DisplayName;
+                _title.Text = IsCollapsed ? ((RemoteNodeBase)Node).Key : Node.DisplayName;
                 _header.Background = Theme.HeaderGradient(Node);
                 UpdateBorder();
                 if (Node.State == NodeState.Error) { _badge.Visibility = Visibility.Visible; _badge.Background = Theme.HeaderError; _badgeText.Text = "✕"; }
@@ -469,7 +532,7 @@ namespace Nodus.Editor
                 if (hint != null && hint.Length > 120) hint = hint.Substring(0, 117) + "…";
                 _hint.Text = hint ?? "";
                 _hint.Foreground = hintColor;
-                _footer.Visibility = hint == null ? Visibility.Collapsed : Visibility.Visible;
+                _footer.Visibility = hint == null || IsCollapsed ? Visibility.Collapsed : Visibility.Visible;
 
                 foreach (var kv in _inputLabels)
                 {

@@ -12,6 +12,8 @@ namespace Nodus.Core.Nodes
         private string _key = "A";
         /// <summary>True while the name was not typed by the user (a sender then takes it from its input).</summary>
         public bool AutoKey { get; set; } = true;
+        /// <summary>Shown small (symbol and name only) in the editor.</summary>
+        public bool Collapsed { get; set; }
 
         public string Key
         {
@@ -29,11 +31,12 @@ namespace Nodus.Core.Nodes
 
         public static bool Same(string a, string b) => string.Equals(a?.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
 
-        public override void WriteState(IDictionary<string, string> s) { s["key"] = _key; s["auto"] = AutoKey ? "1" : "0"; }
+        public override void WriteState(IDictionary<string, string> s) { s["key"] = _key; s["auto"] = AutoKey ? "1" : "0"; if (Collapsed) s["collapsed"] = "1"; }
         public override void ReadState(IReadOnlyDictionary<string, string> s)
         {
             if (s.TryGetValue("key", out var k)) _key = string.IsNullOrWhiteSpace(k) ? "A" : k;
             AutoKey = !s.TryGetValue("auto", out var a) || a == "1";
+            Collapsed = s.TryGetValue("collapsed", out var c) && c == "1";
         }
     }
 

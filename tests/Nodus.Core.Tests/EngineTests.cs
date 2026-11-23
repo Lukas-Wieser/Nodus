@@ -558,6 +558,17 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void RemoteCollapsedIsSaved()
+        {
+            var g = new NodeGraph();
+            g.Add(new RemoteSenderNode { Collapsed = true, Key = "X" });
+            g.Add(new RemoteReceiverNode { Key = "X" });
+            var g2 = GraphSerializer.Deserialize(GraphSerializer.Serialize(g)).Graph;
+            Assert.True(g2.Nodes.OfType<RemoteSenderNode>().Single().Collapsed);
+            Assert.False(g2.Nodes.OfType<RemoteReceiverNode>().Single().Collapsed);
+        }
+
+        [Fact]
         public void GroupsAreSavedAndFollowNodes()
         {
             var g = new NodeGraph();

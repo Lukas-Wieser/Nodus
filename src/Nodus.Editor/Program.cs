@@ -25,6 +25,7 @@ namespace Nodus.Editor
             if (args.Length > 0 && args[0] == "--selftest") return SelfTest(args.Length > 1 ? args[1] : Path.Combine(Path.GetTempPath(), "nodus-selftest.txt"));
 
             var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
+            AppIcon.Register();
             app.DispatcherUnhandledException += OnUnhandled;
             var win = new MainWindow();
             if (args.Length > 0 && File.Exists(args[0])) win.Loaded += (s, e) => win.OpenFile(args[0]);
@@ -64,6 +65,41 @@ namespace Nodus.Editor
         {
             MessageBox.Show(e.Exception.ToString(), "Nodus – unexpected error", MessageBoxButton.OK, MessageBoxImage.Error);
             e.Handled = true;
+        }
+    }
+
+    /// <summary>Program symbol for all Nodus windows (title bar, task bar, Alt+Tab).</summary>
+    internal static class AppIcon
+    {
+        private static System.Windows.Media.ImageSource _icon;
+
+        public static System.Windows.Media.ImageSource Image
+        {
+            get
+            {
+                if (_icon != null) return _icon;
+                try
+                {
+                    using (var st = typeof(AppIcon).Assembly.GetManifestResourceStream("Nodus.Editor.nodus.ico"))
+                    {
+                        if (st == null) return null;
+                        var dec = new System.Windows.Media.Imaging.IconBitmapDecoder(st, System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
+                        var best = dec.Frames.OrderByDescending(f => f.PixelWidth).First();
+                        best.Freeze();
+                        _icon = best;
+                    }
+                }
+                catch { }
+                return _icon;
+            }
+        }
+
+        public static void Register()
+        {
+            EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, e) =>
+            {
+                if (s is Window w && w.Icon == null && Image != null) w.Icon = Image;
+            }));
         }
     }
 }

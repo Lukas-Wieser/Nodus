@@ -533,6 +533,76 @@ namespace Nodus.Editor
             ("Purple", "#B07CE8"), ("Red", "#D9534F"), ("Teal", "#33B5C9"), ("Gray", "#8C99A6"),
         };
 
+        public enum AlignMode { Left, CenterX, Right, Top, CenterY, Bottom, DistributeV, DistributeH }
+
+        /// <summary>Aligns or evenly distributes the selected nodes (at least 2; distributing needs 3).</summary>
+        public void AlignSelection(AlignMode mode)
+        {
+            var sel = SelectedViews.ToList();
+            if (sel.Count < 2) return;
+            if ((mode == AlignMode.DistributeV || mode == AlignMode.DistributeH) && sel.Count < 3) return;
+            Snapshot();
+            double W(NodeView v) => v.ActualWidth;
+            double H(NodeView v) => v.ActualHeight;
+            switch (mode)
+            {
+                case AlignMode.Left: { var x = sel.Min(v => v.Node.X); foreach (var v in sel) v.Node.X = x; break; }
+                case AlignMode.Right: { var x = sel.Max(v => v.Node.X + W(v)); foreach (var v in sel) v.Node.X = Math.Round(x - W(v)); break; }
+                case AlignMode.CenterX: { var x = (sel.Min(v => v.Node.X) + sel.Max(v => v.Node.X + W(v))) / 2; foreach (var v in sel) v.Node.X = Math.Round(x - W(v) / 2); break; }
+                case AlignMode.Top: { var y = sel.Min(v => v.Node.Y); foreach (var v in sel) v.Node.Y = y; break; }
+                case AlignMode.Bottom: { var y = sel.Max(v => v.Node.Y + H(v)); foreach (var v in sel) v.Node.Y = Math.Round(y - H(v)); break; }
+                case AlignMode.CenterY: { var y = (sel.Min(v => v.Node.Y) + sel.Max(v => v.Node.Y + H(v))) / 2; foreach (var v in sel) v.Node.Y = Math.Round(y - H(v) / 2); break; }
+                case AlignMode.DistributeV:
+                {
+                    var o = sel.OrderBy(v => v.Node.Y).ToList();
+                    double top = o.First().Node.Y, bottom = o.Max(v => v.Node.Y + H(v));
+                    double gap = (bottom - top - o.Sum(H)) / (o.Count - 1);
+                    if (gap < 10) gap = 10;   // overlapping nodes: spread them out instead of stacking
+                    double y = top;
+                    foreach (var v in o) { v.Node.Y = Math.Round(y); y += H(v) + gap; }
+                    break;
+                }
+                case AlignMode.DistributeH:
+                {
+                    var o = sel.OrderBy(v => v.Node.X).ToList();
+                    double left = o.First().Node.X, right = o.Max(v => v.Node.X + W(v));
+                    double gap = (right - left - o.Sum(W)) / (o.Count - 1);
+                    if (gap < 10) gap = 10;
+                    double x = left;
+                    foreach (var v in o) { v.Node.X = Math.Round(x); x += W(v) + gap; }
+                    break;
+                }
+            }
+            foreach (var v in sel) { Canvas.SetLeft(v, v.Node.X); Canvas.SetTop(v, v.Node.Y); }
+            SetDirty(true);
+            UpdateWires();
+        }
+
+        /// <summary>"Align" submenu for the node context menu and the Edit menu.</summary>
+        public MenuItem AlignMenu(Brush foreground = null)
+        {
+            int n = SelectedViews.Count();
+            var m = new MenuItem { Header = "Align", IsEnabled = n >= 2 };
+            if (foreground != null) m.Foreground = foreground;
+            void A(string h, AlignMode mode, string gesture, bool needs3 = false)
+            {
+                var mi = Item(h, () => AlignSelection(mode), false, needs3 ? n >= 3 : n >= 2);
+                if (gesture != null) mi.InputGestureText = gesture;
+                m.Items.Add(mi);
+            }
+            A("Align left", AlignMode.Left, "Alt+Left");
+            A("Align centre (horizontal)", AlignMode.CenterX, "Alt+H");
+            A("Align right", AlignMode.Right, "Alt+Right");
+            m.Items.Add(new Separator());
+            A("Align top", AlignMode.Top, "Alt+Up");
+            A("Align middle (vertical)", AlignMode.CenterY, "Alt+V");
+            A("Align bottom", AlignMode.Bottom, "Alt+Down");
+            m.Items.Add(new Separator());
+            A("Distribute vertically (equal gaps)", AlignMode.DistributeV, "Alt+Shift+V", true);
+            A("Distribute horizontally (equal gaps)", AlignMode.DistributeH, "Alt+Shift+H", true);
+            return m;
+        }
+
         public void GroupSelection()
         {
             var sel = SelectedViews.Select(v => v.Node).ToList();
@@ -824,13 +894,18 @@ namespace Nodus.Editor
 
             Snapshot();
             var mods = Keyboard.Modifiers;
+            bool wasConnected = i.IsConnected;
             bool ok;
             if (mods.HasFlag(ModifierKeys.Control)) ok = Graph.Disconnect(o, i);
             else if (mods.HasFlag(ModifierKeys.Shift)) ok = Graph.Connect(o, i);
             else ok = Graph.ConnectExclusive(o, i);
             if (!ok && !mods.HasFlag(ModifierKeys.Control) && i.Owner != o.Owner && Graph.IsDownstream(i.Owner, o.Owner))
                 MessageBox.Show(Window.GetWindow(this), "This connection would create a cycle.", "Nodus", MessageBoxButton.OK, MessageBoxImage.Information);
-            if (ok && i.Owner is RemoteSenderNode rs) RenameSender(rs);
+            if (ok && i.Owner is RemoteSenderNode rs)
+            {
+                RenameSender(rs);
+                if (!wasConnected && !mods.HasFlag(ModifierKeys.Control) && !rs.Collapsed && _views.TryGetValue(rs, out var rsv)) { rs.Collapsed = true; rsv.ApplyCollapsed(); }
+            }
             SyncWires();
             SetDirty(true);
             RequestSolve();
@@ -840,7 +915,23 @@ namespace Nodus.Editor
         {
             base.OnKeyDown(e);
             if (e.OriginalSource is TextBox) return;
-            if (e.Key == Key.Delete || e.Key == Key.Back) { DeleteSelection(); e.Handled = true; }
+            if (e.Key == Key.Delete || e.Key == Key.Back) { DeleteSelection(); e.Handled = true; return; }
+            if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt))
+            {
+                var key = e.Key == Key.System ? e.SystemKey : e.Key;
+                bool shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+                AlignMode? mode = null;
+                switch (key)
+                {
+                    case Key.Left: mode = AlignMode.Left; break;
+                    case Key.Right: mode = AlignMode.Right; break;
+                    case Key.Up: mode = AlignMode.Top; break;
+                    case Key.Down: mode = AlignMode.Bottom; break;
+                    case Key.H: mode = shift ? AlignMode.DistributeH : AlignMode.CenterX; break;
+                    case Key.V: mode = shift ? AlignMode.DistributeV : AlignMode.CenterY; break;
+                }
+                if (mode.HasValue && SelectedViews.Count() >= 2) { AlignSelection(mode.Value); e.Handled = true; }
+            }
         }
 
         private static T FindParent<T>(DependencyObject d) where T : DependencyObject
@@ -1069,6 +1160,8 @@ namespace Nodus.Editor
                     m.Items.Add(rc);
                 }
             }
+            if (n is RemoteNodeBase rnb) m.Items.Add(Item(rnb.Collapsed ? "Expand (double click)" : "Collapse (double click)", v.ToggleCollapsed));
+            if (SelectedViews.Count() > 1 && v.IsSelected) m.Items.Add(AlignMenu());
             m.Items.Add(Item("Group selection…", () => { if (!v.IsSelected) { ClearSelection(); v.IsSelected = true; } GroupSelection(); }));
             var grpOf = Graph.GroupOf(n);
             if (grpOf != null) m.Items.Add(Item($"Remove from group '{grpOf.Name}'", () => { Snapshot(); grpOf.Members.Remove(n.Id); Graph.Groups.RemoveAll(x => x.Members.Count == 0); SetDirty(true); UpdateGroups(); }));
@@ -1104,7 +1197,7 @@ namespace Nodus.Editor
             var sender = Graph.Nodes.OfType<RemoteSenderNode>().FirstOrDefault(n => n.Inputs[0].Sources.Contains(o));
             if (sender == null)
             {
-                sender = Graph.Add(new RemoteSenderNode(), Math.Round(sx), Math.Round(sy));
+                sender = Graph.Add(new RemoteSenderNode { Collapsed = true }, Math.Round(sx), Math.Round(sy));
                 Graph.Connect(o, sender.Inputs[0]);
                 sender.ApplyAutoKey();
             }
