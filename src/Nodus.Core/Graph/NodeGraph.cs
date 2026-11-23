@@ -1,0 +1,214 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+
+namespace Nodus.Core.Graph
+{
+    public sealed class SolveReport
+    {
+        public int SolvedNodes { get; internal set; }
+        public int Errors { get; internal set; }
+        public int Warnings { get; internal set; }
+        public TimeSpan Duration { get; internal set; }
+        public override string ToString() => $"{SolvedNodes} nodes solved in {Duration.TotalMilliseconds:0} ms, {Errors} errors, {Warnings} warnings";
+    }
+
+    /// <summary>A document: nodes plus the wires between them. Solves expired nodes in topological order.</summary>
+    public sealed class NodeGraph
+    {
+        private readonly List<Node> _nodes = new List<Node>();
+        private bool _solving;
+
+        public IReadOnlyList<Node> Nodes => _nodes;
+
+        public Dictionary<string, string> Metadata { get; } = new Dictionary<string, string>();
+
+        /// <summary>Raised when a node asks for a new solution (e.g. slider moved). The host decides when to call <see cref="Solve"/>.</summary>
+        public event EventHandler SolveRequested;
+        public event EventHandler<SolveReport> SolutionCompleted;
+        public event EventHandler Changed;
+
+        public bool IsSolving => _solving;
+
+        public IEnumerable<Wire> Wires =>
+            _nodes.SelectMany(n => n.Inputs).SelectMany(i => i.Sources.Select(s => new Wire(s, i)));
+
+        public T Add<T>(T node, double x = double.NaN, double y = double.NaN) where T : Node
+        {
+            if (node.Graph == this) return node;
+            if (node.Graph != null) throw new InvalidOperationException("Node already belongs to another graph.");
+            if (_nodes.Any(n => n.Id == node.Id)) node.Id = Guid.NewGuid();
+            if (!double.IsNaN(x)) node.X = x;
+            if (!double.IsNaN(y)) node.Y = y;
+            node.Graph = this;
+            node.IsExpired = true;
+            _nodes.Add(node);
+            node.OnAdded(this);
+            OnChanged();
+            return node;
+        }
+
+        public void Remove(Node node)
+        {
+            if (node.Graph != this) return;
+            foreach (var i in node.Inputs) DisconnectAll(i);
+            foreach (var o in node.Outputs) DisconnectAll(o);
+            try { node.OnRemoved(this); }
+            finally
+            {
+                _nodes.Remove(node);
+                node.Graph = null;
+                OnChanged();
+            }
+        }
+
+        public void Clear()
+        {
+            foreach (var n in _nodes.ToList()) Remove(n);
+        }
+
+        public Node Find(Guid id) => _nodes.FirstOrDefault(n => n.Id == id);
+
+        /// <summary>Connects an output to an input. Returns false if the wire would create a cycle or already exists.</summary>
+        public bool Connect(OutputPort source, InputPort target)
+        {
+            if (source == null || target == null) return false;
+            if (source.Owner.Graph != this || target.Owner.Graph != this) throw new InvalidOperationException("Ports do not belong to this graph.");
+            if (target.Sources.Contains(source)) return false;
+            if (source.Owner == target.Owner || IsDownstream(target.Owner, source.Owner)) return false;
+            target._sources.Add(source);
+            source._targets.Add(target);
+            Expire(target.Owner);
+            OnChanged();
+            return true;
+        }
+
+        /// <summary>Replaces all existing sources of <paramref name="target"/> with <paramref name="source"/>.</summary>
+        public bool ConnectExclusive(OutputPort source, InputPort target)
+        {
+            DisconnectAll(target);
+            return Connect(source, target);
+        }
+
+        public bool Disconnect(OutputPort source, InputPort target)
+        {
+            if (!target._sources.Remove(source)) return false;
+            source._targets.Remove(target);
+            Expire(target.Owner);
+            OnChanged();
+            return true;
+        }
+
+        public void DisconnectAll(InputPort target)
+        {
+            foreach (var s in target.Sources.ToList()) Disconnect(s, target);
+        }
+
+        public void DisconnectAll(OutputPort source)
+        {
+            foreach (var t in source.Targets.ToList()) Disconnect(source, t);
+        }
+
+        /// <summary>True if <paramref name="candidate"/> is reachable downstream from <paramref name="start"/> (or equal).</summary>
+        public bool IsDownstream(Node start, Node candidate)
+        {
+            var seen = new HashSet<Node>();
+            var stack = new Stack<Node>();
+            stack.Push(start);
+            while (stack.Count > 0)
+            {
+                var n = stack.Pop();
+                if (n == candidate) return true;
+                if (!seen.Add(n)) continue;
+                foreach (var o in n.Outputs)
+                    foreach (var t in o.Targets) stack.Push(t.Owner);
+            }
+            return false;
+        }
+
+        public IEnumerable<Node> Downstream(Node start)
+        {
+            var seen = new HashSet<Node>();
+            var stack = new Stack<Node>();
+            stack.Push(start);
+            while (stack.Count > 0)
+            {
+                var n = stack.Pop();
+                if (!seen.Add(n)) continue;
+                yield return n;
+                foreach (var o in n.Outputs)
+                    foreach (var t in o.Targets) stack.Push(t.Owner);
+            }
+        }
+
+        public void Expire(Node node)
+        {
+            foreach (var n in Downstream(node)) n.IsExpired = true;
+        }
+
+        public void ExpireAll()
+        {
+            foreach (var n in _nodes) n.IsExpired = true;
+        }
+
+        public void RequestSolve() => SolveRequested?.Invoke(this, EventArgs.Empty);
+
+        /// <summary>Nodes in dependency order (sources first).</summary>
+        public List<Node> TopologicalOrder()
+        {
+            var indeg = _nodes.ToDictionary(n => n, n => n.Inputs.Sum(i => i.Sources.Count));
+            var queue = new Queue<Node>(_nodes.Where(n => indeg[n] == 0));
+            var order = new List<Node>(_nodes.Count);
+            while (queue.Count > 0)
+            {
+                var n = queue.Dequeue();
+                order.Add(n);
+                foreach (var o in n.Outputs)
+                    foreach (var t in o.Targets)
+                        if (--indeg[t.Owner] == 0) queue.Enqueue(t.Owner);
+            }
+            if (order.Count != _nodes.Count) throw new InvalidOperationException("Graph contains a cycle.");
+            return order;
+        }
+
+        /// <summary>Solves all expired nodes. Re-entrant calls are ignored.</summary>
+        public SolveReport Solve()
+        {
+            var report = new SolveReport();
+            if (_solving) return report;
+            _solving = true;
+            var sw = Stopwatch.StartNew();
+            try
+            {
+                foreach (var n in TopologicalOrder())
+                {
+                    if (!n.IsExpired) continue;
+                    NodeSolver.Run(n);
+                    report.SolvedNodes++;
+                }
+                foreach (var n in _nodes)
+                {
+                    if (n.State == NodeState.Error) report.Errors++;
+                    else if (n.State == NodeState.Warning) report.Warnings++;
+                }
+            }
+            finally
+            {
+                _solving = false;
+                report.Duration = sw.Elapsed;
+            }
+            SolutionCompleted?.Invoke(this, report);
+            return report;
+        }
+
+        /// <summary>Expires everything and solves.</summary>
+        public SolveReport Recompute()
+        {
+            ExpireAll();
+            return Solve();
+        }
+
+        internal void OnChanged() => Changed?.Invoke(this, EventArgs.Empty);
+    }
+}

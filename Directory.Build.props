@@ -1,0 +1,17 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Company>Nodus</Company>
+    <Product>Nodus</Product>
+    <Version>0.1.0</Version>
+    <!-- Tekla Open API Version: an die installierte Tekla-Version anpassen (z.B. 2024.0.4, 2025.0.0, 2026.0.3) -->
+    <TeklaVersion Condition="'$(TeklaVersion)' == ''">2025.0.0</TeklaVersion>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS1591;NU1701</NoWarn>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

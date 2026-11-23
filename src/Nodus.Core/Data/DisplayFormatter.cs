@@ -1,0 +1,43 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace Nodus.Core.Data
+{
+    /// <summary>Converts values to short human readable strings for previews. Libraries can register formatters for their types.</summary>
+    public static class DisplayFormatter
+    {
+        private static readonly List<Func<object, string>> _formatters = new List<Func<object, string>>();
+        private static readonly object _lock = new object();
+
+        /// <summary>Registers a formatter; return null to pass to the next one.</summary>
+        public static void Register(Func<object, string> formatter)
+        {
+            lock (_lock) _formatters.Insert(0, formatter);
+        }
+
+        public static string Format(object value)
+        {
+            if (value == null) return "<null>";
+            Func<object, string>[] snapshot;
+            lock (_lock) snapshot = _formatters.ToArray();
+            foreach (var f in snapshot)
+            {
+                try
+                {
+                    var s = f(value);
+                    if (s != null) return s;
+                }
+                catch { /* ignore broken formatter */ }
+            }
+            switch (value)
+            {
+                case double d: return d.ToString("0.######", CultureInfo.InvariantCulture);
+                case float f: return f.ToString("0.######", CultureInfo.InvariantCulture);
+                case bool b: return b ? "True" : "False";
+                case IFormattable fo: return fo.ToString(null, CultureInfo.InvariantCulture);
+                default: return value.ToString();
+            }
+        }
+    }
+}
