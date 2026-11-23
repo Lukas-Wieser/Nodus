@@ -35,6 +35,66 @@ namespace Nodus.Editor
         private readonly DispatcherTimer _solveTimer;
 
         private enum DragMode { None, Pan, Node, Wire, Select }
+
+        // ---- snapping while dragging nodes
+        private Dictionary<NodeView, Point> _dragOrigins;
+        private NodeView _dragPrimary;
+        private readonly Line _guideX = new Line { Stroke = new SolidColorBrush(Color.FromArgb(0xC0, 0x4F, 0xC3, 0xF7)), StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 4, 3 }, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+        private readonly Line _guideY = new Line { Stroke = new SolidColorBrush(Color.FromArgb(0xC0, 0x4F, 0xC3, 0xF7)), StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 4, 3 }, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+
+        private void BeginDragOrigins()
+        {
+            _dragOrigins = SelectedViews.ToDictionary(v => v, v => new Point(v.Node.X, v.Node.Y));
+            if (_dragPrimary == null || !_dragOrigins.ContainsKey(_dragPrimary)) _dragPrimary = _dragOrigins.Keys.FirstOrDefault();
+        }
+
+        /// <summary>Offset of the dragged nodes after snapping the primary node to edges/centres of the other nodes (Alt = off).</summary>
+        private Vector Snap(Vector total, bool off)
+        {
+            _guideX.Visibility = _guideY.Visibility = Visibility.Collapsed;
+            var res = new Vector(Math.Round(total.X), Math.Round(total.Y));
+            if (off || _dragPrimary == null) return res;
+            var o = _dragOrigins[_dragPrimary];
+            double w = _dragPrimary.ActualWidth, h = _dragPrimary.ActualHeight;
+            double px = o.X + total.X, py = o.Y + total.Y;
+            double tol = 8 / Math.Max(0.15, _scale.ScaleX);
+            double bestX = tol + 1, bestY = tol + 1, snapX = 0, snapY = 0; NodeView hitX = null, hitY = null; double lineX = 0, lineY = 0;
+            foreach (var v in _views.Values)
+            {
+                if (_dragOrigins.ContainsKey(v)) continue;
+                double vx = v.Node.X, vy = v.Node.Y, vw = v.ActualWidth, vh = v.ActualHeight;
+                // x: left-left, right-right, left-right, right-left, centre-centre
+                foreach (var (mine, other) in new[] { (px, vx), (px + w, vx + vw), (px, vx + vw), (px + w, vx), (px + w / 2, vx + vw / 2) })
+                {
+                    var d = Math.Abs(mine - other);
+                    if (d < bestX) { bestX = d; snapX = other - mine; hitX = v; lineX = other; }
+                }
+                foreach (var (mine, other) in new[] { (py, vy), (py + h, vy + vh), (py, vy + vh), (py + h, vy), (py + h / 2, vy + vh / 2) })
+                {
+                    var d = Math.Abs(mine - other);
+                    if (d < bestY) { bestY = d; snapY = other - mine; hitY = v; lineY = other; }
+                }
+            }
+            if (hitX != null)
+            {
+                res.X = total.X + snapX;
+                double y0 = Math.Min(py, hitX.Node.Y) - 20, y1 = Math.Max(py + h, hitX.Node.Y + hitX.ActualHeight) + 20;
+                _guideX.X1 = _guideX.X2 = lineX; _guideX.Y1 = y0; _guideX.Y2 = y1; _guideX.Visibility = Visibility.Visible;
+            }
+            if (hitY != null)
+            {
+                res.Y = total.Y + snapY;
+                double x0 = Math.Min(px, hitY.Node.X) - 20, x1 = Math.Max(px + w, hitY.Node.X + hitY.ActualWidth) + 20;
+                _guideY.Y1 = _guideY.Y2 = lineY; _guideY.X1 = x0; _guideY.X2 = x1; _guideY.Visibility = Visibility.Visible;
+            }
+            return res;
+        }
+
+        private void ApplyZoomToViews()
+        {
+            foreach (var v in _views.Values) v.SetZoom(_scale.ScaleX);
+            _guideX.StrokeThickness = _guideY.StrokeThickness = 1 / Math.Max(0.15, _scale.ScaleX);
+        }
         private DragMode _drag;
         private Point _dragStart;
         private Point _dragLast;
@@ -77,6 +137,8 @@ namespace Nodus.Editor
             _world.Children.Add(_wireLayer);
             _world.Children.Add(_nodeLayer);
             _world.Children.Add(_tempWire);
+            _world.Children.Add(_guideX);
+            _world.Children.Add(_guideY);
             _world.Children.Add(_selectionRect);
             Child = _world;
 
@@ -111,6 +173,7 @@ namespace Nodus.Editor
             foreach (var n in g.Nodes) AddView(n);
             SyncWires();
             if (resetView) { _scale.ScaleX = _scale.ScaleY = 1; _pan.X = 40; _pan.Y = 40; }
+            ApplyZoomToViews();
             g.ExpireAll();
             RequestSolve(force: true);
         }
@@ -125,6 +188,7 @@ namespace Nodus.Editor
         private NodeView AddView(Node n)
         {
             var v = new NodeView(n, this);
+            v.SetZoom(_scale.ScaleX);
             Canvas.SetLeft(v, n.X);
             Canvas.SetTop(v, n.Y);
             _nodeLayer.Children.Add(v);
@@ -529,6 +593,7 @@ namespace Nodus.Editor
         {
             Focus();
             SelectGroup(g);
+            _dragPrimary = null; _dragOrigins = null;
             _drag = DragMode.Node;
             _dragStart = _dragLast = WorldPos(e);
             _movedSinceSnapshot = false;
@@ -550,6 +615,7 @@ namespace Nodus.Editor
             var mouse = e.GetPosition(this);
             var world = WorldPos(e);
             _scale.ScaleX = _scale.ScaleY = newScale;
+            ApplyZoomToViews();
             _pan.X = mouse.X - world.X * newScale;
             _pan.Y = mouse.Y - world.Y * newScale;
             e.Handled = true;
@@ -605,6 +671,7 @@ namespace Nodus.Editor
             _drag = DragMode.Node;
             _dragStart = _dragLast = WorldPos(e);
             _movedSinceSnapshot = false;
+            _dragPrimary = v; _dragOrigins = null;
             CaptureMouse();
             e.Handled = true;
         }
@@ -647,12 +714,15 @@ namespace Nodus.Editor
                     }
                     if (_movedSinceSnapshot)
                     {
-                        foreach (var v in SelectedViews)
+                        if (_dragOrigins == null) BeginDragOrigins();
+                        var total = p - _dragStart;
+                        var off = Snap(total, Keyboard.IsKeyDown(Key.LeftAlt) || Keyboard.IsKeyDown(Key.RightAlt));
+                        foreach (var kv in _dragOrigins)
                         {
-                            v.Node.X += dx;
-                            v.Node.Y += dy;
-                            Canvas.SetLeft(v, v.Node.X);
-                            Canvas.SetTop(v, v.Node.Y);
+                            kv.Key.Node.X = kv.Value.X + off.X;
+                            kv.Key.Node.Y = kv.Value.Y + off.Y;
+                            Canvas.SetLeft(kv.Key, kv.Key.Node.X);
+                            Canvas.SetTop(kv.Key, kv.Key.Node.Y);
                         }
                         _dragLast = p;
                     }
@@ -686,6 +756,8 @@ namespace Nodus.Editor
             switch (mode)
             {
                 case DragMode.Node:
+                    _dragOrigins = null;
+                    _guideX.Visibility = _guideY.Visibility = Visibility.Collapsed;
                     if (_movedSinceSnapshot)
                     {
                         foreach (var v in SelectedViews)
@@ -804,6 +876,7 @@ namespace Nodus.Editor
             var w = Math.Max(1, maxX - minX + 80); var h = Math.Max(1, maxY - minY + 80);
             var s = Math.Max(0.15, Math.Min(1.5, Math.Min(ActualWidth / w, ActualHeight / h)));
             _scale.ScaleX = _scale.ScaleY = s;
+            ApplyZoomToViews();
             _pan.X = -minX * s + 40 * s + (ActualWidth - w * s) / 2;
             _pan.Y = -minY * s + 40 * s + (ActualHeight - h * s) / 2;
         }

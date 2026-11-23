@@ -154,6 +154,10 @@ namespace Nodus.Core.Nodes
         /// <summary>When true the whole text is one item instead of one item per line.</summary>
         public bool Multiline { get; set; }
 
+        /// <summary>Size of the text box in the editor.</summary>
+        public double BoxWidth { get; set; } = 220;
+        public double BoxHeight { get; set; } = 120;
+
         /// <summary>Text shown in the editor (incoming data or own text).</summary>
         public string DisplayText { get; private set; } = "";
 
@@ -184,12 +188,16 @@ namespace Nodus.Core.Nodes
         {
             s["text"] = _text;
             s["multiline"] = Multiline ? "1" : "0";
+            s["w"] = BoxWidth.ToString("0", CultureInfo.InvariantCulture);
+            s["h"] = BoxHeight.ToString("0", CultureInfo.InvariantCulture);
         }
 
         public override void ReadState(IReadOnlyDictionary<string, string> s)
         {
             if (s.TryGetValue("text", out var t)) _text = t;
             if (s.TryGetValue("multiline", out var m)) Multiline = m == "1";
+            if (s.TryGetValue("w", out var w) && double.TryParse(w, NumberStyles.Float, CultureInfo.InvariantCulture, out var wv)) BoxWidth = Math.Max(80, wv);
+            if (s.TryGetValue("h", out var h) && double.TryParse(h, NumberStyles.Float, CultureInfo.InvariantCulture, out var hv)) BoxHeight = Math.Max(40, hv);
         }
     }
 

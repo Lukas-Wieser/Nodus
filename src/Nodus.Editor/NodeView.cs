@@ -139,9 +139,18 @@ namespace Nodus.Editor
             Brush b = Theme.NodeBorder; double t = 1.2;
             if (Node.State == NodeState.Error) { b = Theme.HeaderError; t = 2; }
             else if (Node.State == NodeState.Warning) { b = Theme.HeaderWarning; t = 2; }
-            if (_selected) { b = Theme.NodeSelected; t = 2.2; }
+            double k = _zoom < 1 ? 1 / Math.Max(0.15, _zoom) : 1;   // constant on screen when zoomed out
+            if (_selected) { b = Theme.NodeSelected; t = 2.2 * k; }
+            else t = Math.Min(t * k, 3);
             BorderBrush = b;
             BorderThickness = new Thickness(t);
+            if (Effect is System.Windows.Media.Effects.DropShadowEffect fx)
+            {
+                fx.Color = _selected ? ((SolidColorBrush)Theme.NodeSelected).Color : Colors.Black;
+                fx.ShadowDepth = _selected ? 0 : 3;
+                fx.BlurRadius = _selected ? 18 * k : 12;
+                fx.Opacity = _selected ? 0.9 : 0.45;
+            }
         }
 
         public IEnumerable<KeyValuePair<Port, Ellipse>> PortEllipses => _ports;
@@ -318,9 +327,8 @@ namespace Nodus.Editor
                 {
                     _panelBox = new TextBox
                     {
-                        Width = 220,
-                        Height = 120,
-                        Margin = new Thickness(6, 4, 6, 0),
+                        Width = p.BoxWidth,
+                        Height = p.BoxHeight,
                         AcceptsReturn = true,
                         TextWrapping = TextWrapping.NoWrap,
                         VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -337,7 +345,23 @@ namespace Nodus.Editor
                         p.Text = _panelBox.Text;
                         _canvas.RequestSolve();
                     };
-                    return _panelBox;
+                    var host = new Grid { Margin = new Thickness(6, 4, 6, 0) };
+                    host.Children.Add(_panelBox);
+                    var grip = new Thumb { Width = 12, Height = 12, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Cursor = Cursors.SizeNWSE, ToolTip = "Drag to resize" };
+                    grip.Template = GripTemplate();
+                    grip.DragStarted += (o, e) => _canvas.Snapshot();
+                    grip.DragDelta += (o, e) =>
+                    {
+                        p.BoxWidth = Math.Max(80, _panelBox.Width + e.HorizontalChange);
+                        p.BoxHeight = Math.Max(40, _panelBox.Height + e.VerticalChange);
+                        _panelBox.Width = p.BoxWidth;
+                        _panelBox.Height = p.BoxHeight;
+                    };
+                    grip.DragCompleted += (o, e) => _canvas.SetDirty(true);
+                    grip.PreviewMouseLeftButtonDown += (o, e) => { /* keep the node from starting a drag */ };
+                    grip.MouseLeftButtonDown += (o, e) => e.Handled = true;
+                    host.Children.Add(grip);
+                    return host;
                 }
                 case ValuePickerNode v:
                 {
@@ -382,6 +406,30 @@ namespace Nodus.Editor
                 _canvas.RequestSolve();
             }
             Refresh();
+        }
+
+        private static ControlTemplate GripTemplate()
+        {
+            var t = new ControlTemplate(typeof(Thumb));
+            var path = new FrameworkElementFactory(typeof(Path));
+            path.SetValue(Path.DataProperty, Geometry.Parse("M11,1 L1,11 M11,5 L5,11 M11,9 L9,11"));
+            path.SetValue(Path.StrokeProperty, Theme.TextDim);
+            path.SetValue(Path.StrokeThicknessProperty, 1.2);
+            var bd = new FrameworkElementFactory(typeof(Border));
+            bd.SetValue(Border.BackgroundProperty, Brushes.Transparent);
+            bd.AppendChild(path);
+            t.VisualTree = bd;
+            return t;
+        }
+
+        private double _zoom = 1;
+
+        /// <summary>Called when the canvas zoom changes: selection stays visible when zoomed out.</summary>
+        public void SetZoom(double zoom)
+        {
+            if (Math.Abs(zoom - _zoom) < 1e-3) return;
+            _zoom = zoom;
+            UpdateBorder();
         }
 
         private void UpdateSliderText()
