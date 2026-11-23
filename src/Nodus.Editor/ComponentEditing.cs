@@ -20,6 +20,24 @@ namespace Nodus.Editor
             if (sel.Count == 0) { Info(canvas, "Select the nodes that should become the custom node first."); return; }
             var owner = Window.GetWindow(canvas);
 
+            if (sel.Count == 1 && !(sel[0] is ComponentNode))
+            {
+                // one node: store the node itself with its current settings (no nested custom node)
+                var node = sel[0];
+                var pre = ComponentDefinition.PresetFrom(canvas.Graph, node, node.Label ?? node.Info?.Name ?? "Preset");
+                pre.Subcategory = node.Info?.Category ?? "";
+                var pdlg = new ComponentPropertiesDialog(pre, true, isNew: true) { Owner = owner };
+                if (pdlg.ShowDialog() != true) return;
+                pre.Id = ComponentDefinition.MakeId(pre.Name);
+                if (pdlg.SaveToLibrary && !TrySave(owner, pre, NewFileName(pre))) return;
+                ComponentLibrary.Register(pre);
+                canvas.Snapshot();
+                node.PresetName = pre.Name;
+                canvas.RefreshViews();
+                canvas.SetDirty(true);
+                return;
+            }
+
             var def = ComponentLibrary.FromSelection(canvas.Graph, sel, "New component", out var srcs, out var dsts);
             var dlg = new ComponentPropertiesDialog(def, true, isNew: true) { Owner = owner };
             if (dlg.ShowDialog() != true) return;

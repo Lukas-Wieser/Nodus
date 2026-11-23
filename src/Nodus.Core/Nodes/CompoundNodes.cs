@@ -28,6 +28,11 @@ namespace Nodus.Core.Nodes
         /// <summary>Short symbol (1–3 characters) shown as icon.</summary>
         public string Symbol { get; set; } = "";
         public int Revision { get; set; } = 1;
+        /// <summary>
+        /// Preset = one node with all its settings (inputs, state, label). Placing it creates that node itself
+        /// (marked with a star), not a nested custom node.
+        /// </summary>
+        public bool IsPreset { get; set; }
         /// <summary>Inner graph in the normal .nodus format.</summary>
         public string Graph { get; set; }
         /// <summary>File the definition was loaded from (null = embedded in a graph file).</summary>
@@ -51,6 +56,7 @@ namespace Nodus.Core.Nodes
             ["keywords"] = Keywords,
             ["symbol"] = Symbol,
             ["revision"] = Revision,
+            ["kind"] = IsPreset ? "preset" : "component",
             ["graph"] = JsonNode.Parse(Graph),
         };
 
@@ -66,6 +72,7 @@ namespace Nodus.Core.Nodes
             Keywords = (string)o["keywords"] ?? "",
             Symbol = (string)o["symbol"] ?? "",
             Revision = (int?)o["revision"] ?? 1,
+            IsPreset = (string)o["kind"] == "preset",
             Graph = o["graph"]?.ToJsonString() ?? throw new FormatException("Component without graph."),
         };
 
@@ -79,7 +86,38 @@ namespace Nodus.Core.Nodes
         public NodeInfo ToInfo() => new NodeInfo
         {
             Id = Id, Name = Name, Category = Category, Subcategory = Subcategory,
-            Description = Description, Keywords = Keywords + " custom component", Type = typeof(ComponentNode), Library = "Components",
+            Description = Description, Keywords = Keywords + (IsPreset ? " custom preset" : " custom component"),
+            Type = IsPreset ? (PresetType() ?? typeof(ComponentNode)) : typeof(ComponentNode), Library = "Components",
+        };
+
+        /// <summary>Type of the node stored in a preset.</summary>
+        public Type PresetType()
+        {
+            try
+            {
+                var id = (string)((JsonNode.Parse(Graph)?["nodes"] as JsonArray)?.FirstOrDefault()?["type"]);
+                return id == null ? null : NodeRegistry.Find(id)?.Type;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>Creates the node of a preset with all stored settings (new id, not in a graph).</summary>
+        public Node CreatePresetNode()
+        {
+            var tmp = new NodeGraph();
+            GraphSerializer.Deserialize(Graph, tmp, newIds: true);
+            var n = tmp.Nodes.FirstOrDefault() ?? throw new InvalidOperationException($"Preset '{Name}' contains no node.");
+            tmp.Remove(n, false);
+            n.PresetName = Name;
+            return n;
+        }
+
+        /// <summary>Preset from one node of a graph (Tekla objects of the node are not taken over).</summary>
+        public static ComponentDefinition PresetFrom(NodeGraph graph, Node node, string name) => new ComponentDefinition
+        {
+            Id = MakeId(name), Name = name, Symbol = "★", IsPreset = true,
+            Description = $"{node.Info?.Name} with stored settings",
+            Graph = ComponentLibrary.StripOwnedObjects(GraphSerializer.Serialize(graph, new[] { node })),
         };
     }
 
@@ -100,7 +138,8 @@ namespace Nodus.Core.Nodes
                 if (onlyIfNewer && _defs.TryGetValue(def.Id, out var known) && known.Revision >= def.Revision) return false;
                 _defs[def.Id] = def;
             }
-            NodeRegistry.RegisterFactory(def.ToInfo(), () => new ComponentNode(Find(def.Id) ?? def));
+            if (def.IsPreset) NodeRegistry.RegisterFactory(def.ToInfo(), () => (Find(def.Id) ?? def).CreatePresetNode());
+            else NodeRegistry.RegisterFactory(def.ToInfo(), () => new ComponentNode(Find(def.Id) ?? def));
             return true;
         }
 

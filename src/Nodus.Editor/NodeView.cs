@@ -38,6 +38,8 @@ namespace Nodus.Editor
         private TextBox _remoteKey;
         private ComboBox _remotePick;
         private ComboBox _picker;
+        private TextBox _paramBox;
+        private CheckBox _paramCheck;
         private bool _updating;
         private bool _selected;
         private FrameworkElement _info;
@@ -58,7 +60,25 @@ namespace Nodus.Editor
             Background = new LinearGradientBrush(((SolidColorBrush)Theme.NodeBodyTop).Color, ((SolidColorBrush)Theme.NodeBody).Color, 90);
             MinWidth = 110;
             SnapsToDevicePixels = true;
-            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 12, ShadowDepth = 3, Direction = 270, Opacity = 0.45, Color = Colors.Black };
+            // The shadow/selection glow is a separate element behind the node (on the canvas shadow layer).
+            // An Effect on the node itself would render its text through a bitmap, which gets blurry when zoomed.
+            Shadow = new Border
+            {
+                CornerRadius = new CornerRadius(7),
+                Background = Theme.NodeBody,
+                IsHitTestVisible = false,
+                Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 12, ShadowDepth = 3, Direction = 270, Opacity = 0.45, Color = Colors.Black },
+            };
+            void Bind(DependencyProperty target, DependencyProperty source) =>
+                System.Windows.Data.BindingOperations.SetBinding(Shadow, target, new System.Windows.Data.Binding { Source = this, Path = new PropertyPath(source) });
+            Bind(Canvas.LeftProperty, Canvas.LeftProperty);
+            Bind(Canvas.TopProperty, Canvas.TopProperty);
+            Bind(WidthProperty, ActualWidthProperty);
+            Bind(HeightProperty, ActualHeightProperty);
+            Bind(OpacityProperty, OpacityProperty);
+            Bind(VisibilityProperty, VisibilityProperty);
+            Loaded += (s, e) => _canvas.AttachShadow(Shadow);
+            Unloaded += (s, e) => _canvas.DetachShadow(Shadow);
 
             var root = new Grid();
             for (int r = 0; r < 4; r++) root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -108,19 +128,17 @@ namespace Nodus.Editor
                 root.Children.Add(custom);
             }
 
-            var ports = BuildPorts();
-            Grid.SetRow(ports, 2);
-            root.Children.Add(ports);
-
             Child = root;
+            AddPorts();
             Refresh();
 
             _header.MouseLeftButtonDown += (s, e) =>
             {
                 if (e.ClickCount == 2)
                 {
-                    // double click = smaller/larger; Ctrl + double click = open/edit (as before)
-                    if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) ToggleCollapsed();
+                    // double click = full/compact; Alt + double click = symbol only; Ctrl + double click = open/edit
+                    if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt)) SetCollapse(CollapseLevel == 2 ? 0 : 2);
+                    else if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) SetCollapse(CollapseLevel == 0 ? 1 : 0);
                     else if (Node is Nodus.Core.Nodes.ComponentNode cn) ComponentEditing.Edit(_canvas, cn);
                     else if (Node is Nodus.Scripting.ScriptNode sn) ScriptEditing.Edit(_canvas, sn);
                     else if (Node is Nodus.Nodes.Standard.StairTowerLayoutNode &&
@@ -134,7 +152,6 @@ namespace Nodus.Editor
             MouseLeftButtonDown += (s, e) =>
             {
                 if (e.Handled) return;
-                if (e.ClickCount == 2 && !(e.OriginalSource is Ellipse)) { ToggleCollapsed(); e.Handled = true; return; }
                 _canvas.BeginNodeDrag(this, e);
             };
             ApplyCollapsed();
@@ -157,10 +174,10 @@ namespace Nodus.Editor
         private static readonly Color OkColor = Color.FromRgb(0x5C, 0xD6, 0x7A), MaybeColor = Color.FromRgb(0xF2, 0xC1, 0x4E), NoColor = Color.FromRgb(0xE0, 0x55, 0x55);
 
         /// <summary>While a wire is dragged over this node: shows which ports fit (green), may fit (yellow) or do not fit (dimmed).</summary>
-        public void HighlightPorts(Port from, Port under)
+        public void HighlightPorts(Port from, Port under, Ellipse underDot = null)
         {
             _highlighted = true;
-            foreach (var kv in _ports)
+            foreach (var kv in _ports.GroupBy(k => k.Value).Select(gr => new KeyValuePair<Port, Ellipse>(BestPort(gr.Select(x => x.Key), from), gr.Key)))
             {
                 var p = kv.Key; var el = kv.Value;
                 _labelOf.TryGetValue(p, out var lbl);
@@ -173,7 +190,7 @@ namespace Nodus.Editor
                 }
                 var c = from is OutputPort ? PortCompatibility.Check(from.DataType, p.DataType) : PortCompatibility.Check(p.DataType, from.DataType);
                 var col = c == Compatibility.Yes ? OkColor : c == Compatibility.Maybe ? MaybeColor : NoColor;
-                bool hot = p == under;
+                bool hot = p == under || (underDot != null && el == underDot);
                 el.Opacity = c == Compatibility.No && !hot ? 0.35 : 1;
                 el.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = col, ShadowDepth = 0, BlurRadius = hot ? 16 : 9, Opacity = 1 };
                 el.RenderTransformOrigin = new Point(0.5, 0.5);
@@ -186,6 +203,24 @@ namespace Nodus.Editor
                     lbl.FontWeight = hot ? FontWeights.Bold : FontWeights.Normal;
                 }
             }
+        }
+
+        /// <summary>Of several ports on one dot: the one that fits the dragged wire best.</summary>
+        private static Port BestPort(IEnumerable<Port> ports, Port from)
+        {
+            Port best = null; int bestScore = -1;
+            foreach (var p in ports)
+            {
+                bool opposite = from is OutputPort ? p is InputPort : p is OutputPort;
+                int score = 0;
+                if (opposite)
+                {
+                    var c = from is OutputPort ? PortCompatibility.Check(from.DataType, p.DataType) : PortCompatibility.Check(p.DataType, from.DataType);
+                    score = c == Compatibility.Yes ? 3 : c == Compatibility.Maybe ? 2 : 1;
+                }
+                if (score > bestScore) { best = p; bestScore = score; }
+            }
+            return best;
         }
 
         /// <summary>Removes the wire drag highlight.</summary>
@@ -201,11 +236,12 @@ namespace Nodus.Editor
             Refresh();   // restores the colors of the input labels
         }
 
-        /// <summary>Cycles full → compact (symbol + name) → symbol only → full.</summary>
-        public void ToggleCollapsed()
+        /// <summary>Sets the display size (0 full, 1 compact, 2 symbol only) with undo.</summary>
+        public void SetCollapse(int level)
         {
+            if (level == Node.Collapse) return;
             _canvas.Snapshot();
-            Node.Collapse = (Node.Collapse + 1) % 3;
+            Node.Collapse = level;
             ApplyCollapsed();
             _canvas.SetDirty(true);
         }
@@ -214,7 +250,8 @@ namespace Nodus.Editor
         public bool IsCollapsed => CollapseLevel > 0;
         private int _builtLevel = -1;
 
-        private string CollapsedTitle => Node is RemoteNodeBase rn ? rn.Key : Node.DisplayName;
+        private string CollapsedTitle => Node is RemoteNodeBase rn ? rn.Key : FullTitle;
+        private string FullTitle => (string.IsNullOrEmpty(Node.PresetName) ? "" : "★ ") + Node.DisplayName;
 
         /// <summary>Shows or hides labels, controls and the name according to <see cref="Node.Collapse"/>.</summary>
         public void ApplyCollapsed()
@@ -228,10 +265,9 @@ namespace Nodus.Editor
             _title.Visibility = lvl == 2 ? Visibility.Collapsed : Visibility.Visible;
             _title.FontSize = c ? 11 : 12.5;
             _title.MaxWidth = c ? 130 : double.PositiveInfinity;
-            _title.Text = c ? CollapsedTitle : Node.DisplayName;
+            _title.Text = c ? CollapsedTitle : FullTitle;
             if (c) _footer.Visibility = Visibility.Collapsed;
-            if (_builtLevel >= 0 && (_builtLevel > 0) != c) RebuildPorts();   // row height changes
-            else foreach (var l in _portLabels) l.Visibility = vis;
+            if (_builtLevel >= 0 && (_builtLevel > 0) != c) RebuildPorts();   // merged dots <-> port rows
             _builtLevel = lvl;
         }
 
@@ -261,7 +297,7 @@ namespace Nodus.Editor
             else t = Math.Min(t * k, 3);
             BorderBrush = b;
             BorderThickness = new Thickness(t);
-            if (Effect is System.Windows.Media.Effects.DropShadowEffect fx)
+            if (Shadow.Effect is System.Windows.Media.Effects.DropShadowEffect fx)
             {
                 fx.Color = _selected ? ((SolidColorBrush)Theme.NodeSelected).Color : Colors.Black;
                 fx.ShadowDepth = _selected ? 0 : 3;
@@ -270,6 +306,9 @@ namespace Nodus.Editor
             }
         }
 
+        /// <summary>Drop shadow / selection glow drawn behind the node.</summary>
+        public Border Shadow { get; }
+
         public IEnumerable<KeyValuePair<Port, Ellipse>> PortEllipses => _ports;
 
         public Ellipse EllipseOf(Port p) => _ports.TryGetValue(p, out var e) ? e : null;
@@ -277,17 +316,62 @@ namespace Nodus.Editor
         /// <summary>Rebuilds the port area (after inputs were added/removed).</summary>
         public void RebuildPorts()
         {
+            AddPorts();
+            Refresh();
+        }
+
+        private UIElement _portsElement;
+
+        private void AddPorts()
+        {
             var root = (Grid)Child;
-            var old = root.Children.Cast<UIElement>().FirstOrDefault(c => Grid.GetRow(c) == 2);
-            if (old != null) root.Children.Remove(old);
+            if (_portsElement != null) root.Children.Remove(_portsElement);
             _ports.Clear();
             _inputLabels.Clear();
             _portLabels.Clear();
             _labelOf.Clear();
-            var p = BuildPorts();
-            Grid.SetRow(p, 2);
-            root.Children.Add(p);
-            Refresh();
+            _portsElement = IsCollapsed ? BuildMergedPorts() : BuildPorts();
+            Grid.SetRow(_portsElement, IsCollapsed ? 0 : 2);
+            root.Children.Add(_portsElement);
+            _builtLevel = CollapseLevel;
+        }
+
+        /// <summary>Collapsed node: all inputs on one dot at the left, all outputs on one dot at the right (visual only).</summary>
+        private UIElement BuildMergedPorts()
+        {
+            var g = new Grid { VerticalAlignment = VerticalAlignment.Center };
+            if (Node.Inputs.Count > 0) g.Children.Add(MergedDot(Node.Inputs.Cast<Port>().ToList(), true));
+            if (Node.Outputs.Count > 0) g.Children.Add(MergedDot(Node.Outputs.Cast<Port>().ToList(), false));
+            return g;
+        }
+
+        private FrameworkElement MergedDot(List<Port> ports, bool input)
+        {
+            var first = ports[0];
+            double size = ports.Count > 1 ? PortSize + 3 : PortSize;
+            var el = new Ellipse
+            {
+                Width = size, Height = size,
+                Fill = ports.Count > 1 ? Theme.NodeBody : Theme.Port(first),
+                Stroke = Theme.Port(first),
+                StrokeThickness = ports.Count > 1 ? 2.5 : 1.5,
+                Tag = ports.Count == 1 ? (object)first : new MergedPorts(Node, ports, input),
+                Cursor = Cursors.Cross,
+                HorizontalAlignment = input ? HorizontalAlignment.Left : HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(input ? -size / 2 - 1 : 0, 0, input ? 0 : -size / 2 - 1, 0),
+            };
+            foreach (var p in ports) _ports[p] = el;
+            var tip = new ToolTip();
+            el.ToolTip = tip;
+            ToolTipService.SetShowDuration(el, 60000);
+            el.ToolTipOpening += (s, e) => tip.Content = string.Join(Environment.NewLine, ports.Select(p => $"{p.Name}  ({NodeHelp.TypeName(p.DataType)}{(p is InputPort ip && ip.IsConnected ? ", connected" : p is OutputPort op && op.Targets.Any() ? ", connected" : "")})"));
+            el.MouseLeftButtonDown += (s, e) =>
+            {
+                if (ports.Count == 1) _canvas.BeginWireDrag(first, e);
+                else { e.Handled = true; _canvas.PickPortToDrag(el, ports); }
+            };
+            return el;
         }
 
         private UIElement BuildPorts()
@@ -309,7 +393,7 @@ namespace Nodus.Editor
 
         private FrameworkElement PortRow(Port p, bool input)
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Height = IsCollapsed ? 13 : 20, HorizontalAlignment = input ? HorizontalAlignment.Left : HorizontalAlignment.Right };
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Height = 20, HorizontalAlignment = input ? HorizontalAlignment.Left : HorizontalAlignment.Right };
             var optional = input && !((InputPort)p).IsRequired;
             var el = new Ellipse
             {
@@ -329,7 +413,6 @@ namespace Nodus.Editor
             if (input) _inputLabels[(InputPort)p] = label;
             _portLabels.Add(label);
             _labelOf[p] = label;
-            if (IsCollapsed) label.Visibility = Visibility.Collapsed;
 
             var tip = new ToolTip();
             row.ToolTip = tip;
@@ -432,6 +515,44 @@ namespace Nodus.Editor
                     _remotePick.KeyDown += (o, e) => { if (e.Key == Key.Enter) { Commit(); e.Handled = true; } };
                     _remotePick.LostKeyboardFocus += (o, e) => { if (!_remotePick.IsKeyboardFocusWithin) Commit(); };
                     return _remotePick;
+                }
+                case BooleanParamNode bp:
+                {
+                    var ip = bp.Inputs[0];
+                    _paramCheck = new CheckBox { Margin = new Thickness(8, 4, 8, 0), Foreground = Theme.Text, IsThreeState = false, ToolTip = "Value when nothing is connected (click to switch)" };
+                    _paramCheck.Click += (o, e) =>
+                    {
+                        _canvas.SetPersistentFromText(ip, _paramCheck.IsChecked == true ? "True" : "False");
+                        _paramCheck.Content = _paramCheck.IsChecked == true ? "True" : "False";
+                    };
+                    return _paramCheck;
+                }
+                case ParamNode pn when !(pn is DataParamNode):
+                {
+                    var ip = pn.Inputs[0];
+                    _paramBox = new TextBox
+                    {
+                        Margin = new Thickness(8, 4, 8, 0), MinWidth = 110, MaxHeight = 140,
+                        AcceptsReturn = true, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                        FontFamily = new FontFamily("Consolas"), FontSize = 11,
+                        Background = Theme.PanelBackground, Foreground = Theme.PanelText,
+                        ToolTip = "Values when nothing is connected – one per line (points as x,y,z, '.' as decimal separator). Enter = new line, Ctrl+Enter or leaving the box = apply.",
+                    };
+                    void Commit()
+                    {
+                        if (ip.IsConnected) return;
+                        var now = GraphCanvas.PersistentText(ip);
+                        if (_paramBox.Text.Replace("\r\n", "\n").Trim() == now.Replace("\r\n", "\n").Trim()) return;
+                        _canvas.SetPersistentFromText(ip, _paramBox.Text);
+                        _paramBox.Text = GraphCanvas.PersistentText(ip);
+                    }
+                    _paramBox.LostKeyboardFocus += (o, e) => Commit();
+                    _paramBox.PreviewKeyDown += (o, e) =>
+                    {
+                        if (e.Key == Key.Enter && Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) { Commit(); e.Handled = true; }
+                        else if (e.Key == Key.Escape) { _paramBox.Text = GraphCanvas.PersistentText(ip); e.Handled = true; }
+                    };
+                    return _paramBox;
                 }
                 case ToggleNode t:
                 {
@@ -570,7 +691,8 @@ namespace Nodus.Editor
             _updating = true;
             try
             {
-                _title.Text = IsCollapsed ? CollapsedTitle : Node.DisplayName;
+                _title.Text = IsCollapsed ? CollapsedTitle : FullTitle;
+                if (!string.IsNullOrEmpty(Node.PresetName)) _title.ToolTip = "From custom preset '" + Node.PresetName + "'";
                 _header.Background = Theme.HeaderGradient(Node);
                 UpdateBorder();
                 if (Node.State == NodeState.Error) { _badge.Visibility = Visibility.Visible; _badge.Background = Theme.HeaderError; _badgeText.Text = "✕"; }
@@ -630,6 +752,24 @@ namespace Nodus.Editor
                         _slider.Value = s.Value;
                         UpdateSliderText();
                         break;
+                    case BooleanParamNode bp when _paramCheck != null:
+                    {
+                        var ip = bp.Inputs[0];
+                        var v = ip.PersistentData.AllData().FirstOrDefault();
+                        _paramCheck.IsChecked = v is bool bv && bv;
+                        _paramCheck.Content = ip.IsConnected ? "(connected)" : _paramCheck.IsChecked == true ? "True" : "False";
+                        _paramCheck.IsEnabled = !ip.IsConnected;
+                        break;
+                    }
+                    case ParamNode pn when _paramBox != null:
+                    {
+                        var ip = pn.Inputs[0];
+                        _paramBox.IsReadOnly = ip.IsConnected;
+                        _paramBox.Opacity = ip.IsConnected ? 0.5 : 1;
+                        var ptxt = ip.IsConnected ? "(connected)" : GraphCanvas.PersistentText(ip);
+                        if (!_paramBox.IsKeyboardFocusWithin && _paramBox.Text != ptxt) _paramBox.Text = ptxt;
+                        break;
+                    }
                     case ToggleNode t:
                         _toggle.IsChecked = t.Value;
                         _toggle.Content = t.Value ? "True" : "False";
@@ -652,5 +792,14 @@ namespace Nodus.Editor
             }
             finally { _updating = false; }
         }
+    }
+
+    /// <summary>Tag of the single dot that stands for several ports of a collapsed node.</summary>
+    internal sealed class MergedPorts
+    {
+        public MergedPorts(Node node, List<Port> ports, bool input) { Node = node; Ports = ports; IsInput = input; }
+        public Node Node { get; }
+        public List<Port> Ports { get; }
+        public bool IsInput { get; }
     }
 }

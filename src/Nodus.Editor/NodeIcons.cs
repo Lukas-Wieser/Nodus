@@ -207,7 +207,7 @@ namespace Nodus.Editor
         {
             string def = null;
             if (info != null) Map.TryGetValue(info.Id, out def);
-            if (def == null && info != null && info.Type == typeof(Nodus.Core.Nodes.ComponentNode))
+            if (def == null && info != null && Nodus.Core.Nodes.ComponentLibrary.Find(info.Id) != null)
             {
                 var sym = Nodus.Core.Nodes.ComponentLibrary.Find(info.Id)?.Symbol;
                 def = "t:" + (string.IsNullOrWhiteSpace(sym) ? "★" : sym.Trim());

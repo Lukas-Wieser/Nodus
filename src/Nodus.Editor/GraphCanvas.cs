@@ -24,6 +24,10 @@ namespace Nodus.Editor
         private readonly Canvas _groupLayer = new Canvas();
         private readonly Canvas _wireLayer = new Canvas { IsHitTestVisible = true };
         private readonly Canvas _nodeLayer = new Canvas();
+        private readonly Canvas _shadowLayer = new Canvas { IsHitTestVisible = false };
+
+        internal void AttachShadow(UIElement s) { if (!_shadowLayer.Children.Contains(s)) _shadowLayer.Children.Add(s); }
+        internal void DetachShadow(UIElement s) => _shadowLayer.Children.Remove(s);
         private readonly ScaleTransform _scale = new ScaleTransform(1, 1);
         private readonly TranslateTransform _pan = new TranslateTransform(0, 0);
         private readonly Dictionary<Node, NodeView> _views = new Dictionary<Node, NodeView>();
@@ -126,6 +130,11 @@ namespace Nodus.Editor
             Background = Theme.CanvasBackground;
             try { Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(UserSettings.Current.CanvasColor)); } catch { }
             ClipToBounds = true;
+            // crisp text at every zoom: re-render glyphs for the current scale instead of scaling cached bitmaps
+            TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
+            TextOptions.SetTextHintingMode(this, TextHintingMode.Fixed);
+            TextOptions.SetTextRenderingMode(this, TextRenderingMode.Grayscale);
+            RenderOptions.SetClearTypeHint(this, ClearTypeHint.Auto);
             Focusable = true;
             FocusVisualStyle = null;
 
@@ -135,6 +144,7 @@ namespace Nodus.Editor
             _world.RenderTransform = group;
             _world.Children.Add(_groupLayer);
             _world.Children.Add(_wireLayer);
+            _world.Children.Add(_shadowLayer);
             _world.Children.Add(_nodeLayer);
             _world.Children.Add(_tempWire);
             _world.Children.Add(_guideX);
@@ -693,6 +703,13 @@ namespace Nodus.Editor
 
         protected override void OnMouseDown(MouseButtonEventArgs e)
         {
+            if (_stickyWire && _drag == DragMode.Wire)
+            {
+                // wire picked from a collapsed node follows the mouse: left click = connect, other button = cancel
+                e.Handled = true;
+                if (e.ChangedButton != MouseButton.Left) CancelWire();
+                return;
+            }
             base.OnMouseDown(e);
             Focus();
             if (e.Handled) return;
@@ -840,12 +857,18 @@ namespace Nodus.Editor
                     }
                     break;
                 case DragMode.Wire:
+                {
+                    _stickyWire = false;
                     _tempWire.Visibility = Visibility.Collapsed;
                     _hoverView?.ClearPortHighlight(); _hoverView = null;
-                    var target = PortAt(e.GetPosition(_nodeLayer));
-                    if (target != null && target != _wireFrom) FinishWire(_wireFrom, target);
+                    var pos = e.GetPosition(_nodeLayer);
+                    var target = PortAt(pos);
+                    var from = _wireFrom;
                     _wireFrom = null;
+                    if (target != null && target != from) FinishWire(from, target);
+                    else if (target == null) DropOnCollapsed(from, pos);
                     break;
+                }
                 case DragMode.Select:
                     _selectionRect.Visibility = Visibility.Collapsed;
                     var r = new Rect(Canvas.GetLeft(_selectionRect), Canvas.GetTop(_selectionRect), _selectionRect.Width, _selectionRect.Height);
@@ -871,6 +894,87 @@ namespace Nodus.Editor
         }
 
         private NodeView _hoverView;
+        private bool _stickyWire;
+
+        private void CancelWire()
+        {
+            _drag = DragMode.None;
+            _stickyWire = false;
+            _wireFrom = null;
+            _tempWire.Visibility = Visibility.Collapsed;
+            _hoverView?.ClearPortHighlight(); _hoverView = null;
+            if (IsMouseCaptured) ReleaseMouseCapture();
+        }
+
+        /// <summary>Merged dot (collapsed node) under the point, or the collapsed node itself.</summary>
+        private (MergedPorts merged, NodeView view, Ellipse dot) CollapsedAt(Point p)
+        {
+            MergedPorts m = null; Ellipse dot = null;
+            VisualTreeHelper.HitTest(_nodeLayer, null, r =>
+            {
+                if (r.VisualHit is Ellipse el && el.Tag is MergedPorts mp) { m = mp; dot = el; return HitTestResultBehavior.Stop; }
+                return HitTestResultBehavior.Continue;
+            }, new PointHitTestParameters(p));
+            NodeView v = null;
+            if (_nodeLayer.InputHitTest(p) is DependencyObject d) v = FindParent<NodeView>(d);
+            if (m != null && _views.TryGetValue(m.Node, out var mv)) v = mv;
+            return (m, v, dot);
+        }
+
+        private static Compatibility Compat(Port from, Port to) =>
+            from is OutputPort ? PortCompatibility.Check(from.DataType, to.DataType) : PortCompatibility.Check(to.DataType, from.DataType);
+
+        /// <summary>Wire dropped on a collapsed node: connects directly if only one port fits, otherwise asks which port.</summary>
+        private void DropOnCollapsed(Port from, Point p)
+        {
+            if (from == null) return;
+            var (_, v, _) = CollapsedAt(p);
+            if (v == null || !v.IsCollapsed || v.Node == from.Owner) return;
+            var cands = (from is OutputPort ? v.Node.Inputs.Cast<Port>() : v.Node.Outputs.Cast<Port>()).ToList();
+            if (cands.Count == 0) return;
+            if (cands.Count == 1) { FinishWire(from, cands[0]); return; }
+            var m = new ContextMenu();
+            m.Items.Add(new MenuItem { Header = from is OutputPort ? "Connect to input:" : "Connect from output:", IsEnabled = false });
+            foreach (var c in cands.OrderBy(c => (int)Compat(from, c)))
+            {
+                var cc = c;
+                var comp = Compat(from, c);
+                var mi = new MenuItem
+                {
+                    Header = $"{c.Name}  ({NodeHelp.TypeName(c.DataType)})" + (c is InputPort ip && ip.IsConnected ? "  – connected" : ""),
+                    Icon = new Ellipse { Width = 9, Height = 9, Fill = new SolidColorBrush(comp == Compatibility.Yes ? Color.FromRgb(0x5C, 0xD6, 0x7A) : comp == Compatibility.Maybe ? Color.FromRgb(0xF2, 0xC1, 0x4E) : Color.FromRgb(0xE0, 0x55, 0x55)) },
+                };
+                mi.Click += (s, e) => FinishWire(from, cc);
+                m.Items.Add(mi);
+            }
+            m.PlacementTarget = this;
+            m.IsOpen = true;
+        }
+
+        /// <summary>Click on a merged dot of a collapsed node: choose the port, then the wire follows the mouse until the next click.</summary>
+        public void PickPortToDrag(FrameworkElement dot, List<Port> ports)
+        {
+            var m = new ContextMenu { PlacementTarget = dot };
+            m.Items.Add(new MenuItem { Header = ports[0] is InputPort ? "Drag from input:" : "Drag from output:", IsEnabled = false });
+            foreach (var p in ports)
+            {
+                var pp = p;
+                var mi = new MenuItem { Header = $"{p.Name}  ({NodeHelp.TypeName(p.DataType)})" };
+                mi.Click += (s, e) => Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    Focus();
+                    _wireFrom = pp;
+                    _drag = DragMode.Wire;
+                    _stickyWire = true;
+                    _tempWire.Visibility = Visibility.Visible;
+                    var c = PortCenter(pp) ?? new Point();
+                    _tempWire.Data = Bezier(c, Mouse.GetPosition(_world));
+                    CaptureMouse();
+                }), System.Windows.Threading.DispatcherPriority.Input);
+                m.Items.Add(mi);
+            }
+            m.IsOpen = true;
+        }
 
         /// <summary>Highlights the ports of the node under the mouse while a wire is dragged.</summary>
         private void UpdateWireHover(Point p)
@@ -882,7 +986,11 @@ namespace Nodus.Editor
             if (v == null || _wireFrom == null) { _tempWire.Stroke = Theme.WireSelected; return; }
             var under = PortAt(p);
             if (under != null && under.Owner != v.Node) under = null;
-            v.HighlightPorts(_wireFrom, under);
+            var (merged, _, dot) = CollapsedAt(p);
+            if (merged != null && merged.Node != v.Node) dot = null;
+            if (under == null && merged != null && dot != null)
+                under = merged.Ports.Where(x => (x is InputPort) == (_wireFrom is OutputPort)).OrderBy(x => (int)Compat(_wireFrom, x)).FirstOrDefault();
+            v.HighlightPorts(_wireFrom, under, dot);
             // the dragged wire shows the result for the port under the mouse
             Brush stroke = Theme.WireSelected;
             if (under != null && (under is InputPort) == (_wireFrom is OutputPort))
@@ -940,6 +1048,7 @@ namespace Nodus.Editor
         {
             base.OnKeyDown(e);
             if (e.OriginalSource is TextBox) return;
+            if (e.Key == Key.Escape && _drag == DragMode.Wire) { CancelWire(); e.Handled = true; return; }
             if (e.Key == Key.Delete || e.Key == Key.Back) { DeleteSelection(); e.Handled = true; return; }
             if (e.Key == Key.F2 && SelectedViews.Count() == 1) { RenameNode(SelectedViews.First()); e.Handled = true; return; }
             if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt))
@@ -1315,9 +1424,15 @@ namespace Nodus.Editor
             var txt = InputDialog.Show(Window.GetWindow(this), $"Values for '{ip.Name}'",
                 $"One value per line ({ip.DataType.Name}). Points as x,y,z. Use '.' as decimal separator.", current, true);
             if (txt == null) return;
+            SetPersistentFromText(ip, txt);
+        }
+
+        /// <summary>Stores the values typed for an input (one per line) – used by the dialog and the inline boxes of the Params nodes.</summary>
+        public void SetPersistentFromText(InputPort ip, string txt)
+        {
             Snapshot();
             var values = new List<object>();
-            foreach (var raw in txt.Replace("\r\n", "\n").Split('\n'))
+            foreach (var raw in (txt ?? "").Replace("\r\n", "\n").Split('\n'))
             {
                 var line = raw.Trim();
                 if (line.Length == 0) continue;
@@ -1328,6 +1443,9 @@ namespace Nodus.Editor
             SetDirty(true);
             RequestSolve();
         }
+
+        public static string PersistentText(InputPort ip) =>
+            string.Join(Environment.NewLine, ip.PersistentData.AllData().Select(o => o == null ? "" : Core.Data.DisplayFormatter.Format(o)));
 
         private static object ParseLiteral(string s, Type target)
         {

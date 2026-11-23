@@ -558,6 +558,32 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void PresetFromOneNodeCreatesThatNodeWithSettings()
+        {
+            var g = new NodeGraph();
+            var sl = g.Add(new SliderNode { Label = "Stufenhöhe", Min = 100, Max = 250, Value = 175, Collapse = 1 });
+            var def = ComponentDefinition.PresetFrom(g, sl, "Stufenhöhe");
+            var def2 = ComponentDefinition.FromJson(def.ToJson());
+            Assert.True(def2.IsPreset);
+            Assert.Equal(typeof(SliderNode), def2.ToInfo().Type);
+            ComponentLibrary.Register(def2);
+            try
+            {
+                var n = Assert.IsType<SliderNode>(NodeRegistry.Create(def2.Id));
+                Assert.Equal(175, n.Value);
+                Assert.Equal(250, n.Max);
+                Assert.Equal("Stufenhöhe", n.Label);
+                Assert.Equal("Stufenhöhe", n.PresetName);
+                Assert.Null(n.Graph);
+                var g2 = new NodeGraph();
+                g2.Add(n);
+                var back = GraphSerializer.Deserialize(GraphSerializer.Serialize(g2)).Graph.Nodes.OfType<SliderNode>().Single();
+                Assert.Equal("Stufenhöhe", back.PresetName);
+            }
+            finally { ComponentLibrary.Remove(def2.Id); }
+        }
+
+        [Fact]
         public void CollapseLevelIsSavedForAllNodes()
         {
             var g = new NodeGraph();

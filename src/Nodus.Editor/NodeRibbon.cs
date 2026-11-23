@@ -171,7 +171,7 @@ namespace Nodus.Editor
             ToolTipService.SetShowDuration(b, 60000);
             ToolTipService.SetInitialShowDelay(b, 400);
             b.ToolTipOpening += (s, e) => { Node sample = null; try { sample = NodeRegistry.Create(n.Id); } catch { } tip.Content = NodeHelp.Build(n, sample, false); };
-            if (n.Type == typeof(Nodus.Core.Nodes.ComponentNode))
+            if (Nodus.Core.Nodes.ComponentLibrary.Find(n.Id) != null)
             {
                 var cm = new ContextMenu();
                 MenuItem Mi(string h, Action a) { var mi = new MenuItem { Header = h }; mi.Click += (o, e) => a(); return mi; }
