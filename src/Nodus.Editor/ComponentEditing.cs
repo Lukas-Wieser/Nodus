@@ -97,6 +97,41 @@ namespace Nodus.Editor
             canvas.RequestSolve();
         }
 
+        public static void Export(Window owner, ComponentDefinition def)
+        {
+            var dlg = new Microsoft.Win32.SaveFileDialog
+            {
+                Title = "Export custom node", Filter = "Nodus custom node (*.nodusc)|*.nodusc",
+                FileName = Path.GetFileName(NewFileName(def)),
+            };
+            if (dlg.ShowDialog(owner) != true) return;
+            try { File.WriteAllText(dlg.FileName, def.ToJson()); }
+            catch (Exception ex) { MessageBox.Show(owner, ex.Message, "Nodus", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        }
+
+        /// <summary>Removes a custom node from the library; its file goes to the recycle bin. Instances in open files keep working (the definition is embedded).</summary>
+        public static void Delete(Window owner, ComponentDefinition def)
+        {
+            var file = def.SourceFile;
+            var msg = file != null && File.Exists(file)
+                ? $"Delete the custom node '{def.Name}' from the library?\n\nThe file is moved to the recycle bin:\n{file}\n\nNodes already placed in open files keep working."
+                : $"Remove the custom node '{def.Name}' from the ribbon?\n\nIt is not stored in a library folder (only embedded in a file), so it comes back when such a file is opened.";
+            if (MessageBox.Show(owner, msg, "Nodus", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+            if (file != null && File.Exists(file))
+            {
+                try
+                {
+                    Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(file, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(owner, $"The file could not be deleted:\n{ex.Message}", "Nodus", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+            }
+            ComponentLibrary.Remove(def.Id);
+        }
+
         internal static string NewFileName(ComponentDefinition def)
         {
             var safe = new string(def.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c).ToArray()).Trim();

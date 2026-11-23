@@ -1,13 +1,15 @@
 # Node-Katalog
 
 Automatisch aus den `[Node]`-Attributen erzeugt. Die Id wird in `.nodus`-Dateien gespeichert; umbenannte Ids werden beim Laden über eine Kompatibilitätsliste (`GraphSerializer.LegacyIds`) umgesetzt.
-Gesamt: **181 Nodes** (plus eigene Komponenten im Tab „Custom“)
+Gesamt: **183 Nodes** (plus eigene Komponenten im Tab „Custom“)
 
 
 ## Params
 
 | Gruppe | Node | Id | Beschreibung |
 |---|---|---|---|
+| Remote | Remote Sender | `core.remote.sender` | Stores data under a name. Every Remote Receiver with the same name gets it – without a wire. |
+| Remote | Remote Receiver | `core.remote.receiver` | Gets the data of the Remote Sender(s) with the same name. |
 | Component | Component Input | `core.component.input` | Input of a custom component. Its label is the input name; Default is used when nothing is connected (then the input is optional). |
 | Component | Component Output | `core.component.output` | Output of a custom component. Its label is the output name. |
 | Geometry | Point | `core.param.point` | 3D points. |

@@ -94,6 +94,11 @@ Zeichnungs-Nodes erzeugen nur bei `Run = true` (z. B. mit einem *Button*) und er
 | Bearbeiten | Ctrl+C/V/D, Entf, Ctrl+Z/Y, Ctrl+A, F5 = alles neu rechnen |
 | Port-Optionen | Rechtsklick: Modifier, gespeicherte Werte, trennen; Tooltip zeigt Daten |
 | Node-Optionen | Rechtsklick: Umbenennen, Matching, Aktiv, Inputs +/- , Tekla-Optionen |
+| Slider-Wert eintippen | Doppelklick auf den Slider; Werte außerhalb von Min/Max erweitern den Bereich, Nachkommastellen werden übernommen |
+| Gruppen | Nodes markieren → Ctrl+G (oder Rechtsklick → *Group selection…*); Titel ziehen = Gruppe verschieben, Doppelklick = umbenennen, Rechtsklick = Farbe, Knoten hinzufügen, auflösen |
+| Variablen statt langer Drähte | *Params › Remote*: **Remote Sender** (Name eintippen) und **Remote Receiver** (Name wählen) – gleicher Name = verbunden, Reihenfolge der Berechnung wird automatisch berücksichtigt |
+| 3D-Vorschau | F9 oder *Settings → Show 3D preview*: Drahtmodell aller Punkte/Linien/Polylinien und der Tekla-Teile (auch bei „Run“ aus); links ziehen = drehen, rechts/mittel = schieben, Rad = Zoom, Doppelklick = alles zeigen; Buttons 3D/Top/Bottom/Front/Back/Left/Right; Auswahl wird orange hervorgehoben |
+| Darstellung | *Settings → Background color* (Voreinstellungen oder #RRGGBB), *Settings → Large node symbols* |
 
 Pflicht-Inputs: gefüllter Port und `*`; fehlt einer, ist er rot und die Fußzeile des Nodes zeigt „Needs: …“. Optionale Inputs: hohler Port, kursiv.
 Farben: Port weiß = Item, blau = Liste, orange = Baum; Draht gestrichelt = mehrere Zweige. Kopf orange/rot = Warnung/Fehler (Tooltip am Kopf).
@@ -114,7 +119,7 @@ Geometrie-Node: *Geometry › Structures › Stair Tower Layout*; Vorlage neu er
 
 ## Eigene Komponenten (ohne Code)
 
-1. Nodes markieren → Rechtsklick → **Create custom node from selection…** (oder *Components* → Ctrl+G).
+1. Nodes markieren → Rechtsklick → **Create custom node from selection…** (oder *Components* → Ctrl+Shift+G).
 2. Name, Ribbon-Tab (Standard „Custom“), Gruppe, Symbol (1–3 Zeichen) und Beschreibung angeben.
 3. Drähte, die die Auswahl verlassen/betreten, werden zu Ausgängen/Eingängen; die Auswahl wird durch den neuen Node ersetzt.
 
@@ -127,6 +132,7 @@ Geometrie-Node: *Geometry › Structures › Stair Tower Layout*; Vorlage neu er
 | Vorschau | Im Bearbeiten-Fenster aus (keine Tekla-Objekte); *Live preview* rechnet mit den Defaults, Vorschau-Objekte werden beim Schließen gelöscht |
 | Tekla-Objekte | gehören der jeweiligen Instanz (nicht der Definition); Löschen der Instanz löscht ihre Objekte |
 | Auflösen | Rechtsklick → *Unpack* ersetzt die Instanz wieder durch ihren Inhalt |
+| Export / Löschen | Rechtsklick auf den Button im Ribbon-Tab: *Export…* (.nodusc-Datei), *Delete from library…* (Datei in den Papierkorb), *Open containing folder*; Export auch über Rechtsklick auf den Node |
 | Versionen | `revision` in der Definition; beim Laden gewinnt die neuere Revision (Bibliothek vs. eingebettet) |
 
 ## Eigene Nodes (C#)

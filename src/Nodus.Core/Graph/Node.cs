@@ -46,7 +46,7 @@ namespace Nodus.Core.Graph
 
         /// <summary>Custom label; null = use <see cref="NodeInfo.Name"/>.</summary>
         public string Label { get; set; }
-        public string DisplayName => string.IsNullOrEmpty(Label) ? Info?.Name ?? GetType().Name : Label;
+        public virtual string DisplayName => string.IsNullOrEmpty(Label) ? Info?.Name ?? GetType().Name : Label;
 
         public double X { get; set; }
         public double Y { get; set; }
@@ -89,6 +89,9 @@ namespace Nodus.Core.Graph
 
         /// <summary>Called when the node has been added to a graph.</summary>
         public virtual void OnAdded(NodeGraph graph) { }
+
+        /// <summary>Nodes this node depends on without a wire (e.g. a remote receiver on its senders).</summary>
+        public virtual IEnumerable<Node> HiddenSources(NodeGraph graph) => Enumerable.Empty<Node>();
 
         /// <summary>Called when the node is removed from a graph (e.g. to delete objects it created).</summary>
         public virtual void OnRemoved(NodeGraph graph) { }

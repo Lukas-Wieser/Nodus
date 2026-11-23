@@ -503,5 +503,54 @@ namespace Nodus.Core.Tests
             Assert.True(st.Outputs[6].Data.BranchCount > 20);
         }
     }
+
+    public class RemoteAndGroupTests
+    {
+        public RemoteAndGroupTests() => Fixture.Init();
+
+        [Fact]
+        public void RemoteSenderFeedsReceiverWithoutWire()
+        {
+            var g = new NodeGraph();
+            var add = g.Add(new AddNode());                      // receiver result + 1, added first on purpose
+            add.Inputs[1].PersistentData = DataTree.FromList(new object[] { 1.0 });
+            var rec = g.Add(new RemoteReceiverNode { Key = "len" });
+            var slider = g.Add(new SliderNode { Value = 5 });
+            var snd = g.Add(new RemoteSenderNode { Key = "LEN" });
+            g.Connect(slider.Outputs[0], snd.Inputs[0]);
+            g.Connect(rec.Outputs[0], add.Inputs[0]);
+            g.Solve();
+            Assert.Equal(6.0, add.Outputs[0].Data.FirstItem);
+
+            slider.Value = 9;
+            g.Solve();
+            Assert.Equal(10.0, add.Outputs[0].Data.FirstItem);
+
+            snd.Key = "other";
+            g.Solve();
+            Assert.Contains(rec.Messages, m => m.Level == MessageLevel.Warning);
+
+            var json = GraphSerializer.Serialize(g);
+            var g2 = GraphSerializer.Deserialize(json).Graph;
+            Assert.Equal("other", g2.Nodes.OfType<RemoteSenderNode>().Single().Key);
+        }
+
+        [Fact]
+        public void GroupsAreSavedAndFollowNodes()
+        {
+            var g = new NodeGraph();
+            var a = g.Add(new SliderNode());
+            var b = g.Add(new AddNode());
+            var grp = new NodeGroup { Name = "Inputs", Color = "#E0A33B" };
+            grp.Members.Add(a.Id); grp.Members.Add(b.Id);
+            g.Groups.Add(grp);
+            var g2 = GraphSerializer.Deserialize(GraphSerializer.Serialize(g)).Graph;
+            Assert.Single(g2.Groups);
+            Assert.Equal("Inputs", g2.Groups[0].Name);
+            Assert.Equal(2, g2.Groups[0].Members.Count);
+            g2.Remove(g2.Nodes[0]); g2.Remove(g2.Nodes[0]);
+            Assert.Empty(g2.Groups);
+        }
+    }
 }
 }

@@ -22,14 +22,20 @@ namespace Nodus.Editor
         private readonly TreeView _library = new TreeView();
         private readonly TextBox _search = new TextBox { Margin = new Thickness(4) };
         private string _file;
-        private readonly UserSettings _settings = UserSettings.Load();
+        private readonly UserSettings _settings = UserSettings.Current;
         private NodeRibbon _ribbon;
         private FrameworkElement _libraryPanel;
+        private PreviewPanel _preview;
+        private ColumnDefinition _previewColumn, _splitterColumn;
+        private GridSplitter _splitter;
+        private MenuItem _showPreviewItem;
 
         public static readonly RoutedUICommand RecomputeCmd = new RoutedUICommand("Recompute", "Recompute", typeof(MainWindow), new InputGestureCollection { new KeyGesture(Key.F5) });
         public static readonly RoutedUICommand DuplicateCmd = new RoutedUICommand("Duplicate", "Duplicate", typeof(MainWindow), new InputGestureCollection { new KeyGesture(Key.D, ModifierKeys.Control) });
         public static readonly RoutedUICommand FitCmd = new RoutedUICommand("Zoom to fit", "Fit", typeof(MainWindow), new InputGestureCollection { new KeyGesture(Key.F, ModifierKeys.Control | ModifierKeys.Shift) });
-        public static readonly RoutedUICommand ComponentCmd = new RoutedUICommand("Create custom node", "Component", typeof(MainWindow), new InputGestureCollection { new KeyGesture(Key.G, ModifierKeys.Control) });
+        public static readonly RoutedUICommand ComponentCmd = new RoutedUICommand("Create custom node", "Component", typeof(MainWindow), new InputGestureCollection { new KeyGesture(Key.G, ModifierKeys.Control | ModifierKeys.Shift) });
+        public static readonly RoutedUICommand GroupCmd = new RoutedUICommand("Group", "Group", typeof(MainWindow), new InputGestureCollection { new KeyGesture(Key.G, ModifierKeys.Control) });
+        public static readonly RoutedUICommand PreviewCmd = new RoutedUICommand("Preview", "Preview", typeof(MainWindow), new InputGestureCollection { new KeyGesture(Key.F9) });
         public static readonly RoutedUICommand AddCmd = new RoutedUICommand("Add node", "Add", typeof(MainWindow), new InputGestureCollection { new KeyGesture(Key.Space, ModifierKeys.Control) });
 
         public MainWindow()
@@ -59,8 +65,22 @@ namespace Nodus.Editor
             _libraryPanel = BuildLibrary();
             DockPanel.SetDock(_libraryPanel, Dock.Left);
             dock.Children.Add(_libraryPanel);
+            var work = new Grid();
+            work.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            _splitterColumn = new ColumnDefinition { Width = GridLength.Auto };
+            _previewColumn = new ColumnDefinition { Width = new GridLength(_settings.PreviewWidth), MinWidth = 0 };
+            work.ColumnDefinitions.Add(_splitterColumn);
+            work.ColumnDefinitions.Add(_previewColumn);
+            work.Children.Add(_canvas);
+            _splitter = new GridSplitter { Width = 5, HorizontalAlignment = HorizontalAlignment.Stretch, Background = Theme.ChromeBackground, ResizeBehavior = GridResizeBehavior.PreviousAndNext };
+            _splitter.DragCompleted += (s, e) => { if (_previewColumn.ActualWidth > 150) { _settings.PreviewWidth = _previewColumn.ActualWidth; _settings.Save(); } };
+            Grid.SetColumn(_splitter, 1);
+            work.Children.Add(_splitter);
+            _preview = new PreviewPanel(_canvas);
+            Grid.SetColumn(_preview, 2);
+            work.Children.Add(_preview);
             ApplyLayoutSettings();
-            dock.Children.Add(_canvas);
+            dock.Children.Add(work);
             Content = dock;
 
             Bindings();
@@ -120,12 +140,14 @@ namespace Nodus.Editor
             edit.Items.Add(M("_Duplicate", DuplicateCmd, gesture: "Ctrl+D"));
             edit.Items.Add(M("_Delete", ApplicationCommands.Delete));
             edit.Items.Add(M("Select _All", ApplicationCommands.SelectAll));
+            edit.Items.Add(M("_Group selection…", GroupCmd, gesture: "Ctrl+G"));
             edit.Items.Add(new Separator());
             edit.Items.Add(M("Add _node…", AddCmd, gesture: "Ctrl+Space / double click"));
             menu.Items.Add(edit);
 
             var view = new MenuItem { Header = "_View", Foreground = Theme.Text };
             view.Items.Add(M("Zoom to _fit", FitCmd, gesture: "Ctrl+Shift+F"));
+            view.Items.Add(M("3D _preview on/off", PreviewCmd, gesture: "F9"));
             menu.Items.Add(view);
 
             var settings = new MenuItem { Header = "S_ettings", Foreground = Theme.Text };
@@ -133,14 +155,36 @@ namespace Nodus.Editor
             showRibbon.Click += (s, e) => { _settings.ShowRibbon = showRibbon.IsChecked; _settings.Save(); ApplyLayoutSettings(); };
             var showTree = new MenuItem { Header = "Show node _tree (sidebar)", IsCheckable = true, IsChecked = _settings.ShowLibraryTree, Foreground = Brushes.Black };
             showTree.Click += (s, e) => { _settings.ShowLibraryTree = showTree.IsChecked; _settings.Save(); ApplyLayoutSettings(); };
+            _showPreviewItem = new MenuItem { Header = "Show 3D _preview", IsCheckable = true, IsChecked = _settings.ShowPreview, Foreground = Brushes.Black, InputGestureText = "F9" };
+            _showPreviewItem.Click += (s, e) => TogglePreview(_showPreviewItem.IsChecked);
+            var largeIcons = new MenuItem { Header = "_Large node symbols", IsCheckable = true, IsChecked = _settings.LargeNodeIcons, Foreground = Brushes.Black };
+            largeIcons.Click += (s, e) => { _settings.LargeNodeIcons = largeIcons.IsChecked; _settings.Save(); _canvas.ReloadViews(_canvas.SelectedViews.Select(v => v.Node).ToList()); };
+            var bg = new MenuItem { Header = "_Background color", Foreground = Brushes.Black };
+            foreach (var (name, hex) in new[] { ("Dark (default)", UserSettings.DefaultCanvasColor), ("Darker", "#14171A"), ("Graphite", "#2B2F36"), ("Blue gray", "#263238"), ("Mid gray", "#5A6068"), ("Light gray", "#D5D9DE"), ("White", "#FFFFFF") })
+            {
+                var h = hex;
+                var mi = new MenuItem { Header = name, Foreground = Brushes.Black, Icon = new System.Windows.Shapes.Rectangle { Width = 14, Height = 14, Stroke = Brushes.Gray, Fill = new SolidColorBrush(ParseColor(hex)) } };
+                mi.Click += (s, e) => SetCanvasColor(h);
+                bg.Items.Add(mi);
+            }
+            bg.Items.Add(new Separator());
+            bg.Items.Add(M("Custom… (#RRGGBB)", a: () =>
+            {
+                var t = InputDialog.Show(this, "Background color", "Color as #RRGGBB (e.g. #20262E):", _settings.CanvasColor);
+                if (t != null) SetCanvasColor(t.Trim());
+            }));
             settings.Items.Add(showRibbon);
             settings.Items.Add(showTree);
+            settings.Items.Add(_showPreviewItem);
+            settings.Items.Add(new Separator());
+            settings.Items.Add(largeIcons);
+            settings.Items.Add(bg);
             settings.Items.Add(new Separator());
             settings.Items.Add(M("Component _folders…", a: EditComponentFolders));
             menu.Items.Add(settings);
 
             var comp = new MenuItem { Header = "_Components", Foreground = Theme.Text };
-            comp.Items.Add(M("_Create custom node from selection…", ComponentCmd, gesture: "Ctrl+G"));
+            comp.Items.Add(M("_Create custom node from selection…", ComponentCmd, gesture: "Ctrl+Shift+G"));
             comp.Items.Add(M("_Edit selected custom node…", a: () =>
             {
                 var cn = _canvas.SelectedViews.Select(v => v.Node).OfType<ComponentNode>().FirstOrDefault();
@@ -247,6 +291,28 @@ namespace Nodus.Editor
             }
         }
 
+        private static Color ParseColor(string hex)
+        {
+            try { return (Color)ColorConverter.ConvertFromString(hex); }
+            catch { return (Color)ColorConverter.ConvertFromString(UserSettings.DefaultCanvasColor); }
+        }
+
+        private void SetCanvasColor(string hex)
+        {
+            try { ColorConverter.ConvertFromString(hex); }
+            catch { MessageBox.Show(this, $"'{hex}' is not a valid color. Use #RRGGBB.", "Nodus"); return; }
+            _settings.CanvasColor = hex;
+            _settings.Save();
+            ApplyLayoutSettings();
+        }
+
+        private void TogglePreview(bool show)
+        {
+            _settings.ShowPreview = show;
+            _settings.Save();
+            ApplyLayoutSettings();
+        }
+
         private void LoadComponents()
         {
             var errors = ComponentLibrary.LoadFolders(_settings.AllComponentFolders());
@@ -268,6 +334,13 @@ namespace Nodus.Editor
         {
             if (_ribbon != null) _ribbon.Visibility = _settings.ShowRibbon ? Visibility.Visible : Visibility.Collapsed;
             if (_libraryPanel != null) _libraryPanel.Visibility = _settings.ShowLibraryTree ? Visibility.Visible : Visibility.Collapsed;
+            if (_preview != null)
+            {
+                _preview.Visibility = _splitter.Visibility = _settings.ShowPreview ? Visibility.Visible : Visibility.Collapsed;
+                _previewColumn.Width = _settings.ShowPreview ? new GridLength(Math.Max(200, _settings.PreviewWidth)) : new GridLength(0);
+            }
+            if (_showPreviewItem != null) _showPreviewItem.IsChecked = _settings.ShowPreview;
+            _canvas.Background = new SolidColorBrush(ParseColor(_settings.CanvasColor));
         }
 
         internal static int CategoryOrder(string c)
@@ -305,6 +378,8 @@ namespace Nodus.Editor
             Bind(RecomputeCmd, _canvas.Recompute);
             Bind(FitCmd, _canvas.ZoomToFit);
             Bind(ComponentCmd, () => ComponentEditing.CreateFromSelection(_canvas));
+            Bind(GroupCmd, _canvas.GroupSelection);
+            Bind(PreviewCmd, () => TogglePreview(!_settings.ShowPreview));
             Bind(AddCmd, () => _canvas.ShowQuickAdd(new Point(_canvas.ActualWidth / 2 - 140, _canvas.ActualHeight / 3), _canvas.ViewCenterWorld()));
             InputBindings.Add(new KeyBinding(ApplicationCommands.SaveAs, Key.S, ModifierKeys.Control | ModifierKeys.Shift));
             InputBindings.Add(new KeyBinding(ApplicationCommands.Redo, Key.Z, ModifierKeys.Control | ModifierKeys.Shift));

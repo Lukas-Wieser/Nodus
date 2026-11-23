@@ -24,6 +24,9 @@ namespace Nodus.Core.Graph
 
         public Dictionary<string, string> Metadata { get; } = new Dictionary<string, string>();
 
+        /// <summary>Visual groups of nodes (editor only, no effect on solving).</summary>
+        public List<NodeGroup> Groups { get; } = new List<NodeGroup>();
+
         /// <summary>Raised when a node asks for a new solution (e.g. slider moved). The host decides when to call <see cref="Solve"/>.</summary>
         public event EventHandler SolveRequested;
         public event EventHandler<SolveReport> SolutionCompleted;
@@ -62,6 +65,8 @@ namespace Nodus.Core.Graph
             {
                 _nodes.Remove(node);
                 node.Graph = null;
+                foreach (var g in Groups) g.Members.Remove(node.Id);
+                Groups.RemoveAll(g => g.Members.Count == 0);
                 OnChanged();
             }
         }
@@ -71,6 +76,8 @@ namespace Nodus.Core.Graph
         {
             foreach (var n in _nodes.ToList()) Remove(n, false);
         }
+
+        public NodeGroup GroupOf(Node n) => Groups.FirstOrDefault(g => g.Members.Contains(n.Id));
 
         public Node Find(Guid id) => _nodes.FirstOrDefault(n => n.Id == id);
 
@@ -131,8 +138,23 @@ namespace Nodus.Core.Graph
             return false;
         }
 
+        /// <summary>source -> nodes that depend on it without a wire.</summary>
+        private Dictionary<Node, List<Node>> HiddenTargets()
+        {
+            var d = new Dictionary<Node, List<Node>>();
+            foreach (var n in _nodes)
+                foreach (var src in n.HiddenSources(this))
+                {
+                    if (src == null || src == n || src.Graph != this) continue;
+                    if (!d.TryGetValue(src, out var l)) d[src] = l = new List<Node>();
+                    if (!l.Contains(n)) l.Add(n);
+                }
+            return d;
+        }
+
         public IEnumerable<Node> Downstream(Node start)
         {
+            var hidden = HiddenTargets();
             var seen = new HashSet<Node>();
             var stack = new Stack<Node>();
             stack.Push(start);
@@ -143,6 +165,7 @@ namespace Nodus.Core.Graph
                 yield return n;
                 foreach (var o in n.Outputs)
                     foreach (var t in o.Targets) stack.Push(t.Owner);
+                if (hidden.TryGetValue(n, out var ht)) foreach (var t in ht) stack.Push(t);
             }
         }
 
@@ -161,7 +184,9 @@ namespace Nodus.Core.Graph
         /// <summary>Nodes in dependency order (sources first).</summary>
         public List<Node> TopologicalOrder()
         {
+            var hidden = HiddenTargets();
             var indeg = _nodes.ToDictionary(n => n, n => n.Inputs.Sum(i => i.Sources.Count));
+            foreach (var l in hidden.Values) foreach (var t in l) indeg[t]++;
             var queue = new Queue<Node>(_nodes.Where(n => indeg[n] == 0));
             var order = new List<Node>(_nodes.Count);
             while (queue.Count > 0)
@@ -171,8 +196,11 @@ namespace Nodus.Core.Graph
                 foreach (var o in n.Outputs)
                     foreach (var t in o.Targets)
                         if (--indeg[t.Owner] == 0) queue.Enqueue(t.Owner);
+                if (hidden.TryGetValue(n, out var ht))
+                    foreach (var t in ht)
+                        if (--indeg[t] == 0) queue.Enqueue(t);
             }
-            if (order.Count != _nodes.Count) throw new InvalidOperationException("Graph contains a cycle.");
+            if (order.Count != _nodes.Count) throw new InvalidOperationException("Graph contains a cycle (check wires and remote sender/receiver names).");
             return order;
         }
 

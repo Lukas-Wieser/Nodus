@@ -57,6 +57,9 @@ namespace Nodus.Tekla
     [Node("tekla.model.beam", "Beam", "Tekla Model", "Parts", Description = "Creates/updates a beam between two points.", Keywords = "part steel profile member create")]
     public sealed class BeamNode : TeklaBakeNode<TSM.Beam>
     {
+        protected override object PreviewOf(SolveAccess da) =>
+            da.TryGet<Point3>(0, out var a) && da.TryGet<Point3>(1, out var b) ? new Line3(a, b) : null;
+
         protected override string OutputName => "Beam";
         protected override void DefineInputs()
         {
@@ -78,6 +81,9 @@ namespace Nodus.Tekla
     [Node("tekla.model.column", "Column", "Tekla Model", "Parts", Description = "Creates/updates a column from a base point and height.", Keywords = "part steel post vertical create")]
     public sealed class ColumnNode : TeklaBakeNode<TSM.Beam>
     {
+        protected override object PreviewOf(SolveAccess da) =>
+            da.TryGet<Point3>(0, out var a) ? new Line3(a, new Point3(a.X, a.Y, a.Z + da.GetOrDefault(1, 3000.0))) : null;
+
         protected override string OutputName => "Column";
         protected override void DefineInputs()
         {
@@ -100,6 +106,12 @@ namespace Nodus.Tekla
     [Node("tekla.model.polybeam", "Poly Beam", "Tekla Model", "Parts", Description = "Creates/updates a polybeam through points.", Keywords = "part bent polyline create")]
     public sealed class PolyBeamNode : TeklaBakeNode<TSM.PolyBeam>
     {
+        protected override object PreviewOf(SolveAccess da)
+        {
+            var pts = da.GetList<Point3>(0);
+            return pts.Count > 1 ? new Polyline3(pts) : null;
+        }
+
         protected override string OutputName => "PolyBeam";
         protected override void DefineInputs()
         {
@@ -130,6 +142,14 @@ namespace Nodus.Tekla
     [Node("tekla.model.contourplate", "Contour Plate", "Tekla Model", "Parts", Description = "Creates/updates a plate from a closed outline.", Keywords = "part plate sheet polygon create")]
     public sealed class ContourPlateNode : TeklaBakeNode<TSM.ContourPlate>
     {
+        protected override object PreviewOf(SolveAccess da)
+        {
+            var pts = da.GetList<Point3>(0).ToList();
+            if (pts.Count < 3) return null;
+            pts.Add(pts[0]);
+            return new Polyline3(pts);
+        }
+
         protected override string OutputName => "Plate";
         protected override void DefineInputs()
         {

@@ -21,6 +21,7 @@ namespace Nodus.Editor
     internal sealed class GraphCanvas : Border
     {
         private readonly Canvas _world = new Canvas();
+        private readonly Canvas _groupLayer = new Canvas();
         private readonly Canvas _wireLayer = new Canvas { IsHitTestVisible = true };
         private readonly Canvas _nodeLayer = new Canvas();
         private readonly ScaleTransform _scale = new ScaleTransform(1, 1);
@@ -49,10 +50,21 @@ namespace Nodus.Editor
 
         public event EventHandler<SolveReport> Solved;
         public event EventHandler DirtyChanged;
+        /// <summary>Raised (deferred, once per burst) when the node selection changed.</summary>
+        public event EventHandler SelectionChanged;
+        private bool _selectionPending;
+
+        internal void NotifySelection()
+        {
+            if (_selectionPending) return;
+            _selectionPending = true;
+            Dispatcher.BeginInvoke(new Action(() => { _selectionPending = false; SelectionChanged?.Invoke(this, EventArgs.Empty); }), DispatcherPriority.Background);
+        }
 
         public GraphCanvas()
         {
             Background = Theme.CanvasBackground;
+            try { Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(UserSettings.Current.CanvasColor)); } catch { }
             ClipToBounds = true;
             Focusable = true;
             FocusVisualStyle = null;
@@ -61,6 +73,7 @@ namespace Nodus.Editor
             group.Children.Add(_scale);
             group.Children.Add(_pan);
             _world.RenderTransform = group;
+            _world.Children.Add(_groupLayer);
             _world.Children.Add(_wireLayer);
             _world.Children.Add(_nodeLayer);
             _world.Children.Add(_tempWire);
@@ -91,6 +104,7 @@ namespace Nodus.Editor
             Graph.Clear();
             _nodeLayer.Children.Clear();
             _wireLayer.Children.Clear();
+            ClearGroupViews();
             _views.Clear();
             _wires.Clear();
             AttachGraph(g);
@@ -218,6 +232,7 @@ namespace Nodus.Editor
         {
             _nodeLayer.Children.Clear();
             _wireLayer.Children.Clear();
+            ClearGroupViews();
             _views.Clear();
             _wires.Clear();
             foreach (var n in Graph.Nodes) AddView(n);
@@ -366,6 +381,159 @@ namespace Nodus.Editor
             }
             if (_wireEnds.Count > _wires.Count * 2 + 16)
                 foreach (var dead in _wireEnds.Keys.Where(p => !_wires.ContainsValue(p)).ToList()) _wireEnds.Remove(dead);
+            UpdateGroups();
+        }
+
+        // ------------------------------------------------------------------ groups
+
+        private sealed class GroupVisual
+        {
+            public Rectangle Frame;
+            public Border Title;
+            public TextBlock Text;
+            public Rect Last = Rect.Empty;
+            public string LastName, LastColor;
+        }
+
+        private readonly Dictionary<NodeGroup, GroupVisual> _groupViews = new Dictionary<NodeGroup, GroupVisual>();
+
+        private void ClearGroupViews()
+        {
+            _groupLayer.Children.Clear();
+            _groupViews.Clear();
+        }
+
+        private static Color ParseColor(string hex, Color fallback)
+        {
+            try { return (Color)ColorConverter.ConvertFromString(hex); } catch { return fallback; }
+        }
+
+        private void UpdateGroups()
+        {
+            foreach (var dead in _groupViews.Keys.Where(g => !Graph.Groups.Contains(g)).ToList())
+            {
+                _groupLayer.Children.Remove(_groupViews[dead].Frame);
+                _groupLayer.Children.Remove(_groupViews[dead].Title);
+                _groupViews.Remove(dead);
+            }
+            foreach (var g in Graph.Groups)
+            {
+                var members = g.Members.Select(id => _views.Keys.FirstOrDefault(n => n.Id == id)).Where(n => n != null && _views.ContainsKey(n)).Select(n => _views[n]).ToList();
+                if (!_groupViews.TryGetValue(g, out var gv))
+                {
+                    gv = new GroupVisual
+                    {
+                        Frame = new Rectangle { RadiusX = 10, RadiusY = 10, StrokeThickness = 1.5, IsHitTestVisible = false },
+                        Text = new TextBlock { FontWeight = FontWeights.SemiBold, FontSize = 12, Foreground = Brushes.White, Margin = new Thickness(8, 2, 8, 2) },
+                    };
+                    gv.Title = new Border { CornerRadius = new CornerRadius(6, 6, 0, 0), Child = gv.Text, Cursor = Cursors.SizeAll, Tag = g, ToolTip = "Drag to move the group, right-click for options" };
+                    var gg = g;
+                    gv.Title.MouseLeftButtonDown += (o, e) =>
+                    {
+                        if (e.ClickCount == 2) { RenameGroup(gg); e.Handled = true; return; }
+                        BeginGroupDrag(gg, e);
+                    };
+                    gv.Title.ContextMenu = new ContextMenu();
+                    gv.Title.ContextMenuOpening += (o, e) => FillGroupMenu(gg, gv.Title.ContextMenu);
+                    _groupLayer.Children.Add(gv.Frame);
+                    _groupLayer.Children.Add(gv.Title);
+                    _groupViews[g] = gv;
+                }
+                if (members.Count == 0) continue;
+                double x0 = members.Min(v => v.Node.X), y0 = members.Min(v => v.Node.Y);
+                double x1 = members.Max(v => v.Node.X + v.ActualWidth), y1 = members.Max(v => v.Node.Y + v.ActualHeight);
+                var r = new Rect(x0 - 14, y0 - 36, x1 - x0 + 28, y1 - y0 + 50);
+                if (r != gv.Last)
+                {
+                    gv.Last = r;
+                    Canvas.SetLeft(gv.Frame, r.X); Canvas.SetTop(gv.Frame, r.Y);
+                    gv.Frame.Width = r.Width; gv.Frame.Height = r.Height;
+                    Canvas.SetLeft(gv.Title, r.X); Canvas.SetTop(gv.Title, r.Y);
+                    gv.Title.MaxWidth = r.Width;
+                }
+                if (gv.LastName != g.Name) { gv.LastName = g.Name; gv.Text.Text = g.Name; }
+                if (gv.LastColor != g.Color)
+                {
+                    gv.LastColor = g.Color;
+                    var c = ParseColor(g.Color, Color.FromRgb(0x5B, 0x8D, 0xEF));
+                    gv.Frame.Fill = new SolidColorBrush(Color.FromArgb(0x26, c.R, c.G, c.B));
+                    gv.Frame.Stroke = new SolidColorBrush(Color.FromArgb(0xB0, c.R, c.G, c.B));
+                    gv.Title.Background = new SolidColorBrush(Color.FromArgb(0xD0, c.R, c.G, c.B));
+                }
+            }
+        }
+
+        public static readonly (string Name, string Hex)[] GroupColors =
+        {
+            ("Blue", "#5B8DEF"), ("Green", "#3FB68B"), ("Orange", "#E5793B"), ("Yellow", "#D9B23A"),
+            ("Purple", "#B07CE8"), ("Red", "#D9534F"), ("Teal", "#33B5C9"), ("Gray", "#8C99A6"),
+        };
+
+        public void GroupSelection()
+        {
+            var sel = SelectedViews.Select(v => v.Node).ToList();
+            if (sel.Count == 0) return;
+            var name = InputDialog.Show(Window.GetWindow(this), "Group", "Name of the group:", "Group");
+            if (name == null) return;
+            Snapshot();
+            foreach (var g in Graph.Groups) foreach (var n in sel) g.Members.Remove(n.Id);   // a node belongs to one group
+            Graph.Groups.RemoveAll(g => g.Members.Count == 0);
+            var grp = new NodeGroup { Name = string.IsNullOrWhiteSpace(name) ? "Group" : name.Trim(), Color = GroupColors[Graph.Groups.Count % GroupColors.Length].Hex };
+            foreach (var n in sel) grp.Members.Add(n.Id);
+            Graph.Groups.Add(grp);
+            SetDirty(true);
+            UpdateGroups();
+        }
+
+        private void RenameGroup(NodeGroup g)
+        {
+            var name = InputDialog.Show(Window.GetWindow(this), "Group", "Name of the group:", g.Name);
+            if (string.IsNullOrWhiteSpace(name)) return;
+            Snapshot(); g.Name = name.Trim(); SetDirty(true); UpdateGroups();
+        }
+
+        private void FillGroupMenu(NodeGroup g, ContextMenu m)
+        {
+            m.Items.Clear();
+            m.Items.Add(new MenuItem { Header = g.Name, IsEnabled = false });
+            m.Items.Add(new Separator());
+            m.Items.Add(Item("Rename…", () => RenameGroup(g)));
+            var colors = new MenuItem { Header = "Color" };
+            foreach (var c in GroupColors)
+            {
+                var cc = c;
+                var mi = Item(c.Name, () => { Snapshot(); g.Color = cc.Hex; SetDirty(true); UpdateGroups(); }, string.Equals(g.Color, c.Hex, StringComparison.OrdinalIgnoreCase));
+                mi.Icon = new Rectangle { Width = 12, Height = 12, Fill = new SolidColorBrush(ParseColor(c.Hex, Colors.Gray)) };
+                colors.Items.Add(mi);
+            }
+            m.Items.Add(colors);
+            m.Items.Add(Item("Select nodes", () => SelectGroup(g)));
+            m.Items.Add(Item("Add selected nodes", () =>
+            {
+                Snapshot();
+                foreach (var v in SelectedViews) { foreach (var o in Graph.Groups) o.Members.Remove(v.Node.Id); g.Members.Add(v.Node.Id); }
+                Graph.Groups.RemoveAll(x => x.Members.Count == 0);
+                SetDirty(true); UpdateGroups();
+            }, false, SelectedViews.Any()));
+            m.Items.Add(new Separator());
+            m.Items.Add(Item("Ungroup", () => { Snapshot(); Graph.Groups.Remove(g); SetDirty(true); UpdateGroups(); }));
+        }
+
+        private void SelectGroup(NodeGroup g)
+        {
+            ClearSelection();
+            foreach (var kv in _views) if (g.Members.Contains(kv.Key.Id)) kv.Value.IsSelected = true;
+        }
+
+        private void BeginGroupDrag(NodeGroup g, MouseButtonEventArgs e)
+        {
+            Focus();
+            SelectGroup(g);
+            _drag = DragMode.Node;
+            _dragStart = _dragLast = WorldPos(e);
+            _movedSinceSnapshot = false;
+            CaptureMouse();
+            e.Handled = true;
         }
 
         // ------------------------------------------------------------------ mouse interaction
@@ -393,7 +561,7 @@ namespace Nodus.Editor
             Focus();
             if (e.Handled) return;
             if (e.ChangedButton == MouseButton.Right && e.OriginalSource is DependencyObject src &&
-                (FindParent<NodeView>(src) != null || src is Path)) return;
+                (FindParent<NodeView>(src) != null || src is Path || (src is FrameworkElement fe0 && (fe0.Tag is NodeGroup || (fe0.Parent as FrameworkElement)?.Tag is NodeGroup)))) return;
             if (e.ChangedButton == MouseButton.Middle || e.ChangedButton == MouseButton.Right ||
                 (e.ChangedButton == MouseButton.Left && Keyboard.IsKeyDown(Key.Space)))
             {
@@ -807,6 +975,10 @@ namespace Nodus.Editor
                 m.Items.Add(Item("Edit custom node…", () => ComponentEditing.Edit(this, cn)));
                 m.Items.Add(Item("Unpack (replace by its content)", () => ComponentEditing.Unpack(this, cn)));
             }
+            m.Items.Add(Item("Group selection…", () => { if (!v.IsSelected) { ClearSelection(); v.IsSelected = true; } GroupSelection(); }));
+            var grpOf = Graph.GroupOf(n);
+            if (grpOf != null) m.Items.Add(Item($"Remove from group '{grpOf.Name}'", () => { Snapshot(); grpOf.Members.Remove(n.Id); Graph.Groups.RemoveAll(x => x.Members.Count == 0); SetDirty(true); UpdateGroups(); }));
+            if (n is ComponentNode cn2) m.Items.Add(Item("Export custom node…", () => ComponentEditing.Export(Window.GetWindow(this), ComponentLibrary.Find(cn2.Definition.Id) ?? cn2.Definition)));
             m.Items.Add(Item(SelectedViews.Count() > 1 || !v.IsSelected ? "Create custom node from selection…" : "Create custom node from this node…", () =>
             {
                 if (!v.IsSelected) { ClearSelection(); v.IsSelected = true; }

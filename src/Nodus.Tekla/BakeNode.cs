@@ -61,7 +61,7 @@ namespace Nodus.Tekla
     /// Base class for nodes that create Tekla model objects ("live" objects that follow the graph).
     /// A trailing "Run" input disables changes; while false, previously created objects stay untouched.
     /// </summary>
-    public abstract class TeklaBakeNode<T> : Node, INodeCommands where T : TSM.ModelObject
+    public abstract class TeklaBakeNode<T> : Node, INodeCommands, Nodus.Core.Nodes.IPreviewSource where T : TSM.ModelObject
     {
         protected readonly ObjectTracker Tracker = new ObjectTracker();
         private int _runIndex;
@@ -91,8 +91,15 @@ namespace Nodus.Tekla
         /// <summary>Called after insert/modify, e.g. to set user attributes or extra outputs.</summary>
         protected virtual void AfterWrite(SolveAccess da, T obj) { }
 
+        private readonly List<object> _preview = new List<object>();
+        public IEnumerable<object> PreviewGeometry => _preview;
+
+        /// <summary>Geometry shown in the 3D preview for the current iteration (also when Run is off or Tekla is not connected).</summary>
+        protected virtual object PreviewOf(SolveAccess da) => null;
+
         protected override void BeforeSolve()
         {
+            _preview.Clear();
             Tracker.Begin();
             _ranAny = false;
             _changed = false;
@@ -101,6 +108,7 @@ namespace Nodus.Tekla
 
         protected override void Solve(SolveAccess da)
         {
+            try { var pg = PreviewOf(da); if (pg != null) _preview.Add(pg); } catch { /* preview only */ }
             if (!TeklaContext.IsConnected) throw new InvalidOperationException("Not connected to Tekla Structures.");
             var prevId = Tracker.Previous;
             T existing = prevId == Guid.Empty ? null : TeklaContext.Select(prevId) as T;

@@ -34,6 +34,9 @@ namespace Nodus.Editor
         private Slider _slider;
         private TextBlock _sliderValue;
         private CheckBox _toggle;
+        private TextBox _sliderEdit;
+        private TextBox _remoteKey;
+        private ComboBox _remotePick;
         private ComboBox _picker;
         private bool _updating;
         private bool _selected;
@@ -62,8 +65,9 @@ namespace Nodus.Editor
             headGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             headGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             _accent = new Border { Width = 4, CornerRadius = new CornerRadius(6, 0, 0, 0), Background = new SolidColorBrush(accent) };
-            _glyph = NodeIcons.Create(node.Info, new SolidColorBrush(Theme.Mix(accent, Colors.White, 0.45)), 16);
-            _glyph.Margin = new Thickness(7, 4, 0, 4);
+            bool large = UserSettings.Current.LargeNodeIcons;
+            _glyph = NodeIcons.Create(node.Info, new SolidColorBrush(Theme.Mix(accent, Colors.White, 0.45)), large ? 30 : 16);
+            _glyph.Margin = large ? new Thickness(8, 6, 2, 6) : new Thickness(7, 4, 0, 4);
             _glyph.VerticalAlignment = VerticalAlignment.Center;
             _title = new TextBlock { Foreground = Theme.Text, FontWeight = FontWeights.SemiBold, FontSize = 12.5, Margin = new Thickness(6, 4, 6, 4), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             var info = new Border
@@ -123,8 +127,10 @@ namespace Nodus.Editor
             get => _selected;
             set
             {
+                if (_selected == value) return;
                 _selected = value;
                 UpdateBorder();
+                _canvas.NotifySelection();
             }
         }
 
@@ -234,7 +240,7 @@ namespace Nodus.Editor
             {
                 case SliderNode s:
                 {
-                    var panel = new DockPanel { Margin = new Thickness(6, 4, 6, 0), Width = 200 };
+                    var panel = new DockPanel { Margin = new Thickness(6, 4, 6, 0), Width = 200, ToolTip = "Double-click to type a value" };
                     _sliderValue = new TextBlock { Foreground = Theme.Text, Width = 52, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
                     DockPanel.SetDock(_sliderValue, Dock.Right);
                     _slider = new Slider { VerticalAlignment = VerticalAlignment.Center };
@@ -247,9 +253,47 @@ namespace Nodus.Editor
                     };
                     _slider.PreviewMouseLeftButtonDown += (o, e) => e.Handled = false;
                     _slider.MouseLeftButtonDown += (o, e) => e.Handled = true;
+                    _sliderEdit = new TextBox { Visibility = Visibility.Collapsed, VerticalContentAlignment = VerticalAlignment.Center, FontFamily = new FontFamily("Consolas"), Height = 22 };
+                    panel.PreviewMouseLeftButtonDown += (o, e) =>
+                    {
+                        if (e.ClickCount != 2 || _sliderEdit.IsVisible) return;
+                        e.Handled = true;
+                        BeginSliderEdit(s);
+                    };
+                    _sliderEdit.KeyDown += (o, e) =>
+                    {
+                        if (e.Key == Key.Enter) { EndSliderEdit(s, true); e.Handled = true; }
+                        else if (e.Key == Key.Escape) { EndSliderEdit(s, false); e.Handled = true; }
+                    };
+                    _sliderEdit.LostKeyboardFocus += (o, e) => { if (_sliderEdit.IsVisible) EndSliderEdit(s, true); };
                     panel.Children.Add(_sliderValue);
+                    panel.Children.Add(_sliderEdit);
                     panel.Children.Add(_slider);
                     return panel;
+                }
+                case RemoteSenderNode rs:
+                {
+                    _remoteKey = new TextBox { Text = rs.Key, Margin = new Thickness(8, 4, 8, 0), MinWidth = 140, Height = 22, VerticalContentAlignment = VerticalAlignment.Center, ToolTip = "Name of the channel – receivers with the same name get the data" };
+                    void Commit() { if (_remoteKey.Text.Trim() == rs.Key) return; _canvas.Snapshot(); rs.Key = _remoteKey.Text; _remoteKey.Text = rs.Key; _canvas.SetDirty(true); _canvas.RefreshViews(); _canvas.RequestSolve(); }
+                    _remoteKey.KeyDown += (o, e) => { if (e.Key == Key.Enter) { Commit(); e.Handled = true; } };
+                    _remoteKey.LostKeyboardFocus += (o, e) => Commit();
+                    return _remoteKey;
+                }
+                case RemoteReceiverNode rr:
+                {
+                    _remotePick = new ComboBox { IsEditable = true, Text = rr.Key, Margin = new Thickness(8, 4, 8, 0), MinWidth = 140, ToolTip = "Name of the sender to read from" };
+                    _remotePick.DropDownOpened += (o, e) =>
+                    {
+                        var keys = _canvas.Graph.Nodes.OfType<RemoteSenderNode>().Select(n => n.Key).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(k => k).ToList();
+                        var t = _remotePick.Text;
+                        _remotePick.ItemsSource = keys;
+                        _remotePick.Text = t;
+                    };
+                    void Commit() { var t = _remotePick.Text?.Trim(); if (string.IsNullOrEmpty(t) || t == rr.Key) return; _canvas.Snapshot(); rr.Key = t; _canvas.SetDirty(true); _canvas.RefreshViews(); _canvas.RequestSolve(); }
+                    _remotePick.SelectionChanged += (o, e) => { if (_remotePick.SelectedItem is string k) { _remotePick.Text = k; Commit(); } };
+                    _remotePick.KeyDown += (o, e) => { if (e.Key == Key.Enter) { Commit(); e.Handled = true; } };
+                    _remotePick.LostKeyboardFocus += (o, e) => { if (!_remotePick.IsKeyboardFocusWithin) Commit(); };
+                    return _remotePick;
                 }
                 case ToggleNode t:
                 {
@@ -301,6 +345,36 @@ namespace Nodus.Editor
                 }
             }
             return null;
+        }
+
+        private void BeginSliderEdit(SliderNode s)
+        {
+            _sliderEdit.Text = s.Value.ToString("0.##########", CultureInfo.InvariantCulture);
+            _slider.Visibility = Visibility.Collapsed;
+            _sliderValue.Visibility = Visibility.Collapsed;
+            _sliderEdit.Visibility = Visibility.Visible;
+            Dispatcher.BeginInvoke(new Action(() => { _sliderEdit.Focus(); _sliderEdit.SelectAll(); }), System.Windows.Threading.DispatcherPriority.Input);
+        }
+
+        private void EndSliderEdit(SliderNode s, bool apply)
+        {
+            var txt = _sliderEdit.Text.Trim().Replace(',', '.');
+            _sliderEdit.Visibility = Visibility.Collapsed;
+            _slider.Visibility = Visibility.Visible;
+            _sliderValue.Visibility = Visibility.Visible;
+            if (apply && double.TryParse(txt, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) && Math.Abs(v - s.Value) > 1e-12)
+            {
+                _canvas.Snapshot();
+                int dot = txt.IndexOf('.');
+                if (dot >= 0 && txt.IndexOfAny(new[] { 'e', 'E' }) < 0) s.Decimals = Math.Max(s.Decimals, Math.Min(6, txt.Length - dot - 1));
+                if (v < s.Min) s.Min = v;     // typed values outside the range extend it
+                if (v > s.Max) s.Max = v;
+                s.Value = v;
+                s.Expire();
+                _canvas.SetDirty(true);
+                _canvas.RequestSolve();
+            }
+            Refresh();
         }
 
         private void UpdateSliderText()

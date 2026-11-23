@@ -234,6 +234,16 @@ namespace Nodus.Core.Serialization
             }
             root["wires"] = wires;
 
+            var groups = new JsonArray();
+            var ids = new HashSet<Guid>(nodes.Select(n => n.Id));
+            foreach (var g in graph.Groups.Where(g => g.Members.Count > 0 && g.Members.All(ids.Contains)))
+                groups.Add(new JsonObject
+                {
+                    ["id"] = g.Id.ToString(), ["name"] = g.Name, ["color"] = g.Color,
+                    ["members"] = new JsonArray(g.Members.Select(m => (JsonNode)m.ToString()).ToArray()),
+                });
+            if (groups.Count > 0) root["groups"] = groups;
+
             // custom components used here travel with the file
             var defs = new Dictionary<string, Nodus.Core.Nodes.ComponentDefinition>();
             void Collect(IEnumerable<Node> ns)
@@ -332,6 +342,14 @@ namespace Nodus.Core.Serialization
                     continue;
                 }
                 res.Graph.Connect(src.Outputs[o], dst.Inputs[i]);
+            }
+            foreach (var jg in (root["groups"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
+            {
+                var g = new NodeGroup { Name = (string)jg["name"] ?? "Group", Color = (string)jg["color"] ?? "#5B8DEF" };
+                if (!newIds && Guid.TryParse((string)jg["id"], out var gid)) g.Id = gid;
+                foreach (var m in (jg["members"] as JsonArray ?? new JsonArray()))
+                    if (m != null && map.TryGetValue((string)m, out var mn)) g.Members.Add(mn.Id);
+                if (g.Members.Count > 0) res.Graph.Groups.Add(g);
             }
             return res;
         }

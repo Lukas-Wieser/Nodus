@@ -171,6 +171,22 @@ namespace Nodus.Editor
             ToolTipService.SetShowDuration(b, 60000);
             ToolTipService.SetInitialShowDelay(b, 400);
             b.ToolTipOpening += (s, e) => { Node sample = null; try { sample = NodeRegistry.Create(n.Id); } catch { } tip.Content = NodeHelp.Build(n, sample, false); };
+            if (n.Type == typeof(Nodus.Core.Nodes.ComponentNode))
+            {
+                var cm = new ContextMenu();
+                MenuItem Mi(string h, Action a) { var mi = new MenuItem { Header = h }; mi.Click += (o, e) => a(); return mi; }
+                cm.Items.Add(Mi("Add to canvas", () => _canvas.AddNode(n, _canvas.ViewCenterWorld())));
+                cm.Items.Add(new Separator());
+                cm.Items.Add(Mi("Export…", () => { var d = Nodus.Core.Nodes.ComponentLibrary.Find(n.Id); if (d != null) ComponentEditing.Export(Window.GetWindow(this), d); }));
+                cm.Items.Add(Mi("Open containing folder", () =>
+                {
+                    var f = Nodus.Core.Nodes.ComponentLibrary.Find(n.Id)?.SourceFile;
+                    if (f != null && System.IO.File.Exists(f)) System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + f + "\"");
+                }));
+                cm.Items.Add(new Separator());
+                cm.Items.Add(Mi("Delete from library…", () => { var d = Nodus.Core.Nodes.ComponentLibrary.Find(n.Id); if (d != null) ComponentEditing.Delete(Window.GetWindow(this), d); }));
+                b.ContextMenu = cm;
+            }
             b.MouseLeftButtonDown += (s, e) => { _dragStart = e.GetPosition(null); b.CaptureMouse(); e.Handled = true; };
             b.MouseMove += (s, e) =>
             {
