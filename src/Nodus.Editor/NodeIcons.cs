@@ -116,6 +116,7 @@ namespace Nodus.Editor
             ["std.text.fromnumber"] = "t:1→A", ["std.text.tonumber"] = "t:A→1", ["std.text.regex"] = "t:.*",
 
             // Geometry
+            ["std.struct.stairtower"] = "s:M2,14 H5 V11 H8 V8 H11 V5 H14 V2 M2,2 V14",
             ["std.geo.pointxyz"] = "sf:M2,14 L2,2 M2,14 L14,14|" + Dot,
             ["std.geo.pointcoords"] = "sf:M8,8 V14 M8,8 H2|" + Dot,
             ["std.geo.vectorxyz"] = "s:M3,13 L13,3 M13,3 H8 M13,3 V8",

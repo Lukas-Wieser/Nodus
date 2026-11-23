@@ -17,6 +17,7 @@ Nodus.sln
 ├─ tests/Nodus.Core.Tests    net8.0          xUnit-Tests für Kern + Standard-Nodes (laufen ohne Tekla)
 ├─ examples/portal-frame.nodus               Beispiel: Stützenreihe + Riegel
 ├─ examples/beam-pick-point.nodus            Vorlage: Träger ab gepicktem Punkt, Richtung + Länge per Slider
+├─ examples/stair-tower-exc2.nodus           Vorlage: freistehender Industrie-Treppenturm, EXC2 als UDA
 └─ docs/NODES.md                             Node-Katalog (178 Nodes)
 ```
 
@@ -96,6 +97,20 @@ Zeichnungs-Nodes erzeugen nur bei `Run = true` (z. B. mit einem *Button*) und er
 
 Pflicht-Inputs: gefüllter Port und `*`; fehlt einer, ist er rot und die Fußzeile des Nodes zeigt „Needs: …“. Optionale Inputs: hohler Port, kursiv.
 Farben: Port weiß = Item, blau = Liste, orange = Baum; Draht gestrichelt = mehrere Zweige. Kopf orange/rot = Warnung/Fehler (Tooltip am Kopf).
+
+## Vorlage Treppenturm (EN 1090-2 EXC2)
+
+`examples/stair-tower-exc2.nodus` – zweiläufig gegenläufiger Turm, Podeste abwechselnd an beiden Enden.
+
+- **Slider:** Höhe, Anzahl Läufe, Laufbreite, Treppenauge, Podesttiefe, Ziel-Steigung, Drehung, Pfostenabstand. Steigung/Auftritt folgen aus Höhe und Schrittmaßregel 2r + g = 630 mm; Text Box „Kontrolle“ zeigt Steigungen, Auftritt, Neigung und Hinweise (z. B. Neigung außerhalb 30–38°).
+- **Teile:** Stützen (HEA200), Podestträger und Wangen (UPE200), X-Verbände in allen vier Fassaden (L70*7), Stufen und Podestbelag (PL30 als Platzhalter für Gitterrost), Handlauf 1100/1000 mm, Knieleiste, Pfosten. Profile, Material (S355J2 / S235JR), Oberfläche, Klasse und Name sind als Text änderbar.
+- **EXC2:** *Set User Attribute* schreibt `USER_FIELD_1 = "EN 1090-2 EXC2"` auf alle Teile; UDA-Name und Wert an die eigene Umgebung anpassen (muss in `objects.inp` existieren).
+- **Erzeugen:** Toggle „In Tekla erzeugen“ einschalten. Ausgeschaltet wird nur gerechnet.
+- **Nicht enthalten:** Anschlüsse, Schweißnähte, Fußplatten/Anker, Fußleisten, Lastannahmen. Lage (Rotation/At depth) der Profile und Katalognamen (z. B. `RO42.4*3.2`) in der eigenen Umgebung prüfen.
+
+> Die Vorlage erzeugt nur Geometrie. Sie ersetzt weder Statik noch Normprüfung (EN 1090-2, EN 1993, EN ISO 14122-3).
+
+Geometrie-Node: *Geometry › Structures › Stair Tower Layout*; Vorlage neu erzeugen mit `python tools/gen-stair-tower.py examples/stair-tower-exc2.nodus`.
 
 ## Eigene Komponenten (ohne Code)
 

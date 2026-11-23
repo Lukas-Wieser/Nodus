@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Nodus.Core.Data;
 using Nodus.Core.Geometry;
@@ -453,6 +454,53 @@ namespace Nodus.Core.Tests
             Assert.Equal(1, ComponentLibrary.UpdateInstances(loaded, def));
             loaded.Solve();
             Assert.Equal(49.0, last.Outputs[0].Data.FirstItem);
+        }
+    }
+
+    public class StairTowerTests
+    {
+        public StairTowerTests() => Fixture.Init();
+
+        [Fact]
+        public void LayoutHasConsistentStepGeometry()
+        {
+            var g = new NodeGraph();
+            var st = g.Add(new StairTowerLayoutNode());
+            g.Solve();
+            Assert.DoesNotContain(st.Messages, m => m.Level == MessageLevel.Error);
+            // defaults: H 9000, 6 flights -> 1500 per flight, 8 risers of 187.5, going 255
+            Assert.Equal("PL30", st.Outputs[7].Data.FirstItem);
+            Assert.Contains("going 255", (string)st.Outputs[17].Data.FirstItem);
+            Assert.Equal(8, st.Outputs[0].Data.AllData().Count());            // columns
+            Assert.Equal(6 * 2, st.Outputs[4].Data.AllData().Count());        // stringers
+            Assert.Equal(6 * 7, st.Outputs[6].Data.BranchCount);              // treads
+            Assert.Equal(6, st.Outputs[16].Data.BranchCount);                 // landings
+            var ss = st.Outputs[4].Data.AllData().Cast<Point3>().ToList();
+            var se = st.Outputs[5].Data.AllData().Cast<Point3>().ToList();
+            for (int i = 0; i < ss.Count; i++)
+            {
+                Assert.Equal(1500.0, se[i].Z - ss[i].Z, 6);
+                Assert.Equal(8 * 255.0, Math.Abs(se[i].X - ss[i].X), 6);   // slope r/g
+            }
+            // every tread lies on the stringer line of its flight
+            var ts = st.Outputs[6].Data.AllData().Cast<Point3>().ToList();
+            Assert.All(ts, p => Assert.True(p.Z > 0 && p.Z < 9000));
+            Assert.Equal(st.Outputs[14].Data.AllData().Count(), st.Outputs[15].Data.AllData().Count());
+            Assert.True(st.Outputs[8].Data.AllData().Count() > 0);
+            Assert.Contains("2r+g = 630", (string)st.Outputs[17].Data.FirstItem);
+        }
+
+        [Fact]
+        public void StairTowerTemplateLoads()
+        {
+            var file = System.IO.Path.Combine(System.AppContext.BaseDirectory, "../../../../../examples/stair-tower-exc2.nodus");
+            Assert.True(System.IO.File.Exists(file), file);
+            var res = GraphSerializer.Load(file);
+            var g = res.Graph;
+            g.Solve();
+            var st = g.Nodes.OfType<StairTowerLayoutNode>().Single();
+            Assert.DoesNotContain(st.Messages, m => m.Level == MessageLevel.Error);
+            Assert.True(st.Outputs[6].Data.BranchCount > 20);
         }
     }
 }

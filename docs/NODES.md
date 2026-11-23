@@ -1,7 +1,7 @@
 # Node-Katalog
 
 Automatisch aus den `[Node]`-Attributen erzeugt. Die Id wird in `.nodus`-Dateien gespeichert; umbenannte Ids werden beim Laden über eine Kompatibilitätsliste (`GraphSerializer.LegacyIds`) umgesetzt.
-Gesamt: **180 Nodes** (plus eigene Komponenten im Tab „Custom“)
+Gesamt: **181 Nodes** (plus eigene Komponenten im Tab „Custom“)
 
 
 ## Params
@@ -154,6 +154,7 @@ Gesamt: **180 Nodes** (plus eigene Komponenten im Tab „Custom“)
 
 | Gruppe | Node | Id | Beschreibung |
 |---|---|---|---|
+| Structures | Stair Tower Layout | `std.struct.stairtower` | Axis lines and points of a free-standing switchback stair tower: columns, landing beams, stringers, treads, bracing and railing. Geometry only – no structural design or code check. |
 | Curve | Closest Point On Line | `std.geo.closestpoint` | Closest point on a line segment. |
 | Curve | Divide By Length | `std.geo.divideLength` | Points along a line at a fixed spacing (remainder at the end). |
 | Curve | Divide Into Segments | `std.geo.dividecount` | Points dividing a line or polyline into N equal segments. |
