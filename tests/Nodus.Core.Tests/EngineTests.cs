@@ -536,6 +536,27 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void SenderTakesNameFromInput()
+        {
+            var g = new NodeGraph();
+            var s1 = g.Add(new SliderNode { Label = "Laufbreite" });
+            var s2 = g.Add(new SliderNode { Label = "Laufbreite" });
+            var a = g.Add(new RemoteSenderNode());
+            var b = g.Add(new RemoteSenderNode());
+            g.Connect(s1.Outputs[0], a.Inputs[0]);
+            g.Connect(s2.Outputs[0], b.Inputs[0]);
+            Assert.True(a.ApplyAutoKey());
+            Assert.True(b.ApplyAutoKey());
+            Assert.Equal("Laufbreite", a.Key);
+            Assert.Equal("Laufbreite 2", b.Key);
+            b.AutoKey = false;
+            b.Key = "Mine";
+            Assert.False(b.ApplyAutoKey());
+            var b2 = (RemoteSenderNode)GraphSerializer.Deserialize(GraphSerializer.Serialize(g)).Graph.Nodes.OfType<RemoteSenderNode>().Single(n => n.Key == "Mine");
+            Assert.False(b2.AutoKey);
+        }
+
+        [Fact]
         public void GroupsAreSavedAndFollowNodes()
         {
             var g = new NodeGraph();

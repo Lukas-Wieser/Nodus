@@ -10,6 +10,9 @@ namespace Nodus.Core.Nodes
     public abstract class RemoteNodeBase : Node
     {
         private string _key = "A";
+        /// <summary>True while the name was not typed by the user (a sender then takes it from its input).</summary>
+        public bool AutoKey { get; set; } = true;
+
         public string Key
         {
             get => _key;
@@ -26,10 +29,12 @@ namespace Nodus.Core.Nodes
 
         public static bool Same(string a, string b) => string.Equals(a?.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
 
-        public override string DisplayName => string.IsNullOrEmpty(Label) ? $"{Info?.Name}: {Key}" : Label;
-
-        public override void WriteState(IDictionary<string, string> s) => s["key"] = _key;
-        public override void ReadState(IReadOnlyDictionary<string, string> s) { if (s.TryGetValue("key", out var k)) _key = string.IsNullOrWhiteSpace(k) ? "A" : k; }
+        public override void WriteState(IDictionary<string, string> s) { s["key"] = _key; s["auto"] = AutoKey ? "1" : "0"; }
+        public override void ReadState(IReadOnlyDictionary<string, string> s)
+        {
+            if (s.TryGetValue("key", out var k)) _key = string.IsNullOrWhiteSpace(k) ? "A" : k;
+            AutoKey = !s.TryGetValue("auto", out var a) || a == "1";
+        }
     }
 
     [Node("core.remote.sender", "Remote Sender", "Params", "Remote",
@@ -37,6 +42,30 @@ namespace Nodus.Core.Nodes
         Keywords = "variable send wireless global set store channel")]
     public sealed class RemoteSenderNode : RemoteNodeBase
     {
+        /// <summary>Name derived from the connected source: its label/name, plus the output name if the node has several outputs.</summary>
+        public static string SuggestKey(OutputPort src)
+        {
+            if (src == null) return "A";
+            var n = src.Owner;
+            var name = n.DisplayName;
+            if (n.Outputs.Count > 1) name += " " + src.Name;
+            return name.Trim();
+        }
+
+        /// <summary>Takes the name from the connected source if the user did not type one. Keeps it unique among senders.</summary>
+        public bool ApplyAutoKey()
+        {
+            if (!AutoKey || Graph == null) return false;
+            var src = Inputs[0].Sources.FirstOrDefault();
+            if (src == null) return false;
+            var baseKey = SuggestKey(src);
+            var key = baseKey;
+            for (int i = 2; Graph.Nodes.OfType<RemoteSenderNode>().Any(s => s != this && Same(s.Key, key)); i++) key = baseKey + " " + i;
+            if (Same(key, Key)) return false;
+            Key = key;
+            return true;
+        }
+
         public DataTree Stored { get; private set; } = new DataTree();
 
         protected override void DefinePorts()

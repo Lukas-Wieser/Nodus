@@ -758,6 +758,7 @@ namespace Nodus.Editor
             else ok = Graph.ConnectExclusive(o, i);
             if (!ok && !mods.HasFlag(ModifierKeys.Control) && i.Owner != o.Owner && Graph.IsDownstream(i.Owner, o.Owner))
                 MessageBox.Show(Window.GetWindow(this), "This connection would create a cycle.", "Nodus", MessageBoxButton.OK, MessageBoxImage.Information);
+            if (ok && i.Owner is RemoteSenderNode rs) RenameSender(rs);
             SyncWires();
             SetDirty(true);
             RequestSolve();
@@ -884,6 +885,9 @@ namespace Nodus.Editor
             if (name == null) return;
             Snapshot();
             v.Node.Label = string.IsNullOrWhiteSpace(name) || name == v.Node.Info.Name ? null : name;
+            foreach (var o in v.Node.Outputs)
+                foreach (var t in o.Targets.ToList())
+                    if (t.Owner is RemoteSenderNode rs) RenameSender(rs);
             v.Refresh();
             SetDirty(true);
         }
@@ -975,6 +979,16 @@ namespace Nodus.Editor
                 m.Items.Add(Item("Edit custom node…", () => ComponentEditing.Edit(this, cn)));
                 m.Items.Add(Item("Unpack (replace by its content)", () => ComponentEditing.Unpack(this, cn)));
             }
+            if (!(n is RemoteNodeBase) && n.Outputs.Count > 0)
+            {
+                if (n.Outputs.Count == 1) m.Items.Add(Item("Make remote connection", () => MakeRemoteConnection(n.Outputs[0])));
+                else
+                {
+                    var rc = new MenuItem { Header = "Make remote connection" };
+                    foreach (var o in n.Outputs) { var oo = o; rc.Items.Add(Item(o.Name, () => MakeRemoteConnection(oo))); }
+                    m.Items.Add(rc);
+                }
+            }
             m.Items.Add(Item("Group selection…", () => { if (!v.IsSelected) { ClearSelection(); v.IsSelected = true; } GroupSelection(); }));
             var grpOf = Graph.GroupOf(n);
             if (grpOf != null) m.Items.Add(Item($"Remove from group '{grpOf.Name}'", () => { Snapshot(); grpOf.Members.Remove(n.Id); Graph.Groups.RemoveAll(x => x.Members.Count == 0); SetDirty(true); UpdateGroups(); }));
@@ -989,11 +1003,65 @@ namespace Nodus.Editor
             m.Items.Add(Item("Delete", () => { if (!v.IsSelected) { ClearSelection(); v.IsSelected = true; } DeleteSelection(); }));
         }
 
+        /// <summary>Auto name of a sender; receivers that used the old auto name follow.</summary>
+        private void RenameSender(RemoteSenderNode rs)
+        {
+            var old = rs.Key;
+            if (!rs.ApplyAutoKey()) return;
+            foreach (var r in Graph.Nodes.OfType<RemoteReceiverNode>().Where(r => RemoteNodeBase.Same(r.Key, old) && r.AutoKey)) r.Key = rs.Key;
+            RefreshViews();
+        }
+
+        /// <summary>Replaces the wires of an output by a Remote Sender next to it and one Remote Receiver in front of each target node.</summary>
+        public void MakeRemoteConnection(OutputPort o)
+        {
+            if (o == null || o.Owner is RemoteSenderNode || o.Owner is RemoteReceiverNode) return;
+            Snapshot();
+            var src = o.Owner;
+            var srcView = _views.TryGetValue(src, out var sv) ? sv : null;
+            double sx = src.X + (srcView?.ActualWidth ?? 200) + 50, sy = src.Y + o.Index * 26;
+
+            var sender = Graph.Nodes.OfType<RemoteSenderNode>().FirstOrDefault(n => n.Inputs[0].Sources.Contains(o));
+            if (sender == null)
+            {
+                sender = Graph.Add(new RemoteSenderNode(), Math.Round(sx), Math.Round(sy));
+                Graph.Connect(o, sender.Inputs[0]);
+                sender.ApplyAutoKey();
+            }
+            var created = new List<Node> { sender };
+            foreach (var grp in o.Targets.Where(t => t.Owner != sender).ToList().GroupBy(t => t.Owner))
+            {
+                var tgt = grp.Key;
+                var first = grp.Min(t => t.Index);
+                var rec = Graph.Add(new RemoteReceiverNode(), Math.Round(tgt.X - 230), Math.Round(tgt.Y + first * 22));
+                rec.Key = sender.Key;
+                foreach (var t in grp) { Graph.Disconnect(o, t); Graph.Connect(rec.Outputs[0], t); }
+                created.Add(rec);
+            }
+            if (created.Count == 1)   // nothing connected yet: offer one receiver further right
+            {
+                var rec = Graph.Add(new RemoteReceiverNode(), Math.Round(sx + 260), Math.Round(sy));
+                rec.Key = sender.Key;
+                created.Add(rec);
+            }
+            foreach (var n in created) AddView(n);
+            ClearSelection();
+            foreach (var n in created) _views[n].IsSelected = true;
+            SyncWires();
+            SetDirty(true);
+            RequestSolve();
+        }
+
         public void FillPortMenu(Port p, ContextMenu m)
         {
             m.Items.Clear();
             m.Items.Add(new MenuItem { Header = $"{p.Name}  ({p.DataType.Name}, {p.Access})", IsEnabled = false });
             m.Items.Add(new Separator());
+            if (p is OutputPort outp && !(outp.Owner is RemoteNodeBase))
+            {
+                m.Items.Add(Item("Make remote connection", () => MakeRemoteConnection(outp)));
+                m.Items.Add(new Separator());
+            }
             if (p is InputPort ip)
             {
                 foreach (var mod in new[] { PortModifier.Collapse, PortModifier.Separate, PortModifier.Compact, PortModifier.Reverse })

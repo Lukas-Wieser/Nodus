@@ -274,7 +274,14 @@ namespace Nodus.Editor
                 case RemoteSenderNode rs:
                 {
                     _remoteKey = new TextBox { Text = rs.Key, Margin = new Thickness(8, 4, 8, 0), MinWidth = 140, Height = 22, VerticalContentAlignment = VerticalAlignment.Center, ToolTip = "Name of the channel – receivers with the same name get the data" };
-                    void Commit() { if (_remoteKey.Text.Trim() == rs.Key) return; _canvas.Snapshot(); rs.Key = _remoteKey.Text; _remoteKey.Text = rs.Key; _canvas.SetDirty(true); _canvas.RefreshViews(); _canvas.RequestSolve(); }
+                    void Commit()
+                    {
+                        if (_remoteKey.Text.Trim() == rs.Key) return;
+                        _canvas.Snapshot();
+                        var old = rs.Key;
+                        rs.AutoKey = false; rs.Key = _remoteKey.Text; _remoteKey.Text = rs.Key;
+                        // receivers follow the rename (like renaming a variable)
+                        foreach (var r in _canvas.Graph.Nodes.OfType<RemoteReceiverNode>().Where(r => RemoteNodeBase.Same(r.Key, old))) r.Key = rs.Key; _canvas.SetDirty(true); _canvas.RefreshViews(); _canvas.RequestSolve(); }
                     _remoteKey.KeyDown += (o, e) => { if (e.Key == Key.Enter) { Commit(); e.Handled = true; } };
                     _remoteKey.LostKeyboardFocus += (o, e) => Commit();
                     return _remoteKey;
@@ -289,7 +296,7 @@ namespace Nodus.Editor
                         _remotePick.ItemsSource = keys;
                         _remotePick.Text = t;
                     };
-                    void Commit() { var t = _remotePick.Text?.Trim(); if (string.IsNullOrEmpty(t) || t == rr.Key) return; _canvas.Snapshot(); rr.Key = t; _canvas.SetDirty(true); _canvas.RefreshViews(); _canvas.RequestSolve(); }
+                    void Commit() { var t = _remotePick.Text?.Trim(); if (string.IsNullOrEmpty(t) || t == rr.Key) return; _canvas.Snapshot(); rr.AutoKey = false; rr.Key = t; _canvas.SetDirty(true); _canvas.RefreshViews(); _canvas.RequestSolve(); }
                     _remotePick.SelectionChanged += (o, e) => { if (_remotePick.SelectedItem is string k) { _remotePick.Text = k; Commit(); } };
                     _remotePick.KeyDown += (o, e) => { if (e.Key == Key.Enter) { Commit(); e.Handled = true; } };
                     _remotePick.LostKeyboardFocus += (o, e) => { if (!_remotePick.IsKeyboardFocusWithin) Commit(); };
@@ -432,6 +439,13 @@ namespace Nodus.Editor
 
                 switch (Node)
                 {
+                    case RemoteSenderNode rsn:
+                        if (!_remoteKey.IsKeyboardFocusWithin && _remoteKey.Text != rsn.Key) _remoteKey.Text = rsn.Key;
+                        _remoteKey.ToolTip = rsn.AutoKey ? "Name taken from the connected input – type to set your own" : "Name of the channel – receivers with the same name get the data";
+                        break;
+                    case RemoteReceiverNode rrn:
+                        if (!_remotePick.IsKeyboardFocusWithin && _remotePick.Text != rrn.Key) _remotePick.Text = rrn.Key;
+                        break;
                     case SliderNode s:
                         _slider.Minimum = s.Min;
                         _slider.Maximum = s.Max;

@@ -96,7 +96,7 @@ Zeichnungs-Nodes erzeugen nur bei `Run = true` (z. B. mit einem *Button*) und er
 | Node-Optionen | Rechtsklick: Umbenennen, Matching, Aktiv, Inputs +/- , Tekla-Optionen |
 | Slider-Wert eintippen | Doppelklick auf den Slider; Werte außerhalb von Min/Max erweitern den Bereich, Nachkommastellen werden übernommen |
 | Gruppen | Nodes markieren → Ctrl+G (oder Rechtsklick → *Group selection…*); Titel ziehen = Gruppe verschieben, Doppelklick = umbenennen, Rechtsklick = Farbe, Knoten hinzufügen, auflösen |
-| Variablen statt langer Drähte | *Params › Remote*: **Remote Sender** (Name eintippen) und **Remote Receiver** (Name wählen) – gleicher Name = verbunden, Reihenfolge der Berechnung wird automatisch berücksichtigt |
+| Variablen statt langer Drähte | Rechtsklick auf Node oder Ausgang → **Make remote connection**: ersetzt die Drähte durch einen *Remote Sender* und je einen *Remote Receiver* vor jedem Ziel. Manuell: *Params › Remote*. Der Sender übernimmt den Namen vom angeschlossenen Node (eigener Name per Eintippen; Receiver folgen der Umbenennung); gleicher Name = verbunden, Berechnungsreihenfolge automatisch |
 | 3D-Vorschau | F9 oder *Settings → Show 3D preview*: Drahtmodell aller Punkte/Linien/Polylinien und der Tekla-Teile (auch bei „Run“ aus); links ziehen = drehen, rechts/mittel = schieben, Rad = Zoom, Doppelklick = alles zeigen; Buttons 3D/Top/Bottom/Front/Back/Left/Right; Auswahl wird orange hervorgehoben |
 | Darstellung | *Settings → Background color* (Voreinstellungen oder #RRGGBB), *Settings → Large node symbols* |
 
