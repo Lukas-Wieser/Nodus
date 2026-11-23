@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using Nodus.Core.Data;
 using System.Windows.Shapes;
 using Nodus.Core.Data;
 using Nodus.Core.Graph;
@@ -43,6 +44,8 @@ namespace Nodus.Editor
         private FrameworkElement _info;
         private UIElement _custom;
         private readonly List<TextBlock> _portLabels = new List<TextBlock>();
+        private readonly Dictionary<Port, TextBlock> _labelOf = new Dictionary<Port, TextBlock>();
+        private bool _highlighted;
 
         public const double PortSize = 10;
 
@@ -117,7 +120,8 @@ namespace Nodus.Editor
             {
                 if (e.ClickCount == 2)
                 {
-                    if (Node is RemoteNodeBase) ToggleCollapsed();
+                    // double click = smaller/larger; Ctrl + double click = open/edit (as before)
+                    if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) ToggleCollapsed();
                     else if (Node is Nodus.Core.Nodes.ComponentNode cn) ComponentEditing.Edit(_canvas, cn);
                     else if (Node is Nodus.Scripting.ScriptNode sn) ScriptEditing.Edit(_canvas, sn);
                     else if (Node is Nodus.Nodes.Standard.StairTowerLayoutNode &&
@@ -131,7 +135,7 @@ namespace Nodus.Editor
             MouseLeftButtonDown += (s, e) =>
             {
                 if (e.Handled) return;
-                if (e.ClickCount == 2 && Node is RemoteNodeBase && !(e.OriginalSource is Ellipse)) { ToggleCollapsed(); e.Handled = true; return; }
+                if (e.ClickCount == 2 && !(e.OriginalSource is Ellipse)) { ToggleCollapsed(); e.Handled = true; return; }
                 _canvas.BeginNodeDrag(this, e);
             };
             ApplyCollapsed();
@@ -151,31 +155,85 @@ namespace Nodus.Editor
             }
         }
 
-        /// <summary>Remote nodes: switches between the full and the small (symbol + name) form.</summary>
+        private static readonly Color OkColor = Color.FromRgb(0x5C, 0xD6, 0x7A), MaybeColor = Color.FromRgb(0xF2, 0xC1, 0x4E), NoColor = Color.FromRgb(0xE0, 0x55, 0x55);
+
+        /// <summary>While a wire is dragged over this node: shows which ports fit (green), may fit (yellow) or do not fit (dimmed).</summary>
+        public void HighlightPorts(Port from, Port under)
+        {
+            _highlighted = true;
+            foreach (var kv in _ports)
+            {
+                var p = kv.Key; var el = kv.Value;
+                _labelOf.TryGetValue(p, out var lbl);
+                bool opposite = from is OutputPort ? p is InputPort : p is OutputPort;
+                if (!opposite)
+                {
+                    el.Opacity = 0.25; el.Effect = null; el.RenderTransform = null;
+                    if (lbl != null) lbl.Opacity = 0.4;
+                    continue;
+                }
+                var c = from is OutputPort ? PortCompatibility.Check(from.DataType, p.DataType) : PortCompatibility.Check(p.DataType, from.DataType);
+                var col = c == Compatibility.Yes ? OkColor : c == Compatibility.Maybe ? MaybeColor : NoColor;
+                bool hot = p == under;
+                el.Opacity = c == Compatibility.No && !hot ? 0.35 : 1;
+                el.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = col, ShadowDepth = 0, BlurRadius = hot ? 16 : 9, Opacity = 1 };
+                el.RenderTransformOrigin = new Point(0.5, 0.5);
+                double k = hot ? 1.8 : c == Compatibility.No ? 1 : 1.3;
+                el.RenderTransform = new ScaleTransform(k, k);
+                if (lbl != null)
+                {
+                    lbl.Opacity = c == Compatibility.No && !hot ? 0.45 : 1;
+                    lbl.Foreground = new SolidColorBrush(col);
+                    lbl.FontWeight = hot ? FontWeights.Bold : FontWeights.Normal;
+                }
+            }
+        }
+
+        /// <summary>Removes the wire drag highlight.</summary>
+        public void ClearPortHighlight()
+        {
+            if (!_highlighted) return;
+            _highlighted = false;
+            foreach (var kv in _ports)
+            {
+                kv.Value.Opacity = 1; kv.Value.Effect = null; kv.Value.RenderTransform = null;
+                if (_labelOf.TryGetValue(kv.Key, out var lbl)) { lbl.Opacity = 1; lbl.FontWeight = FontWeights.Normal; lbl.Foreground = Theme.TextDim; }
+            }
+            Refresh();   // restores the colors of the input labels
+        }
+
+        /// <summary>Cycles full → compact (symbol + name) → symbol only → full.</summary>
         public void ToggleCollapsed()
         {
-            if (!(Node is RemoteNodeBase r)) return;
             _canvas.Snapshot();
-            r.Collapsed = !r.Collapsed;
+            Node.Collapse = (Node.Collapse + 1) % 3;
             ApplyCollapsed();
             _canvas.SetDirty(true);
         }
 
-        public bool IsCollapsed => Node is RemoteNodeBase r && r.Collapsed;
+        public int CollapseLevel => Math.Max(0, Math.Min(2, Node.Collapse));
+        public bool IsCollapsed => CollapseLevel > 0;
+        private int _builtLevel = -1;
 
-        /// <summary>Shows or hides everything except symbol, name and port dots.</summary>
+        private string CollapsedTitle => Node is RemoteNodeBase rn ? rn.Key : Node.DisplayName;
+
+        /// <summary>Shows or hides labels, controls and the name according to <see cref="Node.Collapse"/>.</summary>
         public void ApplyCollapsed()
         {
-            bool c = IsCollapsed;
+            int lvl = CollapseLevel;
+            bool c = lvl > 0;
             var vis = c ? Visibility.Collapsed : Visibility.Visible;
             _info.Visibility = vis;
             if (_custom != null) _custom.Visibility = vis;
-            foreach (var l in _portLabels) l.Visibility = vis;
             MinWidth = c ? 0 : 110;
+            _title.Visibility = lvl == 2 ? Visibility.Collapsed : Visibility.Visible;
             _title.FontSize = c ? 11 : 12.5;
             _title.MaxWidth = c ? 130 : double.PositiveInfinity;
-            _title.Text = c && Node is RemoteNodeBase rn ? rn.Key : Node.DisplayName;
+            _title.Text = c ? CollapsedTitle : Node.DisplayName;
             if (c) _footer.Visibility = Visibility.Collapsed;
+            if (_builtLevel >= 0 && (_builtLevel > 0) != c) RebuildPorts();   // row height changes
+            else foreach (var l in _portLabels) l.Visibility = vis;
+            _builtLevel = lvl;
         }
 
         /// <summary>Smallest text box width: the box never gets narrower than the node itself (title, ports, minimum width).</summary>
@@ -226,6 +284,7 @@ namespace Nodus.Editor
             _ports.Clear();
             _inputLabels.Clear();
             _portLabels.Clear();
+            _labelOf.Clear();
             var p = BuildPorts();
             Grid.SetRow(p, 2);
             root.Children.Add(p);
@@ -251,7 +310,7 @@ namespace Nodus.Editor
 
         private FrameworkElement PortRow(Port p, bool input)
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Height = 20, HorizontalAlignment = input ? HorizontalAlignment.Left : HorizontalAlignment.Right };
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Height = IsCollapsed ? 13 : 20, HorizontalAlignment = input ? HorizontalAlignment.Left : HorizontalAlignment.Right };
             var optional = input && !((InputPort)p).IsRequired;
             var el = new Ellipse
             {
@@ -270,6 +329,7 @@ namespace Nodus.Editor
             if (optional && ((InputPort)p).Optional) label.FontStyle = FontStyles.Italic;
             if (input) _inputLabels[(InputPort)p] = label;
             _portLabels.Add(label);
+            _labelOf[p] = label;
             if (IsCollapsed) label.Visibility = Visibility.Collapsed;
 
             var tip = new ToolTip();
@@ -511,7 +571,7 @@ namespace Nodus.Editor
             _updating = true;
             try
             {
-                _title.Text = IsCollapsed ? ((RemoteNodeBase)Node).Key : Node.DisplayName;
+                _title.Text = IsCollapsed ? CollapsedTitle : Node.DisplayName;
                 _header.Background = Theme.HeaderGradient(Node);
                 UpdateBorder();
                 if (Node.State == NodeState.Error) { _badge.Visibility = Visibility.Visible; _badge.Background = Theme.HeaderError; _badgeText.Text = "✕"; }

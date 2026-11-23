@@ -49,6 +49,9 @@ namespace Nodus.Core.Graph
 
         /// <summary>Custom label; null = use <see cref="NodeInfo.Name"/>.</summary>
         public string Label { get; set; }
+
+        /// <summary>Editor display size: 0 = full, 1 = compact (symbol and name, no labels/controls), 2 = symbol only.</summary>
+        public int Collapse { get; set; }
         public virtual string DisplayName => string.IsNullOrEmpty(Label) ? Info?.Name ?? GetType().Name : Label;
 
         public double X { get; set; }

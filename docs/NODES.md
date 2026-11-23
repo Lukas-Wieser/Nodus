@@ -1,7 +1,7 @@
 # Node-Katalog
 
 Automatisch aus den `[Node]`-Attributen erzeugt. Die Id wird in `.nodus`-Dateien gespeichert; umbenannte Ids werden beim Laden über eine Kompatibilitätsliste (`GraphSerializer.LegacyIds`) umgesetzt.
-Gesamt: **184 Nodes** (plus eigene Komponenten im Tab „Custom“)
+Gesamt: **191 Nodes** (plus eigene Komponenten im Tab „Custom“)
 
 
 ## Params
@@ -201,6 +201,13 @@ Gesamt: **184 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Model | Delete Objects | `tekla.model.delete` | Deletes model objects when Run is true. |
 | Model | Model Info | `tekla.model.info` | Connection state and information about the open model. |
 | Model | Work Plane | `tekla.model.workplane` | The current work plane of the model view as plane. |
+| Position | Position Plane | `tekla.preset.plane` | Drop-down: Left, Middle, Right → 'Position Plane'. |
+| Position | Rotation | `tekla.preset.rotation` | Drop-down: Front, Top, Back, Below → 'Rotation'. |
+| Position | Position Depth | `tekla.preset.depth` | Drop-down: Middle, Front, Behind → 'Position Depth'. |
+| Position | Part Position | `tekla.preset.position` | Plane, rotation, depth and their offsets in one node. |
+| Position | Class | `tekla.preset.class` | Drop-down: class numbers with their default colours → 'Class'. |
+| Position | Weld Type | `tekla.preset.weldtype` | Drop-down: all Tekla weld types → 'Type' of Weld. |
+| Position | Bolt Type | `tekla.preset.bolttype` | Drop-down: Site / Workshop → 'Type' of Bolt Group. |
 | Parts | Beam | `tekla.model.beam` | Creates/updates a beam between two points. |
 | Parts | Column | `tekla.model.column` | Creates/updates a column from a base point and height. |
 | Parts | Contour Plate | `tekla.model.contourplate` | Creates/updates a plate from a closed outline. |

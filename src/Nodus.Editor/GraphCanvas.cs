@@ -803,6 +803,7 @@ namespace Nodus.Editor
                     var c = PortCenter(_wireFrom) ?? _dragStart;
                     var p = WorldPos(e);
                     _tempWire.Data = _wireFrom is OutputPort ? Bezier(c, p) : Bezier(p, c);
+                    UpdateWireHover(e.GetPosition(_nodeLayer));
                     break;
                 }
                 case DragMode.Select:
@@ -840,6 +841,7 @@ namespace Nodus.Editor
                     break;
                 case DragMode.Wire:
                     _tempWire.Visibility = Visibility.Collapsed;
+                    _hoverView?.ClearPortHighlight(); _hoverView = null;
                     var target = PortAt(e.GetPosition(_nodeLayer));
                     if (target != null && target != _wireFrom) FinishWire(_wireFrom, target);
                     _wireFrom = null;
@@ -866,6 +868,29 @@ namespace Nodus.Editor
                     }
                     break;
             }
+        }
+
+        private NodeView _hoverView;
+
+        /// <summary>Highlights the ports of the node under the mouse while a wire is dragged.</summary>
+        private void UpdateWireHover(Point p)
+        {
+            NodeView v = null;
+            if (_nodeLayer.InputHitTest(p) is DependencyObject d) v = FindParent<NodeView>(d);
+            if (v != null && _wireFrom != null && v.Node == _wireFrom.Owner) v = null;
+            if (v != _hoverView) { _hoverView?.ClearPortHighlight(); _hoverView = v; }
+            if (v == null || _wireFrom == null) { _tempWire.Stroke = Theme.WireSelected; return; }
+            var under = PortAt(p);
+            if (under != null && under.Owner != v.Node) under = null;
+            v.HighlightPorts(_wireFrom, under);
+            // the dragged wire shows the result for the port under the mouse
+            Brush stroke = Theme.WireSelected;
+            if (under != null && (under is InputPort) == (_wireFrom is OutputPort))
+            {
+                var c = _wireFrom is OutputPort ? PortCompatibility.Check(_wireFrom.DataType, under.DataType) : PortCompatibility.Check(under.DataType, _wireFrom.DataType);
+                stroke = new SolidColorBrush(c == Compatibility.Yes ? Color.FromRgb(0x5C, 0xD6, 0x7A) : c == Compatibility.Maybe ? Color.FromRgb(0xF2, 0xC1, 0x4E) : Color.FromRgb(0xE0, 0x55, 0x55));
+            }
+            _tempWire.Stroke = stroke;
         }
 
         private Port PortAt(Point p)
@@ -916,6 +941,7 @@ namespace Nodus.Editor
             base.OnKeyDown(e);
             if (e.OriginalSource is TextBox) return;
             if (e.Key == Key.Delete || e.Key == Key.Back) { DeleteSelection(); e.Handled = true; return; }
+            if (e.Key == Key.F2 && SelectedViews.Count() == 1) { RenameNode(SelectedViews.First()); e.Handled = true; return; }
             if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt))
             {
                 var key = e.Key == Key.System ? e.SystemKey : e.Key;
@@ -1062,7 +1088,7 @@ namespace Nodus.Editor
             m.Items.Clear();
             m.Items.Add(new MenuItem { Header = $"{n.Info.Name}  ({n.Info.Id})", IsEnabled = false });
             m.Items.Add(new Separator());
-            m.Items.Add(Item("Rename…", () => RenameNode(v)));
+            { var rn = Item("Rename…", () => RenameNode(v)); rn.InputGestureText = "F2"; m.Items.Add(rn); }
             m.Items.Add(Item("Enabled", () => { Snapshot(); n.Enabled = !n.Enabled; SetDirty(true); RequestSolve(); }, n.Enabled));
 
             var lacing = new MenuItem { Header = "Matching" };
@@ -1103,7 +1129,7 @@ namespace Nodus.Editor
                         catch (Exception ex) { MessageBox.Show(ex.Message, "Nodus"); }
                     }));
                     break;
-                case ValuePickerNode vp:
+                case ValuePickerNode vp when !vp.FixedItems:
                     m.Items.Add(Item("Edit items…", () =>
                     {
                         var txt = InputDialog.Show(Window.GetWindow(this), "Value Picker", "One item per line: Name=Value", vp.ItemsText, true);
@@ -1160,7 +1186,19 @@ namespace Nodus.Editor
                     m.Items.Add(rc);
                 }
             }
-            if (n is RemoteNodeBase rnb) m.Items.Add(Item(rnb.Collapsed ? "Expand (double click)" : "Collapse (double click)", v.ToggleCollapsed));
+            var size = new MenuItem { Header = "Size (double click)" };
+            foreach (var (lvl, name) in new[] { (0, "Full"), (1, "Compact – symbol and name"), (2, "Symbol only") })
+            {
+                var l = lvl;
+                size.Items.Add(Item(name, () =>
+                {
+                    Snapshot();
+                    var targets = v.IsSelected ? SelectedViews.ToList() : new List<NodeView> { v };
+                    foreach (var t in targets) { t.Node.Collapse = l; t.ApplyCollapsed(); }
+                    SetDirty(true);
+                }, v.CollapseLevel == l));
+            }
+            m.Items.Add(size);
             if (SelectedViews.Count() > 1 && v.IsSelected) m.Items.Add(AlignMenu());
             m.Items.Add(Item("Group selection…", () => { if (!v.IsSelected) { ClearSelection(); v.IsSelected = true; } GroupSelection(); }));
             var grpOf = Graph.GroupOf(n);

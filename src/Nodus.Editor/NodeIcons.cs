@@ -177,6 +177,13 @@ namespace Nodus.Editor
             ["tekla.model.delete"] = "s:M3,4 H13 M6,4 V2 H10 V4 M4,4 L5,14 H11 L12,4 M7,7 V11 M9,7 V11",
             ["tekla.model.assembly"] = "s:M2,2 H9 V9 H2 Z M7,7 H14 V14 H7 Z",
             ["tekla.model.addtoassembly"] = "s:M2,2 H9 V9 H2 Z M11,9 V15 M8,12 H14",
+            ["tekla.preset.plane"] = "s:M2,3 V13 M8,3 V13 M14,3 V13 M5,8 H11",
+            ["tekla.preset.rotation"] = "s:M8,2 A6,6 0 1 1 2,8 M2,8 L1,5 M2,8 L5,7",
+            ["tekla.preset.depth"] = "s:M3,5 H11 V13 H3 Z M3,5 L6,2 H14 L11,5 M14,2 V10 L11,13",
+            ["tekla.preset.class"] = "sf:M2,2 H14 V14 H2 Z|M4,4 H8 V8 H4 Z M8,8 H12 V12 H8 Z",
+            ["tekla.preset.weldtype"] = "s:M2,13 H14 M2,13 L8,5 L14,13 M5,9 H11",
+            ["tekla.preset.bolttype"] = "s:M5,2 H11 V5 H5 Z M8,5 V14 M6,11 H10",
+            ["tekla.preset.position"] = "s:M2,8 H14 M8,2 V14 M4,4 L12,12 M5,8 A3,3 0 0 1 8,5",
             ["tekla.model.workplane"] = "s:M1,12 L5,6 H15 L11,12 Z M8,9 V2 M8,2 L6,4 M8,2 L10,4",
 
             // Tekla drawing

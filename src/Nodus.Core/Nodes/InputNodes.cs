@@ -202,8 +202,14 @@ namespace Nodus.Core.Nodes
     }
 
     [Node("core.input.valuepicker", "Value Picker", "Params", "Input", Description = "Pick one value from a list of named options (Name=Value per line).", Keywords = "dropdown enum list choice")]
-    public sealed class ValuePickerNode : Node
+    public class ValuePickerNode : Node
     {
+        /// <summary>True for preset pickers (e.g. Tekla position values): the items are fixed and not saved.</summary>
+        public virtual bool FixedItems => false;
+
+        /// <summary>Replaces the items (for preset pickers).</summary>
+        protected void SetItems(params string[] nameEqualsValue) { ItemsText = string.Join("\n", nameEqualsValue); }
+
         public List<KeyValuePair<string, string>> Items { get; } = new List<KeyValuePair<string, string>>
         {
             new KeyValuePair<string, string>("One", "1"),
@@ -248,13 +254,13 @@ namespace Nodus.Core.Nodes
 
         public override void WriteState(IDictionary<string, string> s)
         {
-            s["items"] = ItemsText;
+            if (!FixedItems) s["items"] = ItemsText;
             s["selected"] = _selected.ToString(CultureInfo.InvariantCulture);
         }
 
         public override void ReadState(IReadOnlyDictionary<string, string> s)
         {
-            if (s.TryGetValue("items", out var it)) ItemsText = it;
+            if (!FixedItems && s.TryGetValue("items", out var it)) ItemsText = it;
             if (s.TryGetValue("selected", out var sel)) _selected = int.Parse(sel, CultureInfo.InvariantCulture);
         }
     }

@@ -558,6 +558,30 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void CollapseLevelIsSavedForAllNodes()
+        {
+            var g = new NodeGraph();
+            g.Add(new SliderNode { Collapse = 2 });
+            g.Add(new AddNode { Collapse = 1 });
+            var g2 = GraphSerializer.Deserialize(GraphSerializer.Serialize(g)).Graph;
+            Assert.Equal(2, g2.Nodes.OfType<SliderNode>().Single().Collapse);
+            Assert.Equal(1, g2.Nodes.OfType<AddNode>().Single().Collapse);
+        }
+
+        [Fact]
+        public void PortCompatibilityByType()
+        {
+            Assert.Equal(Compatibility.Yes, PortCompatibility.Check(typeof(int), typeof(double)));
+            Assert.Equal(Compatibility.Yes, PortCompatibility.Check(typeof(Point3), typeof(string)));
+            Assert.Equal(Compatibility.Yes, PortCompatibility.Check(typeof(Point3), typeof(Vector3)));
+            Assert.Equal(Compatibility.Yes, PortCompatibility.Check(typeof(double), typeof(object)));
+            Assert.Equal(Compatibility.Maybe, PortCompatibility.Check(typeof(string), typeof(double)));
+            Assert.Equal(Compatibility.Maybe, PortCompatibility.Check(typeof(object), typeof(Point3)));
+            Assert.Equal(Compatibility.No, PortCompatibility.Check(typeof(Point3), typeof(double)));
+            Assert.Equal(Compatibility.No, PortCompatibility.Check(typeof(bool), typeof(Point3)));
+        }
+
+        [Fact]
         public void RemoteCollapsedIsSaved()
         {
             var g = new NodeGraph();
