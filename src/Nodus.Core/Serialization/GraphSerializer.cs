@@ -140,7 +140,7 @@ namespace Nodus.Core.Serialization
                 {
                     var ji = new JsonObject { ["name"] = i.Name };
                     if (i.Modifier != PortModifier.None) ji["modifier"] = i.Modifier.ToString();
-                    if (i.PersistentData != null && i.PersistentData.BranchCount > 0) ji["data"] = ValueSerializer.WriteTree(i.PersistentData);
+                    ji["data"] = ValueSerializer.WriteTree(i.PersistentData ?? new DataTree());
                     ins.Add(ji);
                 }
                 jn["inputs"] = ins;
@@ -220,7 +220,7 @@ namespace Nodus.Core.Serialization
                             try { port.PersistentData = ValueSerializer.ReadTree(data); }
                             catch (Exception ex) { res.Warnings.Add($"{node.DisplayName}.{port.Name}: {ex.Message}"); }
                         }
-                        else port.PersistentData = new DataTree();
+                        // missing "data" = keep the node's default value
                     }
                 }
 

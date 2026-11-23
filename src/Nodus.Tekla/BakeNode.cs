@@ -61,7 +61,7 @@ namespace Nodus.Tekla
     /// Base class for nodes that create Tekla model objects ("live" objects that follow the graph).
     /// A trailing "Run" input disables changes; while false, previously created objects stay untouched.
     /// </summary>
-    public abstract class TeklaBakeNode<T> : Node where T : TSM.ModelObject
+    public abstract class TeklaBakeNode<T> : Node, INodeCommands where T : TSM.ModelObject
     {
         protected readonly ObjectTracker Tracker = new ObjectTracker();
         private int _runIndex;
@@ -178,6 +178,13 @@ namespace Nodus.Tekla
         public void ReleaseObjects() => Tracker.Clear();
 
         public override void OnDuplicated() => Tracker.Clear();
+
+        public IEnumerable<NodeCommand> GetCommands()
+        {
+            yield return new NodeCommand($"Delete created Tekla objects ({Tracker.Ids.Count})", DeleteCreatedObjects, "Deletes all objects this node created in the model.");
+            yield return new NodeCommand("Release Tekla objects", ReleaseObjects, "Objects stay in the model but are no longer updated by this node.");
+            yield return new NodeCommand(DeleteOnRemove ? "Keep objects when node is deleted" : "Delete objects when node is deleted", () => DeleteOnRemove = !DeleteOnRemove);
+        }
 
         public override void OnRemoved(NodeGraph graph)
         {

@@ -1,0 +1,846 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+using Nodus.Core.Data;
+using Nodus.Core.Geometry;
+using Nodus.Core.Graph;
+using Nodus.Core.Nodes;
+using Nodus.Core.Serialization;
+
+namespace Nodus.Editor
+{
+    /// <summary>Zoomable, pannable node graph editor surface.</summary>
+    internal sealed class GraphCanvas : Border
+    {
+        private readonly Canvas _world = new Canvas();
+        private readonly Canvas _wireLayer = new Canvas { IsHitTestVisible = true };
+        private readonly Canvas _nodeLayer = new Canvas();
+        private readonly ScaleTransform _scale = new ScaleTransform(1, 1);
+        private readonly TranslateTransform _pan = new TranslateTransform(0, 0);
+        private readonly Dictionary<Node, NodeView> _views = new Dictionary<Node, NodeView>();
+        private readonly Dictionary<(OutputPort, InputPort), Path> _wires = new Dictionary<(OutputPort, InputPort), Path>();
+        private readonly Rectangle _selectionRect = new Rectangle { Fill = Theme.Selection, Stroke = Theme.NodeSelected, StrokeThickness = 1, Visibility = Visibility.Collapsed, IsHitTestVisible = false };
+        private readonly Path _tempWire = new Path { Stroke = Theme.WireSelected, StrokeThickness = 2, StrokeDashArray = new DoubleCollection { 4, 3 }, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+        private readonly Stack<string> _undo = new Stack<string>();
+        private readonly Stack<string> _redo = new Stack<string>();
+        private readonly DispatcherTimer _solveTimer;
+
+        private enum DragMode { None, Pan, Node, Wire, Select }
+        private DragMode _drag;
+        private Point _dragStart;
+        private Point _dragLast;
+        private Port _wireFrom;
+        private bool _movedSinceSnapshot;
+        private (OutputPort, InputPort)? _selectedWire;
+
+        public NodeGraph Graph { get; private set; } = new NodeGraph();
+        public bool AutoSolve { get; set; } = true;
+        public bool IsDirty { get; set; }
+
+        public event EventHandler<SolveReport> Solved;
+        public event EventHandler DirtyChanged;
+
+        public GraphCanvas()
+        {
+            Background = Theme.CanvasBackground;
+            ClipToBounds = true;
+            Focusable = true;
+            FocusVisualStyle = null;
+
+            var group = new TransformGroup();
+            group.Children.Add(_scale);
+            group.Children.Add(_pan);
+            _world.RenderTransform = group;
+            _world.Children.Add(_wireLayer);
+            _world.Children.Add(_nodeLayer);
+            _world.Children.Add(_tempWire);
+            _world.Children.Add(_selectionRect);
+            Child = _world;
+
+            _solveTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(15) };
+            _solveTimer.Tick += (s, e) => { _solveTimer.Stop(); SolveNow(); };
+
+            _nodeLayer.LayoutUpdated += (s, e) => UpdateWires();
+            AllowDrop = true;
+            Drop += OnDrop;
+            DragOver += (s, e) => { e.Effects = e.Data.GetDataPresent(typeof(NodeInfo)) ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; };
+
+            AttachGraph(Graph);
+        }
+
+        // ------------------------------------------------------------------ graph management
+
+        private void AttachGraph(NodeGraph g)
+        {
+            Graph = g;
+            g.SolveRequested += (s, e) => RequestSolve(force: true);
+        }
+
+        public void LoadGraph(NodeGraph g, bool resetView = true)
+        {
+            Graph.Clear();
+            _nodeLayer.Children.Clear();
+            _wireLayer.Children.Clear();
+            _views.Clear();
+            _wires.Clear();
+            AttachGraph(g);
+            foreach (var n in g.Nodes) AddView(n);
+            SyncWires();
+            if (resetView) { _scale.ScaleX = _scale.ScaleY = 1; _pan.X = 40; _pan.Y = 40; }
+            g.ExpireAll();
+            RequestSolve(force: true);
+        }
+
+        public void NewGraph()
+        {
+            _undo.Clear(); _redo.Clear();
+            LoadGraph(new NodeGraph());
+            SetDirty(false);
+        }
+
+        private NodeView AddView(Node n)
+        {
+            var v = new NodeView(n, this);
+            Canvas.SetLeft(v, n.X);
+            Canvas.SetTop(v, n.Y);
+            _nodeLayer.Children.Add(v);
+            _views[n] = v;
+            return v;
+        }
+
+        public Node AddNode(NodeInfo info, Point world)
+        {
+            Snapshot();
+            var n = NodeRegistry.Create(info.Id);
+            Graph.Add(n, Math.Round(world.X), Math.Round(world.Y));
+            var v = AddView(n);
+            ClearSelection();
+            v.IsSelected = true;
+            SetDirty(true);
+            RequestSolve();
+            return n;
+        }
+
+        public IEnumerable<NodeView> SelectedViews => _views.Values.Where(v => v.IsSelected);
+
+        public void ClearSelection()
+        {
+            foreach (var v in _views.Values) v.IsSelected = false;
+            _selectedWire = null;
+            UpdateWireStyles();
+        }
+
+        public void SelectAll()
+        {
+            foreach (var v in _views.Values) v.IsSelected = true;
+        }
+
+        public void DeleteSelection()
+        {
+            if (_selectedWire.HasValue)
+            {
+                Snapshot();
+                var (o, i) = _selectedWire.Value;
+                Graph.Disconnect(o, i);
+                _selectedWire = null;
+                SyncWires();
+                SetDirty(true);
+                RequestSolve();
+                return;
+            }
+            var sel = SelectedViews.ToList();
+            if (sel.Count == 0) return;
+            Snapshot();
+            foreach (var v in sel)
+            {
+                Graph.Remove(v.Node, true);
+                _nodeLayer.Children.Remove(v);
+                _views.Remove(v.Node);
+            }
+            SyncWires();
+            SetDirty(true);
+            RequestSolve();
+        }
+
+        public void CopySelection()
+        {
+            var sel = SelectedViews.Select(v => v.Node).ToList();
+            if (sel.Count == 0) return;
+            Clipboard.SetText(GraphSerializer.Serialize(Graph, sel));
+        }
+
+        public void Paste(Point? at = null)
+        {
+            string text;
+            try { text = Clipboard.GetText(); } catch { return; }
+            if (string.IsNullOrWhiteSpace(text) || !text.Contains(GraphSerializer.Format)) return;
+            Snapshot();
+            var before = new HashSet<Node>(Graph.Nodes);
+            var temp = GraphSerializer.Deserialize(text, new NodeGraph());
+            double minX = temp.Graph.Nodes.Count > 0 ? temp.Graph.Nodes.Min(n => n.X) : 0;
+            double minY = temp.Graph.Nodes.Count > 0 ? temp.Graph.Nodes.Min(n => n.Y) : 0;
+            var target = at ?? new Point(minX + 30, minY + 30);
+            GraphSerializer.Deserialize(text, Graph, newIds: true, offsetX: target.X - minX, offsetY: target.Y - minY);
+            ClearSelection();
+            foreach (var n in Graph.Nodes.Where(n => !before.Contains(n))) AddView(n).IsSelected = true;
+            SyncWires();
+            SetDirty(true);
+            RequestSolve();
+        }
+
+        public void Duplicate()
+        {
+            CopySelection();
+            Paste();
+        }
+
+        private void SetDirty(bool d)
+        {
+            IsDirty = d;
+            DirtyChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        // ------------------------------------------------------------------ undo
+
+        public void Snapshot()
+        {
+            _undo.Push(GraphSerializer.Serialize(Graph));
+            if (_undo.Count > 100)
+            {
+                var keep = _undo.Take(100).Reverse().ToList();
+                _undo.Clear();
+                foreach (var k in keep) _undo.Push(k);
+            }
+            _redo.Clear();
+        }
+
+        public void Undo() => Restore(_undo, _redo);
+        public void Redo() => Restore(_redo, _undo);
+
+        private void Restore(Stack<string> from, Stack<string> to)
+        {
+            if (from.Count == 0) return;
+            to.Push(GraphSerializer.Serialize(Graph));
+            var res = GraphSerializer.Deserialize(from.Pop());
+            LoadGraph(res.Graph, resetView: false);
+            SetDirty(true);
+        }
+
+        // ------------------------------------------------------------------ solving
+
+        public void RequestSolve(bool force = false)
+        {
+            if (!AutoSolve && !force) { RefreshViews(); return; }
+            if (!_solveTimer.IsEnabled) _solveTimer.Start();
+        }
+
+        public void SolveNow()
+        {
+            SolveReport rep;
+            Mouse.OverrideCursor = Cursors.Wait;
+            try { rep = Graph.Solve(); }
+            finally { Mouse.OverrideCursor = null; }
+            RefreshViews();
+            Solved?.Invoke(this, rep);
+        }
+
+        public void Recompute()
+        {
+            Graph.ExpireAll();
+            SolveNow();
+        }
+
+        public void RefreshViews()
+        {
+            foreach (var v in _views.Values) v.Refresh();
+            UpdateWireStyles();
+        }
+
+        // ------------------------------------------------------------------ wires
+
+        private void SyncWires()
+        {
+            var wires = Graph.Wires.Select(w => (w.Source, w.Target)).ToList();
+            foreach (var k in _wires.Keys.Where(k => !wires.Contains(k)).ToList())
+            {
+                _wireLayer.Children.Remove(_wires[k]);
+                _wires.Remove(k);
+            }
+            foreach (var w in wires.Where(w => !_wires.ContainsKey(w)))
+            {
+                var path = new Path { StrokeThickness = 2, Stroke = Theme.Wire, Cursor = Cursors.Hand, Tag = w };
+                path.MouseLeftButtonDown += (s, e) =>
+                {
+                    ClearSelection();
+                    _selectedWire = ((OutputPort, InputPort))((Path)s).Tag;
+                    UpdateWireStyles();
+                    Focus();
+                    e.Handled = true;
+                };
+                _wireLayer.Children.Add(path);
+                _wires[w] = path;
+            }
+            UpdateWireStyles();
+            UpdateWires();
+        }
+
+        private void UpdateWireStyles()
+        {
+            foreach (var kv in _wires)
+            {
+                var data = kv.Key.Item1.Data;
+                Brush b = data.BranchCount > 1 ? Theme.WireTree : data.DataCount > 1 ? Theme.WireList : Theme.Wire;
+                if (_selectedWire.HasValue && _selectedWire.Value.Equals(kv.Key)) b = Theme.WireSelected;
+                kv.Value.Stroke = b;
+                kv.Value.StrokeThickness = data.BranchCount > 1 ? 2.5 : 2;
+                kv.Value.StrokeDashArray = data.BranchCount > 1 ? new DoubleCollection { 5, 2 } : null;
+            }
+        }
+
+        private Point? PortCenter(Port p)
+        {
+            if (!_views.TryGetValue(p.Owner, out var v)) return null;
+            var el = v.EllipseOf(p);
+            if (el == null || !el.IsVisible) return null;
+            try { return el.TranslatePoint(new Point(el.ActualWidth / 2, el.ActualHeight / 2), _world); }
+            catch (InvalidOperationException) { return null; }
+        }
+
+        private static Geometry Bezier(Point a, Point b)
+        {
+            var dx = Math.Max(40, Math.Abs(b.X - a.X) * 0.5);
+            var fig = new PathFigure { StartPoint = a };
+            fig.Segments.Add(new BezierSegment(new Point(a.X + dx, a.Y), new Point(b.X - dx, b.Y), b, true));
+            var g = new PathGeometry();
+            g.Figures.Add(fig);
+            return g;
+        }
+
+        private void UpdateWires()
+        {
+            foreach (var kv in _wires)
+            {
+                var a = PortCenter(kv.Key.Item1);
+                var b = PortCenter(kv.Key.Item2);
+                if (a == null || b == null) continue;
+                kv.Value.Data = Bezier(a.Value, b.Value);
+            }
+        }
+
+        // ------------------------------------------------------------------ mouse interaction
+
+        private Point WorldPos(MouseEventArgs e) => e.GetPosition(_world);
+
+        protected override void OnMouseWheel(MouseWheelEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            if (e.Handled) return;
+            if (e.OriginalSource is DependencyObject d && FindParent<ScrollViewer>(d) != null && FindParent<TextBox>(d) != null) return;
+            var factor = e.Delta > 0 ? 1.12 : 1 / 1.12;
+            var newScale = Math.Max(0.15, Math.Min(3.0, _scale.ScaleX * factor));
+            var mouse = e.GetPosition(this);
+            var world = WorldPos(e);
+            _scale.ScaleX = _scale.ScaleY = newScale;
+            _pan.X = mouse.X - world.X * newScale;
+            _pan.Y = mouse.Y - world.Y * newScale;
+            e.Handled = true;
+        }
+
+        protected override void OnMouseDown(MouseButtonEventArgs e)
+        {
+            base.OnMouseDown(e);
+            Focus();
+            if (e.Handled) return;
+            if (e.ChangedButton == MouseButton.Right && e.OriginalSource is DependencyObject src &&
+                (FindParent<NodeView>(src) != null || src is Path)) return;
+            if (e.ChangedButton == MouseButton.Middle || e.ChangedButton == MouseButton.Right ||
+                (e.ChangedButton == MouseButton.Left && Keyboard.IsKeyDown(Key.Space)))
+            {
+                _drag = DragMode.Pan;
+                _dragStart = _dragLast = e.GetPosition(this);
+                CaptureMouse();
+                e.Handled = e.ChangedButton != MouseButton.Right; // allow right-click context menus
+                return;
+            }
+            if (e.ChangedButton == MouseButton.Left)
+            {
+                if (e.ClickCount == 2)
+                {
+                    ShowQuickAdd(e.GetPosition(this), WorldPos(e));
+                    e.Handled = true;
+                    return;
+                }
+                if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) && !Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) ClearSelection();
+                _drag = DragMode.Select;
+                _dragStart = WorldPos(e);
+                Canvas.SetLeft(_selectionRect, _dragStart.X);
+                Canvas.SetTop(_selectionRect, _dragStart.Y);
+                _selectionRect.Width = _selectionRect.Height = 0;
+                _selectionRect.Visibility = Visibility.Visible;
+                CaptureMouse();
+                e.Handled = true;
+            }
+        }
+
+        public void BeginNodeDrag(NodeView v, MouseButtonEventArgs e)
+        {
+            Focus();
+            if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) v.IsSelected = !v.IsSelected;
+            else if (!v.IsSelected)
+            {
+                if (!Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) ClearSelection();
+                v.IsSelected = true;
+            }
+            _selectedWire = null;
+            UpdateWireStyles();
+            _drag = DragMode.Node;
+            _dragStart = _dragLast = WorldPos(e);
+            _movedSinceSnapshot = false;
+            CaptureMouse();
+            e.Handled = true;
+        }
+
+        public void BeginWireDrag(Port p, MouseButtonEventArgs e)
+        {
+            Focus();
+            // dragging from a connected input without modifiers picks up its wire
+            _wireFrom = p;
+            _drag = DragMode.Wire;
+            _tempWire.Visibility = Visibility.Visible;
+            var c = PortCenter(p) ?? WorldPos(e);
+            _tempWire.Data = Bezier(c, c);
+            CaptureMouse();
+            e.Handled = true;
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            switch (_drag)
+            {
+                case DragMode.Pan:
+                {
+                    var p = e.GetPosition(this);
+                    _pan.X += p.X - _dragLast.X;
+                    _pan.Y += p.Y - _dragLast.Y;
+                    _dragLast = p;
+                    break;
+                }
+                case DragMode.Node:
+                {
+                    var p = WorldPos(e);
+                    var dx = p.X - _dragLast.X;
+                    var dy = p.Y - _dragLast.Y;
+                    if (!_movedSinceSnapshot && (Math.Abs(p.X - _dragStart.X) > 2 || Math.Abs(p.Y - _dragStart.Y) > 2))
+                    {
+                        Snapshot();
+                        _movedSinceSnapshot = true;
+                    }
+                    if (_movedSinceSnapshot)
+                    {
+                        foreach (var v in SelectedViews)
+                        {
+                            v.Node.X += dx;
+                            v.Node.Y += dy;
+                            Canvas.SetLeft(v, v.Node.X);
+                            Canvas.SetTop(v, v.Node.Y);
+                        }
+                        _dragLast = p;
+                    }
+                    break;
+                }
+                case DragMode.Wire:
+                {
+                    var c = PortCenter(_wireFrom) ?? _dragStart;
+                    var p = WorldPos(e);
+                    _tempWire.Data = _wireFrom is OutputPort ? Bezier(c, p) : Bezier(p, c);
+                    break;
+                }
+                case DragMode.Select:
+                {
+                    var p = WorldPos(e);
+                    Canvas.SetLeft(_selectionRect, Math.Min(p.X, _dragStart.X));
+                    Canvas.SetTop(_selectionRect, Math.Min(p.Y, _dragStart.Y));
+                    _selectionRect.Width = Math.Abs(p.X - _dragStart.X);
+                    _selectionRect.Height = Math.Abs(p.Y - _dragStart.Y);
+                    break;
+                }
+            }
+        }
+
+        protected override void OnMouseUp(MouseButtonEventArgs e)
+        {
+            base.OnMouseUp(e);
+            var mode = _drag;
+            _drag = DragMode.None;
+            if (IsMouseCaptured) ReleaseMouseCapture();
+            switch (mode)
+            {
+                case DragMode.Node:
+                    if (_movedSinceSnapshot)
+                    {
+                        foreach (var v in SelectedViews)
+                        {
+                            v.Node.X = Math.Round(v.Node.X);
+                            v.Node.Y = Math.Round(v.Node.Y);
+                        }
+                        SetDirty(true);
+                    }
+                    break;
+                case DragMode.Wire:
+                    _tempWire.Visibility = Visibility.Collapsed;
+                    var target = PortAt(e.GetPosition(_nodeLayer));
+                    if (target != null && target != _wireFrom) FinishWire(_wireFrom, target);
+                    _wireFrom = null;
+                    break;
+                case DragMode.Select:
+                    _selectionRect.Visibility = Visibility.Collapsed;
+                    var r = new Rect(Canvas.GetLeft(_selectionRect), Canvas.GetTop(_selectionRect), _selectionRect.Width, _selectionRect.Height);
+                    if (r.Width > 3 || r.Height > 3)
+                        foreach (var v in _views.Values)
+                        {
+                            var vr = new Rect(v.Node.X, v.Node.Y, v.ActualWidth, v.ActualHeight);
+                            if (r.IntersectsWith(vr)) v.IsSelected = true;
+                        }
+                    break;
+                case DragMode.Pan:
+                    if (e.ChangedButton == MouseButton.Right && (e.GetPosition(this) - _dragStart).Length < 4)
+                    {
+                        // plain right click on empty canvas: quick add
+                        if (!(e.OriginalSource is DependencyObject d && FindParent<NodeView>(d) != null))
+                        {
+                            ShowQuickAdd(e.GetPosition(this), WorldPos(e));
+                            e.Handled = true;
+                        }
+                    }
+                    break;
+            }
+        }
+
+        private Port PortAt(Point p)
+        {
+            Port found = null;
+            VisualTreeHelper.HitTest(_nodeLayer, null, r =>
+            {
+                if (r.VisualHit is FrameworkElement fe)
+                {
+                    if (fe.Tag is Port port) { found = port; return HitTestResultBehavior.Stop; }
+                    var row = FindParent<StackPanel>(fe);
+                    foreach (var child in row?.Children.OfType<FrameworkElement>() ?? Enumerable.Empty<FrameworkElement>())
+                        if (child is Ellipse el && el.Tag is Port pp) { found = pp; return HitTestResultBehavior.Stop; }
+                }
+                return HitTestResultBehavior.Continue;
+            }, new PointHitTestParameters(p));
+            return found;
+        }
+
+        private void FinishWire(Port a, Port b)
+        {
+            OutputPort o; InputPort i;
+            if (a is OutputPort ao && b is InputPort bi) { o = ao; i = bi; }
+            else if (a is InputPort ai && b is OutputPort bo) { o = bo; i = ai; }
+            else return;
+
+            Snapshot();
+            var mods = Keyboard.Modifiers;
+            bool ok;
+            if (mods.HasFlag(ModifierKeys.Control)) ok = Graph.Disconnect(o, i);
+            else if (mods.HasFlag(ModifierKeys.Shift)) ok = Graph.Connect(o, i);
+            else ok = Graph.ConnectExclusive(o, i);
+            if (!ok && !mods.HasFlag(ModifierKeys.Control) && i.Owner != o.Owner && Graph.IsDownstream(i.Owner, o.Owner))
+                MessageBox.Show(Window.GetWindow(this), "This connection would create a cycle.", "Nodus", MessageBoxButton.OK, MessageBoxImage.Information);
+            SyncWires();
+            SetDirty(true);
+            RequestSolve();
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.OriginalSource is TextBox) return;
+            if (e.Key == Key.Delete || e.Key == Key.Back) { DeleteSelection(); e.Handled = true; }
+        }
+
+        private static T FindParent<T>(DependencyObject d) where T : DependencyObject
+        {
+            while (d != null)
+            {
+                if (d is T t) return t;
+                d = d is Visual || d is System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d);
+            }
+            return null;
+        }
+
+        private void OnDrop(object sender, DragEventArgs e)
+        {
+            if (e.Data.GetData(typeof(NodeInfo)) is NodeInfo info)
+            {
+                AddNode(info, e.GetPosition(_world));
+                Focus();
+            }
+        }
+
+        public Point ViewCenterWorld()
+        {
+            var c = new Point(ActualWidth / 2, ActualHeight / 2);
+            return TranslatePoint(c, _world);
+        }
+
+        public void ZoomToFit()
+        {
+            if (_views.Count == 0) return;
+            double minX = _views.Values.Min(v => v.Node.X), minY = _views.Values.Min(v => v.Node.Y);
+            double maxX = _views.Values.Max(v => v.Node.X + v.ActualWidth), maxY = _views.Values.Max(v => v.Node.Y + v.ActualHeight);
+            var w = Math.Max(1, maxX - minX + 80); var h = Math.Max(1, maxY - minY + 80);
+            var s = Math.Max(0.15, Math.Min(1.5, Math.Min(ActualWidth / w, ActualHeight / h)));
+            _scale.ScaleX = _scale.ScaleY = s;
+            _pan.X = -minX * s + 40 * s + (ActualWidth - w * s) / 2;
+            _pan.Y = -minY * s + 40 * s + (ActualHeight - h * s) / 2;
+        }
+
+        // ------------------------------------------------------------------ quick add
+
+        private Popup _quick;
+
+        public void ShowQuickAdd(Point screen, Point world)
+        {
+            _quick?.SetValue(Popup.IsOpenProperty, false);
+            var box = new TextBox { Width = 280, FontSize = 13 };
+            var list = new ListBox { Height = 260, Width = 280 };
+            var stack = new StackPanel { Background = Theme.ChromeBackground };
+            stack.Children.Add(box);
+            stack.Children.Add(list);
+            var popup = new Popup
+            {
+                Child = new Border { BorderBrush = Theme.NodeSelected, BorderThickness = new Thickness(1), Child = stack },
+                PlacementTarget = this,
+                Placement = PlacementMode.Relative,
+                HorizontalOffset = screen.X,
+                VerticalOffset = screen.Y,
+                StaysOpen = false,
+                AllowsTransparency = false,
+            };
+            _quick = popup;
+
+            void Fill()
+            {
+                list.Items.Clear();
+                foreach (var i in NodeRegistry.Search(box.Text).Take(60))
+                    list.Items.Add(new ListBoxItem { Content = $"{i.Name}   ·  {i.Category}/{i.Subcategory}", Tag = i, ToolTip = i.Description });
+                if (list.Items.Count > 0) list.SelectedIndex = 0;
+            }
+
+            void Commit()
+            {
+                if (list.SelectedItem is ListBoxItem li && li.Tag is NodeInfo info)
+                {
+                    popup.IsOpen = false;
+                    AddNode(info, world);
+                    Focus();
+                }
+            }
+
+            box.TextChanged += (s, e) => Fill();
+            box.PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Down && list.SelectedIndex < list.Items.Count - 1) { list.SelectedIndex++; list.ScrollIntoView(list.SelectedItem); e.Handled = true; }
+                else if (e.Key == Key.Up && list.SelectedIndex > 0) { list.SelectedIndex--; list.ScrollIntoView(list.SelectedItem); e.Handled = true; }
+                else if (e.Key == Key.Enter) { Commit(); e.Handled = true; }
+                else if (e.Key == Key.Escape) { popup.IsOpen = false; e.Handled = true; }
+            };
+            list.MouseDoubleClick += (s, e) => Commit();
+            Fill();
+            popup.IsOpen = true;
+            popup.Opened += (s, e) => box.Focus();
+            box.Dispatcher.BeginInvoke(new Action(() => Keyboard.Focus(box)), DispatcherPriority.Input);
+        }
+
+        // ------------------------------------------------------------------ context menus
+
+        private static MenuItem Item(string header, Action a, bool isChecked = false, bool enabled = true)
+        {
+            var mi = new MenuItem { Header = header, IsCheckable = isChecked, IsChecked = isChecked, IsEnabled = enabled };
+            mi.Click += (s, e) => a();
+            return mi;
+        }
+
+        public void RenameNode(NodeView v)
+        {
+            var name = InputDialog.Show(Window.GetWindow(this), "Rename", "Label (empty = default name):", v.Node.Label ?? v.Node.DisplayName);
+            if (name == null) return;
+            Snapshot();
+            v.Node.Label = string.IsNullOrWhiteSpace(name) || name == v.Node.Info.Name ? null : name;
+            v.Refresh();
+            SetDirty(true);
+        }
+
+        public void FillNodeMenu(NodeView v, ContextMenu m)
+        {
+            var n = v.Node;
+            m.Items.Clear();
+            m.Items.Add(new MenuItem { Header = $"{n.Info.Name}  ({n.Info.Id})", IsEnabled = false });
+            m.Items.Add(new Separator());
+            m.Items.Add(Item("Rename…", () => RenameNode(v)));
+            m.Items.Add(Item("Enabled", () => { Snapshot(); n.Enabled = !n.Enabled; SetDirty(true); RequestSolve(); }, n.Enabled));
+
+            var lacing = new MenuItem { Header = "Matching" };
+            foreach (Lacing l in Enum.GetValues(typeof(Lacing)))
+            {
+                var ll = l;
+                var label = l == Lacing.Longest ? "Longest list (repeat last)" : l == Lacing.Shortest ? "Shortest list" : "Cross reference (all combinations)";
+                lacing.Items.Add(Item(label, () => { Snapshot(); n.Lacing = ll; SetDirty(true); RequestSolve(); }, n.Lacing == l));
+            }
+            m.Items.Add(lacing);
+
+            if (n is IVariableInputs vi)
+            {
+                m.Items.Add(Item("Add input", () => { Snapshot(); n.AddVariableInput(); v.RebuildPorts(); SyncWires(); SetDirty(true); RequestSolve(); }, false, n.Inputs.Count < vi.MaxInputs));
+                m.Items.Add(Item("Remove last input", () => { Snapshot(); n.RemoveVariableInput(n.Inputs.Count - 1); v.RebuildPorts(); SyncWires(); SetDirty(true); RequestSolve(); }, false, n.Inputs.Count > vi.MinInputs));
+            }
+
+            switch (n)
+            {
+                case SliderNode s:
+                    m.Items.Add(Item("Slider settings…", () =>
+                    {
+                        var txt = InputDialog.Show(Window.GetWindow(this), "Slider", "Min; Max; Decimals; Value",
+                            string.Format(CultureInfo.InvariantCulture, "{0}; {1}; {2}; {3}", s.Min, s.Max, s.Decimals, s.Value));
+                        if (txt == null) return;
+                        var p = txt.Split(';').Select(x => x.Trim()).ToArray();
+                        try
+                        {
+                            Snapshot();
+                            s.Min = double.Parse(p[0], CultureInfo.InvariantCulture);
+                            s.Max = double.Parse(p[1], CultureInfo.InvariantCulture);
+                            if (p.Length > 2) s.Decimals = int.Parse(p[2], CultureInfo.InvariantCulture);
+                            s.Value = p.Length > 3 ? double.Parse(p[3], CultureInfo.InvariantCulture) : s.Value;
+                            s.Expire();
+                            SetDirty(true);
+                            RequestSolve();
+                        }
+                        catch (Exception ex) { MessageBox.Show(ex.Message, "Nodus"); }
+                    }));
+                    break;
+                case ValuePickerNode vp:
+                    m.Items.Add(Item("Edit items…", () =>
+                    {
+                        var txt = InputDialog.Show(Window.GetWindow(this), "Value Picker", "One item per line: Name=Value", vp.ItemsText, true);
+                        if (txt == null) return;
+                        Snapshot();
+                        vp.ItemsText = txt;
+                        SetDirty(true);
+                        RequestSolve();
+                    }));
+                    break;
+                case PanelNode pn:
+                    m.Items.Add(Item("Whole text as one item", () => { Snapshot(); pn.Multiline = !pn.Multiline; pn.Expire(); SetDirty(true); RequestSolve(); }, pn.Multiline));
+                    break;
+            }
+
+            if (n is INodeCommands nc)
+            {
+                var cmds = nc.GetCommands().ToList();
+                if (cmds.Count > 0)
+                {
+                    m.Items.Add(new Separator());
+                    foreach (var c in cmds)
+                    {
+                        var cc = c;
+                        m.Items.Add(Item(c.Name, () =>
+                        {
+                            try { cc.Execute(); SetDirty(true); RefreshViews(); }
+                            catch (Exception ex) { MessageBox.Show(Window.GetWindow(this), ex.Message, "Nodus", MessageBoxButton.OK, MessageBoxImage.Warning); }
+                        }));
+                    }
+                }
+            }
+
+            m.Items.Add(new Separator());
+            m.Items.Add(Item("Recompute this node", () => { n.Expire(); SolveNow(); }));
+            m.Items.Add(Item("Delete", () => { if (!v.IsSelected) { ClearSelection(); v.IsSelected = true; } DeleteSelection(); }));
+        }
+
+        public void FillPortMenu(Port p, ContextMenu m)
+        {
+            m.Items.Clear();
+            m.Items.Add(new MenuItem { Header = $"{p.Name}  ({p.DataType.Name}, {p.Access})", IsEnabled = false });
+            m.Items.Add(new Separator());
+            if (p is InputPort ip)
+            {
+                foreach (var mod in new[] { PortModifier.Flatten, PortModifier.Graft, PortModifier.Simplify, PortModifier.Reverse })
+                {
+                    var mm = mod;
+                    m.Items.Add(Item(mod.ToString(), () =>
+                    {
+                        Snapshot();
+                        var cur = ip.Modifier;
+                        var next = cur.HasFlag(mm) ? cur & ~mm : cur | mm;
+                        if (mm == PortModifier.Flatten && next.HasFlag(PortModifier.Flatten)) next &= ~PortModifier.Graft;
+                        if (mm == PortModifier.Graft && next.HasFlag(PortModifier.Graft)) next &= ~PortModifier.Flatten;
+                        ip.SetModifier(next);
+                        SetDirty(true);
+                        RequestSolve();
+                    }, ip.Modifier.HasFlag(mod)));
+                }
+                m.Items.Add(new Separator());
+                m.Items.Add(Item("Set value(s)…", () => EditPersistent(ip)));
+                m.Items.Add(Item("Reset to default", () =>
+                {
+                    Snapshot();
+                    ip.PersistentData = ip.DefaultValue != null ? DataTree.FromItem(ip.DefaultValue) : new DataTree();
+                    ip.Owner.Expire();
+                    SetDirty(true);
+                    RequestSolve();
+                }));
+                m.Items.Add(Item("Disconnect all", () => { Snapshot(); Graph.DisconnectAll(ip); SyncWires(); SetDirty(true); RequestSolve(); }, false, ip.IsConnected));
+            }
+            else if (p is OutputPort op)
+            {
+                m.Items.Add(Item("Copy data as text", () => { try { Clipboard.SetText(op.Data.ToDisplayString(10000, 10000)); } catch { } }));
+                m.Items.Add(Item("Disconnect all", () => { Snapshot(); Graph.DisconnectAll(op); SyncWires(); SetDirty(true); RequestSolve(); }, false, op.Targets.Count > 0));
+            }
+        }
+
+        private void EditPersistent(InputPort ip)
+        {
+            var current = string.Join(Environment.NewLine, ip.PersistentData.AllData().Select(o => o == null ? "" : Core.Data.DisplayFormatter.Format(o)));
+            var txt = InputDialog.Show(Window.GetWindow(this), $"Values for '{ip.Name}'",
+                $"One value per line ({ip.DataType.Name}). Points as x,y,z. Use '.' as decimal separator.", current, true);
+            if (txt == null) return;
+            Snapshot();
+            var values = new List<object>();
+            foreach (var raw in txt.Replace("\r\n", "\n").Split('\n'))
+            {
+                var line = raw.Trim();
+                if (line.Length == 0) continue;
+                values.Add(ParseLiteral(line, ip.DataType));
+            }
+            ip.PersistentData = values.Count == 0 ? new DataTree() : DataTree.FromList(values);
+            ip.Owner.Expire();
+            SetDirty(true);
+            RequestSolve();
+        }
+
+        private static object ParseLiteral(string s, Type target)
+        {
+            if (target != typeof(object) && target != typeof(string) && ValueConverter.TryConvert(s, target, out var conv) && conv != null && IsStorable(conv))
+                return conv;
+            if (target == typeof(string)) return s;
+            if (double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)) return d;
+            if (bool.TryParse(s, out var b)) return b;
+            if (Point3.TryParse(s, out var p) && s.IndexOfAny(new[] { ',', ';' }) > 0) return p;
+            return s;
+        }
+
+        private static bool IsStorable(object o) =>
+            o is double || o is int || o is bool || o is string || o is Point3 || o is Vector3 || o is Interval || o is Plane3 || o is Line3 || o is DataPath || o.GetType().IsEnum;
+    }
+}

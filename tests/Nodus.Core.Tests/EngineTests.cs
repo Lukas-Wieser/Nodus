@@ -334,6 +334,19 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void ExampleGraphSolvesWithoutTekla()
+        {
+            var file = System.IO.Path.Combine(System.AppContext.BaseDirectory, "../../../../../examples/portal-frame.nodus");
+            var res = GraphSerializer.Load(file);
+            Assert.Equal(2, res.Warnings.Count(w => w.Contains("tekla.model")));
+            res.Graph.Solve();
+            var panel = res.Graph.Nodes.OfType<PanelNode>().Single();
+            var pts = panel.Outputs[0].Data.AllData().Cast<Point3>().ToList();
+            Assert.Equal(5, pts.Count);
+            Assert.Equal(new Point3(24000, 0, 4500), pts[4]);
+        }
+
+        [Fact]
         public void RegistryContainsNodes()
         {
             Assert.NotNull(NodeRegistry.Find("std.math.add"));

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>Nodus.Editor</RootNamespace>
+    <AssemblyName>Nodus</AssemblyName>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <!-- Code-only WPF (kein XAML), damit das Projekt auch ohne Windows Desktop SDK baut -->
+  <ItemGroup>
+    <Reference Include="PresentationFramework" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="System.Xaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nodus.Core\Nodus.Core.csproj" />
+    <ProjectReference Include="..\Nodus.Nodes.Standard\Nodus.Nodes.Standard.csproj" />
+    <!-- Tekla-Bibliothek: Nodus.Tekla.dll wird mitkopiert, die Tekla-DLLs selbst nicht -->
+    <ProjectReference Include="..\Nodus.Tekla\Nodus.Tekla.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="nodus.settings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

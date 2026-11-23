@@ -49,12 +49,15 @@ namespace Nodus.Core.Graph
             return node;
         }
 
-        public void Remove(Node node)
+        public void Remove(Node node) => Remove(node, true);
+
+        /// <param name="notify">false = do not call <see cref="Node.OnRemoved"/> (closing/replacing a document must not delete model objects).</param>
+        public void Remove(Node node, bool notify)
         {
             if (node.Graph != this) return;
             foreach (var i in node.Inputs) DisconnectAll(i);
             foreach (var o in node.Outputs) DisconnectAll(o);
-            try { node.OnRemoved(this); }
+            try { if (notify) node.OnRemoved(this); }
             finally
             {
                 _nodes.Remove(node);
@@ -63,9 +66,10 @@ namespace Nodus.Core.Graph
             }
         }
 
+        /// <summary>Removes all nodes without calling <see cref="Node.OnRemoved"/>.</summary>
         public void Clear()
         {
-            foreach (var n in _nodes.ToList()) Remove(n);
+            foreach (var n in _nodes.ToList()) Remove(n, false);
         }
 
         public Node Find(Guid id) => _nodes.FirstOrDefault(n => n.Id == id);

@@ -1,0 +1,4 @@
+{
+  "_comment": "TeklaBinPath leer lassen = automatische Suche unter C:\\Program Files\\Tekla Structures\\<Version>\\bin",
+  "TeklaBinPath": ""
+}
