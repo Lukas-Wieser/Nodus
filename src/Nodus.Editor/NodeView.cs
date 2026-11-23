@@ -10,7 +10,6 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Nodus.Core.Data;
 using System.Windows.Shapes;
-using Nodus.Core.Data;
 using Nodus.Core.Graph;
 using Nodus.Core.Nodes;
 
