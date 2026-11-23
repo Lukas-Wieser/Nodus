@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>Nodus.Tekla</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nodus.Core\Nodus.Core.csproj" />
+  </ItemGroup>
+  <!--
+    Tekla Open API: nur zum Kompilieren referenziert (ExcludeAssets=runtime), die DLLs werden NICHT
+    ins Ausgabeverzeichnis kopiert/ausgeliefert. Zur Laufzeit werden sie aus der lokalen
+    Tekla-Installation geladen (siehe Nodus.Editor/TeklaAssemblyResolver.cs).
+  -->
+  <ItemGroup>
+    <PackageReference Include="Tekla.Structures.Model" Version="$(TeklaVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Tekla.Structures.Drawing" Version="$(TeklaVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

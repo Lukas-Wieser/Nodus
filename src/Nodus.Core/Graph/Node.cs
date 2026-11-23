@@ -93,6 +93,9 @@ namespace Nodus.Core.Graph
         /// <summary>Called when the node is removed from a graph (e.g. to delete objects it created).</summary>
         public virtual void OnRemoved(NodeGraph graph) { }
 
+        /// <summary>Called on a pasted/duplicated copy (after state was read), e.g. to forget objects created by the original.</summary>
+        public virtual void OnDuplicated() { }
+
         /// <summary>Persist node specific settings (slider values, tracked object ids, ...).</summary>
         public virtual void WriteState(IDictionary<string, string> state) { }
 

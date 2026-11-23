@@ -231,6 +231,7 @@ namespace Nodus.Core.Serialization
                     catch (Exception ex) { res.Warnings.Add($"{node.DisplayName}: state could not be restored ({ex.Message})"); }
                 }
 
+                if (newIds) node.OnDuplicated();
                 if (res.Graph.Find(node.Id) != null) node.Id = Guid.NewGuid();
                 res.Graph.Add(node);
                 map[id] = node;
