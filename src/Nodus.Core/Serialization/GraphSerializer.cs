@@ -302,6 +302,14 @@ namespace Nodus.Core.Serialization
                     while (node.Inputs.Count > count && node.RemoveVariableInput(node.Inputs.Count - 1)) { }
                 }
 
+                bool stateFirst = node is IDynamicPorts && jn["state"] is JsonObject;
+                if (stateFirst)
+                {
+                    var dict0 = ((JsonObject)jn["state"]).ToDictionary(kv => kv.Key, kv => (string)kv.Value);
+                    try { node.ReadState(dict0); }
+                    catch (Exception ex) { res.Warnings.Add($"{node.DisplayName}: state could not be restored ({ex.Message})"); }
+                }
+
                 if (jn["inputs"] is JsonArray ins)
                 {
                     for (int i = 0; i < ins.Count && i < node.Inputs.Count; i++)
@@ -319,7 +327,7 @@ namespace Nodus.Core.Serialization
                     }
                 }
 
-                if (jn["state"] is JsonObject js)
+                if (!stateFirst && jn["state"] is JsonObject js)
                 {
                     var dict = js.ToDictionary(kv => kv.Key, kv => (string)kv.Value);
                     try { node.ReadState(dict); }

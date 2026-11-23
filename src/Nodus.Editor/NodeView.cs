@@ -112,7 +112,12 @@ namespace Nodus.Editor
             {
                 if (e.ClickCount == 2)
                 {
-                    if (Node is Nodus.Core.Nodes.ComponentNode cn) ComponentEditing.Edit(_canvas, cn); else _canvas.RenameNode(this);
+                    if (Node is Nodus.Core.Nodes.ComponentNode cn) ComponentEditing.Edit(_canvas, cn);
+                    else if (Node is Nodus.Scripting.ScriptNode sn) ScriptEditing.Edit(_canvas, sn);
+                    else if (Node is Nodus.Nodes.Standard.StairTowerLayoutNode &&
+                             MessageBox.Show(Window.GetWindow(this), "The Stair Tower Layout is built-in C#. Replace it by an editable C# Script node with the same inputs, outputs and result?", "Nodus", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                        ScriptEditing.StairTowerToScript(_canvas, Node);
+                    else _canvas.RenameNode(this);
                     e.Handled = true;
                 }
                 else _canvas.BeginNodeDrag(this, e);

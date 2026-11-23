@@ -16,6 +16,7 @@ namespace Nodus.Core.Tests
         {
             NodeRegistry.Register(typeof(Node).Assembly);
             NodeRegistry.Register(typeof(AddNode).Assembly);
+            NodeRegistry.Register(typeof(Nodus.Scripting.ScriptNode).Assembly);
         }
         public static void Init() { }
     }
@@ -571,6 +572,81 @@ namespace Nodus.Core.Tests
             Assert.Equal(2, g2.Groups[0].Members.Count);
             g2.Remove(g2.Nodes[0]); g2.Remove(g2.Nodes[0]);
             Assert.Empty(g2.Groups);
+        }
+    }
+
+    public class ScriptTests
+    {
+        public ScriptTests() => Fixture.Init();
+
+        [Fact]
+        public void DefaultScriptAddsAndLogs()
+        {
+            var g = new NodeGraph();
+            var sc = g.Add(new Nodus.Scripting.ScriptNode());
+            sc.Inputs[0].PersistentData = DataTree.FromList(new object[] { 2.0, 3.0 });
+            sc.Inputs[1].PersistentData = DataTree.FromList(new object[] { 10.0 });
+            g.Solve();
+            Assert.True(sc.LastCompile.Ok, string.Join("\n", sc.LastCompile.Errors));
+            Assert.Equal(new object[] { 12.0, 13.0 }, sc.Outputs[0].Data.AllData().ToArray());
+            Assert.Contains("a + b = 13", (string)sc.Outputs[1].Data.AllData().Last());
+        }
+
+        [Fact]
+        public void CompileErrorsHaveScriptLineNumbers()
+        {
+            var g = new NodeGraph();
+            var sc = g.Add(new Nodus.Scripting.ScriptNode());
+            sc.SetScript("// comment\nresult = a +;\n", sc.InputDefs, sc.OutputDefs);
+            g.Solve();
+            Assert.False(sc.LastCompile.Ok);
+            Assert.Contains(sc.Messages, m => m.Level == MessageLevel.Error && m.Text.StartsWith("Line 2"));
+        }
+
+        [Fact]
+        public void PortsAndCodeSurviveSaveLoadAndWiresStay()
+        {
+            var g = new NodeGraph();
+            var sl = g.Add(new SliderNode { Value = 4 });
+            var sc = g.Add(new Nodus.Scripting.ScriptNode());
+            var add = g.Add(new AddNode());
+            g.Connect(sl.Outputs[0], sc.Inputs[0]);
+            g.Connect(sc.Outputs[0], add.Inputs[0]);
+            add.Inputs[1].PersistentData = DataTree.FromList(new object[] { 1.0 });
+            sc.SetScript("using System.Globalization;\nvar n = (int)a;\nsquares = Enumerable.Range(1, n).Select(i => (double)(i * i)).ToList();\nresult = a * 2;",
+                new[] { new Nodus.Scripting.ScriptParam { Name = "a", Type = "double" } },
+                new[] { new Nodus.Scripting.ScriptParam { Name = "result" }, new Nodus.Scripting.ScriptParam { Name = "squares", Type = "double", Access = Access.List } });
+            Assert.Contains(sc.Inputs[0], sl.Outputs[0].Targets);          // wire kept by name
+            Assert.Contains(add.Inputs[0], sc.Outputs[0].Targets);
+            g.Solve();
+            Assert.Equal(9.0, add.Outputs[0].Data.FirstItem);
+            Assert.Equal(new object[] { 1.0, 4.0, 9.0, 16.0 }, sc.Outputs[1].Data.AllData().ToArray());
+
+            var g2 = GraphSerializer.Deserialize(GraphSerializer.Serialize(g)).Graph;
+            var sc2 = g2.Nodes.OfType<Nodus.Scripting.ScriptNode>().Single();
+            Assert.Equal(3, sc2.Outputs.Count);   // result, squares, Log
+            g2.Solve();
+            Assert.Equal(9.0, g2.Nodes.OfType<AddNode>().Single().Outputs[0].Data.FirstItem);
+        }
+
+        [Fact]
+        public void StairTowerScriptMatchesNode()
+        {
+            var g = new NodeGraph();
+            var node = g.Add(new StairTowerLayoutNode());
+            var sc = g.Add(new Nodus.Scripting.ScriptNode());
+            var tpl = Nodus.Scripting.ScriptNode.Template("StairTower");
+            Assert.NotNull(tpl);
+            sc.SetScript(tpl,
+                Nodus.Scripting.ScriptNode.ParseParams(Nodus.Scripting.ScriptNode.StairTowerInputs),
+                Nodus.Scripting.ScriptNode.ParseParams(Nodus.Scripting.ScriptNode.StairTowerOutputs));
+            for (int i = 0; i < node.Inputs.Count; i++) sc.Inputs[i].PersistentData = node.Inputs[i].PersistentData;
+            g.Solve();
+            Assert.True(sc.LastCompile.Ok, string.Join("\n", sc.LastCompile.Errors));
+            Assert.DoesNotContain(sc.Messages, m => m.Level == MessageLevel.Error);
+            Assert.True(sc.Outputs[0].Data.DataCount > 0);
+            for (int o = 0; o < node.Outputs.Count; o++)
+                Assert.Equal(node.Outputs[o].Data.ToDisplayString(5000, 5000), sc.Outputs[o].Data.ToDisplayString(5000, 5000));
         }
     }
 }

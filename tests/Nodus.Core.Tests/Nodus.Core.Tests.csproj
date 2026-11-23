@@ -11,5 +11,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Nodus.Core\Nodus.Core.csproj" />
     <ProjectReference Include="..\..\src\Nodus.Nodes.Standard\Nodus.Nodes.Standard.csproj" />
+    <ProjectReference Include="..\..\src\Nodus.Scripting\Nodus.Scripting.csproj" />
   </ItemGroup>
 </Project>

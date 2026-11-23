@@ -17,6 +17,9 @@ namespace Nodus.Core.Graph
         public override string ToString() => $"[{Level}] {Text}";
     }
 
+    /// <summary>Nodes whose ports are defined by their saved state (e.g. script nodes): the state is restored before input values.</summary>
+    public interface IDynamicPorts { }
+
     /// <summary>Nodes that support adding/removing inputs at runtime (e.g. Merge, Concatenate).</summary>
     public interface IVariableInputs
     {

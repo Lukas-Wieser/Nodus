@@ -1,7 +1,7 @@
 # Node-Katalog
 
 Automatisch aus den `[Node]`-Attributen erzeugt. Die Id wird in `.nodus`-Dateien gespeichert; umbenannte Ids werden beim Laden über eine Kompatibilitätsliste (`GraphSerializer.LegacyIds`) umgesetzt.
-Gesamt: **183 Nodes** (plus eigene Komponenten im Tab „Custom“)
+Gesamt: **184 Nodes** (plus eigene Komponenten im Tab „Custom“)
 
 
 ## Params
@@ -236,3 +236,9 @@ Gesamt: **183 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Views | Deconstruct View | `tekla.drawing.deconstructview` | Origin, scale, size and coordinate systems of a view. |
 | Views | Modify View | `tekla.drawing.modifyview` | Changes scale and/or sheet position of a view. |
 | Views | Objects In View | `tekla.drawing.objectsinview` | Drawing objects (parts, bolts, welds) shown in a view and their model objects. |
+
+## Script
+
+| Gruppe | Node | Id | Beschreibung |
+|---|---|---|---|
+| Code | C# Script | `script.csharp` | Runs your own C# code. Inputs and outputs are defined in the code editor (double-click the node). |

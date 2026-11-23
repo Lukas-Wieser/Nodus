@@ -1047,6 +1047,13 @@ namespace Nodus.Editor
             }
 
             m.Items.Add(new Separator());
+            if (n is Nodus.Scripting.ScriptNode sn)
+            {
+                m.Items.Add(Item("Edit code…", () => ScriptEditing.Edit(this, sn)));
+                if (sn.Blocked) m.Items.Add(Item("Allow this script to run", () => { sn.Blocked = false; sn.Expire(); RequestSolve(); }));
+            }
+            if (n is Nodus.Nodes.Standard.StairTowerLayoutNode)
+                m.Items.Add(Item("Open as editable C# script…", () => ScriptEditing.StairTowerToScript(this, n)));
             if (n is ComponentNode cn)
             {
                 m.Items.Add(Item("Edit custom node…", () => ComponentEditing.Edit(this, cn)));

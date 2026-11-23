@@ -404,6 +404,12 @@ namespace Nodus.Editor
             try
             {
                 var res = GraphSerializer.Load(path);
+                var scripts = ScriptEditing.FindScripts(res.Graph);
+                if (scripts.Count > 0 &&
+                    MessageBox.Show(this, $"This file contains {scripts.Count} C# script node(s).\n\nScripts run with full rights on this PC and can change files and the Tekla model. " +
+                                          "Only run them if you trust the source of the file.\n\nRun the scripts?", "Nodus – scripts in file",
+                                    MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                    foreach (var sn in scripts) sn.Blocked = true;
                 _canvas.LoadGraph(res.Graph);
                 _canvas.IsDirty = false;
                 _file = path;

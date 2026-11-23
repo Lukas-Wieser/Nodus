@@ -98,6 +98,8 @@ Zeichnungs-Nodes erzeugen nur bei `Run = true` (z. B. mit einem *Button*) und er
 | Gruppen | Nodes markieren → Ctrl+G (oder Rechtsklick → *Group selection…*); Titel ziehen = Gruppe verschieben, Doppelklick = umbenennen, Rechtsklick = Farbe, Knoten hinzufügen, auflösen |
 | Variablen statt langer Drähte | Rechtsklick auf Node oder Ausgang → **Make remote connection**: ersetzt die Drähte durch einen *Remote Sender* und je einen *Remote Receiver* vor jedem Ziel. Manuell: *Params › Remote*. Der Sender übernimmt den Namen vom angeschlossenen Node (eigener Name per Eintippen; Receiver folgen der Umbenennung); gleicher Name = verbunden, Berechnungsreihenfolge automatisch |
 | 3D-Vorschau | F9 oder *Settings → Show 3D preview*: Drahtmodell aller Punkte/Linien/Polylinien und der Tekla-Teile (auch bei „Run“ aus); links ziehen = drehen, rechts/mittel = schieben, Rad = Zoom, Doppelklick = alles zeigen; Buttons 3D/Top/Bottom/Front/Back/Left/Right; Auswahl wird orange hervorgehoben |
+| Ausrichten | Beim Verschieben rasten Nodes an Kanten/Mitten anderer Nodes ein (blaue Hilfslinie); **Alt** gedrückt = frei |
+| Text Box | Größe über den Griff unten rechts ziehen (wird gespeichert) |
 | Darstellung | *Settings → Background color* (Voreinstellungen oder #RRGGBB), *Settings → Large node symbols* |
 
 Pflicht-Inputs: gefüllter Port und `*`; fehlt einer, ist er rot und die Fußzeile des Nodes zeigt „Needs: …“. Optionale Inputs: hohler Port, kursiv.
@@ -116,6 +118,17 @@ Farben: Port weiß = Item, blau = Liste, orange = Baum; Draht gestrichelt = mehr
 > Die Vorlage erzeugt nur Geometrie. Sie ersetzt weder Statik noch Normprüfung (EN 1090-2, EN 1993, EN ISO 14122-3).
 
 Geometrie-Node: *Geometry › Structures › Stair Tower Layout*; Vorlage neu erzeugen mit `python tools/gen-stair-tower.py examples/stair-tower-exc2.nodus`.
+
+## C#-Script-Node
+
+*Script › Code › C# Script* – eigener C#-Code (Roslyn, aktuelle Sprachversion). Doppelklick öffnet den Editor mit Syntax-Highlighting:
+
+- **Ports** links: Name, Typ (`object`, `double`, `int`, `bool`, `string`, `Point3`, `Vector3`, `Line3`, `Plane3`, `Polyline3`, `Interval` oder voller .NET-Name, z. B. `Tekla.Structures.Model.Beam`), Zugriff Item/List/Tree. Wires bleiben beim Ändern über den Port-Namen erhalten.
+- **Code**: Inputs sind Variablen, Outputs werden zugewiesen (`result = a + b;`). `Print(...)` → Ausgang *Log*, `Warn(...)`/`Error(...)` markieren den Node. `using`-Zeilen oben erlaubt; Hilfsmethoden/-klassen unter einer Zeile `// ---- members ----`.
+- **Check (F5)** kompiliert und zeigt Fehler mit Zeilennummer (Doppelklick springt hin); *OK* (Ctrl+Enter) übernimmt.
+- **Sicherheit:** Scripts laufen mit vollen Rechten. Beim Öffnen einer Datei mit Scripts fragt Nodus nach; bei „Nein“ bleiben sie blockiert (Rechtsklick → *Allow this script to run*).
+- **Treppenturm bearbeiten:** Doppelklick bzw. Rechtsklick auf *Stair Tower Layout* → *Open as editable C# script…* ersetzt den Node durch einen Script-Node mit gleichem Code, gleichen Ports, Werten und Drähten.
+- Selbsttest ohne Oberfläche: `Nodus.exe --selftest <Berichtsdatei>`.
 
 ## Eigene Komponenten (ohne Code)
 

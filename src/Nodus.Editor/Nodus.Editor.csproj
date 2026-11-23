@@ -17,7 +17,10 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Nodus.Core\Nodus.Core.csproj" />
+    <!-- Code-Editor mit Syntax-Highlighting (MIT) -->
+    <PackageReference Include="AvalonEdit" Version="6.3.0.90" />
     <ProjectReference Include="..\Nodus.Nodes.Standard\Nodus.Nodes.Standard.csproj" />
+    <ProjectReference Include="..\Nodus.Scripting\Nodus.Scripting.csproj" />
     <!-- Tekla-Bibliothek: Nodus.Tekla.dll wird mitkopiert, die Tekla-DLLs selbst nicht -->
     <ProjectReference Include="..\Nodus.Tekla\Nodus.Tekla.csproj" />
   </ItemGroup>

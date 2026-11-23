@@ -1,0 +1,161 @@
+using System.Globalization;
+// Stair tower layout as editable C# script (same result as the 'Stair Tower Layout' node).
+// Inputs/outputs: see the port lists on the left. Geometry only – no structural design or code check.
+var origin = Origin;
+double rot = Rotation * Math.PI / 180.0;
+double H = Height;
+int n = Math.Max(1, Flights);
+double b = FlightWidth, gap = Math.Max(0, FlightGap), lp = LandingDepth;
+double rTarget = TargetRise, rule = StepRule, tTread = TreadThickness;
+double hRail = HandrailHeight, hStairRail = StairHandrailHeight, postMax = Math.Max(300, PostSpacing);
+int braceEvery = Math.Max(1, BraceEvery);
+if (H <= 0 || b <= 0 || lp <= 0 || rTarget <= 0) { Error("Height, Flight Width, Landing Depth and Target Rise must be > 0."); return; }
+
+double h = H / n;                                       // rise of one flight
+int steps = Math.Max(2, (int)Math.Round(h / rTarget));  // risers per flight
+double r = h / steps;
+double g = rule - 2 * r;
+if (g < 150) g = 150;
+double run = (steps - 1) * g;                           // treads per flight = risers - 1 (landing is the last step)
+double L = 2 * lp + run, W = 2 * b + gap;
+
+double cos = Math.Cos(rot), sin = Math.Sin(rot);
+Point3 P(double x, double y, double z) => new Point3(origin.X + x * cos - y * sin, origin.Y + x * sin + y * cos, origin.Z + z);
+
+// ---- columns: corners + landing edges on both long sides
+var xs = new[] { 0.0, lp, L - lp, L }.Distinct().ToList();
+var colBase = new List<Point3>();
+foreach (var x in xs) { colBase.Add(P(x, 0, 0)); colBase.Add(P(x, W, 0)); }
+
+// ---- landings: after flight i at z=(i+1)h; even i -> far end (x L-lp..L), odd i -> near end (x 0..lp)
+var beams = new Lines();
+var outlines = new DataTree();
+var nearLevels = new List<double> { 0 }; var farLevels = new List<double> { 0 };
+for (int i = 0; i < n; i++)
+{
+    double z = (i + 1) * h;
+    bool far = i % 2 == 0;
+    double x0 = far ? L - lp : 0, x1 = far ? L : lp;
+    (far ? farLevels : nearLevels).Add(z);
+    beams.Add(P(x0, 0, z), P(x1, 0, z));
+    beams.Add(P(x0, W, z), P(x1, W, z));
+    beams.Add(P(x0, 0, z), P(x0, W, z));
+    beams.Add(P(x1, 0, z), P(x1, W, z));
+    outlines.AddRange(new object[] { P(x0, 0, z), P(x1, 0, z), P(x1, W, z), P(x0, W, z) }, new DataPath(i));
+}
+// the other end also needs a ring at the top so the columns are tied together
+if (!nearLevels.Contains(H)) { beams.Add(P(0, 0, H), P(lp, 0, H)); beams.Add(P(0, W, H), P(lp, W, H)); beams.Add(P(0, 0, H), P(0, W, H)); beams.Add(P(lp, 0, H), P(lp, W, H)); nearLevels.Add(H); }
+if (!farLevels.Contains(H)) { beams.Add(P(L - lp, 0, H), P(L, 0, H)); beams.Add(P(L - lp, W, H), P(L, W, H)); beams.Add(P(L - lp, 0, H), P(L - lp, W, H)); beams.Add(P(L, 0, H), P(L, W, H)); farLevels.Add(H); }
+
+// ---- flights: stringers, treads, stair handrails
+var stringers = new Lines(); var treads = new DataTree(); int tIndex = 0; var rails = new Lines(); var knees = new Lines();
+var posts = new List<Point3>(); var postH = new List<double>();
+void Post(double x, double y, double z, double ht) { posts.Add(P(x, y, z)); postH.Add(ht); }
+for (int i = 0; i < n; i++)
+{
+    double z0 = i * h, z1 = (i + 1) * h;
+    bool up = i % 2 == 0;                                    // even: +X on side y 0..b; odd: -X on side W-b..W
+    double xa = up ? lp : L - lp, dir = up ? 1 : -1;
+    double ya = up ? 0 : W - b, yb = up ? b : W;
+    double xEnd = xa + dir * run;
+    // nosing line slope r/g; extended down to the lower level it starts one going before the first nosing
+    double xs0 = xa - dir * g, len = run + g;
+    foreach (var y in new[] { ya, yb })
+    {
+        stringers.Add(P(xs0, y, z0), P(xEnd, y, z1));
+        rails.Add(P(xs0, y, z0 + hStairRail), P(xEnd, y, z1 + hStairRail));
+        knees.Add(P(xs0, y, z0 + hStairRail / 2), P(xEnd, y, z1 + hStairRail / 2));
+        int k = Math.Max(1, (int)Math.Ceiling(len / postMax));
+        for (int p = 0; p <= k; p++)
+        {
+            double f = (double)p / k;
+            Post(xs0 + dir * len * f, y, z0 + (z1 - z0) * f, hStairRail);
+        }
+    }
+    for (int j = 1; j < steps; j++)
+    {
+        double xf = xa + dir * (j - 1) * g, xr = xa + dir * j * g, z = z0 + j * r;
+        treads.AddRange(new object[] { P(xf, ya, z), P(xr, ya, z), P(xr, yb, z), P(xf, yb, z) }, new DataPath(tIndex++));
+    }
+}
+
+// ---- landing railings: outer edges (end face + both long sides of the landing)
+void LandingRail(double x0, double x1, double y0, double y1, double z)
+{
+    rails.Add(P(x0, y0, z + hRail), P(x1, y1, z + hRail));
+    knees.Add(P(x0, y0, z + hRail / 2), P(x1, y1, z + hRail / 2));
+    double len = Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+    int k = Math.Max(1, (int)Math.Ceiling(len / postMax));
+    for (int p = 0; p <= k; p++) { double f = (double)p / k; Post(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, z, hRail); }
+}
+for (int i = 0; i < n; i++)
+{
+    double z = (i + 1) * h;
+    bool far = i % 2 == 0;
+    double xe = far ? L : 0, xi = far ? L - lp : lp;
+    LandingRail(xi, xe, 0, 0, z);
+    LandingRail(xe, xe, 0, W, z);
+    LandingRail(xe, xi, W, W, z);
+}
+// remove duplicate posts (corners)
+var keep = new List<int>();
+for (int i = 0; i < posts.Count; i++)
+    if (!keep.Any(k => posts[k].DistanceTo(posts[i]) < 1)) keep.Add(i);
+var postsU = keep.Select(i => posts[i]).ToList(); var postHU = keep.Select(i => postH[i]).ToList();
+
+// ---- vertical X-bracing: end faces (full width) and end bays of the long faces
+var braces = new Lines();
+void Brace(Func<double, double, double, Point3> face, double u0, double u1, IList<double> levels)
+{
+    var lv = levels.Distinct().OrderBy(z => z).ToList();
+    var sel = new List<double>();
+    for (int i = 0; i < lv.Count; i++) if (i % braceEvery == 0 || i == lv.Count - 1) sel.Add(lv[i]);
+    for (int i = 0; i + 1 < sel.Count; i++)
+    {
+        braces.Add(face(u0, 0, sel[i]), face(u1, 0, sel[i + 1]));
+        braces.Add(face(u1, 0, sel[i]), face(u0, 0, sel[i + 1]));
+    }
+}
+Brace((u, _, z) => P(0, u, z), 0, W, nearLevels);
+Brace((u, _, z) => P(L, u, z), 0, W, farLevels);
+Brace((u, _, z) => P(u, 0, z), 0, lp, nearLevels);
+Brace((u, _, z) => P(u, W, z), 0, lp, nearLevels);
+Brace((u, _, z) => P(u, 0, z), L - lp, L, farLevels);
+Brace((u, _, z) => P(u, W, z), L - lp, L, farLevels);
+
+ColumnBase = (colBase);
+ColumnHeight = (H);
+BeamStart = (beams.S); BeamEnd = (beams.E);
+StringerStart = (stringers.S); StringerEnd = (stringers.E);
+TreadOutline = (treads);
+TreadProfile = (string.Format(CultureInfo.InvariantCulture, "PL{0:0}", tTread));
+BraceStart = (braces.S); BraceEnd = (braces.E);
+HandrailStart = (rails.S); HandrailEnd = (rails.E);
+KneeRailStart = (knees.S); KneeRailEnd = (knees.E);
+PostBase = (postsU); PostHeight = (postHU);
+LandingOutline = (outlines);
+
+double angle = Math.Atan2(r, g) * 180 / Math.PI;
+var rep = string.Format(CultureInfo.InvariantCulture,
+    "Tower {0:0} x {1:0} mm, height {2:0} mm, {3} flights\n" +
+    "Per flight: rise {4:0} mm, {5} risers of {6:0.0} mm, going {7:0} mm, run {8:0} mm\n" +
+    "Pitch {9:0.0}°, 2r+g = {10:0} mm\n" +
+    "Columns {11}, landing beams {12}, stringers {13}, treads {14}, braces {15}, posts {16}",
+    L, W, H, n, h, steps, r, g, run, angle, 2 * r + g,
+    colBase.Count, beams.S.Count, stringers.S.Count, tIndex, braces.S.Count, postsU.Count);
+var hints = new List<string>();
+if (angle < 30 || angle > 38) hints.Add($"pitch {angle:0.0}° is outside the usual 30–38° for industrial stairs");
+if (r > 250) hints.Add("rise > 250 mm");
+if (b < 800) hints.Add("flight width < 800 mm");
+if (lp < b) hints.Add("landing depth is smaller than the flight width");
+if (h > 4000) hints.Add("flight rise > 4 m – an intermediate landing is usually required");
+if (hints.Count > 0) { rep += "\nCheck: " + string.Join("; ", hints); Warn("Check: " + string.Join("; ", hints)); }
+Report = (rep);
+
+
+// ---- members ----
+private sealed class Lines
+{
+    public readonly List<Point3> S = new List<Point3>(), E = new List<Point3>();
+    public void Add(Point3 a, Point3 b) { S.Add(a); E.Add(b); }
+}

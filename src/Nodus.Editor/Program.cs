@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Threading;
 using Nodus.Core.Graph;
@@ -20,11 +21,43 @@ namespace Nodus.Editor
             var plugins = Path.Combine(appDir, "plugins");
             NodeRegistry.LoadFrom(plugins, "*.dll");
 
+            // nodus.exe --selftest <report file>: checks that scripts compile on this PC (no UI, no Tekla changes)
+            if (args.Length > 0 && args[0] == "--selftest") return SelfTest(args.Length > 1 ? args[1] : Path.Combine(Path.GetTempPath(), "nodus-selftest.txt"));
+
             var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
             app.DispatcherUnhandledException += OnUnhandled;
             var win = new MainWindow();
             if (args.Length > 0 && File.Exists(args[0])) win.Loaded += (s, e) => win.OpenFile(args[0]);
             return app.Run(win);
+        }
+
+        private static int SelfTest(string report)
+        {
+            var sb = new System.Text.StringBuilder();
+            int rc = 0;
+            try
+            {
+                var g = new NodeGraph();
+                var sc = g.Add(new Nodus.Scripting.ScriptNode());
+                sc.Inputs[0].PersistentData = Nodus.Core.Data.DataTree.FromItem(2.0);
+                sc.Inputs[1].PersistentData = Nodus.Core.Data.DataTree.FromItem(3.0);
+                g.Solve();
+                sb.AppendLine("default script: " + (sc.LastCompile.Ok ? "compiled" : "FAILED " + string.Join(" | ", sc.LastCompile.Errors)) + ", result = " + sc.Outputs[0].Data.FirstItem);
+                if (!Equals(sc.Outputs[0].Data.FirstItem, 5.0)) rc = 1;
+
+                var st = g.Add(new Nodus.Nodes.Standard.StairTowerLayoutNode());
+                var s2 = g.Add(new Nodus.Scripting.ScriptNode());
+                s2.SetScript(Nodus.Scripting.ScriptNode.Template("StairTower"), Nodus.Scripting.ScriptNode.ParseParams(Nodus.Scripting.ScriptNode.StairTowerInputs), Nodus.Scripting.ScriptNode.ParseParams(Nodus.Scripting.ScriptNode.StairTowerOutputs));
+                for (int i = 0; i < st.Inputs.Count; i++) s2.Inputs[i].PersistentData = st.Inputs[i].PersistentData;
+                g.Solve();
+                bool same = Enumerable.Range(0, st.Outputs.Count).All(o => st.Outputs[o].Data.ToDisplayString(5000, 5000) == s2.Outputs[o].Data.ToDisplayString(5000, 5000));
+                sb.AppendLine("stair tower script: " + (s2.LastCompile.Ok ? "compiled" : "FAILED " + string.Join(" | ", s2.LastCompile.Errors)) + ", same result as node = " + same);
+                if (!same) rc = 1;
+                foreach (var m in s2.Messages) sb.AppendLine("  " + m);
+            }
+            catch (Exception ex) { sb.AppendLine("EXCEPTION " + ex); rc = 2; }
+            File.WriteAllText(report, sb.ToString());
+            return rc;
         }
 
         private static void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
