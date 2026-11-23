@@ -145,7 +145,7 @@ namespace Nodus.Core.Nodes
         }
     }
 
-    [Node("core.input.panel", "Panel", "Params", "Input", Description = "Text input / data viewer. When connected it shows incoming data, otherwise every line is an item.", Keywords = "text note viewer")]
+    [Node("core.input.textbox", "Text Box", "Params", "Input", Description = "Text input / data viewer. When connected it shows incoming data, otherwise every line is an item.", Keywords = "text note viewer")]
     public sealed class PanelNode : Node
     {
         private string _text = "";
@@ -193,7 +193,7 @@ namespace Nodus.Core.Nodes
         }
     }
 
-    [Node("core.input.valuelist", "Value Picker", "Params", "Input", Description = "Pick one value from a list of named options (Name=Value per line).", Keywords = "dropdown enum list choice")]
+    [Node("core.input.valuepicker", "Value Picker", "Params", "Input", Description = "Pick one value from a list of named options (Name=Value per line).", Keywords = "dropdown enum list choice")]
     public sealed class ValuePickerNode : Node
     {
         public List<KeyValuePair<string, string>> Items { get; } = new List<KeyValuePair<string, string>>

@@ -36,7 +36,7 @@ namespace Nodus.Core.Graph
         {
             if (mod.HasFlag(PortModifier.Collapse)) tree = tree.Collapse();
             if (mod.HasFlag(PortModifier.Separate)) tree = tree.Separate();
-            if (mod.HasFlag(PortModifier.Simplify)) tree = tree.Simplify();
+            if (mod.HasFlag(PortModifier.Compact)) tree = tree.Simplify();
             if (mod.HasFlag(PortModifier.Reverse)) tree = tree.ReverseLists();
             return tree;
         }
@@ -140,7 +140,7 @@ namespace Nodus.Core.Graph
             {
                 int maxB = branchInputs.Max(i => branchLists[i].Length);
                 int minB = branchInputs.Min(i => branchLists[i].Length);
-                branchIterations = node.Lacing == Lacing.Shortest ? minB : maxB;
+                branchIterations = node.Lacing == Lacing.Truncate ? minB : maxB;
                 master = branchInputs.First(i => branchLists[i].Length == maxB);
             }
 
@@ -176,12 +176,12 @@ namespace Nodus.Core.Graph
                 var nonEmpty = counts.Where(kv => kv.Value > 0).Select(kv => kv.Key).ToList();
                 int itemIterations;
                 if (nonEmpty.Count == 0) itemIterations = 1;
-                else if (node.Lacing == Lacing.Shortest) itemIterations = nonEmpty.Min(i => counts[i]);
-                else if (node.Lacing == Lacing.Cross)
+                else if (node.Lacing == Lacing.Truncate) itemIterations = nonEmpty.Min(i => counts[i]);
+                else if (node.Lacing == Lacing.AllCombinations)
                 {
                     long prod = 1;
                     foreach (var i in nonEmpty) prod *= counts[i];
-                    if (prod > 10_000_000) throw new InvalidOperationException("Cross reference would create more than 10 million iterations.");
+                    if (prod > 10_000_000) throw new InvalidOperationException("All combinations would create more than 10 million iterations.");
                     itemIterations = (int)prod;
                 }
                 else itemIterations = nonEmpty.Max(i => counts[i]);
@@ -189,7 +189,7 @@ namespace Nodus.Core.Graph
                 for (int k = 0; k < itemIterations; k++)
                 {
                     // assign item values
-                    if (node.Lacing == Lacing.Cross)
+                    if (node.Lacing == Lacing.AllCombinations)
                     {
                         int rest = k;
                         for (int n = nonEmpty.Count - 1; n >= 0; n--)

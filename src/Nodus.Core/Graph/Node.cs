@@ -58,7 +58,7 @@ namespace Nodus.Core.Graph
             set { if (_enabled != value) { _enabled = value; Expire(); } }
         }
 
-        private Lacing _lacing = Lacing.Longest;
+        private Lacing _lacing = Lacing.RepeatLast;
         public Lacing Lacing
         {
             get => _lacing;

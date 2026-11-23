@@ -87,7 +87,7 @@ namespace Nodus.Nodes.Standard
         protected override void Solve(SolveAccess da) => da.Set(0, da.Get<bool>(0) ? da.GetRaw(1) : da.GetRaw(2));
     }
 
-    [Node("std.logic.isnull", "Is Valid", "Logic", "Flow", Description = "Checks whether a value exists (not null, not empty text).", Keywords = "null empty exists")]
+    [Node("std.logic.isvalid", "Is Valid", "Logic", "Flow", Description = "Checks whether a value exists (not null, not empty text).", Keywords = "null empty exists")]
     public sealed class IsValidNode : Node
     {
         protected override void DefinePorts()

@@ -104,15 +104,68 @@ namespace Nodus.Core.Serialization
     public static class GraphSerializer
     {
         /// <summary>Renamed node ids, so older files still load.</summary>
-        private static readonly Dictionary<string, string> LegacyIds = new Dictionary<string, string>
+        private static readonly System.Collections.Generic.Dictionary<string, string> LegacyIds = new System.Collections.Generic.Dictionary<string, string>
         {
             ["std.tree.flatten"] = "std.tree.collapse",
             ["std.tree.graft"] = "std.tree.separate",
             ["std.tree.entwine"] = "std.tree.inputbranches",
+            ["core.input.panel"] = "core.input.textbox",
+            ["core.input.valuelist"] = "core.input.valuepicker",
+            ["std.geo.amplitude"] = "std.geo.scalevector",
+            ["std.geo.cullduplicates"] = "std.geo.uniquepoints",
+            ["std.geo.deconstructline"] = "std.geo.lineprops",
+            ["std.geo.deconstructplane"] = "std.geo.planeprops",
+            ["std.geo.deconstructpoint"] = "std.geo.pointcoords",
+            ["std.geo.divideline"] = "std.geo.dividecount",
+            ["std.geo.evaluateline"] = "std.geo.pointonline",
+            ["std.geo.explodepolyline"] = "std.geo.polylineparts",
+            ["std.geo.linesdl"] = "std.geo.linedir",
+            ["std.geo.plane"] = "std.geo.planeaxes",
+            ["std.geo.point"] = "std.geo.pointxyz",
+            ["std.geo.vector"] = "std.geo.vectorxyz",
+            ["std.geo.vector2pt"] = "std.geo.vectorbetween",
+            ["std.list.clean"] = "std.list.removenulls",
+            ["std.list.crossref"] = "std.list.combinations",
+            ["std.list.dispatch"] = "std.list.splitmask",
+            ["std.list.duplicate"] = "std.list.repeateach",
+            ["std.list.insert"] = "std.list.insertat",
+            ["std.list.item"] = "std.list.getitem",
+            ["std.list.length"] = "std.list.count",
+            ["std.list.partition"] = "std.list.chunk",
+            ["std.list.repeat"] = "std.list.repeatto",
+            ["std.list.replace"] = "std.list.replaceat",
+            ["std.list.reverse"] = "std.list.reverseorder",
+            ["std.list.shift"] = "std.list.rotate",
+            ["std.list.sort"] = "std.list.sortitems",
+            ["std.list.split"] = "std.list.splitat",
+            ["std.list.sublist"] = "std.list.slice",
+            ["std.list.weave"] = "std.list.interleave",
+            ["std.logic.isnull"] = "std.logic.isvalid",
+            ["std.math.constructdomain"] = "std.math.domain",
+            ["std.math.deconstructdomain"] = "std.math.domainbounds",
+            ["std.math.expression"] = "std.math.formula",
+            ["std.math.range"] = "std.math.dividedomain",
+            ["std.math.remap"] = "std.math.mapvalue",
+            ["std.math.series"] = "std.math.sequence",
+            ["std.text.concat"] = "std.text.combine",
+            ["std.tree.branch"] = "std.tree.getbranch",
+            ["std.tree.clean"] = "std.tree.removeempty",
+            ["std.tree.deconstructpath"] = "std.tree.pathindices",
+            ["std.tree.flip"] = "std.tree.transpose",
+            ["std.tree.info"] = "std.tree.structure",
+            ["std.tree.item"] = "std.tree.itemat",
+            ["std.tree.match"] = "std.tree.reshape",
+            ["std.tree.merge"] = "std.tree.combine",
+            ["std.tree.path"] = "std.tree.makepath",
+            ["std.tree.prune"] = "std.tree.filtersize",
+            ["std.tree.remap"] = "std.tree.mappaths",
+            ["std.tree.shiftpaths"] = "std.tree.droplevels",
+            ["std.tree.simplify"] = "std.tree.stripprefix",
+            ["std.tree.split"] = "std.tree.filterpaths",
+            ["std.tree.trim"] = "std.tree.droplast",
         };
 
-        /// <summary>Renamed input modifiers (older files store "Flatten"/"Graft").</summary>
-        private static string LegacyModifier(string s) => s?.Replace("Flatten", "Collapse").Replace("Graft", "Separate");
+        private static string LegacyLacing(string v) => v == "Longest" ? "RepeatLast" : v == "Shortest" ? "Truncate" : v == "Cross" ? "AllCombinations" : v;
 
         public const string Format = "nodus-graph";
         public const int Version = 1;
@@ -143,7 +196,7 @@ namespace Nodus.Core.Serialization
                 };
                 if (!string.IsNullOrEmpty(n.Label)) jn["label"] = n.Label;
                 if (!n.Enabled) jn["enabled"] = false;
-                if (n.Lacing != Lacing.Longest) jn["lacing"] = n.Lacing.ToString();
+                if (n.Lacing != Lacing.RepeatLast) jn["lacing"] = n.Lacing.ToString();
                 if (n is IVariableInputs) jn["inputCount"] = n.Inputs.Count;
 
                 var ins = new JsonArray();
@@ -210,7 +263,7 @@ namespace Nodus.Core.Serialization
                 node.Y = (double)jn["y"] + offsetY;
                 node.Label = (string)jn["label"];
                 if (jn["enabled"] != null) node.Enabled = (bool)jn["enabled"];
-                if (jn["lacing"] != null && Enum.TryParse<Lacing>((string)jn["lacing"], out var lac)) node.Lacing = lac;
+                if (jn["lacing"] != null && Enum.TryParse<Lacing>(LegacyLacing((string)jn["lacing"]), out var lac)) node.Lacing = lac;
 
                 if (node is IVariableInputs && jn["inputCount"] != null)
                 {
@@ -226,7 +279,7 @@ namespace Nodus.Core.Serialization
                         var ji = ins[i] as JsonObject;
                         if (ji == null) continue;
                         var port = node.Inputs[i];
-                        if (ji["modifier"] != null && Enum.TryParse<PortModifier>(LegacyModifier((string)ji["modifier"]), out var mod)) port.Modifier = mod;
+                        if (ji["modifier"] != null && Enum.TryParse<PortModifier>(((string)ji["modifier"]).Replace("Flatten", "Collapse").Replace("Graft", "Separate").Replace("Simplify", "Compact"), out var mod)) port.Modifier = mod;
                         if (ji["data"] is JsonObject data)
                         {
                             try { port.PersistentData = ValueSerializer.ReadTree(data); }

@@ -10,14 +10,14 @@
       "state": { "min": "0", "max": "360", "decimals": "0", "value": "0" } },
     { "id": "00000000-0000-0000-0001-000000000004", "type": "core.input.slider", "x": 0, "y": 260, "label": "Laenge [mm]",
       "state": { "min": "500", "max": "15000", "decimals": "0", "value": "6000" } },
-    { "id": "00000000-0000-0000-0001-000000000005", "type": "std.geo.linesdl", "x": 480, "y": 120, "label": "Achse (in +X)",
+    { "id": "00000000-0000-0000-0001-000000000005", "type": "std.geo.linedir", "x": 480, "y": 120, "label": "Achse (in +X)",
       "inputs": [ { "name": "Start" }, { "name": "Direction" }, { "name": "Length" } ] },
     { "id": "00000000-0000-0000-0001-000000000006", "type": "std.geo.rotate", "x": 700, "y": 120, "label": "Drehen um Z",
       "inputs": [ { "name": "Geometry" }, { "name": "Angle" }, { "name": "Axis" }, { "name": "Center" } ] },
-    { "id": "00000000-0000-0000-0001-000000000007", "type": "std.geo.deconstructline", "x": 920, "y": 120 },
+    { "id": "00000000-0000-0000-0001-000000000007", "type": "std.geo.lineprops", "x": 920, "y": 120 },
     { "id": "00000000-0000-0000-0001-000000000008", "type": "tekla.model.beam", "x": 1140, "y": 80, "label": "Traeger",
       "inputs": [ { "name": "Start" }, { "name": "End" }, { "name": "Profile", "data": { "{0}": [ { "t": "str", "v": "IPE300" } ] } } ] },
-    { "id": "00000000-0000-0000-0001-000000000009", "type": "core.input.panel", "x": 920, "y": 340, "label": "Laenge Kontrolle" }
+    { "id": "00000000-0000-0000-0001-000000000009", "type": "core.input.textbox", "x": 920, "y": 340, "label": "Laenge Kontrolle" }
   ],
   "wires": [
     { "from": "00000000-0000-0000-0001-000000000001", "output": 0, "to": "00000000-0000-0000-0001-000000000002", "input": 0 },

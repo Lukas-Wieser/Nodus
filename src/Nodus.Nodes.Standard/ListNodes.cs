@@ -19,7 +19,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.list.length", "List Length", "Lists", "Info", Description = "Number of items in a list.", Keywords = "count size")]
+    [Node("std.list.count", "Count Items", "Lists", "Info", Description = "Number of items in a list.", Keywords = "count size")]
     public sealed class ListLengthNode : Node
     {
         protected override void DefinePorts()
@@ -30,7 +30,7 @@ namespace Nodus.Nodes.Standard
         protected override void Solve(SolveAccess da) => da.Set(0, da.GetRawList(0).Count);
     }
 
-    [Node("std.list.item", "List Item", "Lists", "Access", Description = "Item at an index. Negative indices count from the end.", Keywords = "get index element pick")]
+    [Node("std.list.getitem", "Get Item", "Lists", "Access", Description = "Item at an index. Negative indices count from the end.", Keywords = "get index element pick")]
     public sealed class ListItemNode : Node
     {
         protected override void DefinePorts()
@@ -68,7 +68,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.list.sublist", "Sub List", "Lists", "Modify", Description = "Items from Start with given Count.", Keywords = "slice range take skip")]
+    [Node("std.list.slice", "Slice", "Lists", "Modify", Description = "Items from Start with given Count.", Keywords = "slice range take skip")]
     public sealed class SubListNode : Node
     {
         protected override void DefinePorts()
@@ -89,7 +89,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.list.reverse", "Reverse List", "Lists", "Modify", Description = "Reverses the item order.", Keywords = "flip invert")]
+    [Node("std.list.reverseorder", "Reverse Order", "Lists", "Modify", Description = "Reverses the item order.", Keywords = "flip invert")]
     public sealed class ReverseListNode : Node
     {
         protected override void DefinePorts()
@@ -100,7 +100,7 @@ namespace Nodus.Nodes.Standard
         protected override void Solve(SolveAccess da) { var l = da.GetRawList(0); l.Reverse(); da.SetList(0, l); }
     }
 
-    [Node("std.list.sort", "Sort List", "Lists", "Modify", Description = "Sorts keys (numbers or text) and reorders an optional value list in sync.", Keywords = "order sort by")]
+    [Node("std.list.sortitems", "Sort Items", "Lists", "Modify", Description = "Sorts keys (numbers or text) and reorders an optional value list in sync.", Keywords = "order sort by")]
     public sealed class SortListNode : Node
     {
         protected override void DefinePorts()
@@ -130,7 +130,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.list.shift", "Shift List", "Lists", "Modify", Description = "Offsets items by a number of positions.", Keywords = "rotate offset cycle")]
+    [Node("std.list.rotate", "Rotate List", "Lists", "Modify", Description = "Offsets items by a number of positions.", Keywords = "rotate offset cycle")]
     public sealed class ShiftListNode : Node
     {
         protected override void DefinePorts()
@@ -156,7 +156,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.list.insert", "Insert Items", "Lists", "Modify", Description = "Inserts items at indices.", Keywords = "add")]
+    [Node("std.list.insertat", "Insert At", "Lists", "Modify", Description = "Inserts items at indices.", Keywords = "add")]
     public sealed class InsertItemsNode : Node
     {
         protected override void DefinePorts()
@@ -182,7 +182,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.list.replace", "Replace Items", "Lists", "Modify", Description = "Replaces items at indices.", Keywords = "set update")]
+    [Node("std.list.replaceat", "Replace At", "Lists", "Modify", Description = "Replaces items at indices.", Keywords = "set update")]
     public sealed class ReplaceItemsNode : Node
     {
         protected override void DefinePorts()
@@ -207,7 +207,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.list.removeat", "Remove Items", "Lists", "Filter", Description = "Removes items at the given indices.", Keywords = "cull delete index")]
+    [Node("std.list.removeat", "Remove At", "Lists", "Filter", Description = "Removes items at the given indices.", Keywords = "delete index drop")]
     public sealed class RemoveItemsNode : Node
     {
         protected override void DefinePorts()
@@ -227,7 +227,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.list.filter", "Filter By Pattern", "Lists", "Filter", Description = "Keeps items where the (repeating) boolean pattern is true.", Keywords = "cull mask pattern select where")]
+    [Node("std.list.filter", "Filter By Pattern", "Lists", "Filter", Description = "Keeps items where the (repeating) boolean pattern is true.", Keywords = "mask pattern select where")]
     public sealed class FilterByPatternNode : Node
     {
         protected override void DefinePorts()
@@ -270,7 +270,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.list.clean", "Clean List", "Lists", "Filter", Description = "Removes null items (and optionally empty texts).", Keywords = "null remove empty")]
+    [Node("std.list.removenulls", "Remove Nulls", "Lists", "Filter", Description = "Removes null items (and optionally empty texts).", Keywords = "null remove empty")]
     public sealed class CleanListNode : Node
     {
         protected override void DefinePorts()
@@ -289,7 +289,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.list.split", "Split List", "Lists", "Modify", Description = "Splits a list at an index into two lists.", Keywords = "divide cut")]
+    [Node("std.list.splitat", "Split At Index", "Lists", "Modify", Description = "Splits a list at an index into two lists.", Keywords = "divide cut")]
     public sealed class SplitListNode : Node
     {
         protected override void DefinePorts()
@@ -306,7 +306,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.list.partition", "Partition List", "Lists", "Modify", Description = "Splits a list into chunks; the sizes list repeats its last value.", Keywords = "chunk group batch split")]
+    [Node("std.list.chunk", "Chunk List", "Lists", "Modify", Description = "Splits a list into chunks; the sizes list repeats its last value.", Keywords = "chunk group batch split")]
     public sealed class PartitionListNode : Node
     {
         protected override void DefinePorts()
@@ -330,7 +330,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.list.dispatch", "Dispatch", "Lists", "Filter", Description = "Sends items to A or B according to a (repeating) boolean pattern.", Keywords = "split route pattern")]
+    [Node("std.list.splitmask", "Split By Mask", "Lists", "Filter", Description = "Sends items to A or B according to a (repeating) boolean pattern.", Keywords = "split route pattern")]
     public sealed class DispatchNode : Node
     {
         protected override void DefinePorts()
@@ -349,7 +349,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.list.repeat", "Repeat Data", "Lists", "Create", Description = "Repeats a list pattern until a length is reached.", Keywords = "fill cycle")]
+    [Node("std.list.repeatto", "Repeat To Length", "Lists", "Create", Description = "Repeats a list pattern until a length is reached.", Keywords = "fill cycle")]
     public sealed class RepeatDataNode : Node
     {
         protected override void DefinePorts()
@@ -366,7 +366,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.list.duplicate", "Duplicate Data", "Lists", "Create", Description = "Duplicates every item (or the whole list) N times.", Keywords = "copy repeat")]
+    [Node("std.list.repeateach", "Repeat Each", "Lists", "Create", Description = "Duplicates every item (or the whole list) N times.", Keywords = "copy repeat")]
     public sealed class DuplicateDataNode : Node
     {
         protected override void DefinePorts()
@@ -386,7 +386,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.list.weave", "Interleave", "Lists", "Modify", Description = "Interleaves the lists A, B, ... following an index pattern (default 0,1).", Keywords = "weave merge zip alternate")]
+    [Node("std.list.interleave", "Interleave", "Lists", "Modify", Description = "Interleaves the lists A, B, ... following an index pattern (default 0,1).", Keywords = "alternate merge zip alternate")]
     public sealed class InterleaveNode : Node, IVariableInputs
     {
         public int MinInputs => 3;
@@ -424,7 +424,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.list.crossref", "Combinations", "Lists", "Create", Description = "All combinations of A and B (cartesian product).", Keywords = "cross reference product pairs")]
+    [Node("std.list.combinations", "Combinations", "Lists", "Create", Description = "All combinations of A and B (cartesian product).", Keywords = "cartesian product pairs")]
     public sealed class CombinationsNode : Node
     {
         protected override void DefinePorts()

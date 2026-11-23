@@ -22,6 +22,12 @@ namespace Nodus.Editor
         private readonly GraphCanvas _canvas;
         private readonly Border _header;
         private readonly TextBlock _title;
+        private readonly TextBlock _glyph;
+        private readonly Border _accent;
+        private readonly Border _footer;
+        private readonly TextBlock _hint;
+        private readonly Border _badge;
+        private readonly TextBlock _badgeText;
         private readonly Dictionary<Port, Ellipse> _ports = new Dictionary<Port, Ellipse>();
         private readonly Dictionary<InputPort, TextBlock> _inputLabels = new Dictionary<InputPort, TextBlock>();
         private TextBox _panelBox;
@@ -38,21 +44,49 @@ namespace Nodus.Editor
         {
             Node = node;
             _canvas = canvas;
-            CornerRadius = new CornerRadius(5);
-            BorderThickness = new Thickness(1.5);
+            CornerRadius = new CornerRadius(7);
+            BorderThickness = new Thickness(1.2);
             BorderBrush = Theme.NodeBorder;
-            Background = Theme.NodeBody;
-            MinWidth = 90;
+            Background = new LinearGradientBrush(((SolidColorBrush)Theme.NodeBodyTop).Color, ((SolidColorBrush)Theme.NodeBody).Color, 90);
+            MinWidth = 110;
             SnapsToDevicePixels = true;
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 12, ShadowDepth = 3, Direction = 270, Opacity = 0.45, Color = Colors.Black };
 
             var root = new Grid();
-            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            for (int r = 0; r < 4; r++) root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-            _title = new TextBlock { Foreground = Theme.Text, FontWeight = FontWeights.SemiBold, FontSize = 12, Margin = new Thickness(8, 3, 8, 3), TextTrimming = TextTrimming.CharacterEllipsis };
-            _header = new Border { CornerRadius = new CornerRadius(4, 4, 0, 0), Child = _title, Cursor = Cursors.SizeAll };
+            var accent = Theme.Accent(node.Info?.Category);
+            var headGrid = new Grid();
+            headGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            headGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            headGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            headGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            _accent = new Border { Width = 4, CornerRadius = new CornerRadius(6, 0, 0, 0), Background = new SolidColorBrush(accent) };
+            _glyph = new TextBlock { Text = Theme.Glyph(node.Info?.Category), Foreground = new SolidColorBrush(Theme.Mix(accent, Colors.White, 0.35)), FontSize = 12, Margin = new Thickness(7, 4, 0, 4), VerticalAlignment = VerticalAlignment.Center };
+            _title = new TextBlock { Foreground = Theme.Text, FontWeight = FontWeights.SemiBold, FontSize = 12.5, Margin = new Thickness(6, 4, 6, 4), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+            var info = new Border
+            {
+                Width = 16, Height = 16, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 6, 0),
+                BorderBrush = Theme.TextDim, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Help,
+                Child = new TextBlock { Text = "?", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = Theme.TextDim, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            };
+            headGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            _badgeText = new TextBlock { FontSize = 10, FontWeight = FontWeights.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            _badge = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center, Child = _badgeText, Visibility = Visibility.Collapsed };
+            Grid.SetColumn(_glyph, 1); Grid.SetColumn(_title, 2); Grid.SetColumn(_badge, 3); Grid.SetColumn(info, 4);
+            headGrid.Children.Add(_accent); headGrid.Children.Add(_glyph); headGrid.Children.Add(_title); headGrid.Children.Add(_badge); headGrid.Children.Add(info);
+            _header = new Border { CornerRadius = new CornerRadius(6, 6, 0, 0), Child = headGrid, Cursor = Cursors.SizeAll };
+            var helpTip = new ToolTip();
+            _header.ToolTip = helpTip;
+            ToolTipService.SetShowDuration(_header, 60000);
+            ToolTipService.SetInitialShowDelay(_header, 350);
+            _header.ToolTipOpening += (s, e) => helpTip.Content = NodeHelp.Build(Node.Info, Node, true);
             root.Children.Add(_header);
+
+            _hint = new TextBlock { Foreground = Theme.HintText, FontSize = 10.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8, 3, 8, 4), MaxWidth = 240 };
+            _footer = new Border { Child = _hint, Background = Theme.FooterBackground, CornerRadius = new CornerRadius(0, 0, 6, 6), Visibility = Visibility.Collapsed };
+            Grid.SetRow(_footer, 3);
+            root.Children.Add(_footer);
 
             var custom = BuildCustomControl();
             if (custom != null)
@@ -84,9 +118,18 @@ namespace Nodus.Editor
             set
             {
                 _selected = value;
-                BorderBrush = value ? Theme.NodeSelected : Theme.NodeBorder;
-                BorderThickness = new Thickness(value ? 2 : 1.5);
+                UpdateBorder();
             }
+        }
+
+        private void UpdateBorder()
+        {
+            Brush b = Theme.NodeBorder; double t = 1.2;
+            if (Node.State == NodeState.Error) { b = Theme.HeaderError; t = 2; }
+            else if (Node.State == NodeState.Warning) { b = Theme.HeaderWarning; t = 2; }
+            if (_selected) { b = Theme.NodeSelected; t = 2.2; }
+            BorderBrush = b;
+            BorderThickness = new Thickness(t);
         }
 
         public IEnumerable<KeyValuePair<Port, Ellipse>> PortEllipses => _ports;
@@ -126,22 +169,23 @@ namespace Nodus.Editor
 
         private FrameworkElement PortRow(Port p, bool input)
         {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Height = 18, HorizontalAlignment = input ? HorizontalAlignment.Left : HorizontalAlignment.Right };
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Height = 20, HorizontalAlignment = input ? HorizontalAlignment.Left : HorizontalAlignment.Right };
+            var optional = input && !((InputPort)p).IsRequired;
             var el = new Ellipse
             {
                 Width = PortSize,
                 Height = PortSize,
-                Fill = Theme.Port(p),
-                Stroke = Theme.NodeBody,
-                StrokeThickness = 1.5,
+                Fill = optional ? Theme.NodeBody : Theme.Port(p),
+                Stroke = optional ? Theme.Port(p) : Theme.NodeBody,
+                StrokeThickness = optional ? 2 : 1.5,
                 Tag = p,
                 Cursor = Cursors.Cross,
                 Margin = new Thickness(input ? -PortSize / 2 - 1 : 4, 0, input ? 4 : -PortSize / 2 - 1, 0),
                 VerticalAlignment = VerticalAlignment.Center,
             };
             _ports[p] = el;
-            var label = new TextBlock { Text = p.NickName, Foreground = Theme.TextDim, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Tag = p };
-            if (input && ((InputPort)p).Optional) label.FontStyle = FontStyles.Italic;
+            var label = new TextBlock { Text = p.Name, Foreground = Theme.TextDim, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Tag = p };
+            if (optional && ((InputPort)p).Optional) label.FontStyle = FontStyles.Italic;
             if (input) _inputLabels[(InputPort)p] = label;
 
             var tip = new ToolTip();
@@ -162,7 +206,8 @@ namespace Nodus.Editor
         private static object PortTooltip(Port p)
         {
             var sb = new StringBuilder();
-            sb.AppendLine($"{p.Name}  ({p.DataType.Name}, {p.Access})");
+            var kind = p is InputPort rp ? (rp.IsRequired ? (rp.IsMissing ? ", REQUIRED – not connected" : ", required") : rp.Optional ? ", optional" : ", has default") : "";
+            sb.AppendLine($"{p.Name}  ({NodeHelp.TypeName(p.DataType)}, {p.Access}{kind})");
             if (!string.IsNullOrEmpty(p.Description)) sb.AppendLine(p.Description);
             DataTree data;
             if (p is InputPort ip)
@@ -264,16 +309,27 @@ namespace Nodus.Editor
             try
             {
                 _title.Text = Node.DisplayName;
-                _header.Background = Theme.Header(Node);
+                _header.Background = Theme.HeaderGradient(Node);
+                UpdateBorder();
+                if (Node.State == NodeState.Error) { _badge.Visibility = Visibility.Visible; _badge.Background = Theme.HeaderError; _badgeText.Text = "✕"; }
+                else if (Node.State == NodeState.Warning) { _badge.Visibility = Visibility.Visible; _badge.Background = Theme.HeaderWarning; _badgeText.Text = "!"; }
+                else _badge.Visibility = Visibility.Collapsed;
                 Opacity = Node.Enabled ? 1.0 : 0.6;
 
-                var sb = new StringBuilder();
-                sb.AppendLine(Node.Info?.Name);
-                if (!string.IsNullOrEmpty(Node.Info?.Description)) sb.AppendLine(Node.Info.Description);
-                if (Node.Lacing != Lacing.Longest) sb.AppendLine($"Lacing: {Node.Lacing}");
-                foreach (var m in Node.Messages) sb.AppendLine(m.ToString());
-                if (Node.State != NodeState.Unsolved) sb.Append($"Solved in {Node.LastSolveTime.TotalMilliseconds:0.#} ms");
-                _header.ToolTip = sb.ToString().TrimEnd();
+                // footer hint: missing required inputs first, otherwise the first error/warning
+                var missing = Node.Inputs.Where(i => i.IsMissing).Select(i => i.Name).ToList();
+                string hint = null;
+                Brush hintColor = Theme.HintText;
+                if (missing.Count > 0) hint = "Needs: " + string.Join(", ", missing);
+                else
+                {
+                    var msg = Node.Messages.FirstOrDefault(m => m.Level == MessageLevel.Error) ?? Node.Messages.FirstOrDefault(m => m.Level == MessageLevel.Warning);
+                    if (msg != null) { hint = msg.Text; if (msg.Level == MessageLevel.Error) hintColor = Theme.Missing; }
+                }
+                if (hint != null && hint.Length > 120) hint = hint.Substring(0, 117) + "…";
+                _hint.Text = hint ?? "";
+                _hint.Foreground = hintColor;
+                _footer.Visibility = hint == null ? Visibility.Collapsed : Visibility.Visible;
 
                 foreach (var kv in _inputLabels)
                 {
@@ -281,16 +337,17 @@ namespace Nodus.Editor
                     var suffix = "";
                     if (mod.HasFlag(PortModifier.Collapse)) suffix += " ↓";
                     if (mod.HasFlag(PortModifier.Separate)) suffix += " ↑";
-                    if (mod.HasFlag(PortModifier.Simplify)) suffix += " ~";
+                    if (mod.HasFlag(PortModifier.Compact)) suffix += " ~";
                     if (mod.HasFlag(PortModifier.Reverse)) suffix += " ⇄";
-                    kv.Value.Text = kv.Key.NickName + suffix;
-                    kv.Value.Foreground = mod != PortModifier.None ? Theme.ModifierMark : Theme.TextDim;
+                    kv.Value.Text = kv.Key.Name + (kv.Key.IsRequired ? " *" : "") + suffix;
+                    kv.Value.Foreground = kv.Key.IsMissing ? Theme.Missing : mod != PortModifier.None ? Theme.ModifierMark : Theme.TextDim;
                 }
                 foreach (var kv in _ports)
                 {
-                    if (kv.Key is InputPort ip && !ip.IsConnected && ip.PersistentData.BranchCount > 0 && !ip.PersistentData.IsEmpty)
-                        kv.Value.Stroke = Theme.ModifierMark;
-                    else kv.Value.Stroke = Theme.NodeBody;
+                    if (!(kv.Key is InputPort ip)) continue;
+                    if (ip.IsMissing) kv.Value.Stroke = Theme.Missing;
+                    else if (!ip.IsConnected && ip.PersistentData.BranchCount > 0 && !ip.PersistentData.IsEmpty) kv.Value.Stroke = Theme.ModifierMark;
+                    else kv.Value.Stroke = ip.IsRequired ? Theme.NodeBody : Theme.Port(ip);
                 }
 
                 switch (Node)

@@ -8,7 +8,7 @@ using Nodus.Core.Graph;
 
 namespace Nodus.Nodes.Standard
 {
-    [Node("std.text.concat", "Concatenate", "Text", "Build", Description = "Joins the texts A, B, ... into one.", Keywords = "join append string +")]
+    [Node("std.text.combine", "Combine Text", "Text", "Build", Description = "Joins the texts A, B, ... into one.", Keywords = "join append string +")]
     public sealed class ConcatenateNode : Node, IVariableInputs
     {
         public int MinInputs => 1;
@@ -139,7 +139,7 @@ namespace Nodus.Nodes.Standard
 
     public enum TextCase { Upper, Lower, Title, Trim }
 
-    [Node("std.text.case", "Text Case", "Text", "Modify", Description = "Upper, lower, title case or trim.", Keywords = "upper lower trim capital")]
+    [Node("std.text.case", "Change Case", "Text", "Modify", Description = "Upper, lower, title case or trim.", Keywords = "upper lower trim capital")]
     public sealed class TextCaseNode : Node
     {
         protected override void DefinePorts()

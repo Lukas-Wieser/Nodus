@@ -220,7 +220,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.math.remap", "Remap", "Math", "Util", Description = "Maps a value from a source domain to a target domain.", Keywords = "map scale normalize")]
+    [Node("std.math.mapvalue", "Map Value", "Math", "Util", Description = "Maps a value from a source domain to a target domain.", Keywords = "map scale normalize")]
     public sealed class RemapNode : Node
     {
         protected override void DefinePorts()
@@ -238,7 +238,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.math.expression", "Expression", "Math", "Script", Description = "Evaluates a formula with variables x, y, z, a, b, c, ... e.g. 'x*2 + sin(y)'.", Keywords = "formula evaluate function")]
+    [Node("std.math.formula", "Formula", "Math", "Script", Description = "Evaluates a formula with variables x, y, z, a, b, c, ... e.g. 'x*2 + sin(y)'.", Keywords = "formula evaluate function")]
     public sealed class ExpressionNode : Node, IVariableInputs
     {
         private static readonly string[] Names = { "x", "y", "z", "a", "b", "c", "d", "u", "v", "w" };
@@ -271,7 +271,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.math.range", "Range", "Math", "Sequence", Description = "Divides a domain into N equal steps (N+1 values).", Keywords = "divide linspace")]
+    [Node("std.math.dividedomain", "Divide Domain", "Math", "Sequence", Description = "Divides a domain into N equal steps (N+1 values).", Keywords = "divide linspace")]
     public sealed class RangeNode : Node
     {
         protected override void DefinePorts()
@@ -288,7 +288,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.math.series", "Series", "Math", "Sequence", Description = "Arithmetic series: start, start+step, ...", Keywords = "sequence count")]
+    [Node("std.math.sequence", "Arithmetic Sequence", "Math", "Sequence", Description = "Arithmetic series: start, start+step, ...", Keywords = "sequence count")]
     public sealed class SeriesNode : Node
     {
         protected override void DefinePorts()
@@ -378,7 +378,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.math.constructdomain", "Construct Domain", "Math", "Domain", Description = "Domain from start and end.", Keywords = "interval")]
+    [Node("std.math.domain", "Domain From Bounds", "Math", "Domain", Description = "Domain from start and end.", Keywords = "interval")]
     public sealed class ConstructDomainNode : Node
     {
         protected override void DefinePorts()
@@ -390,7 +390,7 @@ namespace Nodus.Nodes.Standard
         protected override void Solve(SolveAccess da) => da.Set(0, new Interval(da.Get<double>(0), da.Get<double>(1)));
     }
 
-    [Node("std.math.deconstructdomain", "Deconstruct Domain", "Math", "Domain", Description = "Start, end and length of a domain.", Keywords = "interval")]
+    [Node("std.math.domainbounds", "Domain Bounds", "Math", "Domain", Description = "Start, end and length of a domain.", Keywords = "interval")]
     public sealed class DeconstructDomainNode : Node
     {
         protected override void DefinePorts()

@@ -32,7 +32,7 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
-        public void CollapseSeparateSimplify()
+        public void CollapseSeparateCompact()
         {
             var t = new DataTree();
             t.AddRange(new object[] { 1, 2 }, DataPath.Parse("{0;0}"));
@@ -75,7 +75,7 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
-        public void LongestListRepeatsLastItem()
+        public void RepeatLastRepeatsLastItem()
         {
             var (g, add) = AddGraph(new object[] { 1.0, 2.0, 3.0 }, new object[] { 10.0 });
             g.Solve();
@@ -83,10 +83,10 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
-        public void ShortestListStops()
+        public void TruncateStopsAtShortest()
         {
             var (g, add) = AddGraph(new object[] { 1.0, 2.0, 3.0 }, new object[] { 10.0, 20.0 });
-            add.Lacing = Lacing.Shortest;
+            add.Lacing = Lacing.Truncate;
             g.Solve();
             Assert.Equal(new object[] { 11.0, 22.0 }, add.Outputs[0].Data.AllData().ToArray());
         }
@@ -95,7 +95,7 @@ namespace Nodus.Core.Tests
         public void CrossProduct()
         {
             var (g, add) = AddGraph(new object[] { 1.0, 2.0 }, new object[] { 10.0, 20.0 });
-            add.Lacing = Lacing.Cross;
+            add.Lacing = Lacing.AllCombinations;
             g.Solve();
             Assert.Equal(new object[] { 11.0, 21.0, 12.0, 22.0 }, add.Outputs[0].Data.AllData().ToArray());
         }
@@ -217,27 +217,6 @@ namespace Nodus.Core.Tests
             Assert.Equal(PortModifier.Collapse, e2.Inputs[1].Modifier);
             g2.Solve();
             Assert.Equal(26.0, e2.Outputs[0].Data.FirstItem);
-        }
-
-        [Fact]
-        public void LegacyNamesStillLoad()
-        {
-            // files written before the rename use std.tree.flatten/graft/entwine and the modifiers Flatten/Graft
-            var json = @"{ ""format"": ""nodus-graph"", ""version"": 1, ""nodes"": [
-                { ""id"": ""00000000-0000-0000-0000-000000000001"", ""type"": ""std.tree.flatten"", ""x"": 0, ""y"": 0 },
-                { ""id"": ""00000000-0000-0000-0000-000000000002"", ""type"": ""std.tree.graft"", ""x"": 0, ""y"": 0,
-                  ""inputs"": [ { ""name"": ""Tree"", ""modifier"": ""Flatten, Reverse"" } ] },
-                { ""id"": ""00000000-0000-0000-0000-000000000003"", ""type"": ""std.tree.entwine"", ""x"": 0, ""y"": 0,
-                  ""inputs"": [ { ""name"": ""A"", ""modifier"": ""Graft"" } ] } ], ""wires"": [] }";
-            var res = GraphSerializer.Deserialize(json);
-            Assert.Empty(res.Warnings);
-            var nodes = res.Graph.Nodes.ToList();
-            Assert.Equal(3, nodes.Count);
-            Assert.IsType<CollapseTreeNode>(nodes[0]);
-            Assert.IsType<SeparateItemsNode>(nodes[1]);
-            Assert.IsType<InputsToBranchesNode>(nodes[2]);
-            Assert.Equal(PortModifier.Collapse | PortModifier.Reverse, nodes[1].Inputs[0].Modifier);
-            Assert.Equal(PortModifier.Separate, nodes[2].Inputs[0].Modifier);
         }
     }
 
@@ -365,6 +344,53 @@ namespace Nodus.Core.Tests
             var pts = panel.Outputs[0].Data.AllData().Cast<Point3>().ToList();
             Assert.Equal(5, pts.Count);
             Assert.Equal(new Point3(24000, 0, 4500), pts[4]);
+        }
+
+        [Fact]
+        public void BeamPickPointTemplateComputesAxis()
+        {
+            var file = System.IO.Path.Combine(System.AppContext.BaseDirectory, "../../../../../examples/beam-pick-point.nodus");
+            var res = GraphSerializer.Load(file);
+            Assert.Equal(2, res.Warnings.Count(w => w.Contains("tekla.model")));
+            var g = res.Graph;
+            // Tekla nodes are not available here: feed the picked point as fixed value
+            var lineSdl = g.Nodes.Single(n => n.Label == "Achse (in +X)");
+            var rotate = g.Nodes.Single(n => n.Label == "Drehen um Z");
+            var start = new Point3(1000, 2000, 0);
+            lineSdl.Inputs[0].SetPersistentValue(start);
+            rotate.Inputs[3].SetPersistentValue(start);
+            g.Nodes.OfType<SliderNode>().Single(n => n.Label == "Richtung [Grad]").Value = 90;
+            g.Solve();
+            var dec = g.Nodes.Single(n => n.Inputs.Count == 1 && n.Outputs.Count == 5);
+            var end = (Point3)dec.Outputs[1].Data.AllData().Single();
+            Assert.Equal(1000, end.X, 6);
+            Assert.Equal(8000, end.Y, 6);
+            Assert.Equal(0, end.Z, 6);
+            Assert.Equal(6000.0, System.Convert.ToDouble(g.Nodes.OfType<PanelNode>().Single().Outputs[0].Data.AllData().Single()), 6);
+        }
+
+        [Fact]
+        public void RequiredInputsAreReported()
+        {
+            var n = NodeRegistry.Create("std.geo.lineprops");      // Line input without default
+            Assert.True(n.Inputs[0].IsRequired);
+            Assert.True(n.Inputs[0].IsMissing);
+            n.Inputs[0].SetPersistentValue(new Line3(Point3.Origin, new Point3(1, 0, 0)));
+            Assert.False(n.Inputs[0].IsMissing);
+            var r = NodeRegistry.Create("std.geo.rotate");           // all inputs have defaults except Geometry
+            Assert.Equal(new[] { "Geometry" }, r.Inputs.Where(i => i.IsRequired).Select(i => i.Name).ToArray());
+        }
+
+        [Fact]
+        public void LegacyIdsStillLoad()
+        {
+            var json = "{\"format\":\"nodus-graph\",\"version\":1,\"nodes\":[{\"id\":\"00000000-0000-0000-0000-000000000001\",\"type\":\"std.tree.flatten\",\"x\":0,\"y\":0,\"lacing\":\"Cross\",\"inputs\":[{\"name\":\"Tree\",\"modifier\":\"Graft\"}]},{\"id\":\"00000000-0000-0000-0000-000000000002\",\"type\":\"std.list.item\",\"x\":0,\"y\":0}],\"wires\":[]}";
+            var res = GraphSerializer.Deserialize(json);
+            Assert.Empty(res.Warnings);
+            var a = res.Graph.Nodes.First(x => x.Info.Id == "std.tree.collapse");
+            Assert.Equal(Lacing.AllCombinations, a.Lacing);
+            Assert.Equal(PortModifier.Separate, a.Inputs[0].Modifier);
+            Assert.Contains(res.Graph.Nodes, x => x.Info.Id == "std.list.getitem");
         }
 
         [Fact]

@@ -43,16 +43,16 @@ namespace Nodus.Nodes.Standard
         protected override void Solve(SolveAccess da) => da.SetList(0, Op(da.GetRawList(0), da.GetRawList(1)));
     }
 
-    [Node("std.set.union", "Set Union", "Sets", "Operations", Description = "Distinct items contained in A or B.", Keywords = "or combine")]
+    [Node("std.set.union", "Union", "Sets", "Operations", Description = "Distinct items contained in A or B.", Keywords = "or combine")]
     public sealed class SetUnionNode : SetBinaryNode { protected override IEnumerable<object> Op(List<object> a, List<object> b) => a.Concat(b).Distinct(SetKeyComparer.Instance); }
 
-    [Node("std.set.intersection", "Set Intersection", "Sets", "Operations", Description = "Distinct items contained in A and B.", Keywords = "and common")]
+    [Node("std.set.intersection", "Intersection", "Sets", "Operations", Description = "Distinct items contained in A and B.", Keywords = "and common")]
     public sealed class SetIntersectionNode : SetBinaryNode { protected override IEnumerable<object> Op(List<object> a, List<object> b) => a.Distinct(SetKeyComparer.Instance).Intersect(b, SetKeyComparer.Instance); }
 
-    [Node("std.set.difference", "Set Difference", "Sets", "Operations", Description = "Items in A that are not in B.", Keywords = "minus except subtract")]
+    [Node("std.set.difference", "Difference", "Sets", "Operations", Description = "Items in A that are not in B.", Keywords = "minus except subtract")]
     public sealed class SetDifferenceNode : SetBinaryNode { protected override IEnumerable<object> Op(List<object> a, List<object> b) => a.Distinct(SetKeyComparer.Instance).Except(b, SetKeyComparer.Instance); }
 
-    [Node("std.set.symdifference", "Set Exclusive", "Sets", "Operations", Description = "Items in A or B but not in both.", Keywords = "xor symmetric difference")]
+    [Node("std.set.symdifference", "Symmetric Difference", "Sets", "Operations", Description = "Items in A or B but not in both.", Keywords = "xor symmetric difference")]
     public sealed class SetExclusiveNode : SetBinaryNode
     {
         protected override IEnumerable<object> Op(List<object> a, List<object> b)
@@ -87,7 +87,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.set.contains", "Set Contains", "Sets", "Info", Description = "Tests whether a set contains an item.", Keywords = "member includes has")]
+    [Node("std.set.contains", "Contains", "Sets", "Info", Description = "Tests whether a set contains an item.", Keywords = "member includes has")]
     public sealed class SetContainsNode : Node
     {
         protected override void DefinePorts()

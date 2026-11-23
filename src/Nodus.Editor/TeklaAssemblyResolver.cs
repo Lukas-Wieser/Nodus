@@ -116,7 +116,7 @@ namespace Nodus.Editor
         private static Assembly Resolve(object sender, ResolveEventArgs args)
         {
             var name = new AssemblyName(args.Name);
-            // Tekla also needs non-Tekla-named assemblies from its install folder (e.g. DotNetKit), so resolve everything except resources
+            // any dependency of the Tekla API (Tekla*, Trimble*, DotNetKit, ...) is resolved from the installation
             if (name.Name.EndsWith(".resources", StringComparison.OrdinalIgnoreCase)) return null;
 
             var loaded = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(a => a.GetName().Name == name.Name);

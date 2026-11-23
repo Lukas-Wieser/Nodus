@@ -1,7 +1,7 @@
 # Node-Katalog
 
-Automatisch aus den `[Node]`-Attributen erzeugt. Die Id wird in `.nodus`-Dateien gespeichert und darf sich nie ändern.
-Gesamt: **177 Nodes**
+Automatisch aus den `[Node]`-Attributen erzeugt. Die Id wird in `.nodus`-Dateien gespeichert; umbenannte Ids werden beim Laden über eine Kompatibilitätsliste (`GraphSerializer.LegacyIds`) umgesetzt.
+Gesamt: **178 Nodes**
 
 
 ## Params
@@ -11,10 +11,10 @@ Gesamt: **177 Nodes**
 | Geometry | Point | `core.param.point` | 3D points. |
 | Geometry | Vector | `core.param.vector` | 3D vectors. |
 | Input | Button | `core.input.button` | Outputs True for one solution when pressed. |
-| Input | Panel | `core.input.panel` | Text input / data viewer. When connected it shows incoming data, otherwise every line is an item. |
 | Input | Slider | `core.input.slider` | Numeric slider. |
+| Input | Text Box | `core.input.textbox` | Text input / data viewer. When connected it shows incoming data, otherwise every line is an item. |
 | Input | Toggle | `core.input.toggle` | Boolean switch. |
-| Input | Value Picker | `core.input.valuelist` | Pick one value from a list of named options (Name=Value per line). |
+| Input | Value Picker | `core.input.valuepicker` | Pick one value from a list of named options (Name=Value per line). |
 | Primitive | Boolean | `core.param.boolean` | True/False values. |
 | Primitive | Data | `core.param.data` | Generic data container / relay. |
 | Primitive | Domain | `core.param.interval` | Numeric intervals (min to max). |
@@ -26,8 +26,8 @@ Gesamt: **177 Nodes**
 
 | Gruppe | Node | Id | Beschreibung |
 |---|---|---|---|
-| Domain | Construct Domain | `std.math.constructdomain` | Domain from start and end. |
-| Domain | Deconstruct Domain | `std.math.deconstructdomain` | Start, end and length of a domain. |
+| Domain | Domain Bounds | `std.math.domainbounds` | Start, end and length of a domain. |
+| Domain | Domain From Bounds | `std.math.domain` | Domain from start and end. |
 | Operators | Add | `std.math.add` | A + B (numbers, points, vectors, text). |
 | Operators | Divide | `std.math.divide` | A / B. |
 | Operators | Integer Divide | `std.math.integerdivide` | Floor(A / B). |
@@ -36,11 +36,11 @@ Gesamt: **177 Nodes**
 | Operators | Negate | `std.math.negate` | -x |
 | Operators | Power | `std.math.power` | A raised to B. |
 | Operators | Subtract | `std.math.subtract` | A - B. |
-| Script | Expression | `std.math.expression` | Evaluates a formula with variables x, y, z, a, b, c, ... e.g. 'x*2 + sin(y)'. |
+| Script | Formula | `std.math.formula` | Evaluates a formula with variables x, y, z, a, b, c, ... e.g. 'x*2 + sin(y)'. |
+| Sequence | Arithmetic Sequence | `std.math.sequence` | Arithmetic series: start, start+step, ... |
+| Sequence | Divide Domain | `std.math.dividedomain` | Divides a domain into N equal steps (N+1 values). |
 | Sequence | Random Numbers | `std.math.random` | Reproducible random numbers within a domain. |
-| Sequence | Range | `std.math.range` | Divides a domain into N equal steps (N+1 values). |
 | Sequence | Running Total | `std.math.cumulative` | Cumulative sum of a list (starting with 0 optional). |
-| Sequence | Series | `std.math.series` | Arithmetic series: start, start+step, ... |
 | Trig | Cosine | `std.math.cos` | cos(x), x in radians. |
 | Trig | Sine | `std.math.sin` | sin(x), x in radians. |
 | Trig | Tangent | `std.math.tan` | tan(x), x in radians. |
@@ -49,9 +49,9 @@ Gesamt: **177 Nodes**
 | Util | Absolute | `std.math.abs` | |x| |
 | Util | Clamp | `std.math.clamp` | Limits a value to a domain. |
 | Util | Constant | `std.math.constant` | Mathematical constants. |
+| Util | Map Value | `std.math.mapvalue` | Maps a value from a source domain to a target domain. |
 | Util | Maximum | `std.math.maximum` | Larger of A and B. |
 | Util | Minimum | `std.math.minimum` | Smaller of A and B. |
-| Util | Remap | `std.math.remap` | Maps a value from a source domain to a target domain. |
 | Util | Round | `std.math.round` | Rounds a number to a number of decimals or to a multiple of a step. |
 | Util | Square Root | `std.math.sqrt` | Square root of x. |
 | Util | Statistics | `std.math.statistics` | Sum, average, min, max, median, count of a list. |
@@ -66,34 +66,34 @@ Gesamt: **177 Nodes**
 | Boolean | Xor | `std.logic.xor` | A XOR B |
 | Comparison | Compare | `std.logic.compare` | Compares A and B (numbers with tolerance, otherwise text). |
 | Flow | If Else | `std.logic.ifelse` | Returns A if the condition is true, otherwise B. |
-| Flow | Is Valid | `std.logic.isnull` | Checks whether a value exists (not null, not empty text). |
+| Flow | Is Valid | `std.logic.isvalid` | Checks whether a value exists (not null, not empty text). |
 
 ## Lists
 
 | Gruppe | Node | Id | Beschreibung |
 |---|---|---|---|
 | Access | First And Last | `std.list.firstlast` | First and last item of a list. |
-| Access | List Item | `std.list.item` | Item at an index. Negative indices count from the end. |
-| Create | Combinations | `std.list.crossref` | All combinations of A and B (cartesian product). |
+| Access | Get Item | `std.list.getitem` | Item at an index. Negative indices count from the end. |
+| Create | Combinations | `std.list.combinations` | All combinations of A and B (cartesian product). |
 | Create | Consecutive Pairs | `std.list.pairs` | Pairs each item with the next one (optionally closing the loop). |
-| Create | Duplicate Data | `std.list.duplicate` | Duplicates every item (or the whole list) N times. |
-| Create | Repeat Data | `std.list.repeat` | Repeats a list pattern until a length is reached. |
-| Filter | Clean List | `std.list.clean` | Removes null items (and optionally empty texts). |
-| Filter | Dispatch | `std.list.dispatch` | Sends items to A or B according to a (repeating) boolean pattern. |
+| Create | Repeat Each | `std.list.repeateach` | Duplicates every item (or the whole list) N times. |
+| Create | Repeat To Length | `std.list.repeatto` | Repeats a list pattern until a length is reached. |
 | Filter | Filter By Pattern | `std.list.filter` | Keeps items where the (repeating) boolean pattern is true. |
-| Filter | Remove Items | `std.list.removeat` | Removes items at the given indices. |
+| Filter | Remove At | `std.list.removeat` | Removes items at the given indices. |
+| Filter | Remove Nulls | `std.list.removenulls` | Removes null items (and optionally empty texts). |
+| Filter | Split By Mask | `std.list.splitmask` | Sends items to A or B according to a (repeating) boolean pattern. |
+| Info | Count Items | `std.list.count` | Number of items in a list. |
 | Info | Index Of | `std.list.indexof` | Indices where an item occurs in a list. |
-| Info | List Length | `std.list.length` | Number of items in a list. |
 | Modify | Align Lists | `std.list.align` | Makes two lists the same length (repeat last, trim, or pad with nulls). |
-| Modify | Insert Items | `std.list.insert` | Inserts items at indices. |
-| Modify | Interleave | `std.list.weave` | Interleaves the lists A, B, ... following an index pattern (default 0,1). |
-| Modify | Partition List | `std.list.partition` | Splits a list into chunks; the sizes list repeats its last value. |
-| Modify | Replace Items | `std.list.replace` | Replaces items at indices. |
-| Modify | Reverse List | `std.list.reverse` | Reverses the item order. |
-| Modify | Shift List | `std.list.shift` | Offsets items by a number of positions. |
-| Modify | Sort List | `std.list.sort` | Sorts keys (numbers or text) and reorders an optional value list in sync. |
-| Modify | Split List | `std.list.split` | Splits a list at an index into two lists. |
-| Modify | Sub List | `std.list.sublist` | Items from Start with given Count. |
+| Modify | Chunk List | `std.list.chunk` | Splits a list into chunks; the sizes list repeats its last value. |
+| Modify | Insert At | `std.list.insertat` | Inserts items at indices. |
+| Modify | Interleave | `std.list.interleave` | Interleaves the lists A, B, ... following an index pattern (default 0,1). |
+| Modify | Replace At | `std.list.replaceat` | Replaces items at indices. |
+| Modify | Reverse Order | `std.list.reverseorder` | Reverses the item order. |
+| Modify | Rotate List | `std.list.rotate` | Offsets items by a number of positions. |
+| Modify | Slice | `std.list.slice` | Items from Start with given Count. |
+| Modify | Sort Items | `std.list.sortitems` | Sorts keys (numbers or text) and reorders an optional value list in sync. |
+| Modify | Split At Index | `std.list.splitat` | Splits a list at an index into two lists. |
 
 ## Sets
 
@@ -101,84 +101,84 @@ Gesamt: **177 Nodes**
 |---|---|---|---|
 | Create | Distinct | `std.set.distinct` | Unique items of a list plus a map from every original item to its unique index. |
 | Create | Group By Key | `std.set.groupby` | Groups values by equal keys into branches. |
+| Info | Contains | `std.set.contains` | Tests whether a set contains an item. |
 | Info | Is Subset | `std.set.subset` | Checks whether all items of A are in B. |
-| Info | Set Contains | `std.set.contains` | Tests whether a set contains an item. |
-| Operations | Set Difference | `std.set.difference` | Items in A that are not in B. |
-| Operations | Set Exclusive | `std.set.symdifference` | Items in A or B but not in both. |
-| Operations | Set Intersection | `std.set.intersection` | Distinct items contained in A and B. |
-| Operations | Set Union | `std.set.union` | Distinct items contained in A or B. |
+| Operations | Difference | `std.set.difference` | Items in A that are not in B. |
+| Operations | Intersection | `std.set.intersection` | Distinct items contained in A and B. |
+| Operations | Symmetric Difference | `std.set.symdifference` | Items in A or B but not in both. |
+| Operations | Union | `std.set.union` | Distinct items contained in A or B. |
 
 ## Trees
 
 | Gruppe | Node | Id | Beschreibung |
 |---|---|---|---|
-| Access | Get Branch | `std.tree.branch` | Returns a branch by path ({0;1}) or by index. |
-| Access | Tree Item | `std.tree.item` | Item at a path and index. |
+| Access | Get Branch | `std.tree.getbranch` | Returns a branch by path ({0;1}) or by index. |
+| Access | Get Item At Path | `std.tree.itemat` | Item at a path and index. |
+| Combine | Combine Trees | `std.tree.combine` | Merges all inputs into one tree (equal paths are joined). |
 | Combine | Inputs To Branches | `std.tree.inputbranches` | Puts every input (collapsed) into its own branch {i}. |
-| Combine | Merge | `std.tree.merge` | Merges all inputs into one tree (equal paths are joined). |
-| Filter | Clean Tree | `std.tree.clean` | Removes nulls and/or empty branches. |
-| Filter | Prune Tree | `std.tree.prune` | Keeps branches whose item count is within [Min, Max] (Max < 0 = unlimited). |
-| Filter | Split Tree | `std.tree.split` | Splits branches by path masks, e.g. {0;*} or {?;(0,2)}. |
-| Info | Construct Path | `std.tree.path` | Creates a path from integers. |
-| Info | Deconstruct Path | `std.tree.deconstructpath` | Indices of a path. |
-| Info | Tree Info | `std.tree.info` | Paths, branch sizes and counts of a tree. |
-| Structure | Collapse Tree | `std.tree.collapse` | Moves all items into one branch (one list). |
-| Structure | Flip Matrix | `std.tree.flip` | Swaps rows and columns of a two-level tree ({i}(j) -> {j}(i)). |
+| Filter | Filter By Path | `std.tree.filterpaths` | Splits branches by path masks, e.g. {0;*} or {?;(0,2)}. |
+| Filter | Filter By Size | `std.tree.filtersize` | Keeps branches whose item count is within [Min, Max] (Max < 0 = unlimited). |
+| Filter | Remove Empty | `std.tree.removeempty` | Removes nulls and/or empty branches. |
+| Info | Make Path | `std.tree.makepath` | Creates a path from integers. |
+| Info | Path Indices | `std.tree.pathindices` | Indices of a path. |
+| Info | Tree Structure | `std.tree.structure` | Paths, branch sizes and counts of a tree. |
+| Structure | Collapse Tree | `std.tree.collapse` | Moves all items into one branch. |
+| Structure | Drop Last Levels | `std.tree.droplast` | Removes the last N path indices, merging branches. |
+| Structure | Drop Path Levels | `std.tree.droplevels` | Removes indices from the front (positive) or back (negative) of all paths. |
+| Structure | Map Paths | `std.tree.mappaths` | Rewrites paths with a pattern. Source like {A;B;C}, target like {A;C} or {B}(i) or {A;i} where i is the item index. |
+| Structure | Renumber Branches | `std.tree.renumber` | Renames branches to {0},{1},... keeping their order. |
+| Structure | Reshape Like | `std.tree.reshape` | Gives the data the branch structure of a guide tree (items are distributed in order). |
 | Structure | Separate Items | `std.tree.separate` | Puts every item in its own branch. |
-| Structure | Match Tree | `std.tree.match` | Gives the data the branch structure of a guide tree (items are distributed in order). |
-| Structure | Remap Paths | `std.tree.remap` | Rewrites paths with a pattern. Source like {A;B;C}, target like {A;C} or {B}(i) or {A;i} where i is the item index. |
-| Structure | Renumber Tree | `std.tree.renumber` | Renames branches to {0},{1},... keeping their order. |
-| Structure | Shift Paths | `std.tree.shiftpaths` | Removes indices from the front (positive) or back (negative) of all paths. |
-| Structure | Simplify Tree | `std.tree.simplify` | Removes leading path indices shared by all branches. |
-| Structure | Trim Tree | `std.tree.trim` | Removes the last N path indices, merging branches. |
+| Structure | Strip Common Prefix | `std.tree.stripprefix` | Removes leading path indices shared by all branches. |
+| Structure | Transpose Tree | `std.tree.transpose` | Swaps rows and columns of a two-level tree ({i}(j) -> {j}(i)). |
 
 ## Text
 
 | Gruppe | Node | Id | Beschreibung |
 |---|---|---|---|
-| Build | Concatenate | `std.text.concat` | Joins the texts A, B, ... into one. |
+| Build | Combine Text | `std.text.combine` | Joins the texts A, B, ... into one. |
 | Build | Format Text | `std.text.format` | Composite format: 'Beam {0} L={1:0.0}' with values 0, 1, ... (invariant culture). |
 | Build | Join Text | `std.text.join` | Joins a list of texts with a separator. |
 | Convert | Number To Text | `std.text.fromnumber` | Formats a number, e.g. '0.00', 'F1', '000'. |
 | Convert | Text To Number | `std.text.tonumber` | Parses a number (accepts '.' and ',' as decimal separator). |
 | Info | Regex Match | `std.text.regex` | Matches a regular expression; returns success, match and groups. |
 | Info | Text Info | `std.text.info` | Length and tests of a text. |
+| Modify | Change Case | `std.text.case` | Upper, lower, title case or trim. |
 | Modify | Replace Text | `std.text.replace` | Replaces occurrences of a text (optionally as regular expression). |
 | Modify | Split Text | `std.text.split` | Splits a text at any of the separator characters. |
 | Modify | Substring | `std.text.substring` | Part of a text. |
-| Modify | Text Case | `std.text.case` | Upper, lower, title case or trim. |
 
 ## Geometry
 
 | Gruppe | Node | Id | Beschreibung |
 |---|---|---|---|
 | Curve | Closest Point On Line | `std.geo.closestpoint` | Closest point on a line segment. |
-| Curve | Deconstruct Line | `std.geo.deconstructline` | Start, end, direction, length and midpoint of a line. |
 | Curve | Divide By Length | `std.geo.divideLength` | Points along a line at a fixed spacing (remainder at the end). |
-| Curve | Divide Line | `std.geo.divideline` | Points dividing a line or polyline into N equal segments. |
-| Curve | Evaluate Line | `std.geo.evaluateline` | Point at a normalized parameter (0..1) or at a distance from the start. |
-| Curve | Explode Polyline | `std.geo.explodepolyline` | Vertices and segments of a polyline. |
+| Curve | Divide Into Segments | `std.geo.dividecount` | Points dividing a line or polyline into N equal segments. |
 | Curve | Line | `std.geo.line` | Line between two points. |
-| Curve | Line SDL | `std.geo.linesdl` | Line from start, direction and length. |
+| Curve | Line By Direction | `std.geo.linedir` | Line from start, direction and length. |
+| Curve | Line Properties | `std.geo.lineprops` | Start, end, direction, length and midpoint of a line. |
+| Curve | Point On Line | `std.geo.pointonline` | Point at a normalized parameter (0..1) or at a distance from the start. |
 | Curve | Polyline | `std.geo.polyline` | Polyline through points. |
+| Curve | Polyline Parts | `std.geo.polylineparts` | Vertices and segments of a polyline. |
 | Intersect | Line Line Intersection | `std.geo.lineline` | Closest points between two (infinite) lines. |
-| Plane | Construct Plane | `std.geo.plane` | Plane from origin, X and Y axis. |
-| Plane | Deconstruct Plane | `std.geo.deconstructplane` | Origin and axes of a plane. |
+| Plane | Plane From Axes | `std.geo.planeaxes` | Plane from origin, X and Y axis. |
+| Plane | Plane Properties | `std.geo.planeprops` | Origin and axes of a plane. |
 | Plane | Point In Plane | `std.geo.planepoint` | Converts local plane coordinates (u, v, w) to a world point and back. |
 | Plane | World Plane | `std.geo.worldplane` | World XY, XZ or YZ plane at an origin. |
 | Point | Bounding Box | `std.geo.bounds` | Axis aligned bounds and center of points. |
-| Point | Construct Point | `std.geo.point` | Point from X, Y, Z coordinates. |
-| Point | Cull Duplicate Points | `std.geo.cullduplicates` | Removes points closer than a tolerance. |
-| Point | Deconstruct Point | `std.geo.deconstructpoint` | X, Y, Z of a point. |
 | Point | Distance | `std.geo.distance` | Distance between two points. |
+| Point | Point Coordinates | `std.geo.pointcoords` | X, Y, Z of a point. |
 | Point | Point Grid | `std.geo.grid` | Rectangular grid of points in a plane, one branch per column. |
+| Point | Point XYZ | `std.geo.pointxyz` | Point from X, Y, Z coordinates. |
+| Point | Remove Duplicate Points | `std.geo.uniquepoints` | Removes points closer than a tolerance. |
 | Point | Sort Points Along | `std.geo.sortalong` | Sorts points by their projection on a direction. |
 | Transform | Move | `std.geo.move` | Moves points, lines, polylines or planes by a vector. |
 | Transform | Rotate | `std.geo.rotate` | Rotates geometry around an axis through a center point (angle in degrees). |
-| Vector | Construct Vector | `std.geo.vector` | Vector from X, Y, Z. |
-| Vector | Scale Vector | `std.geo.amplitude` | Sets the length of a vector. |
-| Vector | Vector 2Pt | `std.geo.vector2pt` | Vector from A to B. |
+| Vector | Scale Vector | `std.geo.scalevector` | Sets the length of a vector. |
+| Vector | Vector Between Points | `std.geo.vectorbetween` | Vector from A to B. |
 | Vector | Vector Operations | `std.geo.vectorops` | Unit vector, length, dot and cross product, angle. |
+| Vector | Vector XYZ | `std.geo.vectorxyz` | Vector from X, Y, Z. |
 
 ## Tekla Model
 
@@ -210,6 +210,7 @@ Gesamt: **177 Nodes**
 | Select | Objects By GUID | `tekla.model.byguid` | Finds model objects by GUID. |
 | Select | Objects By Type | `tekla.model.objectsbytype` | All model objects of a type, optionally restricted by a selection filter name. |
 | Select | Pick Objects | `tekla.model.pick` | Lets the user pick objects or points in Tekla when Pick is set to True (use a Button). |
+| Select | Pick Point | `tekla.model.pickpoint` | Lets the user pick one point in Tekla when Pick is True (use a Button). The point is kept and saved with the file. |
 | Select | Select In Tekla | `tekla.model.highlight` | Selects (highlights) objects in the Tekla model view. |
 | Select | Selected Objects | `tekla.model.selected` | Objects currently selected in Tekla. Connect a Button to Refresh to re-read. |
 

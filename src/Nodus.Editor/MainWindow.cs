@@ -21,6 +21,9 @@ namespace Nodus.Editor
         private readonly TreeView _library = new TreeView();
         private readonly TextBox _search = new TextBox { Margin = new Thickness(4) };
         private string _file;
+        private readonly UserSettings _settings = UserSettings.Load();
+        private NodeRibbon _ribbon;
+        private FrameworkElement _libraryPanel;
 
         public static readonly RoutedUICommand RecomputeCmd = new RoutedUICommand("Recompute", "Recompute", typeof(MainWindow), new InputGestureCollection { new KeyGesture(Key.F5) });
         public static readonly RoutedUICommand DuplicateCmd = new RoutedUICommand("Duplicate", "Duplicate", typeof(MainWindow), new InputGestureCollection { new KeyGesture(Key.D, ModifierKeys.Control) });
@@ -46,9 +49,14 @@ namespace Nodus.Editor
             DockPanel.SetDock(statusBar, Dock.Bottom);
             dock.Children.Add(statusBar);
 
-            var left = BuildLibrary();
-            DockPanel.SetDock(left, Dock.Left);
-            dock.Children.Add(left);
+            _ribbon = new NodeRibbon(_canvas);
+            DockPanel.SetDock(_ribbon, Dock.Top);
+            dock.Children.Add(_ribbon);
+
+            _libraryPanel = BuildLibrary();
+            DockPanel.SetDock(_libraryPanel, Dock.Left);
+            dock.Children.Add(_libraryPanel);
+            ApplyLayoutSettings();
             dock.Children.Add(_canvas);
             Content = dock;
 
@@ -116,6 +124,15 @@ namespace Nodus.Editor
             view.Items.Add(M("Zoom to _fit", FitCmd, gesture: "Ctrl+Shift+F"));
             menu.Items.Add(view);
 
+            var settings = new MenuItem { Header = "S_ettings", Foreground = Theme.Text };
+            var showRibbon = new MenuItem { Header = "Show node _ribbon", IsCheckable = true, IsChecked = _settings.ShowRibbon, Foreground = Brushes.Black };
+            showRibbon.Click += (s, e) => { _settings.ShowRibbon = showRibbon.IsChecked; _settings.Save(); ApplyLayoutSettings(); };
+            var showTree = new MenuItem { Header = "Show node _tree (sidebar)", IsCheckable = true, IsChecked = _settings.ShowLibraryTree, Foreground = Brushes.Black };
+            showTree.Click += (s, e) => { _settings.ShowLibraryTree = showTree.IsChecked; _settings.Save(); ApplyLayoutSettings(); };
+            settings.Items.Add(showRibbon);
+            settings.Items.Add(showTree);
+            menu.Items.Add(settings);
+
             var solve = new MenuItem { Header = "_Solution", Foreground = Theme.Text };
             var auto = new MenuItem { Header = "_Automatic solving", IsCheckable = true, IsChecked = true, Foreground = Brushes.Black };
             auto.Click += (s, e) => { _canvas.AutoSolve = auto.IsChecked; if (auto.IsChecked) _canvas.RequestSolve(); };
@@ -129,7 +146,7 @@ namespace Nodus.Editor
             help.Items.Add(M("_Shortcuts", a: () => MessageBox.Show(this,
                 "Double click / right click on canvas: add node\n" +
                 "Drag from port to port: connect (Shift = add, Ctrl = remove)\n" +
-                "Right click on port: Collapse / Separate / Simplify / Reverse, stored values\n" +
+                "Right click on port: Collapse / Separate / Compact / Reverse, stored values\n" +
                 "Right click on node: rename, matching, enable, inputs, Tekla options\n" +
                 "Middle/right drag or Space+drag: pan, wheel: zoom\n" +
                 "Ctrl+C/V/D: copy/paste/duplicate, Del: delete, Ctrl+Z/Y: undo/redo, F5: recompute",
@@ -190,13 +207,25 @@ namespace Nodus.Editor
                         ci.Items.Add(parent);
                     }
                     foreach (var n in sub)
-                        parent.Items.Add(new TreeViewItem { Header = n.Name, Tag = n, ToolTip = n.Description, Foreground = Theme.Text, FontWeight = FontWeights.Normal });
+                    {
+                        var item = new TreeViewItem { Header = Theme.Glyph(n.Category) + "  " + n.Name, Tag = n, Foreground = Theme.Text, FontWeight = FontWeights.Normal, ToolTip = new ToolTip() };
+                        var nn = n;
+                        item.ToolTipOpening += (o, e) => { Node sample = null; try { sample = NodeRegistry.Create(nn.Id); } catch { } ((ToolTip)item.ToolTip).Content = NodeHelp.Build(nn, sample, false); };
+                        ToolTipService.SetShowDuration(item, 60000);
+                        parent.Items.Add(item);
+                    }
                 }
                 _library.Items.Add(ci);
             }
         }
 
-        private static int CategoryOrder(string c)
+        private void ApplyLayoutSettings()
+        {
+            if (_ribbon != null) _ribbon.Visibility = _settings.ShowRibbon ? Visibility.Visible : Visibility.Collapsed;
+            if (_libraryPanel != null) _libraryPanel.Visibility = _settings.ShowLibraryTree ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        internal static int CategoryOrder(string c)
         {
             switch (c)
             {

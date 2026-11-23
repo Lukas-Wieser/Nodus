@@ -57,6 +57,71 @@ namespace Nodus.Editor
             return HeaderOk;
         }
 
+        public static readonly Brush NodeBodyTop = B("#323942");
+        public static readonly Brush HintText = B("#FFB454");
+        public static readonly Brush Missing = B("#FF6B6B");
+        public static readonly Brush FooterBackground = B("#262B31");
+
+        /// <summary>Accent color per library category (left strip and header tint).</summary>
+        public static Color Accent(string category)
+        {
+            switch (category ?? "")
+            {
+                case "Params": return C("#3FB68B");
+                case "Math": return C("#5B8DEF");
+                case "Logic": return C("#B07CE8");
+                case "Lists": return C("#33B5C9");
+                case "Sets": return C("#E0A33B");
+                case "Trees": return C("#E5793B");
+                case "Text": return C("#D45D9A");
+                case "Geometry": return C("#8BC34A");
+                case "Tekla Model": return C("#3D8BFD");
+                case "Tekla Drawing": return C("#9C6ADE");
+                default: return C("#8C99A6");
+            }
+        }
+
+        /// <summary>Small symbol per category shown in the header.</summary>
+        public static string Glyph(string category)
+        {
+            switch (category ?? "")
+            {
+                case "Params": return "◆";
+                case "Math": return "∑";
+                case "Logic": return "≟";
+                case "Lists": return "≡";
+                case "Sets": return "∪";
+                case "Trees": return "⌥";
+                case "Text": return "T";
+                case "Geometry": return "△";
+                case "Tekla Model": return "▣";
+                case "Tekla Drawing": return "▤";
+                default: return "●";
+            }
+        }
+
+        public static Color C(string hex) => (Color)ColorConverter.ConvertFromString(hex);
+
+        public static Brush HeaderGradient(Node n)
+        {
+            Color top, bottom;
+            switch (n.State)
+            {
+                case NodeState.Disabled: top = C("#5A5A5A"); bottom = C("#444444"); break;
+                default:
+                    var a = Accent(n.Info?.Category);
+                    top = Mix(C("#3A424D"), a, 0.35);
+                    bottom = Mix(C("#2F363F"), a, 0.18);
+                    break;
+            }
+            var g = new LinearGradientBrush(top, bottom, 90);
+            g.Freeze();
+            return g;
+        }
+
+        public static Color Mix(Color a, Color b, double t) =>
+            Color.FromRgb((byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
+
         public static Brush Port(Port p) => p.Access == Access.Tree ? PortTree : p.Access == Access.List ? PortList : PortItem;
 
         public static void Apply(Control c)

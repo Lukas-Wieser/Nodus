@@ -76,27 +76,27 @@ namespace Nodus.Nodes.Standard
         protected override void Solve(SolveAccess da) => da.SetTree(0, Op(da.GetTree(0), da));
     }
 
-    [Node("std.tree.collapse", "Collapse Tree", "Trees", "Structure", Description = "Moves all items into one branch (one list).", Keywords = "collapse one list merge")]
+    [Node("std.tree.collapse", "Collapse Tree", "Trees", "Structure", Description = "Moves all items into one branch.", Keywords = "flat merge")]
     public sealed class CollapseTreeNode : TreeUnaryNode
     {
         protected override void DefineExtra() => AddInput<string>("Path", "P", "Target path", Access.Tree, "{0}");
         protected override DataTree Op(DataTree t, SolveAccess da) => t.Collapse(da.GetTree(1).FirstItem is object o && DataPath.TryParse(DisplayFormatter.Format(o), out var p) ? p : DataPath.Root);
     }
 
-    [Node("std.tree.separate", "Separate Items", "Trees", "Structure", Description = "Puts every item in its own branch.", Keywords = "separate split branch each")]
+    [Node("std.tree.separate", "Separate Items", "Trees", "Structure", Description = "Puts every item in its own branch.", Keywords = "branch each")]
     public sealed class SeparateItemsNode : TreeUnaryNode
     {
         protected override void DefineExtra() => AddInput<bool>("Skip Nulls", "N", "Do not create branches for nulls", Access.Tree, false);
         protected override DataTree Op(DataTree t, SolveAccess da) => t.Separate(da.GetTree(1).FirstItem is bool b && b);
     }
 
-    [Node("std.tree.simplify", "Simplify Tree", "Trees", "Structure", Description = "Removes leading path indices shared by all branches.", Keywords = "clean shorten")]
+    [Node("std.tree.stripprefix", "Strip Common Prefix", "Trees", "Structure", Description = "Removes leading path indices shared by all branches.", Keywords = "clean shorten")]
     public sealed class SimplifyTreeNode : TreeUnaryNode
     {
         protected override DataTree Op(DataTree t, SolveAccess da) => t.Simplify();
     }
 
-    [Node("std.tree.trim", "Trim Tree", "Trees", "Structure", Description = "Removes the last N path indices, merging branches.", Keywords = "collapse depth parent")]
+    [Node("std.tree.droplast", "Drop Last Levels", "Trees", "Structure", Description = "Removes the last N path indices, merging branches.", Keywords = "collapse depth parent")]
     public sealed class TrimTreeNode : TreeUnaryNode
     {
         protected override void DefineExtra() => AddInput<int>("Depth", "D", "Indices to remove", Access.Tree, 1);
@@ -107,13 +107,13 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.tree.renumber", "Renumber Tree", "Trees", "Structure", Description = "Renames branches to {0},{1},... keeping their order.", Keywords = "reset paths")]
+    [Node("std.tree.renumber", "Renumber Branches", "Trees", "Structure", Description = "Renames branches to {0},{1},... keeping their order.", Keywords = "reset paths")]
     public sealed class RenumberTreeNode : TreeUnaryNode
     {
         protected override DataTree Op(DataTree t, SolveAccess da) => t.Renumber();
     }
 
-    [Node("std.tree.clean", "Clean Tree", "Trees", "Filter", Description = "Removes nulls and/or empty branches.", Keywords = "null empty remove")]
+    [Node("std.tree.removeempty", "Remove Empty", "Trees", "Filter", Description = "Removes nulls and/or empty branches.", Keywords = "null empty remove")]
     public sealed class CleanTreeNode : TreeUnaryNode
     {
         protected override void DefineExtra()
@@ -136,7 +136,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.tree.shiftpaths", "Shift Paths", "Trees", "Structure", Description = "Removes indices from the front (positive) or back (negative) of all paths.", Keywords = "offset trim")]
+    [Node("std.tree.droplevels", "Drop Path Levels", "Trees", "Structure", Description = "Removes indices from the front (positive) or back (negative) of all paths.", Keywords = "offset trim")]
     public sealed class ShiftPathsNode : TreeUnaryNode
     {
         protected override void DefineExtra() => AddInput<int>("Offset", "O", "Positive: remove from front, negative: remove from end", Access.Tree, 1);
@@ -156,7 +156,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.tree.flip", "Flip Matrix", "Trees", "Structure", Description = "Swaps rows and columns of a two-level tree ({i}(j) -> {j}(i)).", Keywords = "transpose swap rows columns")]
+    [Node("std.tree.transpose", "Transpose Tree", "Trees", "Structure", Description = "Swaps rows and columns of a two-level tree ({i}(j) -> {j}(i)).", Keywords = "transpose swap rows columns")]
     public sealed class FlipMatrixNode : TreeUnaryNode
     {
         protected override DataTree Op(DataTree t, SolveAccess da)
@@ -175,7 +175,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.tree.info", "Tree Info", "Trees", "Info", Description = "Paths, branch sizes and counts of a tree.", Keywords = "statistics paths count structure")]
+    [Node("std.tree.structure", "Tree Structure", "Trees", "Info", Description = "Paths, branch sizes and counts of a tree.", Keywords = "statistics paths count structure")]
     public sealed class TreeInfoNode : Node
     {
         protected override void DefinePorts()
@@ -193,7 +193,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.tree.branch", "Get Branch", "Trees", "Access", Description = "Returns a branch by path ({0;1}) or by index.", Keywords = "list path select")]
+    [Node("std.tree.getbranch", "Get Branch", "Trees", "Access", Description = "Returns a branch by path ({0;1}) or by index.", Keywords = "list path select")]
     public sealed class GetBranchNode : Node
     {
         protected override void DefinePorts()
@@ -226,7 +226,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.tree.split", "Split Tree", "Trees", "Filter", Description = "Splits branches by path masks, e.g. {0;*} or {?;(0,2)}.", Keywords = "mask filter path")]
+    [Node("std.tree.filterpaths", "Filter By Path", "Trees", "Filter", Description = "Splits branches by path masks, e.g. {0;*} or {?;(0,2)}.", Keywords = "mask filter path")]
     public sealed class SplitTreeNode : Node
     {
         protected override void DefinePorts()
@@ -246,7 +246,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.tree.prune", "Prune Tree", "Trees", "Filter", Description = "Keeps branches whose item count is within [Min, Max] (Max < 0 = unlimited).", Keywords = "filter branch size")]
+    [Node("std.tree.filtersize", "Filter By Size", "Trees", "Filter", Description = "Keeps branches whose item count is within [Min, Max] (Max < 0 = unlimited).", Keywords = "filter branch size")]
     public sealed class PruneTreeNode : TreeUnaryNode
     {
         protected override void DefineExtra()
@@ -265,9 +265,9 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.tree.remap", "Remap Paths", "Trees", "Structure",
+    [Node("std.tree.mappaths", "Map Paths", "Trees", "Structure",
         Description = "Rewrites paths with a pattern. Source like {A;B;C}, target like {A;C} or {B}(i) or {A;i} where i is the item index.",
-        Keywords = "path mapper restructure lexical")]
+        Keywords = "restructure lexical rename paths")]
     public sealed class RemapPathsNode : TreeUnaryNode
     {
         protected override void DefineExtra()
@@ -321,7 +321,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.tree.match", "Match Tree", "Trees", "Structure", Description = "Gives the data the branch structure of a guide tree (items are distributed in order).", Keywords = "restructure shape guide")]
+    [Node("std.tree.reshape", "Reshape Like", "Trees", "Structure", Description = "Gives the data the branch structure of a guide tree (items are distributed in order).", Keywords = "restructure shape guide")]
     public sealed class MatchTreeNode : Node
     {
         protected override void DefinePorts()
@@ -345,7 +345,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.tree.merge", "Merge", "Trees", "Combine", Description = "Merges all inputs into one tree (equal paths are joined).", Keywords = "combine join append")]
+    [Node("std.tree.combine", "Combine Trees", "Trees", "Combine", Description = "Merges all inputs into one tree (equal paths are joined).", Keywords = "combine join append")]
     public sealed class MergeNode : Node, IVariableInputs
     {
         public int MinInputs => 1;
@@ -402,7 +402,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.tree.item", "Tree Item", "Trees", "Access", Description = "Item at a path and index.", Keywords = "get element")]
+    [Node("std.tree.itemat", "Get Item At Path", "Trees", "Access", Description = "Item at a path and index.", Keywords = "get element")]
     public sealed class TreeItemNode : Node
     {
         protected override void DefinePorts()
@@ -437,7 +437,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.tree.path", "Construct Path", "Trees", "Info", Description = "Creates a path from integers.", Keywords = "branch address")]
+    [Node("std.tree.makepath", "Make Path", "Trees", "Info", Description = "Creates a path from integers.", Keywords = "branch address")]
     public sealed class ConstructPathNode : Node
     {
         protected override void DefinePorts()
@@ -448,7 +448,7 @@ namespace Nodus.Nodes.Standard
         protected override void Solve(SolveAccess da) => da.Set(0, new DataPath(da.GetList<int>(0)));
     }
 
-    [Node("std.tree.deconstructpath", "Deconstruct Path", "Trees", "Info", Description = "Indices of a path.", Keywords = "branch address")]
+    [Node("std.tree.pathindices", "Path Indices", "Trees", "Info", Description = "Indices of a path.", Keywords = "branch address")]
     public sealed class DeconstructPathNode : Node
     {
         protected override void DefinePorts()

@@ -22,7 +22,7 @@ namespace Nodus.Core.Graph
         None = 0,
         Collapse = 1,
         Separate = 2,
-        Simplify = 4,
+        Compact = 4,
         Reverse = 8
     }
 
@@ -30,11 +30,11 @@ namespace Nodus.Core.Graph
     public enum Lacing
     {
         /// <summary>Repeat the last item of shorter lists.</summary>
-        Longest,
+        RepeatLast,
         /// <summary>Stop at the end of the shortest list.</summary>
-        Shortest,
+        Truncate,
         /// <summary>Every combination (cartesian product).</summary>
-        Cross
+        AllCombinations
     }
 
     public abstract class Port
@@ -85,6 +85,12 @@ namespace Nodus.Core.Graph
         public IReadOnlyList<OutputPort> Sources => _sources;
 
         public bool IsConnected => _sources.Count > 0;
+
+        /// <summary>Required = not optional and without default value: the node cannot run until it gets data.</summary>
+        public bool IsRequired => !Optional && DefaultValue == null;
+
+        /// <summary>Required input that has neither a connection nor a stored value.</summary>
+        public bool IsMissing => IsRequired && !IsConnected && (PersistentData == null || PersistentData.IsEmpty);
 
         /// <summary>Data after collection and modifiers of the last solve.</summary>
         public DataTree CollectedData { get; internal set; } = new DataTree();

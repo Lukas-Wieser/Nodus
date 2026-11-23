@@ -38,7 +38,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.geo.point", "Construct Point", "Geometry", "Point", Description = "Point from X, Y, Z coordinates.", Keywords = "xyz create")]
+    [Node("std.geo.pointxyz", "Point XYZ", "Geometry", "Point", Description = "Point from X, Y, Z coordinates.", Keywords = "xyz create")]
     public sealed class ConstructPointNode : Node
     {
         protected override void DefinePorts()
@@ -51,7 +51,7 @@ namespace Nodus.Nodes.Standard
         protected override void Solve(SolveAccess da) => da.Set(0, new Point3(da.Get<double>(0), da.Get<double>(1), da.Get<double>(2)));
     }
 
-    [Node("std.geo.deconstructpoint", "Deconstruct Point", "Geometry", "Point", Description = "X, Y, Z of a point.", Keywords = "coordinates xyz")]
+    [Node("std.geo.pointcoords", "Point Coordinates", "Geometry", "Point", Description = "X, Y, Z of a point.", Keywords = "coordinates xyz")]
     public sealed class DeconstructPointNode : Node
     {
         protected override void DefinePorts()
@@ -68,7 +68,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.geo.vector", "Construct Vector", "Geometry", "Vector", Description = "Vector from X, Y, Z.", Keywords = "direction xyz")]
+    [Node("std.geo.vectorxyz", "Vector XYZ", "Geometry", "Vector", Description = "Vector from X, Y, Z.", Keywords = "direction xyz")]
     public sealed class ConstructVectorNode : Node
     {
         protected override void DefinePorts()
@@ -86,7 +86,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.geo.vector2pt", "Vector 2Pt", "Geometry", "Vector", Description = "Vector from A to B.", Keywords = "direction difference")]
+    [Node("std.geo.vectorbetween", "Vector Between Points", "Geometry", "Vector", Description = "Vector from A to B.", Keywords = "direction difference")]
     public sealed class Vector2PtNode : Node
     {
         protected override void DefinePorts()
@@ -126,7 +126,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.geo.amplitude", "Scale Vector", "Geometry", "Vector", Description = "Sets the length of a vector.", Keywords = "amplitude length resize")]
+    [Node("std.geo.scalevector", "Scale Vector", "Geometry", "Vector", Description = "Sets the length of a vector.", Keywords = "length resize magnitude")]
     public sealed class ScaleVectorNode : Node
     {
         protected override void DefinePorts()
@@ -196,7 +196,7 @@ namespace Nodus.Nodes.Standard
         protected override void Solve(SolveAccess da) => da.Set(0, new Line3(da.Get<Point3>(0), da.Get<Point3>(1)));
     }
 
-    [Node("std.geo.linesdl", "Line SDL", "Geometry", "Curve", Description = "Line from start, direction and length.", Keywords = "direction length")]
+    [Node("std.geo.linedir", "Line By Direction", "Geometry", "Curve", Description = "Line from start, direction and length.", Keywords = "direction length")]
     public sealed class LineSdlNode : Node
     {
         protected override void DefinePorts()
@@ -213,7 +213,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.geo.deconstructline", "Deconstruct Line", "Geometry", "Curve", Description = "Start, end, direction, length and midpoint of a line.", Keywords = "endpoints")]
+    [Node("std.geo.lineprops", "Line Properties", "Geometry", "Curve", Description = "Start, end, direction, length and midpoint of a line.", Keywords = "endpoints")]
     public sealed class DeconstructLineNode : Node
     {
         protected override void DefinePorts()
@@ -232,7 +232,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.geo.divideline", "Divide Line", "Geometry", "Curve", Description = "Points dividing a line or polyline into N equal segments.", Keywords = "split points segments")]
+    [Node("std.geo.dividecount", "Divide Into Segments", "Geometry", "Curve", Description = "Points dividing a line or polyline into N equal segments.", Keywords = "split points segments")]
     public sealed class DivideLineNode : Node
     {
         protected override void DefinePorts()
@@ -286,7 +286,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.geo.evaluateline", "Evaluate Line", "Geometry", "Curve", Description = "Point at a normalized parameter (0..1) or at a distance from the start.", Keywords = "point at parameter")]
+    [Node("std.geo.pointonline", "Point On Line", "Geometry", "Curve", Description = "Point at a normalized parameter (0..1) or at a distance from the start.", Keywords = "point at parameter")]
     public sealed class EvaluateLineNode : Node
     {
         protected override void DefinePorts()
@@ -371,7 +371,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.geo.explodepolyline", "Explode Polyline", "Geometry", "Curve", Description = "Vertices and segments of a polyline.", Keywords = "vertices segments")]
+    [Node("std.geo.polylineparts", "Polyline Parts", "Geometry", "Curve", Description = "Vertices and segments of a polyline.", Keywords = "vertices segments")]
     public sealed class ExplodePolylineNode : Node
     {
         protected override void DefinePorts()
@@ -387,7 +387,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.geo.plane", "Construct Plane", "Geometry", "Plane", Description = "Plane from origin, X and Y axis.", Keywords = "coordinate system cs")]
+    [Node("std.geo.planeaxes", "Plane From Axes", "Geometry", "Plane", Description = "Plane from origin, X and Y axis.", Keywords = "coordinate system cs")]
     public sealed class ConstructPlaneNode : Node
     {
         protected override void DefinePorts()
@@ -423,7 +423,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.geo.deconstructplane", "Deconstruct Plane", "Geometry", "Plane", Description = "Origin and axes of a plane.", Keywords = "axes")]
+    [Node("std.geo.planeprops", "Plane Properties", "Geometry", "Plane", Description = "Origin and axes of a plane.", Keywords = "axes")]
     public sealed class DeconstructPlaneNode : Node
     {
         protected override void DefinePorts()
@@ -529,8 +529,8 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.geo.cullduplicates", "Cull Duplicate Points", "Geometry", "Point", Description = "Removes points closer than a tolerance.", Keywords = "unique merge weld")]
-    public sealed class CullDuplicatePointsNode : Node
+    [Node("std.geo.uniquepoints", "Remove Duplicate Points", "Geometry", "Point", Description = "Removes points closer than a tolerance.", Keywords = "unique merge weld")]
+    public sealed class UniquePointsNode : Node
     {
         protected override void DefinePorts()
         {

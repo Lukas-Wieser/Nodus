@@ -16,7 +16,8 @@ Nodus.sln
 ├─ src/Nodus.Editor          net48 WinExe    WPF-Editor (Code-only, kein XAML), lädt Tekla-DLLs zur Laufzeit
 ├─ tests/Nodus.Core.Tests    net8.0          xUnit-Tests für Kern + Standard-Nodes (laufen ohne Tekla)
 ├─ examples/portal-frame.nodus               Beispiel: Stützenreihe + Riegel
-└─ docs/NODES.md                             Node-Katalog (177 Nodes)
+├─ examples/beam-pick-point.nodus            Vorlage: Träger ab gepicktem Punkt, Richtung + Länge per Slider
+└─ docs/NODES.md                             Node-Katalog (178 Nodes)
 ```
 
 Der Kern kennt Tekla nicht. Tekla ist nur eine Node-Bibliothek, die beim Start per Reflection geladen wird
@@ -35,11 +36,22 @@ src\Nodus.Editor\bin\Release\net48\Nodus.exe examples\portal-frame.nodus
 **Tekla-Version:** In `Directory.Build.props` ist `TeklaVersion` (Standard `2026.0.3`) gesetzt. An die installierte
 Version anpassen oder beim Build überschreiben: `dotnet build -p:TeklaVersion=2024.0.4`.
 
-**Tekla-DLLs werden nicht ausgeliefert.** Die NuGet-Pakete `Tekla.Structures.*` werden nur zum Kompilieren
-referenziert (`ExcludeAssets="runtime"`). Zur Laufzeit lädt `TeklaAssemblyResolver` sie aus der lokalen Installation:
+**Tekla-DLLs werden direkt aus der Tekla-Installation referenziert und nicht ausgeliefert.**
+`Nodus.Tekla` referenziert `Tekla.Structures*.dll` aus `$(TeklaBinDir)` (Standard
+`C:\TeklaStructures\2026.0\bin`, falls vorhanden, sonst `C:\Program Files\Tekla Structures\2026.0\bin`; über `TeklaInstallVersion`/`TeklaBinDir` in `Directory.Build.props`
+oder `-p:TeklaBinDir=...` änderbar) mit `Private=false`. Damit wird exakt die Version des installierten Tekla verwendet,
+was für die Remoting-Verbindung zum offenen Modell nötig ist. Gibt es keine Installation (Build-Server), wird nur gegen
+das NuGet-Paket `$(TeklaVersion)` kompiliert. Beim Build zeigt eine Meldung, welche Quelle verwendet wird.
+
+Zur Laufzeit lädt `TeklaAssemblyResolver` die DLLs aus:
+0. dem beim Build verwendeten `TeklaBinDir`
 1. Umgebungsvariable `NODUS_TEKLA_BIN`
 2. `nodus.settings.json` → `TeklaBinPath`
-3. `C:\Program Files\Tekla Structures\<Version>\bin` (passende Hauptversion bevorzugt)
+3. Ordner des laufenden `TeklaStructures.exe`
+4. Registry `HKLM\SOFTWARE\Trimble\Tekla Structures`
+5. `C:\Program Files\Tekla Structures\<Version>\bin` und `C:\TeklaStructures\<Version>\bin`
+
+Bei Problemen: Menü *Solution → Tekla diagnostics* zeigt Suchordner und Ladefehler.
 
 Ohne Tekla startet der Editor trotzdem; alle Nicht-Tekla-Nodes funktionieren, Tekla-Nodes melden „not connected".
 
@@ -47,10 +59,10 @@ Ohne Tekla startet der Editor trotzdem; alle Nicht-Tekla-Nodes funktionieren, Te
 
 - **DataTree**: geordnete Zweige (`DataPath` wie `{0;2}`), jeder Zweig ist eine Liste von Items (null erlaubt).
 - **Zugriff je Input**: `Item` (Node wird pro Item aufgerufen), `List` (pro Zweig), `Tree` (einmal mit allem).
-- **Matching** (pro Node, Kontextmenü „Matching"): *Longest* (letztes Item wiederholen, Standard), *Shortest*, *Cross* (alle Kombinationen).
+- **Matching** (pro Node, Kontextmenü „Matching"): *Repeat last* (letztes Item wiederholen, Standard), *Stop at shortest*, *All combinations*.
   Zweige werden in gleicher Weise gematcht; der Ausgabepfad kommt vom Input mit den meisten Zweigen.
   List-Outputs werden bei mehreren Item-Iterationen automatisch zu `{pfad;i}` aufgefächert.
-- **Input-Modifier** (Rechtsklick auf Port): Collapse (alles in eine Liste), Separate (jedes Element in eigenen Zweig), Simplify, Reverse.
+- **Input-Modifier** (Rechtsklick auf Port): Collapse (alles in einen Zweig), Separate (jedes Item eigener Zweig), Compact (gemeinsamen Pfad-Anfang entfernen), Reverse.
 - **Gespeicherte Werte**: unverbundene Inputs haben persistente Werte (Rechtsklick → „Set value(s)…").
 - **Typkonvertierung** zentral über `ValueConverter` (Text→Zahl, Punkt↔Vektor, Tekla-Punkt↔Point3, GUID→ModelObject, Enum aus Text, …).
 
@@ -72,7 +84,9 @@ Zeichnungs-Nodes erzeugen nur bei `Run = true` (z. B. mit einem *Button*) und er
 
 | Aktion | Bedienung |
 |---|---|
-| Node hinzufügen | Doppelklick/Rechtsklick auf leere Fläche, Ctrl+Space, oder aus der Bibliothek ziehen |
+| Node hinzufügen | Ribbon oben (Klick = Mitte der Ansicht, Ziehen = an Position, Suchfeld rechts), Doppelklick/Rechtsklick auf leere Fläche, Ctrl+Space |
+| Seitenleiste mit Node-Baum | *Settings → Show node tree*; Ribbon über *Settings → Show node ribbon* (gespeichert in `%AppData%\Nodus\user-settings.json`) |
+| Hilfe zu einem Node | Mauszeiger auf Node-Kopf, Ribbon-Button oder Port: Beschreibung, Pflicht-Inputs, Typen, Defaults |
 | Verbinden | Port auf Port ziehen (Shift = zusätzlich, Ctrl = trennen) |
 | Draht löschen | Draht anklicken, Entf |
 | Pan / Zoom | Mittel-/Rechtsziehen oder Leertaste+Ziehen / Mausrad |
@@ -80,6 +94,7 @@ Zeichnungs-Nodes erzeugen nur bei `Run = true` (z. B. mit einem *Button*) und er
 | Port-Optionen | Rechtsklick: Modifier, gespeicherte Werte, trennen; Tooltip zeigt Daten |
 | Node-Optionen | Rechtsklick: Umbenennen, Matching, Aktiv, Inputs +/- , Tekla-Optionen |
 
+Pflicht-Inputs: gefüllter Port und `*`; fehlt einer, ist er rot und die Fußzeile des Nodes zeigt „Needs: …“. Optionale Inputs: hohler Port, kursiv.
 Farben: Port weiß = Item, blau = Liste, orange = Baum; Draht gestrichelt = mehrere Zweige. Kopf orange/rot = Warnung/Fehler (Tooltip am Kopf).
 
 ## Eigene Nodes
@@ -110,14 +125,14 @@ public sealed class OffsetPointsNode : Node
 
 - Eigene Implementierung; kein Code, keine Namen, Icons oder UI-Elemente aus Grasshopper/McNeel oder Trimble-Produkten.
   Funktionsumfang orientiert sich an üblichen Visual-Programming- und Tekla-API-Workflows.
-- Tekla Open API: nur Referenz über NuGet zum Kompilieren, keine Weitergabe der DLLs. Nutzung zur Laufzeit erfordert
+- Tekla Open API: Referenz auf die DLLs der lokalen Installation (NuGet nur als Compile-Fallback), keine Weitergabe der DLLs. Nutzung zur Laufzeit erfordert
   eine lizenzierte Tekla-Structures-Installation.
 - Verwendete Bibliotheken: System.Text.Json (MIT), Microsoft.NETFramework.ReferenceAssemblies (MIT, nur Build),
   xUnit (Apache-2.0, nur Tests). Keine Lizenz für Nodus selbst festgelegt.
 
 ## Stand / offene Punkte
 
-- Kern, Standard-Nodes, Serialisierung: getestet (28 Tests).
+- Kern, Standard-Nodes, Serialisierung: getestet (31 Tests).
 - Tekla- und Editor-Code kompiliert gegen Tekla Open API 2026, ist aber **noch nicht gegen ein laufendes Tekla getestet**.
 - Noch nicht enthalten: Bewehrung (Rebar), Polygon-Schnitte, 3D-Vorschau im Editor, Zeichnungs-Linien/Symbole,
   Undo für Slider-Bewegungen, Gruppen/Cluster.
