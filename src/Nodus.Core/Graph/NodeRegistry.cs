@@ -122,11 +122,32 @@ namespace Nodus.Core.Graph
             }
         }
 
+        private static readonly ConcurrentDictionary<string, Func<Node>> _factories = new ConcurrentDictionary<string, Func<Node>>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Registers a node that is created by a factory instead of its own type (e.g. user components).</summary>
+        public static void RegisterFactory(NodeInfo info, Func<Node> factory)
+        {
+            _byId[info.Id] = info;
+            _factories[info.Id] = factory;
+            Changed?.Invoke(null, EventArgs.Empty);
+        }
+
+        public static void Unregister(string id)
+        {
+            _byId.TryRemove(id, out _);
+            _factories.TryRemove(id, out _);
+            Changed?.Invoke(null, EventArgs.Empty);
+        }
+
+        /// <summary>Raised when factory nodes were added or removed.</summary>
+        public static event EventHandler Changed;
+
         public static NodeInfo Find(string id) => id != null && _byId.TryGetValue(id, out var i) ? i : null;
 
         public static Node Create(string id)
         {
             var info = Find(id) ?? throw new KeyNotFoundException($"Unknown node type '{id}'.");
+            if (_factories.TryGetValue(info.Id, out var f)) return f();
             return (Node)Activator.CreateInstance(info.Type);
         }
 

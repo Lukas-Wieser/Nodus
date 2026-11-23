@@ -77,6 +77,7 @@ namespace Nodus.Editor
                 case "Geometry": return C("#8BC34A");
                 case "Tekla Model": return C("#3D8BFD");
                 case "Tekla Drawing": return C("#9C6ADE");
+                case "Custom": return C("#E8C547");
                 default: return C("#8C99A6");
             }
         }
@@ -96,6 +97,7 @@ namespace Nodus.Editor
                 case "Geometry": return "△";
                 case "Tekla Model": return "▣";
                 case "Tekla Drawing": return "▤";
+                case "Custom": return "★";
                 default: return "●";
             }
         }

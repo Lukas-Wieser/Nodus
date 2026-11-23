@@ -16,9 +16,9 @@ namespace Nodus.Editor
             var root = new StackPanel { MaxWidth = 420, Margin = new Thickness(2) };
             var accent = new SolidColorBrush(Theme.Accent(info?.Category));
 
-            var title = new TextBlock { FontWeight = FontWeights.Bold, FontSize = 13 };
-            title.Inlines.Add(new System.Windows.Documents.Run(Theme.Glyph(info?.Category) + "  ") { Foreground = accent });
-            title.Inlines.Add(new System.Windows.Documents.Run(info?.Name ?? node?.GetType().Name));
+            var title = new StackPanel { Orientation = Orientation.Horizontal };
+            title.Children.Add(new Border { Background = new SolidColorBrush(Color.FromRgb(0x2C, 0x32, 0x3A)), CornerRadius = new CornerRadius(4), Padding = new Thickness(4), Margin = new Thickness(0, 0, 8, 0), Child = NodeIcons.Create(info, new SolidColorBrush(Theme.Mix(Theme.Accent(info?.Category), Colors.White, 0.4)), 22) });
+            title.Children.Add(new TextBlock { Text = info?.Name ?? node?.GetType().Name, FontWeight = FontWeights.Bold, FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
             root.Children.Add(title);
             if (info != null)
                 root.Children.Add(new TextBlock { Text = $"{info.Category} › {info.Subcategory}", Foreground = Brushes.Gray, FontSize = 11, Margin = new Thickness(0, 0, 0, 4) });

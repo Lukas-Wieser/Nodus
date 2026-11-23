@@ -400,5 +400,60 @@ namespace Nodus.Core.Tests
             Assert.NotNull(NodeRegistry.Find("core.input.slider"));
             Assert.Empty(NodeRegistry.LoadErrors);
         }
+    
+    public class ComponentTests
+    {
+        public ComponentTests() => Fixture.Init();
+
+        [Fact]
+        public void SelectionBecomesComponentAndSurvivesSaveLoad()
+        {
+            var g = new NodeGraph();
+            var slider = g.Add(new SliderNode { Value = 5 }, 0, 0);
+            var add = g.Add(new AddNode(), 300, 0);
+            add.Inputs[1].PersistentData = DataTree.FromList(new object[] { 2.0 });
+            var mul = g.Add(new MultiplyNode(), 600, 0);
+            mul.Inputs[1].PersistentData = DataTree.FromList(new object[] { 3.0 });
+            var after = g.Add(new AddNode(), 900, 0);
+            after.Inputs[1].PersistentData = DataTree.FromList(new object[] { 1.0 });
+            g.Connect(slider.Outputs[0], add.Inputs[0]);
+            g.Connect(add.Outputs[0], mul.Inputs[0]);
+            g.Connect(mul.Outputs[0], after.Inputs[0]);
+            g.Solve();
+            Assert.Equal(22.0, after.Outputs[0].Data.FirstItem);
+
+            var sel = new Node[] { add, mul };
+            var def = ComponentLibrary.FromSelection(g, sel, "Plus Two Times Three", out var srcs, out var dsts);
+            ComponentLibrary.Register(def);
+            Assert.NotNull(NodeRegistry.Find(def.Id));
+            var inst = ComponentLibrary.ReplaceSelection(g, sel, def, srcs, dsts);
+            Assert.Single(inst.Inputs);
+            Assert.Single(inst.Outputs);
+            Assert.True(inst.Inputs[0].IsRequired);
+            g.Solve();
+            Assert.Equal(22.0, after.Outputs[0].Data.FirstItem);
+
+            var json = GraphSerializer.Serialize(g);
+            ComponentLibrary.Remove(def.Id);
+            Assert.Null(NodeRegistry.Find(def.Id));
+            var loaded = GraphSerializer.Deserialize(json).Graph;
+            Assert.NotNull(NodeRegistry.Find(def.Id));
+            var s2 = loaded.Nodes.OfType<SliderNode>().Single();
+            s2.Value = 10;
+            loaded.Solve();
+            var last = loaded.Nodes.OfType<AddNode>().Single();
+            Assert.Equal(37.0, last.Outputs[0].Data.FirstItem);
+
+            // edit the definition: change factor 3 -> 4, instances follow
+            var inner = GraphSerializer.Deserialize(def.Graph).Graph;
+            inner.Nodes.OfType<MultiplyNode>().Single().Inputs[1].PersistentData = DataTree.FromList(new object[] { 4.0 });
+            def.Graph = GraphSerializer.Serialize(inner);
+            def.Revision++;
+            ComponentLibrary.Register(def);
+            Assert.Equal(1, ComponentLibrary.UpdateInstances(loaded, def));
+            loaded.Solve();
+            Assert.Equal(49.0, last.Outputs[0].Data.FirstItem);
+        }
     }
+}
 }

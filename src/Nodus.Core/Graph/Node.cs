@@ -41,7 +41,7 @@ namespace Nodus.Core.Graph
         }
 
         public Guid Id { get; set; } = Guid.NewGuid();
-        public NodeInfo Info { get; }
+        public NodeInfo Info { get; protected set; }
         public NodeGraph Graph { get; internal set; }
 
         /// <summary>Custom label; null = use <see cref="NodeInfo.Name"/>.</summary>

@@ -233,6 +233,20 @@ namespace Nodus.Core.Serialization
                 });
             }
             root["wires"] = wires;
+
+            // custom components used here travel with the file
+            var defs = new Dictionary<string, Nodus.Core.Nodes.ComponentDefinition>();
+            void Collect(IEnumerable<Node> ns)
+            {
+                foreach (var c in ns.OfType<Nodus.Core.Nodes.ComponentNode>())
+                {
+                    if (defs.ContainsKey(c.Definition.Id)) continue;
+                    defs[c.Definition.Id] = c.Definition;
+                    Collect(c.InnerGraph.Nodes);
+                }
+            }
+            Collect(nodes);
+            if (defs.Count > 0) root["components"] = new JsonArray(defs.Values.Select(d => (JsonNode)d.ToJsonObject()).ToArray());
             return root.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
         }
 
@@ -244,6 +258,12 @@ namespace Nodus.Core.Serialization
 
             if (root["meta"] is JsonObject meta)
                 foreach (var kv in meta) res.Graph.Metadata[kv.Key] = (string)kv.Value;
+
+            foreach (var jc in (root["components"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
+            {
+                try { Nodus.Core.Nodes.ComponentLibrary.Register(Nodus.Core.Nodes.ComponentDefinition.FromJson(jc), onlyIfNewer: true); }
+                catch (Exception ex) { res.Warnings.Add("Embedded component could not be loaded: " + ex.Message); }
+            }
 
             var map = new Dictionary<string, Node>();
             foreach (var jn in (root["nodes"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())

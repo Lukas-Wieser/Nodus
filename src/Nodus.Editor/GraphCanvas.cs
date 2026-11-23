@@ -43,6 +43,8 @@ namespace Nodus.Editor
 
         public NodeGraph Graph { get; private set; } = new NodeGraph();
         public bool AutoSolve { get; set; } = true;
+        /// <summary>When true nothing is solved (used for the component editor without live preview).</summary>
+        public bool SolveDisabled { get; set; }
         public bool IsDirty { get; set; }
 
         public event EventHandler<SolveReport> Solved;
@@ -211,7 +213,19 @@ namespace Nodus.Editor
             Paste();
         }
 
-        private void SetDirty(bool d)
+        /// <summary>Rebuilds all node views of the current graph (after nodes were replaced from outside).</summary>
+        public void ReloadViews(IEnumerable<Node> select = null)
+        {
+            _nodeLayer.Children.Clear();
+            _wireLayer.Children.Clear();
+            _views.Clear();
+            _wires.Clear();
+            foreach (var n in Graph.Nodes) AddView(n);
+            if (select != null) foreach (var n in select) if (_views.TryGetValue(n, out var v)) v.IsSelected = true;
+            SyncWires();
+        }
+
+        public void SetDirty(bool d)
         {
             IsDirty = d;
             DirtyChanged?.Invoke(this, EventArgs.Empty);
@@ -253,6 +267,7 @@ namespace Nodus.Editor
 
         public void SolveNow()
         {
+            if (SolveDisabled) { RefreshViews(); return; }
             SolveReport rep;
             Mouse.OverrideCursor = Cursors.Wait;
             try { rep = Graph.Solve(); }
@@ -786,6 +801,17 @@ namespace Nodus.Editor
                 }
             }
 
+            m.Items.Add(new Separator());
+            if (n is ComponentNode cn)
+            {
+                m.Items.Add(Item("Edit custom node…", () => ComponentEditing.Edit(this, cn)));
+                m.Items.Add(Item("Unpack (replace by its content)", () => ComponentEditing.Unpack(this, cn)));
+            }
+            m.Items.Add(Item(SelectedViews.Count() > 1 || !v.IsSelected ? "Create custom node from selection…" : "Create custom node from this node…", () =>
+            {
+                if (!v.IsSelected) { ClearSelection(); v.IsSelected = true; }
+                ComponentEditing.CreateFromSelection(this);
+            }));
             m.Items.Add(new Separator());
             m.Items.Add(Item("Recompute this node", () => { n.Expire(); SolveNow(); }));
             m.Items.Add(Item("Delete", () => { if (!v.IsSelected) { ClearSelection(); v.IsSelected = true; } DeleteSelection(); }));

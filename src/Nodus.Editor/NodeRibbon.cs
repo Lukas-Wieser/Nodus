@@ -56,6 +56,11 @@ namespace Nodus.Editor
 
             _search.TextChanged += (s, e) => ShowGroups();
             BuildTabs();
+
+            // custom components can appear/disappear at any time
+            EventHandler onChanged = (s, e) => Dispatcher.BeginInvoke(new Action(BuildTabs));
+            Loaded += (s, e) => { NodeRegistry.Changed -= onChanged; NodeRegistry.Changed += onChanged; };
+            Unloaded += (s, e) => NodeRegistry.Changed -= onChanged;
         }
 
         private static IEnumerable<string> Categories() =>
@@ -150,7 +155,9 @@ namespace Nodus.Editor
         {
             var accent = new SolidColorBrush(Theme.Accent(n.Category));
             var content = new StackPanel { Orientation = Orientation.Horizontal };
-            content.Children.Add(new TextBlock { Text = Theme.Glyph(n.Category), Foreground = accent, Width = 16, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
+            var icon = NodeIcons.Create(n, new SolidColorBrush(Theme.Mix(Theme.Accent(n.Category), Colors.White, 0.3)), 16);
+            icon.VerticalAlignment = VerticalAlignment.Center;
+            content.Children.Add(icon);
             content.Children.Add(new TextBlock { Text = n.Name, Foreground = Theme.Text, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3, 0, 0, 0) });
             var b = new Border
             {

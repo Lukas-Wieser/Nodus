@@ -22,7 +22,7 @@ namespace Nodus.Editor
         private readonly GraphCanvas _canvas;
         private readonly Border _header;
         private readonly TextBlock _title;
-        private readonly TextBlock _glyph;
+        private readonly FrameworkElement _glyph;
         private readonly Border _accent;
         private readonly Border _footer;
         private readonly TextBlock _hint;
@@ -62,13 +62,15 @@ namespace Nodus.Editor
             headGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             headGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             _accent = new Border { Width = 4, CornerRadius = new CornerRadius(6, 0, 0, 0), Background = new SolidColorBrush(accent) };
-            _glyph = new TextBlock { Text = Theme.Glyph(node.Info?.Category), Foreground = new SolidColorBrush(Theme.Mix(accent, Colors.White, 0.35)), FontSize = 12, Margin = new Thickness(7, 4, 0, 4), VerticalAlignment = VerticalAlignment.Center };
+            _glyph = NodeIcons.Create(node.Info, new SolidColorBrush(Theme.Mix(accent, Colors.White, 0.45)), 16);
+            _glyph.Margin = new Thickness(7, 4, 0, 4);
+            _glyph.VerticalAlignment = VerticalAlignment.Center;
             _title = new TextBlock { Foreground = Theme.Text, FontWeight = FontWeights.SemiBold, FontSize = 12.5, Margin = new Thickness(6, 4, 6, 4), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             var info = new Border
             {
                 Width = 16, Height = 16, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 6, 0),
                 BorderBrush = Theme.TextDim, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Help,
-                Child = new TextBlock { Text = "?", FontSize = 10, FontWeight = FontWeights.Bold, Foreground = Theme.TextDim, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                Child = new TextBlock { Text = "i", FontSize = 10.5, FontWeight = FontWeights.Bold, FontStyle = FontStyles.Italic, FontFamily = new FontFamily("Georgia"), Foreground = Theme.TextDim, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
             };
             headGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             _badgeText = new TextBlock { FontSize = 10, FontWeight = FontWeights.Bold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -104,7 +106,11 @@ namespace Nodus.Editor
 
             _header.MouseLeftButtonDown += (s, e) =>
             {
-                if (e.ClickCount == 2) { _canvas.RenameNode(this); e.Handled = true; }
+                if (e.ClickCount == 2)
+                {
+                    if (Node is Nodus.Core.Nodes.ComponentNode cn) ComponentEditing.Edit(_canvas, cn); else _canvas.RenameNode(this);
+                    e.Handled = true;
+                }
                 else _canvas.BeginNodeDrag(this, e);
             };
             MouseLeftButtonDown += (s, e) => { if (!e.Handled) _canvas.BeginNodeDrag(this, e); };
@@ -312,7 +318,7 @@ namespace Nodus.Editor
                 _header.Background = Theme.HeaderGradient(Node);
                 UpdateBorder();
                 if (Node.State == NodeState.Error) { _badge.Visibility = Visibility.Visible; _badge.Background = Theme.HeaderError; _badgeText.Text = "✕"; }
-                else if (Node.State == NodeState.Warning) { _badge.Visibility = Visibility.Visible; _badge.Background = Theme.HeaderWarning; _badgeText.Text = "!"; }
+                else if (Node.State == NodeState.Warning) { _badge.Visibility = Visibility.Visible; _badge.Background = Theme.HeaderWarning; _badgeText.Text = "?"; }
                 else _badge.Visibility = Visibility.Collapsed;
                 Opacity = Node.Enabled ? 1.0 : 0.6;
 

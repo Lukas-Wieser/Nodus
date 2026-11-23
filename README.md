@@ -97,7 +97,24 @@ Zeichnungs-Nodes erzeugen nur bei `Run = true` (z. B. mit einem *Button*) und er
 Pflicht-Inputs: gefüllter Port und `*`; fehlt einer, ist er rot und die Fußzeile des Nodes zeigt „Needs: …“. Optionale Inputs: hohler Port, kursiv.
 Farben: Port weiß = Item, blau = Liste, orange = Baum; Draht gestrichelt = mehrere Zweige. Kopf orange/rot = Warnung/Fehler (Tooltip am Kopf).
 
-## Eigene Nodes
+## Eigene Komponenten (ohne Code)
+
+1. Nodes markieren → Rechtsklick → **Create custom node from selection…** (oder *Components* → Ctrl+G).
+2. Name, Ribbon-Tab (Standard „Custom“), Gruppe, Symbol (1–3 Zeichen) und Beschreibung angeben.
+3. Drähte, die die Auswahl verlassen/betreten, werden zu Ausgängen/Eingängen; die Auswahl wird durch den neuen Node ersetzt.
+
+| Thema | Verhalten |
+|---|---|
+| Speicherort | `%AppData%\Nodus\Components\*.nodusc`; weitere Ordner (z. B. Firmenlaufwerk) unter *Settings → Component folders…* |
+| Portabilität | Verwendete Definitionen werden in jede `.nodus`-Datei eingebettet – die Datei öffnet auch ohne Bibliothek |
+| Bearbeiten | Doppelklick auf den Node oder Rechtsklick → *Edit custom node…*; *Save & update* aktualisiert alle Instanzen der offenen Datei (Drähte bleiben über die Port-Namen erhalten) |
+| Ports | Nodes *Params › Component › Component Input / Output*; Label = Port-Name, Reihenfolge = von oben nach unten; Input mit *Default*-Wert ist optional |
+| Vorschau | Im Bearbeiten-Fenster aus (keine Tekla-Objekte); *Live preview* rechnet mit den Defaults, Vorschau-Objekte werden beim Schließen gelöscht |
+| Tekla-Objekte | gehören der jeweiligen Instanz (nicht der Definition); Löschen der Instanz löscht ihre Objekte |
+| Auflösen | Rechtsklick → *Unpack* ersetzt die Instanz wieder durch ihren Inhalt |
+| Versionen | `revision` in der Definition; beim Laden gewinnt die neuere Revision (Bibliothek vs. eingebettet) |
+
+## Eigene Nodes (C#)
 
 ```csharp
 [Node("my.offsetpoints", "Offset Points", "My Tools", "Geometry", Description = "...")]

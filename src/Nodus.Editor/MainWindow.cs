@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
 using Nodus.Core.Graph;
+using Nodus.Core.Nodes;
 using Nodus.Core.Serialization;
 
 namespace Nodus.Editor
@@ -28,6 +29,7 @@ namespace Nodus.Editor
         public static readonly RoutedUICommand RecomputeCmd = new RoutedUICommand("Recompute", "Recompute", typeof(MainWindow), new InputGestureCollection { new KeyGesture(Key.F5) });
         public static readonly RoutedUICommand DuplicateCmd = new RoutedUICommand("Duplicate", "Duplicate", typeof(MainWindow), new InputGestureCollection { new KeyGesture(Key.D, ModifierKeys.Control) });
         public static readonly RoutedUICommand FitCmd = new RoutedUICommand("Zoom to fit", "Fit", typeof(MainWindow), new InputGestureCollection { new KeyGesture(Key.F, ModifierKeys.Control | ModifierKeys.Shift) });
+        public static readonly RoutedUICommand ComponentCmd = new RoutedUICommand("Create custom node", "Component", typeof(MainWindow), new InputGestureCollection { new KeyGesture(Key.G, ModifierKeys.Control) });
         public static readonly RoutedUICommand AddCmd = new RoutedUICommand("Add node", "Add", typeof(MainWindow), new InputGestureCollection { new KeyGesture(Key.Space, ModifierKeys.Control) });
 
         public MainWindow()
@@ -37,6 +39,7 @@ namespace Nodus.Editor
             Background = Theme.ChromeBackground;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
+            LoadComponents();
             var dock = new DockPanel();
             var menu = BuildMenu();
             DockPanel.SetDock(menu, Dock.Top);
@@ -67,6 +70,7 @@ namespace Nodus.Editor
             Loaded += (s, e) => { _canvas.Focus(); UpdateTeklaStatus(); };
             Activated += (s, e) => UpdateTeklaStatus();
 
+            NodeRegistry.Changed += (s, e) => Dispatcher.BeginInvoke(new Action(FillLibrary));
             var errors = NodeRegistry.LoadErrors;
             if (errors.Count > 0) _status.Text = "Library warnings: " + string.Join(" | ", errors);
         }
@@ -131,7 +135,26 @@ namespace Nodus.Editor
             showTree.Click += (s, e) => { _settings.ShowLibraryTree = showTree.IsChecked; _settings.Save(); ApplyLayoutSettings(); };
             settings.Items.Add(showRibbon);
             settings.Items.Add(showTree);
+            settings.Items.Add(new Separator());
+            settings.Items.Add(M("Component _folders…", a: EditComponentFolders));
             menu.Items.Add(settings);
+
+            var comp = new MenuItem { Header = "_Components", Foreground = Theme.Text };
+            comp.Items.Add(M("_Create custom node from selection…", ComponentCmd, gesture: "Ctrl+G"));
+            comp.Items.Add(M("_Edit selected custom node…", a: () =>
+            {
+                var cn = _canvas.SelectedViews.Select(v => v.Node).OfType<ComponentNode>().FirstOrDefault();
+                if (cn != null) ComponentEditing.Edit(_canvas, cn);
+                else MessageBox.Show(this, "Select a custom node first (or double-click it).", "Nodus");
+            }));
+            comp.Items.Add(new Separator());
+            comp.Items.Add(M("_Open my component folder", a: () =>
+            {
+                System.IO.Directory.CreateDirectory(UserSettings.PersonalComponentFolder);
+                System.Diagnostics.Process.Start("explorer.exe", "\"" + UserSettings.PersonalComponentFolder + "\"");
+            }));
+            comp.Items.Add(M("_Reload component library", a: () => { LoadComponents(); _status.Text = $"{ComponentLibrary.All.Count} custom node(s) loaded."; }));
+            menu.Items.Add(comp);
 
             var solve = new MenuItem { Header = "_Solution", Foreground = Theme.Text };
             var auto = new MenuItem { Header = "_Automatic solving", IsCheckable = true, IsChecked = true, Foreground = Brushes.Black };
@@ -208,7 +231,12 @@ namespace Nodus.Editor
                     }
                     foreach (var n in sub)
                     {
-                        var item = new TreeViewItem { Header = Theme.Glyph(n.Category) + "  " + n.Name, Tag = n, Foreground = Theme.Text, FontWeight = FontWeights.Normal, ToolTip = new ToolTip() };
+                        var hp = new StackPanel { Orientation = Orientation.Horizontal };
+                        var ic = NodeIcons.Create(n, new SolidColorBrush(Theme.Mix(Theme.Accent(n.Category), Colors.White, 0.3)), 14);
+                        ic.Margin = new Thickness(0, 0, 6, 0);
+                        hp.Children.Add(ic);
+                        hp.Children.Add(new TextBlock { Text = n.Name });
+                        var item = new TreeViewItem { Header = hp, Tag = n, Foreground = Theme.Text, FontWeight = FontWeights.Normal, ToolTip = new ToolTip() };
                         var nn = n;
                         item.ToolTipOpening += (o, e) => { Node sample = null; try { sample = NodeRegistry.Create(nn.Id); } catch { } ((ToolTip)item.ToolTip).Content = NodeHelp.Build(nn, sample, false); };
                         ToolTipService.SetShowDuration(item, 60000);
@@ -217,6 +245,23 @@ namespace Nodus.Editor
                 }
                 _library.Items.Add(ci);
             }
+        }
+
+        private void LoadComponents()
+        {
+            var errors = ComponentLibrary.LoadFolders(_settings.AllComponentFolders());
+            if (errors.Count > 0) _status.Text = "Component warnings: " + string.Join(" | ", errors);
+        }
+
+        private void EditComponentFolders()
+        {
+            var txt = InputDialog.Show(this, "Component folders",
+                "Additional folders with custom nodes (*.nodusc), one per line – e.g. a shared company drive.\nYour own folder is always used: " + UserSettings.PersonalComponentFolder,
+                string.Join(Environment.NewLine, _settings.ComponentFolders), true);
+            if (txt == null) return;
+            _settings.ComponentFolders = txt.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+            _settings.Save();
+            LoadComponents();
         }
 
         private void ApplyLayoutSettings()
@@ -259,6 +304,7 @@ namespace Nodus.Editor
             Bind(DuplicateCmd, _canvas.Duplicate);
             Bind(RecomputeCmd, _canvas.Recompute);
             Bind(FitCmd, _canvas.ZoomToFit);
+            Bind(ComponentCmd, () => ComponentEditing.CreateFromSelection(_canvas));
             Bind(AddCmd, () => _canvas.ShowQuickAdd(new Point(_canvas.ActualWidth / 2 - 140, _canvas.ActualHeight / 3), _canvas.ViewCenterWorld()));
             InputBindings.Add(new KeyBinding(ApplicationCommands.SaveAs, Key.S, ModifierKeys.Control | ModifierKeys.Shift));
             InputBindings.Add(new KeyBinding(ApplicationCommands.Redo, Key.Z, ModifierKeys.Control | ModifierKeys.Shift));
