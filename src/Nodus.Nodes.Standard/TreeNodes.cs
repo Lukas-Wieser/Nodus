@@ -76,18 +76,18 @@ namespace Nodus.Nodes.Standard
         protected override void Solve(SolveAccess da) => da.SetTree(0, Op(da.GetTree(0), da));
     }
 
-    [Node("std.tree.flatten", "Flatten Tree", "Trees", "Structure", Description = "Moves all items into one branch.", Keywords = "flat merge")]
-    public sealed class FlattenTreeNode : TreeUnaryNode
+    [Node("std.tree.collapse", "Collapse Tree", "Trees", "Structure", Description = "Moves all items into one branch (one list).", Keywords = "collapse one list merge")]
+    public sealed class CollapseTreeNode : TreeUnaryNode
     {
         protected override void DefineExtra() => AddInput<string>("Path", "P", "Target path", Access.Tree, "{0}");
-        protected override DataTree Op(DataTree t, SolveAccess da) => t.Flatten(da.GetTree(1).FirstItem is object o && DataPath.TryParse(DisplayFormatter.Format(o), out var p) ? p : DataPath.Root);
+        protected override DataTree Op(DataTree t, SolveAccess da) => t.Collapse(da.GetTree(1).FirstItem is object o && DataPath.TryParse(DisplayFormatter.Format(o), out var p) ? p : DataPath.Root);
     }
 
-    [Node("std.tree.graft", "Graft Tree", "Trees", "Structure", Description = "Puts every item in its own branch.", Keywords = "branch each")]
-    public sealed class GraftTreeNode : TreeUnaryNode
+    [Node("std.tree.separate", "Separate Items", "Trees", "Structure", Description = "Puts every item in its own branch.", Keywords = "separate split branch each")]
+    public sealed class SeparateItemsNode : TreeUnaryNode
     {
         protected override void DefineExtra() => AddInput<bool>("Skip Nulls", "N", "Do not create branches for nulls", Access.Tree, false);
-        protected override DataTree Op(DataTree t, SolveAccess da) => t.Graft(da.GetTree(1).FirstItem is bool b && b);
+        protected override DataTree Op(DataTree t, SolveAccess da) => t.Separate(da.GetTree(1).FirstItem is bool b && b);
     }
 
     [Node("std.tree.simplify", "Simplify Tree", "Trees", "Structure", Description = "Removes leading path indices shared by all branches.", Keywords = "clean shorten")]
@@ -321,7 +321,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.tree.match", "Match Tree", "Trees", "Structure", Description = "Gives the data the branch structure of a guide tree (items are distributed in order).", Keywords = "unflatten shape guide")]
+    [Node("std.tree.match", "Match Tree", "Trees", "Structure", Description = "Gives the data the branch structure of a guide tree (items are distributed in order).", Keywords = "restructure shape guide")]
     public sealed class MatchTreeNode : Node
     {
         protected override void DefinePorts()
@@ -373,8 +373,8 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.tree.entwine", "Entwine", "Trees", "Combine", Description = "Puts every input (flattened) into its own branch {i}.", Keywords = "combine branches inputs")]
-    public sealed class EntwineNode : Node, IVariableInputs
+    [Node("std.tree.inputbranches", "Inputs To Branches", "Trees", "Combine", Description = "Puts every input (collapsed) into its own branch {i}.", Keywords = "combine branches inputs")]
+    public sealed class InputsToBranchesNode : Node, IVariableInputs
     {
         public int MinInputs => 1;
         public int MaxInputs => 50;
@@ -384,7 +384,7 @@ namespace Nodus.Nodes.Standard
             AddInput<object>("B0", "B0", "Branch 0", Access.Tree, null, optional: true);
             AddInput<object>("B1", "B1", "Branch 1", Access.Tree, null, optional: true);
             AddInput<object>("B2", "B2", "Branch 2", Access.Tree, null, optional: true);
-            AddOutput<object>("Result", "R", "Entwined tree", Access.Tree);
+            AddOutput<object>("Result", "R", "Tree with one branch per input", Access.Tree);
         }
 
         public InputPort CreateVariableInput(int index) => CreateInput<object>("B", "B", "Branch", Access.Tree, null, true);

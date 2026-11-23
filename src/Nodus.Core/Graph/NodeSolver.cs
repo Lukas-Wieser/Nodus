@@ -34,8 +34,8 @@ namespace Nodus.Core.Graph
 
         public static DataTree ApplyModifier(DataTree tree, PortModifier mod)
         {
-            if (mod.HasFlag(PortModifier.Flatten)) tree = tree.Flatten();
-            if (mod.HasFlag(PortModifier.Graft)) tree = tree.Graft();
+            if (mod.HasFlag(PortModifier.Collapse)) tree = tree.Collapse();
+            if (mod.HasFlag(PortModifier.Separate)) tree = tree.Separate();
             if (mod.HasFlag(PortModifier.Simplify)) tree = tree.Simplify();
             if (mod.HasFlag(PortModifier.Reverse)) tree = tree.ReverseLists();
             return tree;

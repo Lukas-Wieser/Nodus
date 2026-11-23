@@ -27,6 +27,7 @@ namespace Nodus.Editor
         private readonly TranslateTransform _pan = new TranslateTransform(0, 0);
         private readonly Dictionary<Node, NodeView> _views = new Dictionary<Node, NodeView>();
         private readonly Dictionary<(OutputPort, InputPort), Path> _wires = new Dictionary<(OutputPort, InputPort), Path>();
+        private readonly Dictionary<Path, (Point, Point)> _wireEnds = new Dictionary<Path, (Point, Point)>();
         private readonly Rectangle _selectionRect = new Rectangle { Fill = Theme.Selection, Stroke = Theme.NodeSelected, StrokeThickness = 1, Visibility = Visibility.Collapsed, IsHitTestVisible = false };
         private readonly Path _tempWire = new Path { Stroke = Theme.WireSelected, StrokeThickness = 2, StrokeDashArray = new DoubleCollection { 4, 3 }, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
         private readonly Stack<string> _undo = new Stack<string>();
@@ -91,6 +92,7 @@ namespace Nodus.Editor
             _wireLayer.Children.Clear();
             _views.Clear();
             _wires.Clear();
+            _wireEnds.Clear();
             AttachGraph(g);
             foreach (var n in g.Nodes) AddView(n);
             SyncWires();
@@ -118,8 +120,17 @@ namespace Nodus.Editor
 
         public Node AddNode(NodeInfo info, Point world)
         {
+            Node n;
+            try { n = NodeRegistry.Create(info.Id); }
+            catch (Exception ex)
+            {
+                var inner = ex is System.Reflection.TargetInvocationException tie && tie.InnerException != null ? tie.InnerException : ex;
+                MessageBox.Show(Window.GetWindow(this),
+                    $"'{info.Name}' could not be created:\n{inner.Message}\n\n{TeklaAssemblyResolver.Diagnostics()}",
+                    "Nodus", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return null;
+            }
             Snapshot();
-            var n = NodeRegistry.Create(info.Id);
             Graph.Add(n, Math.Round(world.X), Math.Round(world.Y));
             var v = AddView(n);
             ClearSelection();
@@ -272,6 +283,7 @@ namespace Nodus.Editor
             foreach (var k in _wires.Keys.Where(k => !wires.Contains(k)).ToList())
             {
                 _wireLayer.Children.Remove(_wires[k]);
+                _wireEnds.Remove(_wires[k]);
                 _wires.Remove(k);
             }
             foreach (var w in wires.Where(w => !_wires.ContainsKey(w)))
@@ -305,6 +317,17 @@ namespace Nodus.Editor
             }
         }
 
+        /// <summary>Display names of the input modifiers (enum names stay unchanged for file compatibility).</summary>
+        internal static string ModifierLabel(PortModifier mod)
+        {
+            switch (mod)
+            {
+                case PortModifier.Collapse: return "Collapse (all items into one list)";
+                case PortModifier.Separate: return "Separate (each item into its own branch)";
+                default: return mod.ToString();
+            }
+        }
+
         private Point? PortCenter(Port p)
         {
             if (!_views.TryGetValue(p.Owner, out var v)) return null;
@@ -331,7 +354,11 @@ namespace Nodus.Editor
                 var a = PortCenter(kv.Key.Item1);
                 var b = PortCenter(kv.Key.Item2);
                 if (a == null || b == null) continue;
+                // Only rebuild the geometry when an end point moved. Assigning new geometry triggers another
+                // layout pass (and LayoutUpdated -> UpdateWires), which otherwise loops forever and burns CPU at idle.
+                if (kv.Value.Data != null && _wireEnds.TryGetValue(kv.Value, out var last) && last.Item1 == a.Value && last.Item2 == b.Value) continue;
                 kv.Value.Data = Bezier(a.Value, b.Value);
+                _wireEnds[kv.Value] = (a.Value, b.Value);
             }
         }
 
@@ -775,16 +802,16 @@ namespace Nodus.Editor
             m.Items.Add(new Separator());
             if (p is InputPort ip)
             {
-                foreach (var mod in new[] { PortModifier.Flatten, PortModifier.Graft, PortModifier.Simplify, PortModifier.Reverse })
+                foreach (var mod in new[] { PortModifier.Collapse, PortModifier.Separate, PortModifier.Simplify, PortModifier.Reverse })
                 {
                     var mm = mod;
-                    m.Items.Add(Item(mod.ToString(), () =>
+                    m.Items.Add(Item(ModifierLabel(mod), () =>
                     {
                         Snapshot();
                         var cur = ip.Modifier;
                         var next = cur.HasFlag(mm) ? cur & ~mm : cur | mm;
-                        if (mm == PortModifier.Flatten && next.HasFlag(PortModifier.Flatten)) next &= ~PortModifier.Graft;
-                        if (mm == PortModifier.Graft && next.HasFlag(PortModifier.Graft)) next &= ~PortModifier.Flatten;
+                        if (mm == PortModifier.Collapse && next.HasFlag(PortModifier.Collapse)) next &= ~PortModifier.Separate;
+                        if (mm == PortModifier.Separate && next.HasFlag(PortModifier.Separate)) next &= ~PortModifier.Collapse;
                         ip.SetModifier(next);
                         SetDirty(true);
                         RequestSolve();

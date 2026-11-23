@@ -50,7 +50,7 @@ Ohne Tekla startet der Editor trotzdem; alle Nicht-Tekla-Nodes funktionieren, Te
 - **Matching** (pro Node, Kontextmenü „Matching"): *Longest* (letztes Item wiederholen, Standard), *Shortest*, *Cross* (alle Kombinationen).
   Zweige werden in gleicher Weise gematcht; der Ausgabepfad kommt vom Input mit den meisten Zweigen.
   List-Outputs werden bei mehreren Item-Iterationen automatisch zu `{pfad;i}` aufgefächert.
-- **Input-Modifier** (Rechtsklick auf Port): Flatten, Graft, Simplify, Reverse.
+- **Input-Modifier** (Rechtsklick auf Port): Collapse (alles in eine Liste), Separate (jedes Element in eigenen Zweig), Simplify, Reverse.
 - **Gespeicherte Werte**: unverbundene Inputs haben persistente Werte (Rechtsklick → „Set value(s)…").
 - **Typkonvertierung** zentral über `ValueConverter` (Text→Zahl, Punkt↔Vektor, Tekla-Punkt↔Point3, GUID→ModelObject, Enum aus Text, …).
 

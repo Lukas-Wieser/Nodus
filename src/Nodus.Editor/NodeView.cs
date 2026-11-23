@@ -279,8 +279,8 @@ namespace Nodus.Editor
                 {
                     var mod = kv.Key.Modifier;
                     var suffix = "";
-                    if (mod.HasFlag(PortModifier.Flatten)) suffix += " ↓";
-                    if (mod.HasFlag(PortModifier.Graft)) suffix += " ↑";
+                    if (mod.HasFlag(PortModifier.Collapse)) suffix += " ↓";
+                    if (mod.HasFlag(PortModifier.Separate)) suffix += " ↑";
                     if (mod.HasFlag(PortModifier.Simplify)) suffix += " ~";
                     if (mod.HasFlag(PortModifier.Reverse)) suffix += " ⇄";
                     kv.Value.Text = kv.Key.NickName + suffix;

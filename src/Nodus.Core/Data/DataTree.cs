@@ -100,7 +100,7 @@ namespace Nodus.Core.Data
         }
 
         /// <summary>All items in a single branch.</summary>
-        public DataTree Flatten(DataPath target = null)
+        public DataTree Collapse(DataPath target = null)
         {
             var t = new DataTree();
             t.EnsureBranch(target ?? DataPath.Root);
@@ -109,7 +109,7 @@ namespace Nodus.Core.Data
         }
 
         /// <summary>Every item gets its own branch: {path;i}.</summary>
-        public DataTree Graft(bool skipNulls = false)
+        public DataTree Separate(bool skipNulls = false)
         {
             var t = new DataTree();
             foreach (var kv in _branches)

@@ -32,17 +32,17 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
-        public void FlattenGraftSimplify()
+        public void CollapseSeparateSimplify()
         {
             var t = new DataTree();
             t.AddRange(new object[] { 1, 2 }, DataPath.Parse("{0;0}"));
             t.AddRange(new object[] { 3 }, DataPath.Parse("{0;1}"));
 
-            var f = t.Flatten();
+            var f = t.Collapse();
             Assert.Equal(1, f.BranchCount);
             Assert.Equal(new object[] { 1, 2, 3 }, f.Branch(0).ToArray());
 
-            var g = t.Graft();
+            var g = t.Separate();
             Assert.Equal(3, g.BranchCount);
             Assert.Equal("{0;0;1}", g.Path(1).ToString());
 
@@ -118,7 +118,7 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
-        public void ListOutputsAreGraftedPerItemIteration()
+        public void ListOutputsAreSeparatedPerItemIteration()
         {
             var g = new NodeGraph();
             var s = g.Add(new SeriesNode());
@@ -140,7 +140,7 @@ namespace Nodus.Core.Tests
             g.Solve();
             Assert.Equal(3, len.Outputs[0].Data.FirstItem);
 
-            len.Inputs[0].SetModifier(PortModifier.Graft);
+            len.Inputs[0].SetModifier(PortModifier.Separate);
             g.Solve();
             Assert.Equal(new object[] { 1, 1, 1 }, len.Outputs[0].Data.AllData().ToArray());
             Assert.Equal(3, len.Outputs[0].Data.BranchCount);
@@ -202,7 +202,7 @@ namespace Nodus.Core.Tests
             expr.AddVariableInput();
             expr.Inputs[0].PersistentData = DataTree.FromItem("x*2+z");
             expr.Inputs[3].PersistentData = DataTree.FromItem(1.0);
-            expr.Inputs[1].Modifier = PortModifier.Flatten;
+            expr.Inputs[1].Modifier = PortModifier.Collapse;
             g.Connect(slider.Outputs[0], expr.Inputs[1]);
             var json = GraphSerializer.Serialize(g);
 
@@ -214,9 +214,30 @@ namespace Nodus.Core.Tests
             var e2 = g2.Nodes.OfType<ExpressionNode>().Single();
             Assert.Equal(4, e2.Inputs.Count);
             Assert.Equal("z", e2.Inputs[3].Name);
-            Assert.Equal(PortModifier.Flatten, e2.Inputs[1].Modifier);
+            Assert.Equal(PortModifier.Collapse, e2.Inputs[1].Modifier);
             g2.Solve();
             Assert.Equal(26.0, e2.Outputs[0].Data.FirstItem);
+        }
+
+        [Fact]
+        public void LegacyNamesStillLoad()
+        {
+            // files written before the rename use std.tree.flatten/graft/entwine and the modifiers Flatten/Graft
+            var json = @"{ ""format"": ""nodus-graph"", ""version"": 1, ""nodes"": [
+                { ""id"": ""00000000-0000-0000-0000-000000000001"", ""type"": ""std.tree.flatten"", ""x"": 0, ""y"": 0 },
+                { ""id"": ""00000000-0000-0000-0000-000000000002"", ""type"": ""std.tree.graft"", ""x"": 0, ""y"": 0,
+                  ""inputs"": [ { ""name"": ""Tree"", ""modifier"": ""Flatten, Reverse"" } ] },
+                { ""id"": ""00000000-0000-0000-0000-000000000003"", ""type"": ""std.tree.entwine"", ""x"": 0, ""y"": 0,
+                  ""inputs"": [ { ""name"": ""A"", ""modifier"": ""Graft"" } ] } ], ""wires"": [] }";
+            var res = GraphSerializer.Deserialize(json);
+            Assert.Empty(res.Warnings);
+            var nodes = res.Graph.Nodes.ToList();
+            Assert.Equal(3, nodes.Count);
+            Assert.IsType<CollapseTreeNode>(nodes[0]);
+            Assert.IsType<SeparateItemsNode>(nodes[1]);
+            Assert.IsType<InputsToBranchesNode>(nodes[2]);
+            Assert.Equal(PortModifier.Collapse | PortModifier.Reverse, nodes[1].Inputs[0].Modifier);
+            Assert.Equal(PortModifier.Separate, nodes[2].Inputs[0].Modifier);
         }
     }
 

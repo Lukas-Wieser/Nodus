@@ -20,8 +20,8 @@ namespace Nodus.Core.Graph
     public enum PortModifier
     {
         None = 0,
-        Flatten = 1,
-        Graft = 2,
+        Collapse = 1,
+        Separate = 2,
         Simplify = 4,
         Reverse = 8
     }

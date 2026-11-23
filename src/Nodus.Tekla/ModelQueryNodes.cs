@@ -141,6 +141,47 @@ namespace Nodus.Tekla
         }
     }
 
+    [Node("tekla.model.pickpoint", "Pick Point", "Tekla Model", "Select", Description = "Lets the user pick one point in Tekla when Pick is True (use a Button). The point is kept and saved with the file.", Keywords = "picker interactive point click insertion")]
+    public sealed class PickPointNode : TeklaReadNode
+    {
+        private Point3? _point;
+
+        protected override void DefinePorts()
+        {
+            AddInput<bool>("Pick", "P", "Starts picking when true", Access.Item, false);
+            AddInput<string>("Prompt", "Msg", "Prompt shown in Tekla", Access.Item, "Pick point", optional: true);
+            AddOutput<Point3>("Point", "Pt", "Picked point (global coordinates)");
+        }
+
+        protected override void Solve(SolveAccess da)
+        {
+            if (da.GetOrDefault(0, false))
+            {
+                Require();
+                try
+                {
+                    var p = new TSMUI.Picker().PickPoint(da.GetOrDefault(1, "Pick point"));
+                    if (p != null) _point = TeklaLibrary.P(p);
+                }
+                catch (ApplicationException) { da.Remark("Picking cancelled."); }
+            }
+            if (_point.HasValue) da.Set(0, _point.Value);
+            else da.Warn("No point picked yet. Press the button connected to Pick.");
+        }
+
+        public override void WriteState(IDictionary<string, string> s)
+        {
+            if (!_point.HasValue) return;
+            var p = _point.Value;
+            s["point"] = string.Join(";", new[] { p.X, p.Y, p.Z }.Select(v => v.ToString("R", System.Globalization.CultureInfo.InvariantCulture)));
+        }
+
+        public override void ReadState(IReadOnlyDictionary<string, string> s)
+        {
+            if (s.TryGetValue("point", out var v) && Point3.TryParse(v, out var p)) _point = p;
+        }
+    }
+
     [Node("tekla.model.pick", "Pick Objects", "Tekla Model", "Select", Description = "Lets the user pick objects or points in Tekla when Pick is set to True (use a Button).", Keywords = "picker interactive select point")]
     public sealed class PickNode : TeklaReadNode
     {

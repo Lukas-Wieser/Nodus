@@ -70,11 +70,12 @@ namespace Nodus.Editor
             {
                 var t = Type.GetType("Nodus.Tekla.TeklaContext, Nodus.Tekla");
                 var connected = t != null && (bool)t.GetProperty("IsConnected").GetValue(null);
-                text = connected ? "Tekla: connected" : "Tekla: not connected";
+                var err = connected ? null : t?.GetProperty("LastError")?.GetValue(null) as string;
+                text = connected ? "Tekla: connected" : "Tekla: not connected" + (string.IsNullOrEmpty(err) ? "" : " (" + err + ")");
             }
             catch (Exception ex)
             {
-                text = "Tekla: not available (" + (ex.InnerException?.Message ?? ex.Message) + ")";
+                text = "Tekla: not available (" + (ex.InnerException?.Message ?? ex.Message) + ") – see Solution > Tekla diagnostics";
             }
             _tekla.Text = text;
         }
@@ -121,13 +122,14 @@ namespace Nodus.Editor
             solve.Items.Add(auto);
             solve.Items.Add(M("_Recompute all", RecomputeCmd, gesture: "F5"));
             solve.Items.Add(M("_Check Tekla connection", a: UpdateTeklaStatus));
+            solve.Items.Add(M("Tekla _diagnostics…", a: () => { UpdateTeklaStatus(); MessageBox.Show(this, _tekla.Text + "\n\n" + TeklaAssemblyResolver.Diagnostics(), "Tekla diagnostics"); }));
             menu.Items.Add(solve);
 
             var help = new MenuItem { Header = "_Help", Foreground = Theme.Text };
             help.Items.Add(M("_Shortcuts", a: () => MessageBox.Show(this,
                 "Double click / right click on canvas: add node\n" +
                 "Drag from port to port: connect (Shift = add, Ctrl = remove)\n" +
-                "Right click on port: Flatten / Graft / Simplify / Reverse, stored values\n" +
+                "Right click on port: Collapse / Separate / Simplify / Reverse, stored values\n" +
                 "Right click on node: rename, matching, enable, inputs, Tekla options\n" +
                 "Middle/right drag or Space+drag: pan, wheel: zoom\n" +
                 "Ctrl+C/V/D: copy/paste/duplicate, Del: delete, Ctrl+Z/Y: undo/redo, F5: recompute",

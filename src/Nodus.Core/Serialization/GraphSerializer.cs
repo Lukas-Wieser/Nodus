@@ -103,6 +103,17 @@ namespace Nodus.Core.Serialization
     /// <summary>JSON file format (*.nodus) for graphs.</summary>
     public static class GraphSerializer
     {
+        /// <summary>Renamed node ids, so older files still load.</summary>
+        private static readonly Dictionary<string, string> LegacyIds = new Dictionary<string, string>
+        {
+            ["std.tree.flatten"] = "std.tree.collapse",
+            ["std.tree.graft"] = "std.tree.separate",
+            ["std.tree.entwine"] = "std.tree.inputbranches",
+        };
+
+        /// <summary>Renamed input modifiers (older files store "Flatten"/"Graft").</summary>
+        private static string LegacyModifier(string s) => s?.Replace("Flatten", "Collapse").Replace("Graft", "Separate");
+
         public const string Format = "nodus-graph";
         public const int Version = 1;
         public const string FileExtension = ".nodus";
@@ -186,6 +197,7 @@ namespace Nodus.Core.Serialization
             {
                 var type = (string)jn["type"];
                 Node node;
+                if (type != null && LegacyIds.TryGetValue(type, out var renamed)) type = renamed;
                 try { node = NodeRegistry.Create(type); }
                 catch (Exception ex)
                 {
@@ -214,7 +226,7 @@ namespace Nodus.Core.Serialization
                         var ji = ins[i] as JsonObject;
                         if (ji == null) continue;
                         var port = node.Inputs[i];
-                        if (ji["modifier"] != null && Enum.TryParse<PortModifier>((string)ji["modifier"], out var mod)) port.Modifier = mod;
+                        if (ji["modifier"] != null && Enum.TryParse<PortModifier>(LegacyModifier((string)ji["modifier"]), out var mod)) port.Modifier = mod;
                         if (ji["data"] is JsonObject data)
                         {
                             try { port.PersistentData = ValueSerializer.ReadTree(data); }

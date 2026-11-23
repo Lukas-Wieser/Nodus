@@ -7,12 +7,29 @@
     <ProjectReference Include="..\Nodus.Core\Nodus.Core.csproj" />
   </ItemGroup>
   <!--
-    Tekla Open API: nur zum Kompilieren referenziert (ExcludeAssets=runtime), die DLLs werden NICHT
-    ins Ausgabeverzeichnis kopiert/ausgeliefert. Zur Laufzeit werden sie aus der lokalen
-    Tekla-Installation geladen (siehe Nodus.Editor/TeklaAssemblyResolver.cs).
+    Tekla Open API: Standard = direkte Referenz auf die DLLs der lokalen Tekla-Installation ($(TeklaBinDir)),
+    damit die Anwendung exakt die Version des laufenden Tekla verwendet. Private=false: nichts wird kopiert,
+    zur Laufzeit laedt Nodus.Editor/TeklaAssemblyResolver.cs die DLLs aus der Installation.
+    Ohne Installation (z.B. Build-Server) wird nur zum Kompilieren gegen das NuGet-Paket gebaut.
   -->
-  <ItemGroup>
+  <PropertyGroup>
+    <!-- Tekla 2026+: Tekla.Structures.dll (net48) liegt in bin\Net48Runtime, aeltere Versionen direkt in bin -->
+    <TeklaStructuresDll Condition="Exists('$(TeklaBinDir)\Net48Runtime\Tekla.Structures.dll')">$(TeklaBinDir)\Net48Runtime\Tekla.Structures.dll</TeklaStructuresDll>
+    <TeklaStructuresDll Condition="'$(TeklaStructuresDll)' == ''">$(TeklaBinDir)\Tekla.Structures.dll</TeklaStructuresDll>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseTeklaInstall)' == 'true'">
+    <Reference Include="Tekla.Structures"><HintPath>$(TeklaStructuresDll)</HintPath><Private>false</Private></Reference>
+    <Reference Include="Tekla.Structures.Model"><HintPath>$(TeklaBinDir)\Tekla.Structures.Model.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Tekla.Structures.Drawing"><HintPath>$(TeklaBinDir)\Tekla.Structures.Drawing.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Tekla.Structures.Datatype" Condition="Exists('$(TeklaBinDir)\Tekla.Structures.Datatype.dll')"><HintPath>$(TeklaBinDir)\Tekla.Structures.Datatype.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Tekla.Common.Geometry" Condition="Exists('$(TeklaBinDir)\Tekla.Common.Geometry.dll')"><HintPath>$(TeklaBinDir)\Tekla.Common.Geometry.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseTeklaInstall)' != 'true'">
     <PackageReference Include="Tekla.Structures.Model" Version="$(TeklaVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
     <PackageReference Include="Tekla.Structures.Drawing" Version="$(TeklaVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
   </ItemGroup>
+  <Target Name="ReportTeklaSource" BeforeTargets="ResolveAssemblyReferences">
+    <Message Importance="high" Text="Nodus.Tekla: Tekla-DLLs aus Installation $(TeklaBinDir)" Condition="'$(UseTeklaInstall)' == 'true'" />
+    <Message Importance="high" Text="Nodus.Tekla: keine Tekla-Installation unter $(TeklaBinDir) gefunden, kompiliere gegen NuGet $(TeklaVersion) (nur Referenz)" Condition="'$(UseTeklaInstall)' != 'true'" />
+  </Target>
 </Project>

@@ -114,7 +114,7 @@ Gesamt: **177 Nodes**
 |---|---|---|---|
 | Access | Get Branch | `std.tree.branch` | Returns a branch by path ({0;1}) or by index. |
 | Access | Tree Item | `std.tree.item` | Item at a path and index. |
-| Combine | Entwine | `std.tree.entwine` | Puts every input (flattened) into its own branch {i}. |
+| Combine | Inputs To Branches | `std.tree.inputbranches` | Puts every input (collapsed) into its own branch {i}. |
 | Combine | Merge | `std.tree.merge` | Merges all inputs into one tree (equal paths are joined). |
 | Filter | Clean Tree | `std.tree.clean` | Removes nulls and/or empty branches. |
 | Filter | Prune Tree | `std.tree.prune` | Keeps branches whose item count is within [Min, Max] (Max < 0 = unlimited). |
@@ -122,9 +122,9 @@ Gesamt: **177 Nodes**
 | Info | Construct Path | `std.tree.path` | Creates a path from integers. |
 | Info | Deconstruct Path | `std.tree.deconstructpath` | Indices of a path. |
 | Info | Tree Info | `std.tree.info` | Paths, branch sizes and counts of a tree. |
-| Structure | Flatten Tree | `std.tree.flatten` | Moves all items into one branch. |
+| Structure | Collapse Tree | `std.tree.collapse` | Moves all items into one branch (one list). |
 | Structure | Flip Matrix | `std.tree.flip` | Swaps rows and columns of a two-level tree ({i}(j) -> {j}(i)). |
-| Structure | Graft Tree | `std.tree.graft` | Puts every item in its own branch. |
+| Structure | Separate Items | `std.tree.separate` | Puts every item in its own branch. |
 | Structure | Match Tree | `std.tree.match` | Gives the data the branch structure of a guide tree (items are distributed in order). |
 | Structure | Remap Paths | `std.tree.remap` | Rewrites paths with a pattern. Source like {A;B;C}, target like {A;C} or {B}(i) or {A;i} where i is the item index. |
 | Structure | Renumber Tree | `std.tree.renumber` | Renames branches to {0},{1},... keeping their order. |

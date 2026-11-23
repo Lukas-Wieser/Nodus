@@ -109,12 +109,21 @@ namespace Nodus.Tekla
         public static TSM.Model Model => _model ?? (_model = new TSM.Model());
         public static TSD.DrawingHandler Drawings => _drawings ?? (_drawings = new TSD.DrawingHandler());
 
+        /// <summary>Last exception raised while connecting (null if none) – for diagnostics.</summary>
+        public static string LastError { get; private set; }
+
         public static bool IsConnected
         {
             get
             {
-                try { return Model.GetConnectionStatus(); }
-                catch { _model = null; return false; }
+                try { var ok = Model.GetConnectionStatus(); LastError = ok ? null : "GetConnectionStatus() returned false"; return ok; }
+                catch (Exception ex)
+                {
+                    _model = null;
+                    var e = ex is System.Reflection.TargetInvocationException tie && tie.InnerException != null ? tie.InnerException : ex;
+                    LastError = e.GetType().Name + ": " + e.Message;
+                    return false;
+                }
             }
         }
 

@@ -20,6 +20,16 @@
     <!-- Tekla-Bibliothek: Nodus.Tekla.dll wird mitkopiert, die Tekla-DLLs selbst nicht -->
     <ProjectReference Include="..\Nodus.Tekla\Nodus.Tekla.csproj" />
   </ItemGroup>
+  <PropertyGroup>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>TeklaBinDir</_Parameter1>
+      <_Parameter2>$(TeklaBinDir)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
   <ItemGroup>
     <None Include="nodus.settings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
