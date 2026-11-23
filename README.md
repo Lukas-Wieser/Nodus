@@ -32,7 +32,7 @@ dotnet test  tests/Nodus.Core.Tests
 src\Nodus.Editor\bin\Release\net48\Nodus.exe examples\portal-frame.nodus
 ```
 
-**Tekla-Version:** In `Directory.Build.props` ist `TeklaVersion` (Standard `2025.0.0`) gesetzt. An die installierte
+**Tekla-Version:** In `Directory.Build.props` ist `TeklaVersion` (Standard `2026.0.3`) gesetzt. An die installierte
 Version anpassen oder beim Build überschreiben: `dotnet build -p:TeklaVersion=2024.0.4`.
 
 **Tekla-DLLs werden nicht ausgeliefert.** Die NuGet-Pakete `Tekla.Structures.*` werden nur zum Kompilieren
@@ -118,6 +118,6 @@ public sealed class OffsetPointsNode : Node
 ## Stand / offene Punkte
 
 - Kern, Standard-Nodes, Serialisierung: getestet (28 Tests).
-- Tekla- und Editor-Code kompiliert gegen Tekla Open API 2025, ist aber **noch nicht gegen ein laufendes Tekla getestet**.
+- Tekla- und Editor-Code kompiliert gegen Tekla Open API 2026, ist aber **noch nicht gegen ein laufendes Tekla getestet**.
 - Noch nicht enthalten: Bewehrung (Rebar), Polygon-Schnitte, 3D-Vorschau im Editor, Zeichnungs-Linien/Symbole,
   Undo für Slider-Bewegungen, Gruppen/Cluster.

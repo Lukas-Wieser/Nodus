@@ -7,7 +7,7 @@
     <Product>Nodus</Product>
     <Version>0.1.0</Version>
     <!-- Tekla Open API Version: an die installierte Tekla-Version anpassen (z.B. 2024.0.4, 2025.0.0, 2026.0.3) -->
-    <TeklaVersion Condition="'$(TeklaVersion)' == ''">2025.0.0</TeklaVersion>
+    <TeklaVersion Condition="'$(TeklaVersion)' == ''">2026.0.3</TeklaVersion>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <NoWarn>$(NoWarn);CS1591;NU1701</NoWarn>
   </PropertyGroup>
