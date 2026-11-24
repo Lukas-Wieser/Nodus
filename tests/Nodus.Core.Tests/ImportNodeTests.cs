@@ -185,6 +185,17 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void PathMaskRangesAndOr()
+        {
+            var m = new Nodus.Nodes.Standard.PathMask("{?;?;(0to6)or(13,14);*}");
+            Assert.True(m.Matches(DataPath.Parse("{0;0;6;3}")));
+            Assert.True(m.Matches(DataPath.Parse("{0;0;13}")));
+            Assert.False(m.Matches(DataPath.Parse("{0;0;7;1}")));
+            Assert.True(new Nodus.Nodes.Standard.PathMask("{1..3;!2}").Matches(DataPath.Parse("{2;5}")));
+            Assert.False(new Nodus.Nodes.Standard.PathMask("{1..3;!2}").Matches(DataPath.Parse("{2;2}")));
+        }
+
+        [Fact]
         public void DeleteConsecutiveKeepsPaths()
         {
             var t = new DataTree();

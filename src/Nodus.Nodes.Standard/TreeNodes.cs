@@ -9,7 +9,7 @@ namespace Nodus.Nodes.Standard
 {
     /// <summary>
     /// Path mask: "{0;*}", "{?;2}", "{(0,2);1..3}". Tokens: number, ? (any single index), * (any number of indices),
-    /// (a,b,c) alternatives, a..b inclusive range.
+    /// (a,b,c) alternatives, a..b or "a to b" inclusive range, "x or y", "x and y", "!x".
     /// </summary>
     public sealed class PathMask
     {
@@ -30,23 +30,72 @@ namespace Nodus.Nodes.Standard
 
         private static Func<int, bool> ParseToken(string s)
         {
-            if (s == "?" || s.Length == 0) return _ => true;
-            if (s.StartsWith("(") && s.EndsWith(")")) s = s.Substring(1, s.Length - 2);
-            if (s.IndexOf(',') >= 0)
+            if (s.Length == 0) return _ => true;
+            var p = new TokenParser(s);
+            var parts = new List<Func<int, bool>> { p.Or() };
+            while (p.Comma()) parts.Add(p.Or());
+            Func<int, bool> f = parts.Count == 1 ? parts[0] : i => parts.Any(q => q(i));
+            if (!p.AtEnd) throw new FormatException($"Path mask element '{s}' could not be read.");
+            return f;
+        }
+
+        /// <summary>Element grammar: alternatives "a or b", "a and b", "!a", lists "(a,b)", ranges "a to b" / "a..b", "?".</summary>
+        private sealed class TokenParser
+        {
+            private readonly string _s; private int _i;
+            public TokenParser(string s) { _s = s; }
+            public bool AtEnd { get { Skip(); return _i >= _s.Length; } }
+            public bool Comma() => Word(",");
+            private void Skip() { while (_i < _s.Length && char.IsWhiteSpace(_s[_i])) _i++; }
+            private bool Word(string w)
             {
-                // alternatives: "0,2" or "(0,2)"
-                var parts = s.Split(',').Select(p => ParseToken(p.Trim())).ToList();
-                return i => parts.Any(p => p(i));
+                Skip();
+                if (string.Compare(_s, _i, w, 0, w.Length, StringComparison.OrdinalIgnoreCase) != 0) return false;
+                int e = _i + w.Length;
+                if (char.IsLetter(w[0]) && e < _s.Length && char.IsLetter(_s[e])) return false;
+                _i = e; return true;
             }
-            var r = s.IndexOf("..", StringComparison.Ordinal);
-            if (r > 0)
+            public Func<int, bool> Or()
             {
-                var a = int.Parse(s.Substring(0, r), CultureInfo.InvariantCulture);
-                var b = int.Parse(s.Substring(r + 2), CultureInfo.InvariantCulture);
-                return i => i >= Math.Min(a, b) && i <= Math.Max(a, b);
+                var a = And();
+                while (Word("or") || Word("|")) { var x = a; var b = And(); a = i => x(i) || b(i); }
+                return a;
             }
-            var v = int.Parse(s, CultureInfo.InvariantCulture);
-            return i => i == v;
+            private Func<int, bool> And()
+            {
+                var a = Factor();
+                while (Word("and") || Word("&")) { var x = a; var b = Factor(); a = i => x(i) && b(i); }
+                return a;
+            }
+            private Func<int, bool> Factor()
+            {
+                if (Word("!") || Word("not")) { var f = Factor(); return i => !f(i); }
+                if (Word("("))
+                {
+                    var parts = new List<Func<int, bool>> { Or() };
+                    while (Word(",")) parts.Add(Or());
+                    if (!Word(")")) throw new FormatException($"Path mask element '{_s}': missing ')'.");
+                    return i => parts.Any(q => q(i));
+                }
+                if (Word("?") || Word("*")) return _ => true;
+                int a = Int();
+                if (Word("to") || Word(".."))
+                {
+                    int b = Int();
+                    int lo = Math.Min(a, b), hi = Math.Max(a, b);
+                    return i => i >= lo && i <= hi;
+                }
+                return i => i == a;
+            }
+            private int Int()
+            {
+                Skip(); int st = _i;
+                if (_i < _s.Length && (_s[_i] == '-' || _s[_i] == '+')) _i++;
+                while (_i < _s.Length && char.IsDigit(_s[_i])) _i++;
+                if (st == _i || !int.TryParse(_s.Substring(st, _i - st), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v))
+                    throw new FormatException($"Path mask element '{_s}' could not be read.");
+                return v;
+            }
         }
 
         public bool Matches(DataPath p) => Match(p, 0, 0);

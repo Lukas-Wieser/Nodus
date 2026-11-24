@@ -1,7 +1,7 @@
 # Node-Katalog
 
 Automatisch aus den `[Node]`-Attributen erzeugt. Die Id wird in `.nodus`-Dateien gespeichert; umbenannte Ids werden beim Laden über eine Kompatibilitätsliste (`GraphSerializer.LegacyIds`) umgesetzt.
-Gesamt: **217 Nodes** (plus eigene Komponenten im Tab „Custom“)
+Gesamt: **219 Nodes** (plus eigene Komponenten im Tab „Custom“)
 
 
 ## Params
@@ -199,6 +199,8 @@ Gesamt: **217 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Vector | Vector Operations | `std.geo.vectorops` | Unit vector, length, dot and cross product, angle. |
 | Vector | Vector XYZ | `std.geo.vectorxyz` | Vector from X, Y, Z. |
 | Curve | Divide By Distances | `std.geo.dividedistances` | Points along a line or polyline at the start, after each distance of the sequence (cumulative) and at the end. |
+| Curve | Remove Duplicate Curves | `std.geo.uniquecurves` | Removes lines/polylines with the same points (also reversed) within a tolerance; Map gives each input the index of its kept curve. |
+| Curve | Split Curve At Parameters | `std.geo.splitatparams` | Splits a line or polyline at normalized parameters (0..1 by length) into segments. |
 | Intersect | Curve Intersections | `std.geo.curveintersect` | Intersection points of two lines or polylines (within the segments). |
 | Line | Extend Line | `std.geo.extendline` | Makes a line longer (or shorter with negative values) at its start and end. |
 | Line | Flip Line | `std.geo.flipline` | Reverses a line; with a guide it is only reversed when it points against the guide. |

@@ -44,8 +44,9 @@ namespace Nodus.Nodes.Standard
         {
             if (Arith.Num(a, out var x) && Arith.Num(b, out var y))
                 return Math.Abs(x - y) <= tol ? 0 : x.CompareTo(y);
-            if (a is Point3 p && b is Point3 q) return p.DistanceTo(q) <= tol ? 0 : string.CompareOrdinal(p.ToString(), q.ToString());
-            if (a is Vector3 v && b is Vector3 w) return (v - w).Length <= tol ? 0 : string.CompareOrdinal(v.ToString(), w.ToString());
+            // points/vectors: equal within tolerance, otherwise ordered by their distance from the origin (length)
+            if (a is Point3 p && b is Point3 q) return p.DistanceTo(q) <= tol ? 0 : (p - Point3.Origin).Length.CompareTo((q - Point3.Origin).Length);
+            if (a is Vector3 v && b is Vector3 w) return (v - w).Length <= tol ? 0 : v.Length.CompareTo(w.Length);
             if (a == null || b == null) return a == null ? (b == null ? 0 : -1) : 1;
             if (Equals(a, b)) return 0;
             return string.Compare(DisplayFormatter.Format(a), DisplayFormatter.Format(b), StringComparison.Ordinal);

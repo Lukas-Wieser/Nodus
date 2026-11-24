@@ -207,6 +207,8 @@ namespace Nodus.Editor
             ["std.flow.routestream"] = "s:M1,8 H7 L13,4 H15 M7,8 L13,12 H15",
             ["std.geo.curveintersect"] = "sf:M2,12 Q8,0 14,12 M2,4 L14,10|" + Dot,
             ["std.geo.dividedistances"] = "s:M2,8 H14 M2,5 V11 M5,6 V10 M10,6 V10 M14,5 V11",
+            ["std.geo.uniquecurves"] = "s:M2,5 L14,5 M2,8 L14,8 M2,12 L14,12 M9,10 L5,14",
+            ["std.geo.splitatparams"] = "s:M2,8 H6 M8,8 H10 M12,8 H14 M7,4 V12 M11,4 V12",
             ["std.geo.extendline"] = "s:M5,11 L11,5 M2,14 L4,12 M12,4 L14,2",
             ["std.geo.flipline"] = "s:M3,5 H13 M13,5 L10,3 M3,11 H13 M3,11 L6,9",
             ["std.list.groupbysum"] = "s:M2,4 H6 M2,7 H6 M10,4 H14 M10,7 H14 M10,10 H14 M2,13 H14",

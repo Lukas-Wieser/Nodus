@@ -276,7 +276,7 @@ namespace Nodus.Nodes.Standard
         {
             object acc = null;
             var partial = new List<object>();
-            foreach (var o in da.GetRawList(0).Where(o => o != null)) { acc = FlowUtil.Add(acc, o); partial.Add(acc); }
+            foreach (var o in da.GetRawList(0).Where(o => o != null).Select(o => o is bool b ? (b ? 1.0 : 0.0) : o)) { acc = FlowUtil.Add(acc, o); partial.Add(acc); }
             da.Set(0, acc); da.SetList(1, partial);
         }
     }
