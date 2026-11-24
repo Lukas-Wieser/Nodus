@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
 using Nodus.Core.Graph;
+using Nodus.Core.Hosting;
 using Nodus.Core.Nodes;
 using Nodus.Core.Serialization;
 
@@ -100,17 +101,17 @@ namespace Nodus.Editor
 
         private void UpdateTeklaStatus()
         {
+            var host = Host.Current;
             string text;
             try
             {
-                var t = Type.GetType("Nodus.Tekla.TeklaContext, Nodus.Tekla");
-                var connected = t != null && (bool)t.GetProperty("IsConnected").GetValue(null);
-                var err = connected ? null : t?.GetProperty("LastError")?.GetValue(null) as string;
-                text = connected ? "Tekla: connected" : "Tekla: not connected" + (string.IsNullOrEmpty(err) ? "" : " (" + err + ")");
+                var connected = host.CheckConnection(out var detail);
+                text = connected ? $"{host.Name}: connected" + (string.IsNullOrEmpty(detail) ? "" : " (" + detail + ")")
+                                 : $"{host.Name}: not connected" + (string.IsNullOrEmpty(detail) ? "" : " (" + detail + ")");
             }
             catch (Exception ex)
             {
-                text = "Tekla: not available (" + (ex.InnerException?.Message ?? ex.Message) + ") – see Solution > Tekla diagnostics";
+                text = $"{host.Name}: not available (" + (ex.InnerException?.Message ?? ex.Message) + $") – see Solution > {host.Name} diagnostics";
             }
             _tekla.Text = text;
         }
@@ -231,15 +232,23 @@ namespace Nodus.Editor
             solve.Items.Add(auto);
             solve.Items.Add(M("_Recompute all", RecomputeCmd, gesture: "F5"));
             solve.Items.Add(new Separator());
+            var hostName = Host.Current.Name;
             void TeklaRun(bool on)
             {
                 var (changed, wired) = _canvas.SetTeklaRun(on);
-                _status.Text = $"Run {(on ? "on" : "off")} for {changed} Tekla node(s)" + (wired > 0 ? $", {wired} with a wired Run input unchanged" : "") + " (Delete Objects is never switched).";
+                _status.Text = $"Run {(on ? "on" : "off")} for {changed} {hostName} node(s)" + (wired > 0 ? $", {wired} with a wired Run input unchanged" : "") + " (Delete Objects is never switched).";
             }
-            solve.Items.Add(M("Tekla: Run _on for all nodes", a: () => TeklaRun(true)));
-            solve.Items.Add(M("Tekla: Run o_ff for all nodes", a: () => TeklaRun(false)));
-            solve.Items.Add(M("_Check Tekla connection", a: UpdateTeklaStatus));
-            solve.Items.Add(M("Tekla _diagnostics…", a: () => { UpdateTeklaStatus(); MessageBox.Show(this, _tekla.Text + "\n\n" + TeklaAssemblyResolver.Diagnostics(), "Tekla diagnostics"); }));
+            solve.Items.Add(M($"{hostName}: Run _on for all nodes", a: () => TeklaRun(true)));
+            solve.Items.Add(M($"{hostName}: Run o_ff for all nodes", a: () => TeklaRun(false)));
+            solve.Items.Add(M($"_Check {hostName} connection", a: UpdateTeklaStatus));
+            solve.Items.Add(M($"{hostName} _diagnostics…", a: () => { UpdateTeklaStatus(); MessageBox.Show(this, _tekla.Text + "\n\n" + Host.Current.Diagnostics(), $"{hostName} diagnostics"); }));
+            foreach (var hc in Host.Current.Commands)
+            {
+                var cmd = hc;
+                var mi = M(cmd.Name, a: () => { var msg = cmd.Execute(); UpdateTeklaStatus(); if (!string.IsNullOrEmpty(msg)) MessageBox.Show(this, msg, Host.Current.AppName); });
+                if (cmd.Description != null) mi.ToolTip = cmd.Description;
+                solve.Items.Add(mi);
+            }
             menu.Items.Add(solve);
 
             var help = new MenuItem { Header = "_Help", Foreground = Theme.Text };
@@ -247,7 +256,7 @@ namespace Nodus.Editor
                 "Double click / right click on canvas: add node\n" +
                 "Drag from port to port: connect (Shift = add, Ctrl = remove)\n" +
                 "Right click on port: Collapse / Separate / Compact / Reverse, stored values\n" +
-                "Right click on node: rename, matching, enable, inputs, Tekla options\n" +
+                $"Right click on node: rename, matching, enable, inputs, {Host.Current.Name} options\n" +
                 "Middle/right drag or Space+drag: pan, wheel: zoom\n" +
                 "Ctrl+C/V/D: copy/paste/duplicate, Del: delete, Ctrl+Z/Y: undo/redo, F5: recompute",
                 "Nodus", MessageBoxButton.OK, MessageBoxImage.Information)));
@@ -404,6 +413,7 @@ namespace Nodus.Editor
                 case "Geometry": return 7;
                 case "Tekla Model": return 8;
                 case "Tekla Drawing": return 9;
+                case "FreeCAD": return 8;
                 default: return 10;
             }
         }
@@ -434,7 +444,7 @@ namespace Nodus.Editor
 
         private void UpdateTitle()
         {
-            Title = $"Nodus – {(_file == null ? "Untitled" : Path.GetFileName(_file))}{(_canvas.IsDirty ? " *" : "")}";
+            Title = $"{Host.Current.AppName} – {(_file == null ? "Untitled" : Path.GetFileName(_file))}{(_canvas.IsDirty ? " *" : "")}";
         }
 
         private bool ConfirmDiscard()
@@ -453,7 +463,7 @@ namespace Nodus.Editor
                 var res = GraphSerializer.Load(path);
                 var scripts = ScriptEditing.FindScripts(res.Graph);
                 if (scripts.Count > 0 &&
-                    MessageBox.Show(this, $"This file contains {scripts.Count} C# script node(s).\n\nScripts run with full rights on this PC and can change files and the Tekla model. " +
+                    MessageBox.Show(this, $"This file contains {scripts.Count} C# script node(s).\n\nScripts run with full rights on this PC and can change files and the {Host.Current.Name} model. " +
                                           "Only run them if you trust the source of the file.\n\nRun the scripts?", "Nodus – scripts in file",
                                     MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
                     foreach (var sn in scripts) sn.Blocked = true;
@@ -461,11 +471,11 @@ namespace Nodus.Editor
                 int tekla = CountTeklaWriters(res.Graph);
                 if (tekla > 0)
                 {
-                    var run = MessageBox.Show(this, $"This file creates or changes objects in the open Tekla model ({tekla} Tekla node(s) with Run on).\n\n" +
+                    var run = MessageBox.Show(this, $"This file creates or changes objects in the open {Host.Current.Name} model ({tekla} {Host.Current.Name} node(s) with Run on).\n\n" +
                                                     "Solve it now?\n\nNo = open with automatic solving switched off; press F5 or switch it on (Solution menu) to create the objects.",
-                                              "Nodus – Tekla objects", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+                                              $"Nodus – {Host.Current.Name} objects", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
                     SetAutoSolve(run);
-                    if (!run) _status.Text = "Automatic solving is off – nothing was created in Tekla. F5 = solve now.";
+                    if (!run) _status.Text = $"Automatic solving is off – nothing was created in {Host.Current.Name}. F5 = solve now.";
                 }
                 _canvas.LoadGraph(res.Graph);
                 _canvas.IsDirty = false;
@@ -529,7 +539,7 @@ namespace Nodus.Editor
             foreach (var n in g.Nodes)
             {
                 if (n is ComponentNode cn && cn.InnerGraph != null && depth < 20) { count += CountTeklaWriters(cn.InnerGraph, depth + 1); continue; }
-                if (!n.Enabled || n.Info == null || !n.Info.Id.StartsWith("tekla.", StringComparison.Ordinal)) continue;
+                if (!n.Enabled || !Host.Current.IsModelWriter(n)) continue;
                 var run = n.Inputs.FirstOrDefault(i => i.Name == "Run");
                 if (run == null) continue;
                 if (run.Sources.Count > 0 || (run.PersistentData != null && run.PersistentData.AllData().Any(v => v is bool b && b))) count++;

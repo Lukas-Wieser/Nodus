@@ -1,0 +1,124 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using Nodus.Core.Graph;
+using Nodus.Core.Hosting;
+
+namespace Nodus.FreeCAD
+{
+    /// <summary>Host adapter of Nodus4FreeCAD.</summary>
+    public sealed class FreeCadHost : HostAdapterBase
+    {
+        public override string Name => "FreeCAD";
+        public override string NodeIdPrefix => "freecad.";
+        protected override IEnumerable<string> RunExcluded => new[] { "freecad.model.delete", "freecad.doc.save" };
+
+        public override bool CheckConnection(out string detail)
+        {
+            var ok = FreeCadContext.IsConnected;
+            var p = FreeCadContext.LastPing;
+            detail = ok ? $"FreeCAD {(string)p?["freecad"]}, document {(string)p?["doc"]?["label"] ?? "none"}" : FreeCadContext.LastError;
+            return ok;
+        }
+
+        public override string Diagnostics()
+        {
+            var sb = new StringBuilder();
+            var c = FreeCadContext.Client;
+            sb.AppendLine($"Bridge address: {c.HostName}:{c.Port} (env NODUS_FREECAD_HOST / NODUS_FREECAD_PORT)");
+            sb.AppendLine(FreeCadContext.IsConnected ? "Bridge answers: " + FreeCadContext.LastPing?.ToJsonString() : "Bridge not reachable: " + FreeCadContext.LastError);
+            sb.AppendLine();
+            sb.AppendLine("FreeCAD user Mod folders (bridge installed?):");
+            foreach (var m in BridgeInstaller.ModFolders()) sb.AppendLine($"  {m}  {(File.Exists(Path.Combine(m, "NodusBridge", "nodus_bridge.py")) ? "installed" : "-")}");
+            var exe = BridgeInstaller.FindFreeCad();
+            sb.AppendLine("FreeCAD program: " + (exe ?? "not found (env NODUS_FREECAD_EXE)"));
+            return sb.ToString();
+        }
+
+        public override IEnumerable<HostCommand> Commands => new[]
+        {
+            new HostCommand("FreeCAD: _install bridge addon", BridgeInstaller.Install, "Copies the NodusBridge addon into the FreeCAD Mod folder; it starts automatically with FreeCAD."),
+            new HostCommand("FreeCAD: _start FreeCAD", BridgeInstaller.StartFreeCad, "Starts FreeCAD (the bridge starts with it)."),
+        };
+    }
+
+    /// <summary>Installs the embedded NodusBridge addon into FreeCAD and finds/starts FreeCAD.</summary>
+    public static class BridgeInstaller
+    {
+        /// <summary>User Mod folders of FreeCAD: 1.0 uses &lt;AppData&gt;/FreeCAD/Mod, 1.1+ &lt;AppData&gt;/FreeCAD/v1-1/Mod; Linux ~/.local/share/FreeCAD/Mod.</summary>
+        public static IEnumerable<string> ModFolders()
+        {
+            var roots = new List<string>();
+            var env = Environment.GetEnvironmentVariable("NODUS_FREECAD_MOD");
+            if (!string.IsNullOrEmpty(env)) { yield return env; yield break; }
+            var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            if (!string.IsNullOrEmpty(appData)) roots.Add(Path.Combine(appData, "FreeCAD"));
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (!string.IsNullOrEmpty(home)) roots.Add(Path.Combine(home, ".local", "share", "FreeCAD"));
+            foreach (var r in roots.Distinct())
+            {
+                if (!Directory.Exists(r)) continue;
+                yield return Path.Combine(r, "Mod");
+                foreach (var v in Directory.GetDirectories(r, "v1-*")) yield return Path.Combine(v, "Mod");
+            }
+        }
+
+        /// <summary>Writes the addon files (embedded in this assembly) to <paramref name="modFolder"/>/NodusBridge.</summary>
+        public static string InstallTo(string modFolder)
+        {
+            var dir = Path.Combine(modFolder, "NodusBridge");
+            Directory.CreateDirectory(dir);
+            var asm = typeof(BridgeInstaller).Assembly;
+            int n = 0;
+            foreach (var res in asm.GetManifestResourceNames().Where(r => r.StartsWith("NodusBridge/", StringComparison.Ordinal)))
+            {
+                using (var s = asm.GetManifestResourceStream(res))
+                using (var f = File.Create(Path.Combine(dir, res.Substring("NodusBridge/".Length)))) s.CopyTo(f);
+                n++;
+            }
+            return dir + $" ({n} files)";
+        }
+
+        public static string Install()
+        {
+            try
+            {
+                var targets = ModFolders().ToList();
+                if (targets.Count == 0)
+                {
+                    var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                    targets.Add(Path.Combine(appData, "FreeCAD", "Mod"));
+                }
+                var done = targets.Select(InstallTo).ToList();
+                return "NodusBridge installed to:\n" + string.Join("\n", done) + "\n\nRestart FreeCAD; the bridge starts automatically (FreeCAD report view: 'Nodus bridge ... listening').";
+            }
+            catch (Exception ex) { return "Install failed: " + ex.Message; }
+        }
+
+        public static string FindFreeCad()
+        {
+            var env = Environment.GetEnvironmentVariable("NODUS_FREECAD_EXE");
+            if (!string.IsNullOrEmpty(env) && File.Exists(env)) return env;
+            var cands = new List<string>();
+            foreach (var pf in new[] { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) + "\\Programs" })
+            {
+                if (string.IsNullOrEmpty(pf) || !Directory.Exists(pf)) continue;
+                foreach (var d in Directory.GetDirectories(pf, "FreeCAD*").OrderByDescending(x => x))
+                    cands.Add(Path.Combine(d, "bin", "freecad.exe"));
+            }
+            cands.Add("/usr/bin/freecad");
+            return cands.FirstOrDefault(File.Exists);
+        }
+
+        public static string StartFreeCad()
+        {
+            var exe = FindFreeCad();
+            if (exe == null) return "FreeCAD not found. Set NODUS_FREECAD_EXE to freecad.exe.";
+            try { Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true }); return "Started " + exe; }
+            catch (Exception ex) { return "Could not start FreeCAD: " + ex.Message; }
+        }
+    }
+}

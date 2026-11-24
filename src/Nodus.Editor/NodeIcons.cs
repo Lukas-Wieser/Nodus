@@ -228,6 +228,26 @@ namespace Nodus.Editor
             ["tekla.model.beamfromline"] = "s:M2,12 L14,4 M2,10 L12,3 M4,13 L14,6",
             ["tekla.part.attributes"] = "s:M3,3 H13 V13 H3 Z M5,6 H11 M5,9 H11 M5,12 H9",
             ["tekla.part.positionsettings"] = "s:M8,2 V14 M2,8 H14 M5,5 L11,11",
+            // FreeCAD (Nodus4FreeCAD)
+            ["freecad.bim.beam"] = "sf:M1,5 H15 M1,11 H15 M1,5 V11 M15,5 V11|M1,7.5 H15 V8.5 H1 Z",
+            ["freecad.bim.column"] = "sf:M5,1 V15 M11,1 V15 M5,1 H11 M5,15 H11|M7.5,1 H8.5 V15 H7.5 Z",
+            ["freecad.bim.plate"] = "sf:M2,12 L4,3 H12 L14,9 L9,14 Z|M2,12 L4,3 H12 L14,9 L9,14 Z",
+            ["freecad.part.box"] = "s:M2,5 L8,2 L14,5 V11 L8,14 L2,11 Z M2,5 L8,8 L14,5 M8,8 V14",
+            ["freecad.part.cylinder"] = "s:M3,4 A5,2 0 1 0 13,4 A5,2 0 1 0 3,4 M3,4 V12 A5,2 0 0 0 13,12 V4",
+            ["freecad.part.sphere"] = "s:M8,2 A6,6 0 1 1 7.99,2 M2,8 A6,2 0 0 0 14,8",
+            ["freecad.part.extrude"] = "s:M2,10 H9 V14 H2 Z M2,10 L7,5 H14 L9,10 M14,5 V9 L9,14",
+            ["freecad.part.polyline"] = "s:M1,12 L5,4 L10,10 L15,3",
+            ["freecad.part.boolean"] = "s:M2,4 H10 V12 H2 Z M6,7 H14 V15 H6 Z",
+            ["freecad.model.objects"] = "s:M2,3 H14 L9,9 V14 L7,13 V9 Z",
+            ["freecad.model.selected"] = "s:M2,2 H14 V14 H2 Z M5,8 L7,10 L11,5",
+            ["freecad.model.info"] = "s:M8,1.5 A6.5,6.5 0 1 1 7.99,1.5 M8,7 V12 M8,4.5 V5",
+            ["freecad.model.getprop"] = "t:@?",
+            ["freecad.model.setprop"] = "t:@=",
+            ["freecad.model.delete"] = "s:M3,4 H13 M6,4 V2 H10 V4 M4,4 L5,14 H11 L12,4 M7,7 V11 M9,7 V11",
+            ["freecad.model.python"] = "t:py",
+            ["freecad.doc.info"] = "s:" + Page,
+            ["freecad.doc.recompute"] = "s:M13,8 A5,5 0 1 1 8,3 M8,3 L10.5,1 M8,3 L10.5,5",
+            ["freecad.doc.save"] = "s:M2,2 H12 L14,4 V14 H2 Z M5,2 V6 H11 V2 M5,14 V10 H11 V14",
         };
 
         /// <summary>Creates the icon of a node (size in px, colored with the brush).</summary>

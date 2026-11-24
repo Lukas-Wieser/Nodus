@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Nodus4FreeCAD: gemeinsamer Editor + FreeCAD-Nodes. Startprojekt fuer FreeCAD (Bridge-Addon in freecad/NodusBridge). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>Nodus4FreeCAD</RootNamespace>
+    <AssemblyName>Nodus4FreeCAD</AssemblyName>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationManifest>..\Nodus.Editor\app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\Nodus.Editor\Assets\nodus.ico</ApplicationIcon>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nodus.Editor\Nodus.Editor.csproj" />
+    <ProjectReference Include="..\Nodus.FreeCAD\Nodus.FreeCAD.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Addon zusaetzlich als Dateien neben der exe (manuelle Installation: Ordner nach %APPDATA%\FreeCAD\Mod kopieren) -->
+    <None Include="..\..\freecad\NodusBridge\*.py" Link="FreeCAD\NodusBridge\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

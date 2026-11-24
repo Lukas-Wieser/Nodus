@@ -13,7 +13,12 @@ Nodus.sln
 ├─ src/Nodus.Core            netstandard2.0  Graph, Solver, DataTree/DataPath, Konvertierung, Geometrie, JSON-Format, Input-Nodes
 ├─ src/Nodus.Nodes.Standard  netstandard2.0  Math, Logic, Lists, Sets, Trees, Text, Geometry (ohne Tekla-Abhängigkeit)
 ├─ src/Nodus.Tekla           net48           Tekla-Nodes (Model + Drawing), Objekt-Tracking, Typkonvertierung
-├─ src/Nodus.Editor          net48 WinExe    WPF-Editor (Code-only, kein XAML), lädt Tekla-DLLs zur Laufzeit
+├─ src/Nodus.Editor          net48 Library   gemeinsamer WPF-Editor (Code-only, kein XAML), host-neutral
+├─ src/Nodus4Tekla           net48 WinExe    Nodus4Tekla.exe: Editor + Nodus.Tekla, lädt Tekla-DLLs zur Laufzeit
+├─ src/Nodus.FreeCAD         netstandard2.0  FreeCAD-Nodes (BIM, Part, Abfragen), TCP/JSON-Client zur NodusBridge
+├─ src/Nodus4FreeCAD         net48 WinExe    Nodus4FreeCAD.exe: Editor + Nodus.FreeCAD
+├─ freecad/NodusBridge       Python          FreeCAD-Addon: Socket-Server in FreeCAD (127.0.0.1:47800)
+├─ tests/Nodus.FreeCAD.Tests net8.0          Integrationstests gegen echtes FreeCAD (freecadcmd)
 ├─ tests/Nodus.Core.Tests    net8.0          xUnit-Tests für Kern + Standard-Nodes (laufen ohne Tekla)
 ├─ examples/portal-frame.nodus               Beispiel: Stützenreihe + Riegel
 ├─ examples/beam-pick-point.nodus            Vorlage: Träger ab gepicktem Punkt, Richtung + Länge per Slider
@@ -26,6 +31,37 @@ Nodus.sln
 Der Kern kennt Tekla nicht. Tekla ist nur eine Node-Bibliothek, die beim Start per Reflection geladen wird
 (`NodeRegistry.LoadFrom`). Weitere Bibliotheken: DLL mit `[Node]`-Klassen in den Ordner `plugins/` legen.
 
+## Hosts: Nodus4Tekla und Nodus4FreeCAD
+
+Core, Editor, Standard-Nodes und Skripte sind gemeinsam. Alles Host-spezifische läuft über
+`Nodus.Core.Hosting.IHostAdapter` (Verbindungsstatus, Diagnose, welche Nodes das Modell ändern, Zusatzbefehle im
+Menü *Solution*). Jede Variante ist ein kleiner Launcher, der seinen Adapter setzt und `Nodus.Editor.Program.Run` aufruft:
+
+| Variante | Launcher | Node-Bibliothek | Verbindung |
+|---|---|---|---|
+| Nodus4Tekla | `src/Nodus4Tekla` | `Nodus.Tekla` (`tekla.*`) | Tekla Open API (Remoting) |
+| Nodus4FreeCAD | `src/Nodus4FreeCAD` | `Nodus.FreeCAD` (`freecad.*`) | NodusBridge-Addon, TCP/JSON auf 127.0.0.1 |
+
+Ein weiterer Host = neue Node-Bibliothek + Adapter + Launcher, ohne Änderungen an Editor oder Core.
+
+### FreeCAD einrichten
+
+1. `Nodus4FreeCAD.exe` starten, Menü *Solution → FreeCAD: install bridge addon* (kopiert `freecad/NodusBridge` nach
+   `%APPDATA%\FreeCAD\Mod` bzw. `...\FreeCAD\v1-1\Mod`). Alternativ den Ordner `FreeCAD\NodusBridge` neben der exe manuell kopieren.
+2. FreeCAD (1.0+) neu starten. Die Bridge startet automatisch (Report-Ansicht: „Nodus bridge … listening on 127.0.0.1:47800").
+   Befehle `Nodus_StartBridge`/`Nodus_StopBridge` über *Werkzeuge → Anpassen*; Autostart/Port über die Parameter
+   `BaseApp/Preferences/Mod/NodusBridge` (`Autostart`, `Port`).
+3. Statusleiste in Nodus zeigt „FreeCAD: connected". Port ändern: Umgebungsvariable `NODUS_FREECAD_PORT` (beide Seiten).
+
+FreeCAD-Nodes (Kategorie *FreeCAD*): Beam, Column, Plate (BIM/Arch-Structure mit Profil aus dem FreeCAD-Katalog wie
+HEA200/IPE300 oder parametrisch `R200x100`, `PL20*200`, `RHS200x100x8`, `CHS114.3x6`, `D60`), Box, Cylinder, Sphere,
+Extrude, Polyline, Boolean, Objects, Selected Objects, Object Info, Get/Set Property, Delete Objects, FreeCAD Python,
+Document, Recompute, Save Document. Erzeugte Objekte werden wie bei Tekla verfolgt: neu lösen aktualisiert dieselben
+Objekte, überzählige werden gelöscht, `Run = false` lässt sie unverändert.
+
+Tests: `dotnet test tests/Nodus.FreeCAD.Tests` startet `freecadcmd` mit der Bridge (Pfad über `NODUS_FREECADCMD`);
+ohne FreeCAD laufen nur die Offline-Tests.
+
 ## Build
 
 Voraussetzungen: .NET SDK 8 (baut auch die net48-Projekte), Windows zum Ausführen des Editors, Tekla Structures für die Tekla-Nodes.
@@ -33,7 +69,8 @@ Voraussetzungen: .NET SDK 8 (baut auch die net48-Projekte), Windows zum Ausführ
 ```powershell
 dotnet build Nodus.sln -c Release
 dotnet test  tests/Nodus.Core.Tests
-src\Nodus.Editor\bin\Release\net48\Nodus.exe examples\portal-frame.nodus
+src\Nodus4Tekla\bin\Release\net48\Nodus4Tekla.exe examples\portal-frame.nodus
+src\Nodus4FreeCAD\bin\Release\net48\Nodus4FreeCAD.exe
 ```
 
 **Tekla-Version:** In `Directory.Build.props` ist `TeklaVersion` (Standard `2026.0.3`) gesetzt. An die installierte
@@ -135,7 +172,7 @@ Geometrie-Node: *Geometry › Structures › Stair Tower Layout*; Vorlage neu er
 - **Check (F5)** kompiliert und zeigt Fehler mit Zeilennummer (Doppelklick springt hin); *OK* (Ctrl+Enter) übernimmt.
 - **Sicherheit:** Scripts laufen mit vollen Rechten. Beim Öffnen einer Datei mit Scripts fragt Nodus nach; bei „Nein“ bleiben sie blockiert (Rechtsklick → *Allow this script to run*).
 - **Treppenturm bearbeiten:** Ctrl+Doppelklick bzw. Rechtsklick auf *Stair Tower Layout* → *Open as editable C# script…* ersetzt den Node durch einen Script-Node mit gleichem Code, gleichen Ports, Werten und Drähten.
-- Selbsttest ohne Oberfläche: `Nodus.exe --selftest <Berichtsdatei>`.
+- Selbsttest ohne Oberfläche: `Nodus4Tekla.exe --selftest <Berichtsdatei>` (ebenso Nodus4FreeCAD.exe).
 
 ## Eigene Komponenten (ohne Code)
 

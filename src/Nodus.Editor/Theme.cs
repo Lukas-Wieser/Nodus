@@ -60,7 +60,7 @@ namespace Nodus.Editor
             var cat = n.Info?.Category ?? "";
             if (cat == "Params") return HeaderInput;
             if (cat.StartsWith("Tekla Drawing", StringComparison.Ordinal)) return HeaderDrawing;
-            if (cat.StartsWith("Tekla", StringComparison.Ordinal)) return HeaderTekla;
+            if (cat.StartsWith("Tekla", StringComparison.Ordinal) || cat.StartsWith("FreeCAD", StringComparison.Ordinal)) return HeaderTekla;
             return HeaderOk;
         }
 
@@ -100,7 +100,8 @@ namespace Nodus.Editor
                 case "Trees": return C("#E5793B");
                 case "Text": return C("#D45D9A");
                 case "Geometry": return C("#8BC34A");
-                case "Tekla Model": return C("#3D8BFD");
+                case "Tekla Model":
+                case "FreeCAD": return C("#3D8BFD");
                 case "Tekla Drawing": return C("#9C6ADE");
                 case "Custom": return C("#E8C547");
                 case "Script": return C("#4EC9B0");
@@ -122,7 +123,8 @@ namespace Nodus.Editor
                 case "Trees": return "⌥";
                 case "Text": return "T";
                 case "Geometry": return "△";
-                case "Tekla Model": return "▣";
+                case "Tekla Model":
+                case "FreeCAD": return "▣";
                 case "Tekla Drawing": return "▤";
                 case "Custom": return "★";
                 case "Script": return "{}";

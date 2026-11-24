@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Integrationstests gegen ein echtes FreeCAD (freecadcmd, ohne GUI). Gesucht wird ueber NODUS_FREECADCMD,
+    PATH oder /opt/fc/squashfs-root/usr/bin/freecadcmd (entpacktes AppImage). Ohne FreeCAD laufen nur die Offline-Tests.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Nodus.Core\Nodus.Core.csproj" />
+    <ProjectReference Include="..\..\src\Nodus.Nodes.Standard\Nodus.Nodes.Standard.csproj" />
+    <ProjectReference Include="..\..\src\Nodus.FreeCAD\Nodus.FreeCAD.csproj" />
+  </ItemGroup>
+</Project>

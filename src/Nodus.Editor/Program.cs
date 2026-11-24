@@ -7,21 +7,24 @@ using Nodus.Core.Graph;
 
 namespace Nodus.Editor
 {
+    /// <summary>
+    /// Shared editor start-up. The editor is host neutral: the launchers (Nodus4Tekla, Nodus4FreeCAD) set up their host
+    /// (assembly resolving, adapter) and call <see cref="Run"/> from their [STAThread] Main.
+    /// </summary>
     public static class Program
     {
-        [STAThread]
-        public static int Main(string[] args)
+        public static int Run(string[] args, Nodus.Core.Hosting.IHostAdapter host)
         {
+            Nodus.Core.Hosting.Host.Current = host;
             var appDir = AppDomain.CurrentDomain.BaseDirectory;
-            TeklaAssemblyResolver.Install(appDir);
 
             NodeRegistry.Register(typeof(Node).Assembly);                          // Nodus.Core (params, inputs)
             NodeRegistry.Register(typeof(Nodus.Nodes.Standard.AddNode).Assembly);  // standard library
-            NodeRegistry.LoadFrom(appDir, "Nodus.*.dll");                          // Nodus.Tekla + further libraries
+            NodeRegistry.LoadFrom(appDir, "Nodus.*.dll");                          // host library (Nodus.Tekla / Nodus.FreeCAD) + further libraries
             var plugins = Path.Combine(appDir, "plugins");
             NodeRegistry.LoadFrom(plugins, "*.dll");
 
-            // nodus.exe --selftest <report file>: checks that scripts compile on this PC (no UI, no Tekla changes)
+            // Nodus4*.exe --selftest <report file>: checks that scripts compile on this PC (no UI, no model changes)
             if (args.Length > 0 && args[0] == "--selftest") return SelfTest(args.Length > 1 ? args[1] : Path.Combine(Path.GetTempPath(), "nodus-selftest.txt"));
 
             var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };

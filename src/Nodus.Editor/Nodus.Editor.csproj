@@ -1,13 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Gemeinsamer Editor (Bibliothek). Gestartet wird ueber die Host-Launcher:
+    src/Nodus4Tekla (Nodus4Tekla.exe) und src/Nodus4FreeCAD (Nodus4FreeCAD.exe).
+  -->
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
+    <OutputType>Library</OutputType>
     <TargetFramework>net48</TargetFramework>
     <RootNamespace>Nodus.Editor</RootNamespace>
-    <AssemblyName>Nodus</AssemblyName>
+    <AssemblyName>Nodus.Editor</AssemblyName>
     <PlatformTarget>x64</PlatformTarget>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- Eigenes Programmsymbol, erzeugt mit tools/gen-app-icon.py -->
-    <ApplicationIcon>Assets\nodus.ico</ApplicationIcon>
   </PropertyGroup>
   <!-- Code-only WPF (kein XAML), damit das Projekt auch ohne Windows Desktop SDK baut -->
   <ItemGroup>
@@ -26,18 +27,6 @@
     <PackageReference Include="AvalonEdit" Version="6.3.0.90" />
     <ProjectReference Include="..\Nodus.Nodes.Standard\Nodus.Nodes.Standard.csproj" />
     <ProjectReference Include="..\Nodus.Scripting\Nodus.Scripting.csproj" />
-    <!-- Tekla-Bibliothek: Nodus.Tekla.dll wird mitkopiert, die Tekla-DLLs selbst nicht -->
-    <ProjectReference Include="..\Nodus.Tekla\Nodus.Tekla.csproj" />
-  </ItemGroup>
-  <PropertyGroup>
-    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
-    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
-  </PropertyGroup>
-  <ItemGroup>
-    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
-      <_Parameter1>TeklaBinDir</_Parameter1>
-      <_Parameter2>$(TeklaBinDir)</_Parameter2>
-    </AssemblyAttribute>
   </ItemGroup>
   <ItemGroup>
     <None Include="nodus.settings.json" CopyToOutputDirectory="PreserveNewest" />
