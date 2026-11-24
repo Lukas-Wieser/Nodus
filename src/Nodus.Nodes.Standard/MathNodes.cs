@@ -76,18 +76,27 @@ namespace Nodus.Nodes.Standard
     {
         protected override void DefinePorts()
         {
-            AddInput<object>("A", "A", "First operand", Access.Item, 0.0);
-            AddInput<object>("B", "B", "Second operand", Access.Item, 0.0);
+            AddInput<object>("A", "A", "First operand", Access.Item, 0.0, optional: true);
+            AddInput<object>("B", "B", "Second operand", Access.Item, 0.0, optional: true);
             AddOutput<object>("Result", "R", "Result");
         }
 
         protected abstract object Op(object a, object b);
 
+        /// <summary>A connected but empty operand is left out: the result is the other operand.</summary>
+        protected virtual bool PassThroughB => true;
+
         protected override void Solve(SolveAccess da)
         {
             var a = da.GetRaw(0);
             var b = da.GetRaw(1);
-            if (a == null || b == null) throw new SkipIterationException("Operand missing.");
+            if (a == null && b == null) throw new SkipIterationException("Operands missing.");
+            if (b == null) { da.Set(0, a); return; }
+            if (a == null)
+            {
+                if (!PassThroughB) throw new SkipIterationException("Operand A missing.");
+                da.Set(0, b); return;
+            }
             da.Set(0, Op(a, b));
         }
     }
@@ -96,13 +105,13 @@ namespace Nodus.Nodes.Standard
     public sealed class AddNode : BinaryOpNode { protected override object Op(object a, object b) => Arith.Add(a, b); }
 
     [Node("std.math.subtract", "Subtract", "Math", "Operators", Description = "A - B.", Keywords = "minus difference -")]
-    public sealed class SubtractNode : BinaryOpNode { protected override object Op(object a, object b) => Arith.Sub(a, b); }
+    public sealed class SubtractNode : BinaryOpNode { protected override bool PassThroughB => false; protected override object Op(object a, object b) => Arith.Sub(a, b); }
 
     [Node("std.math.multiply", "Multiply", "Math", "Operators", Description = "A * B.", Keywords = "times product *")]
     public sealed class MultiplyNode : BinaryOpNode { protected override object Op(object a, object b) => Arith.Mul(a, b); }
 
     [Node("std.math.divide", "Divide", "Math", "Operators", Description = "A / B.", Keywords = "quotient /")]
-    public sealed class DivideNode : BinaryOpNode { protected override object Op(object a, object b) => Arith.Div(a, b); }
+    public sealed class DivideNode : BinaryOpNode { protected override bool PassThroughB => false; protected override object Op(object a, object b) => Arith.Div(a, b); }
 
     public abstract class NumericBinaryNode : Node
     {

@@ -212,5 +212,12 @@ namespace Nodus.Core.Tests
             var (_, n) = One("std.geo.curveintersect", a, b);
             Assert.Equal(new Point3(0, 1, 0), n.Outputs[0].Data.AllData().Single());
         }
+
+        [Fact]
+        public void AddWithEmptyOperandPassesTheOther()
+        {
+            var (_, n) = One("std.math.add", L(2.0), new DataTree());
+            Assert.Equal(2.0, n.Outputs[0].Data.AllData().Single());
+        }
     }
 }

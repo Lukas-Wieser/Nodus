@@ -706,4 +706,83 @@ namespace Nodus.Nodes.Standard
             da.SetTree(0, res);
         }
     }
+
+    [Node("std.geo.uniquecurves", "Remove Duplicate Curves", "Geometry", "Curve",
+        Description = "Removes lines/polylines that have the same points (also when reversed) within a tolerance. Map gives for every input the index of its kept curve.",
+        Keywords = "duplicate unique curves lines clean overlap")]
+    public sealed class UniqueCurvesNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<object>("Curves", "C", "Lines or polylines", Access.List);
+            AddInput<double>("Tolerance", "T", "Point tolerance", Access.Item, 0.01, optional: true);
+            AddOutput<object>("Unique", "U", "Kept curves", Access.List);
+            AddOutput<int>("Map", "M", "Index of the kept curve for every input", Access.List);
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            var tol = Math.Max(1e-9, da.GetOrDefault(1, 0.01));
+            var keep = new List<object>(); var keepPts = new List<List<Point3>>(); var map = new List<int>();
+            foreach (var c in da.GetList<object>(0))
+            {
+                var pts = Points(c);
+                int found = -1;
+                if (pts != null)
+                    for (int k = 0; k < keepPts.Count && found < 0; k++)
+                        if (Same(pts, keepPts[k], tol)) found = k;
+                if (found < 0) { keep.Add(c); keepPts.Add(pts ?? new List<Point3>()); found = keep.Count - 1; }
+                map.Add(found);
+            }
+            da.SetList(0, keep); da.SetList(1, map);
+        }
+        private static List<Point3> Points(object c) =>
+            c is Line3 l ? new List<Point3> { l.Start, l.End } : c is Polyline3 p ? p.Points.ToList() : null;
+        private static bool Same(List<Point3> a, List<Point3> b, double tol)
+        {
+            if (a.Count != b.Count || a.Count == 0) return false;
+            bool fwd = true, rev = true;
+            for (int i = 0; i < a.Count; i++)
+            {
+                if (fwd && a[i].DistanceTo(b[i]) > tol) fwd = false;
+                if (rev && a[i].DistanceTo(b[b.Count - 1 - i]) > tol) rev = false;
+                if (!fwd && !rev) return false;
+            }
+            return true;
+        }
+    }
+
+    [Node("std.geo.splitatparams", "Split Curve At Parameters", "Geometry", "Curve",
+        Description = "Splits a line or polyline at normalized parameters (0 = start, 1 = end, by length) into segments.",
+        Keywords = "split shatter cut segments parameters")]
+    public sealed class SplitAtParametersNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<object>("Curve", "C", "Line or polyline");
+            AddInput<double>("Parameters", "t", "Normalized parameters (0..1)", Access.List);
+            AddOutput<object>("Segments", "S", "Pieces", Access.List);
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            var c = da.GetRaw(0);
+            var segs = CurveTools.Segments(c) ?? throw new SkipIterationException("Curve must be a line or polyline.");
+            var len = CurveTools.Length(segs);
+            var cuts = da.GetList<double>(1).Where(t => t > 1e-9 && t < 1 - 1e-9).Select(t => t * len).Distinct().OrderBy(x => x).ToList();
+            cuts.Insert(0, 0); cuts.Add(len);
+            var res = new List<object>();
+            for (int i = 1; i < cuts.Count; i++)
+            {
+                var pts = new List<Point3> { CurveTools.PointAtLength(segs, cuts[i - 1]) };
+                double acc = 0;
+                foreach (var s in segs)
+                {
+                    acc += s.Length;
+                    if (acc > cuts[i - 1] + 1e-9 && acc < cuts[i] - 1e-9) pts.Add(s.End);
+                }
+                pts.Add(CurveTools.PointAtLength(segs, cuts[i]));
+                res.Add(pts.Count == 2 ? (object)new Line3(pts[0], pts[1]) : new Polyline3(pts));
+            }
+            da.SetList(0, res);
+        }
+    }
 }

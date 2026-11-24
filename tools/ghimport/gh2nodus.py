@@ -263,6 +263,9 @@ SPEC = {
     'Curve | Curve': ('std.geo.curveintersect', I(2), I(3)),
     # cluster without embedded document (only known by its name)
     'Divide Distance Sequence': ('std.geo.dividedistances', I(3), I(1)),
+    'Sort Duplicate Curves': ('std.geo.uniquecurves', I(1), I(2)),
+    'removeDuplicateLines': ('std.geo.uniquecurves', I(2), I(1)),
+    'Shatter': ('std.geo.splitatparams', I(2), I(1)),
     'Flip Curve': ('std.geo.flipline', I(2), I(2)),
     'Extend Curve': ('std.geo.extendline', [0, None, 1, 2], I(1)),
     # tekla
@@ -271,14 +274,14 @@ SPEC = {
 }
 # clusters without an embedded document, recognised by name
 DOCLESS = {'Divide Distance Sequence'}
-APPROX = {'Sort Duplicate Points', 'Cull Duplicates', 'Divide Distance Sequence', 'Insert Items', 'Dot Product', 'Flip Last'}
+APPROX = {'Stack Trees', 'Sort Duplicate Curves', 'Sort Duplicate Points', 'Cull Duplicates', 'Divide Distance Sequence', 'Insert Items', 'Dot Product', 'Flip Last'}
 
 # component types whose ports are variable: (type, first fixed inputs)
 VARIN = {
     'Merge': ('std.tree.combine', 0), 'Easy Merge': ('std.tree.combine', 0),
     'Concatenate': ('std.text.combine', 0), 'Stream Filter': ('std.flow.pickstream', 0),
     "Pick'n'Choose": ('std.flow.pickpattern', 0), 'Weave': ('std.list.interleave', 0),
-    'Entwine': ('std.tree.branchesbyinput', 0),
+    'Entwine': ('std.tree.branchesbyinput', 0), 'Stack Trees': ('std.tree.branchesbyinput', 0),
 }
 VAROUT = {'Stream Gate': 'std.flow.routestream', 'Sift Pattern': 'std.list.sift', 'Explode Tree': 'std.tree.branchoutputs'}
 
@@ -415,6 +418,7 @@ def conv_component(ctx, o):
         return
     if t in VARIN:
         type_, _ = VARIN[t]
+        if t in APPROX: approx[t] += 1
         generic(ctx, o, type_, I(len(ins)), I(len(outs)), inputCount=len(ins))
         return
     if t in VAROUT:
