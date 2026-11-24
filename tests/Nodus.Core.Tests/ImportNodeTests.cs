@@ -225,6 +225,27 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void TieKeepsEarlierInputUnlessDeeperExtendsIt()
+        {
+            var a = new DataTree(); a.Add(1.0, DataPath.Parse("{0}")); a.Add(2.0, DataPath.Parse("{1}"));
+            var b = new DataTree(); b.Add(1.0, DataPath.Parse("{0;0}")); b.Add(2.0, DataPath.Parse("{1;0}"));
+            var (_, n) = One("std.math.add", a, b);
+            Assert.Equal(new[] { "{0;0}", "{1;0}" }, n.Outputs[0].Data.Paths.Select(p => p.ToString()).ToArray());
+            var c = new DataTree(); c.Add(1.0, DataPath.Parse("{1}")); c.Add(2.0, DataPath.Parse("{2}"));
+            var d = new DataTree(); d.Add(1.0, DataPath.Parse("{0;0}")); d.Add(2.0, DataPath.Parse("{0;1}"));
+            var (_, m) = One("std.math.add", c, d);
+            Assert.Equal(new[] { "{1}", "{2}" }, m.Outputs[0].Data.Paths.Select(p => p.ToString()).ToArray());
+        }
+
+        [Fact]
+        public void PathMaskAcceptsIntervalText()
+        {
+            var t = new DataTree(); for (int i = 0; i < 8; i++) t.Add((double)i, new DataPath(0, i));
+            var (_, n) = One("std.tree.filterpaths", t, L("{?;[0 To 5]}"));
+            Assert.Equal(6, n.Outputs[0].Data.BranchCount);
+        }
+
+        [Fact]
         public void ListOutputsOverSeveralBranchesGetSubBranch()
         {
             var t = new DataTree();

@@ -39,7 +39,7 @@ namespace Nodus.Nodes.Standard
             switch (a)
             {
                 case Point3 p when b is Vector3 v: return p - v;
-                case Point3 p when b is Point3 q: return p - q;
+                case Point3 p when b is Point3 q: return new Point3(p.X - q.X, p.Y - q.Y, p.Z - q.Z);   // like the reference: point − point stays a point
                 case Vector3 v when b is Vector3 w: return v - w;
             }
             throw new InvalidOperationException($"Cannot subtract {ValueConverter.Describe(b)} from {ValueConverter.Describe(a)}.");

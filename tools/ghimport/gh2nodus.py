@@ -497,17 +497,26 @@ def conv_component(ctx, o):
         ctx.output(o, outs[0], n, 0)
         return
     if t == 'List Item':
+        # extra outputs are named by their offset: 'Item -1', 'Item +1', 'Item +2' ...
+        def offset(q):
+            m = re.search(r'([+-]\s*\d+)\s*$', q['name'] or '')
+            return int(m.group(1).replace(' ', '')) if m else 0
         n = ctx.node(o, 'std.list.getitem')
         targets = {0: [(n, 0)], 1: [(n, 1)], 2: [(n, 2)]}
-        for k in range(1, len(outs)):
-            a = ctx.node(o, 'std.math.add', suffix=f'idx{k}', label=f'Index +{k}', dy=140 * k, dx=-200)
-            ctx.set_data(a, 1, {'{0}': [{'t': 'int', 'v': str(k)}]})
-            g = ctx.node(o, 'std.list.getitem', suffix=f'get{k}', label=f'Item +{k}', dy=140 * k)
+        main = None
+        for k, q in enumerate(outs):
+            d = offset(q)
+            if d == 0 and main is None:
+                main = q; continue
+            sign = '+' if d > 0 else '-'
+            a = ctx.node(o, 'std.math.add', suffix=f'idx{k}', label=f'Index {sign}{abs(d)}', dy=140 * k, dx=-200)
+            ctx.set_data(a, 1, {'{0}': [{'t': 'int', 'v': str(d)}]})
+            g = ctx.node(o, 'std.list.getitem', suffix=f'get{k}', label=f'Item {sign}{abs(d)}', dy=140 * k)
             ctx.wire(a, 0, g, 1)
             targets[0].append((g, 0)); targets[1].append((a, 0)); targets[2].append((g, 2))
-            ctx.output(o, outs[k], g, 0)
+            ctx.output(o, q, g, 0)
         for k, p in enumerate(ins): ctx.connect_param(p, targets[k])
-        ctx.output(o, outs[0], n, 0)
+        ctx.output(o, main if main is not None else outs[0], n, 0)
         return
     if t == 'Clean Tree':
         names = {'Tree': 0, 'Remove Nulls': 1, 'Remove Empty': 2}

@@ -141,9 +141,15 @@ namespace Nodus.Core.Graph
                 int maxB = branchInputs.Max(i => branchLists[i].Length);
                 int minB = branchInputs.Min(i => branchLists[i].Length);
                 branchIterations = node.Lacing == Lacing.Truncate ? minB : maxB;
-                // the input with the most branches gives the output paths; on a tie the one with the deeper paths
-                master = branchInputs.Where(i => branchLists[i].Length == maxB)
-                    .OrderByDescending(i => branchPaths[i].Max(p => p.Length)).First();
+                // the input with the most branches gives the output paths; on a tie a deeper input wins over a
+                // shallower one whose paths are all its prefixes ({0},{1} vs {0;0},{1;0}), otherwise the earlier input
+                master = -1;
+                foreach (var c in branchInputs.Where(i => branchLists[i].Length == maxB))
+                {
+                    if (master < 0) { master = c; continue; }
+                    int dc = branchPaths[c].Max(p => p.Length), dm = branchPaths[master].Max(p => p.Length);
+                    if (dc > dm && branchPaths[master].All(p => branchPaths[c].Any(q => q.StartsWith(p)))) master = c;
+                }
             }
 
             // an item input that supplies more than one value overall drives the iteration:

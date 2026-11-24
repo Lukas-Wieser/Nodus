@@ -77,6 +77,13 @@ namespace Nodus.Nodes.Standard
                     if (!Word(")")) throw new FormatException($"Path mask element '{_s}': missing ')'.");
                     return i => parts.Any(q => q(i));
                 }
+                if (Word("["))
+                {
+                    // a range written like an interval: [0 To 5]
+                    var inner = Or();
+                    if (!Word("]")) throw new FormatException($"Path mask element '{_s}': missing ']'.");
+                    return inner;
+                }
                 if (Word("?") || Word("*")) return _ => true;
                 int a = Int();
                 if (Word("to") || Word(".."))
