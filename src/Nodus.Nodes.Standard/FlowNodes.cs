@@ -147,24 +147,34 @@ namespace Nodus.Nodes.Standard
 
         protected override void DefinePorts()
         {
-            AddInput<int>("Pattern", "P", "Stream number per item", Access.Item, 0);
-            AddInput<object>("Stream 0", "0", "Stream 0", Access.Item, null, optional: true);
-            AddInput<object>("Stream 1", "1", "Stream 1", Access.Item, null, optional: true);
-            AddOutput<object>("Result", "R", "Picked values");
+            AddInput<int>("Pattern", "P", "Stream number per item", Access.List, 0);
+            AddInput<object>("Stream 0", "0", "Stream 0", Access.List, null, optional: true);
+            AddInput<object>("Stream 1", "1", "Stream 1", Access.List, null, optional: true);
+            AddOutput<object>("Result", "R", "Picked values", Access.List);
         }
 
-        public InputPort CreateVariableInput(int index) => CreateInput<object>("Stream", "S", "Stream", Access.Item, null, true);
+        public InputPort CreateVariableInput(int index) => CreateInput<object>("Stream", "S", "Stream", Access.List, null, true);
 
         protected override void RenameVariableInputs()
         {
             for (int i = 1; i < Inputs.Count; i++) { Inputs[i].Name = "Stream " + (i - 1); Inputs[i].NickName = (i - 1).ToString(CultureInfo.InvariantCulture); }
         }
 
+        // like the reference: the pattern decides how many items come out; a stream that is too short repeats its last item
         protected override void Solve(SolveAccess da)
         {
-            var p = da.Get<int>(0);
-            if (p < 0 || p >= Inputs.Count - 1) throw new SkipIterationException($"Pattern value {p} has no stream.");
-            da.Set(0, da.GetRaw(p + 1));
+            var pattern = da.GetList<int>(0);
+            var streams = Enumerable.Range(1, Inputs.Count - 1).Select(i => da.GetRawList(i)).ToList();
+            int n = pattern.Count;
+            var res = new List<object>(n);
+            for (int i = 0; i < n; i++)
+            {
+                int p = pattern[i];
+                if (p < 0 || p >= streams.Count) { da.Remark($"Pattern value {p} has no stream."); res.Add(null); continue; }
+                var st = streams[p];
+                res.Add(st.Count == 0 ? null : st[Math.Min(i, st.Count - 1)]);
+            }
+            da.SetList(0, res);
         }
     }
 

@@ -75,7 +75,7 @@ Gesamt: **219 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Comparison | Compare | `std.logic.compare` | Compares A and B (numbers with tolerance, otherwise text). |
 | Flow | If Else | `std.logic.ifelse` | Returns A if the condition is true, otherwise B. |
 | Flow | Is Valid | `std.logic.isvalid` | Checks whether a value exists (not null, not empty text). |
-| Flow | Pick By Pattern | `std.flow.pickpattern` | For every item: takes the value from the stream whose number is given by Pattern. |
+| Flow | Pick By Pattern | `std.flow.pickpattern` | For every pattern entry: takes the item at the same index from the stream whose number is given by Pattern (a shorter stream repeats its last item); the pattern length gives the output count. |
 | Flow | Null Check | `std.logic.nullcheck` | Tells whether an item is null (missing) or invalid, with a short description. An empty input counts as one null item. |
 | Flow | Pick Stream | `std.flow.pickstream` | Passes on one of several input trees: the one whose number is given by Gate (0 = first stream). |
 | Flow | Route Stream | `std.flow.routestream` | Sends the input tree to one of several outputs (Gate = output number); the other outputs stay empty. Number of outputs: right click. |

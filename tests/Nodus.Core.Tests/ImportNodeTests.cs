@@ -238,6 +238,13 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void PickByPatternFollowsPatternLength()
+        {
+            var (_, n) = One("std.flow.pickpattern", L(1, 1), L("a", "b", "c"), L("x", "y"));
+            Assert.Equal(new object[] { "x", "y" }, n.Outputs[0].Data.AllData().ToArray());
+        }
+
+        [Fact]
         public void PathMaskAcceptsIntervalText()
         {
             var t = new DataTree(); for (int i = 0; i < 8; i++) t.Add((double)i, new DataPath(0, i));
