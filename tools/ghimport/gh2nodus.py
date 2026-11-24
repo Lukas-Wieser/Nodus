@@ -336,6 +336,21 @@ def generic(ctx, o, type_, ins, outs, **kw):
     return n
 
 
+# quick switch of the Tekla Position component ("Left, Top"): Plane and Depth when the input has no wire and no stored value
+SWITCH_PLANE = {'Left': 'LEFT', 'Center': 'MIDDLE', 'Right': 'RIGHT'}
+SWITCH_DEPTH = {'Top': 'FRONT', 'Mid': 'MIDDLE', 'Bottom': 'BEHIND'}
+
+
+def tekla_position_switch(ctx, o, n):
+    sw = [x.strip() for x in str(o['items'].get('Position') or '').split(',')]
+    if len(sw) != 2:
+        return
+    for k, table, v in ((0, SWITCH_PLANE, sw[0]), (4, SWITCH_DEPTH, sw[1])):
+        p = o['inputs'][k] if k < len(o['inputs']) else None
+        if p is not None and not p['sources'] and not pdata_json(p.get('pdata')) and v in table:
+            ctx.set_data(n, k, {'{0}': [table[v]]})
+
+
 def placeholder(ctx, o, reason='no counterpart'):
     placeholders[o['type']] += 1
     ins = [p['name'] for p in o['inputs']] if 'self' not in o else ['In']
@@ -463,7 +478,9 @@ def conv_component(ctx, o):
     if t in SPEC:
         if t in APPROX: approx[t] += 1
         type_, im, om = SPEC[t]
-        generic(ctx, o, type_, im, om)
+        n = generic(ctx, o, type_, im, om)
+        if t == 'Position':
+            tekla_position_switch(ctx, o, n)
         return
     if t in VARIN:
         type_, _ = VARIN[t]

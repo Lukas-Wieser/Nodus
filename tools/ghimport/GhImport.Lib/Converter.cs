@@ -477,6 +477,22 @@ namespace Nodus.GhImport
             kv.Select(x => new KeyValuePair<string, object>(x.k, x.v));
 
         // ------------------------------------------------------------ converters
+        // quick switch of the Tekla Position component ("Left, Top"): Plane and Depth when the input has no wire and no stored value
+        private static readonly Dictionary<string, string> SwitchPlane = new Dictionary<string, string> { ["Left"] = "LEFT", ["Center"] = "MIDDLE", ["Right"] = "RIGHT" };
+        private static readonly Dictionary<string, string> SwitchDepth = new Dictionary<string, string> { ["Top"] = "FRONT", ["Mid"] = "MIDDLE", ["Bottom"] = "BEHIND" };
+
+        private static void TeklaPositionSwitch(Ctx ctx, GObj o, string n)
+        {
+            var sw = ((o.Items.TryGetValue("Position", out var v) ? v as string : null) ?? "").Split(',').Select(x => x.Trim()).ToArray();
+            if (sw.Length != 2) return;
+            foreach (var (k, table, val) in new[] { (0, SwitchPlane, sw[0]), (4, SwitchDepth, sw[1]) })
+            {
+                var p = k < o.Inputs.Count ? o.Inputs[k] : null;
+                if (p != null && p.Sources.Count == 0 && PDataJson(p.PData) == null && table.TryGetValue(val, out var e))
+                    ctx.SetData(n, k, new J { ["{0}"] = new List<object> { e } });
+            }
+        }
+
         private string Generic(Ctx ctx, GObj o, string type, int?[] ins, int?[] outs,
                                IEnumerable<KeyValuePair<string, object>> state = null, int? inputCount = null)
         {
@@ -654,7 +670,8 @@ namespace Nodus.GhImport
             if (Spec.TryGetValue(t, out var spec))
             {
                 if (Approx.Contains(t)) _approx.Add(t);
-                Generic(ctx, o, spec.type, spec.ins, spec.outs);
+                var gn = Generic(ctx, o, spec.type, spec.ins, spec.outs);
+                if (t == "Position") TeklaPositionSwitch(ctx, o, gn);
                 return;
             }
             if (VarIn.TryGetValue(t, out var vin))
