@@ -280,6 +280,11 @@ namespace Nodus.Core.Tests
             var line = DataTree.FromItem(new Line3(new Point3(0, 0, 0), new Point3(0, 0, 28600)));
             var (_, n) = One("std.geo.dividedistances", line, L(10000.0, 10000.0, 8800.0));
             Assert.Equal(new[] { 0.0, 10000, 20000, 28600 }, n.Outputs[0].Data.AllData().Cast<Point3>().Select(p => p.Z).ToArray());
+            // the sequence repeats until the end of the curve; points go into a sub-branch per curve (GH: {0;0})
+            var l2 = DataTree.FromItem(new Line3(new Point3(-5680, 0, 28600), new Point3(-5680, -31400, 28600)));
+            var (_, n2) = One("std.geo.dividedistances", l2, L(13800.0));
+            Assert.Equal(new[] { 0.0, -13800, -27600, -31400 }, n2.Outputs[0].Data.AllData().Cast<Point3>().Select(p => System.Math.Round(p.Y, 6)).ToArray());
+            Assert.Equal("{0;0}", n2.Outputs[0].Data.Paths.Single().ToString());
             var (_, g) = One("std.list.groupbysum", L(5.0, 5.0, 3.0, 9.0), L(10.0));
             Assert.Equal(new[] { "{0}", "{1}", "{2}" }, g.Outputs[0].Data.Paths.Select(p => p.ToString()).ToArray());
         }

@@ -665,28 +665,40 @@ namespace Nodus.Nodes.Standard
     {
         protected override void DefinePorts()
         {
-            AddInput<object>("Curve", "C", "Line or polyline");
-            AddInput<double>("Distances", "D", "Segment lengths, in order", Access.List);
+            AddInput<object>("Curve", "C", "Lines or polylines (one sub-branch of points per curve)", Access.List);
+            AddInput<double>("Distances", "D", "Segment lengths, in order; repeated until the end of the curve", Access.List);
             AddInput<double>("Min Rest", "R", "Shorter rests are merged into the last segment", Access.Item, 0.0, optional: true);
-            AddOutput<Point3>("Points", "P", "Division points", Access.List);
+            AddOutput<Point3>("Points", "P", "Division points, one sub-branch per curve", Access.Tree);
         }
         protected override void Solve(SolveAccess da)
         {
-            var segs = CurveTools.Segments(da.GetRaw(0)) ?? throw new SkipIterationException("Curve must be a line or polyline.");
-            var len = CurveTools.Length(segs);
+            var dist = da.GetList<double>(1).Where(d => d > 0).ToList();
             var minRest = Math.Max(1e-6, da.GetOrDefault(2, 0.0));
+            var res = new DataTree();
+            var curves = da.GetList<object>(0);
+            for (int c = 0; c < curves.Count; c++)
+            {
+                var segs = CurveTools.Segments(curves[c]) ?? throw new SkipIterationException("Curve must be a line or polyline.");
+                res.AddRange(Divide(segs, dist, minRest).Cast<object>(), new DataPath(c));
+            }
+            da.SetTree(0, res);
+        }
+
+        /// <summary>Start, cumulative distances (the sequence repeats until the end) and the end of the curve.</summary>
+        internal static List<Point3> Divide(List<Line3> segs, IList<double> dist, double minRest)
+        {
+            var len = CurveTools.Length(segs);
             var at = new List<double> { 0 };
             double acc = 0;
-            foreach (var d in da.GetList<double>(1))
+            for (int k = 0; dist.Count > 0 && at.Count < 100000; k++)
             {
-                if (d <= 0) continue;
-                acc += d;
+                acc += dist[k % dist.Count];
                 if (acc >= len - 1e-6) break;
                 at.Add(acc);
             }
             if (len - at[at.Count - 1] < minRest && at.Count > 1) at.RemoveAt(at.Count - 1);
             at.Add(len);
-            da.SetList(0, at.Select(x => CurveTools.PointAtLength(segs, x)));
+            return at.Select(x => CurveTools.PointAtLength(segs, x)).ToList();
         }
     }
 

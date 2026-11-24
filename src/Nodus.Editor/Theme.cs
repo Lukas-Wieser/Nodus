@@ -15,28 +15,31 @@ namespace Nodus.Editor
             return b;
         }
 
-        public static readonly Brush CanvasBackground = B("#1E2227");
-        public static readonly Brush GridLine = B("#262B31");
+        /// <summary>Theme brush that can change colour (dark/light mode); not frozen, UI thread only.</summary>
+        private static SolidColorBrush M(string hex) => new SolidColorBrush(C(hex));
+
+        public static readonly SolidColorBrush CanvasBackground = M("#1E2227");
+        public static readonly SolidColorBrush GridLine = M("#262B31");
         public const string DefaultNodeBody = "#2C323A";
         // node body brushes are not frozen: the body colour can be changed in the settings (UI thread only)
         public static readonly SolidColorBrush NodeBody = new SolidColorBrush(C(DefaultNodeBody));
         public static readonly SolidColorBrush BodyText = new SolidColorBrush(C("#E3E7EC"));
         public static readonly SolidColorBrush BodyTextDim = new SolidColorBrush(C("#9AA5B1"));
-        public static readonly Brush NodeBorder = B("#46505C");
+        public static readonly SolidColorBrush NodeBorder = M("#46505C");
         public static readonly Brush NodeSelected = B("#4FB0FF");
-        public static readonly Brush Text = B("#E3E7EC");
-        public static readonly Brush TextDim = B("#9AA5B1");
-        public static readonly Brush HeaderOk = B("#3A4452");
+        public static readonly SolidColorBrush Text = M("#E3E7EC");
+        public static readonly SolidColorBrush TextDim = M("#9AA5B1");
+        public static readonly SolidColorBrush HeaderOk = M("#3A4452");
         public static readonly Brush HeaderWarning = B("#B5781E");
         public static readonly Brush HeaderError = B("#B23A3A");
         public static readonly Brush HeaderDisabled = B("#555555");
-        public static readonly Brush HeaderInput = B("#2F5D50");
-        public static readonly Brush HeaderTekla = B("#2E4F7A");
-        public static readonly Brush HeaderDrawing = B("#5B3F7A");
-        public static readonly Brush PortItem = B("#C8D2DC");
+        public static readonly SolidColorBrush HeaderInput = M("#2F5D50");
+        public static readonly SolidColorBrush HeaderTekla = M("#2E4F7A");
+        public static readonly SolidColorBrush HeaderDrawing = M("#5B3F7A");
+        public static readonly SolidColorBrush PortItem = M("#C8D2DC");
         public static readonly Brush PortList = B("#6FC2FF");
         public static readonly Brush PortTree = B("#FFB454");
-        public static readonly Brush Wire = B("#8C99A6");
+        public static readonly SolidColorBrush Wire = M("#8C99A6");
         public static readonly Brush WireTree = B("#FFB454");
         public static readonly Brush WireList = B("#6FC2FF");
         public static readonly Brush WireSelected = B("#4FB0FF");
@@ -44,7 +47,7 @@ namespace Nodus.Editor
         public static readonly Brush PanelBackground = B("#F4F1D6");
         public static readonly Brush PanelText = B("#202020");
         public static readonly Brush ModifierMark = B("#FFD54F");
-        public static readonly Brush ChromeBackground = B("#252A30");
+        public static readonly SolidColorBrush ChromeBackground = M("#252A30");
 
         public static Brush Header(Node n)
         {
@@ -65,6 +68,7 @@ namespace Nodus.Editor
 
         static Theme()
         {
+            ApplyMode(UserSettings.Current.LightMode);
             if (TryColor(UserSettings.Current.NodeColor, out var c)) SetNodeBody(c);
         }
 
@@ -80,7 +84,7 @@ namespace Nodus.Editor
         }
         public static readonly Brush HintText = B("#FFB454");
         public static readonly Brush Missing = B("#FF6B6B");
-        public static readonly Brush FooterBackground = B("#262B31");
+        public static readonly SolidColorBrush FooterBackground = M("#262B31");
 
         /// <summary>Accent color per library category (left strip and header tint).</summary>
         public static Color Accent(string category)
@@ -136,12 +140,36 @@ namespace Nodus.Editor
         }
 
         private static readonly Brush DarkText = B("#1B1D20");
+        private static readonly Brush LightText = B("#E3E7EC");
+
+        public const string DarkCanvas = "#1E2227", LightCanvas = "#D4D4D4", LightNodeBody = "#E8E8E8";
+        public static bool Light { get; private set; }
+
+        /// <summary>Switches the chrome, header, text, border and wire colours between dark and light mode.</summary>
+        public static void ApplyMode(bool light)
+        {
+            Light = light;
+            void S(SolidColorBrush b, string dark, string lite) => b.Color = C(light ? lite : dark);
+            S(CanvasBackground, DarkCanvas, LightCanvas);
+            S(GridLine, "#262B31", "#C6C6C6");
+            S(NodeBorder, "#46505C", "#A4ACB5");
+            S(Text, "#E3E7EC", "#1B1D20");
+            S(TextDim, "#9AA5B1", "#59626C");
+            S(HeaderOk, "#3A4452", "#C3CBD5");
+            S(HeaderInput, "#2F5D50", "#A9D3C3");
+            S(HeaderTekla, "#2E4F7A", "#AFC7E8");
+            S(HeaderDrawing, "#5B3F7A", "#CDB8E6");
+            S(PortItem, "#C8D2DC", "#59636E");
+            S(Wire, "#8C99A6", "#6E7984");
+            S(ChromeBackground, "#252A30", "#EDEDED");
+            S(FooterBackground, "#262B31", "#D9D9D9");
+        }
 
         /// <summary>Readable text colour on a background: dark on light colours, light on dark ones.</summary>
         public static Brush TextOn(Color bg)
         {
             double l = (0.2126 * bg.R + 0.7152 * bg.G + 0.0722 * bg.B) / 255;
-            return l > 0.55 ? DarkText : Text;
+            return l > 0.55 ? DarkText : LightText;
         }
 
         /// <summary>Title colour of a node header.</summary>
@@ -157,8 +185,8 @@ namespace Nodus.Editor
                 default:
                     if (TryColor(n.Color, out var own)) { top = own; bottom = Mix(own, Colors.Black, 0.18); break; }
                     var a = Accent(n.Info?.Category);
-                    top = Mix(C("#3A424D"), a, 0.35);
-                    bottom = Mix(C("#2F363F"), a, 0.18);
+                    top = Light ? Mix(C("#E2E6EB"), a, 0.30) : Mix(C("#3A424D"), a, 0.35);
+                    bottom = Light ? Mix(C("#D2D8DF"), a, 0.18) : Mix(C("#2F363F"), a, 0.18);
                     break;
             }
             var g = new LinearGradientBrush(top, bottom, 90);

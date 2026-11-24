@@ -18,6 +18,7 @@ namespace Nodus.Editor
         public double FontScale { get; set; } = 1.0;
         public string CanvasColor { get; set; } = DefaultCanvasColor;
         public string NodeColor { get; set; } = Theme.DefaultNodeBody;
+        public bool LightMode { get; set; } = false;
         /// <summary>Last colours chosen in the colour picker (newest first, max. 5).</summary>
         public List<string> RecentColors { get; set; } = new List<string>();
 
@@ -57,6 +58,7 @@ namespace Nodus.Editor
                 s.ShowLibraryTree = B("ShowLibraryTree", s.ShowLibraryTree);
                 s.ShowPreview = B("ShowPreview", s.ShowPreview);
                 s.LargeNodeIcons = B("LargeNodeIcons", s.LargeNodeIcons);
+                s.LightMode = B("LightMode", s.LightMode);
                 try { if (j?["CanvasColor"] != null) s.CanvasColor = (string)j["CanvasColor"]; } catch { }
                 try { if (j?["NodeColor"] != null) s.NodeColor = (string)j["NodeColor"]; } catch { }
                 if (j?["RecentColors"] is JsonArray rc)
@@ -83,7 +85,7 @@ namespace Nodus.Editor
                 {
                     ["ShowRibbon"] = ShowRibbon, ["ShowLibraryTree"] = ShowLibraryTree, ["ShowPreview"] = ShowPreview,
                     ["LargeNodeIcons"] = LargeNodeIcons, ["CanvasColor"] = CanvasColor, ["PreviewWidth"] = PreviewWidth, ["FontScale"] = FontScale,
-                    ["NodeColor"] = NodeColor, ["RecentColors"] = rec,
+                    ["NodeColor"] = NodeColor, ["LightMode"] = LightMode, ["RecentColors"] = rec,
                     ["ComponentFolders"] = arr,
                 };
                 File.WriteAllText(FilePath, j.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
