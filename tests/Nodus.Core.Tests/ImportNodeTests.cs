@@ -214,6 +214,15 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void ChunkWithZeroSizeGivesEmptyBranchBelowSourcePath()
+        {
+            var (_, n) = One("std.list.chunk", L("a", "b"), L(1, 0, 1));
+            var t = n.Outputs[0].Data;
+            Assert.Equal(new[] { "{0;0}", "{0;1}", "{0;2}" }, t.Paths.Select(p => p.ToString()).ToArray());
+            Assert.Empty(t.Branch(DataPath.Parse("{0;1}")));
+        }
+
+        [Fact]
         public void ListOutputsOverSeveralBranchesGetSubBranch()
         {
             var t = new DataTree();

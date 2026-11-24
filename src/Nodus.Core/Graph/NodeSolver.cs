@@ -236,7 +236,8 @@ namespace Nodus.Core.Graph
                         {
                             if (da.OutputSet[o] && da.OutputValues[o] is DataTree t)
                             {
-                                if (branchIterations > 1 || itemIterations > 1)
+                                // a tree made from a branch lives below that branch's path (also for a single branch)
+                                if (branchIterations > 1 || itemIterations > 1 || master >= 0)
                                 {
                                     var basePath = itemIterations > 1 ? path.Append(k) : path;
                                     foreach (var kv in t) results[o].AddRange(kv.Value, basePath.Append(kv.Key.Indices.ToArray()));

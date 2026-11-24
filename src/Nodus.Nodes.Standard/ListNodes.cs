@@ -306,7 +306,7 @@ namespace Nodus.Nodes.Standard
         }
     }
 
-    [Node("std.list.chunk", "Chunk List", "Lists", "Modify", Description = "Splits a list into chunks; the sizes list repeats its last value.", Keywords = "chunk group batch split")]
+    [Node("std.list.chunk", "Chunk List", "Lists", "Modify", Description = "Splits a list into chunks; the sizes list repeats its last value. A size of 0 gives an empty chunk.", Keywords = "chunk group batch split")]
     public sealed class PartitionListNode : Node
     {
         protected override void DefinePorts()
@@ -318,12 +318,15 @@ namespace Nodus.Nodes.Standard
         protected override void Solve(SolveAccess da)
         {
             var l = da.GetRawList(0); var sizes = da.GetList<int>(1);
-            if (sizes.Count == 0 || sizes.Any(s => s <= 0)) throw new SkipIterationException("Sizes must be positive.");
+            if (sizes.Count == 0 || sizes.Any(s => s < 0) || sizes[sizes.Count - 1] == 0) throw new SkipIterationException("Sizes must not be negative and the last size must be positive.");
+            // a size of 0 gives an empty chunk
             var t = new DataTree(); int pos = 0, k = 0;
             while (pos < l.Count)
             {
                 var n = sizes[Math.Min(k, sizes.Count - 1)];
-                t.AddRange(l.Skip(pos).Take(n).ToList(), new DataPath(k));
+                var path = new DataPath(k);
+                t.EnsureBranch(path);
+                t.AddRange(l.Skip(pos).Take(n).ToList(), path);
                 pos += n; k++;
             }
             da.SetTree(0, t);

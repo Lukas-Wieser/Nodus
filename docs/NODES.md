@@ -108,7 +108,7 @@ Gesamt: **219 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Info | Count Items | `std.list.count` | Number of items in a list. |
 | Info | Index Of | `std.list.indexof` | Indices where an item occurs in a list. |
 | Modify | Align Lists | `std.list.align` | Makes two lists the same length (repeat last, trim, or pad with nulls). |
-| Modify | Chunk List | `std.list.chunk` | Splits a list into chunks; the sizes list repeats its last value. |
+| Modify | Chunk List | `std.list.chunk` | Splits a list into chunks; the sizes list repeats its last value. A size of 0 gives an empty chunk. |
 | Modify | Insert At | `std.list.insertat` | Inserts items at indices. |
 | Modify | Interleave | `std.list.interleave` | Interleaves the lists A, B, ... following an index pattern (default 0,1). |
 | Modify | Replace At | `std.list.replaceat` | Replaces items at indices. |
@@ -145,7 +145,7 @@ Gesamt: **219 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Structure | Strip Shared Indices | `std.tree.stripprefix` | Removes path indices shared by all branches (only the leading ones if 'Leading Only'). |
 | Structure | Transpose Tree | `std.tree.transpose` | Swaps rows and columns of a two-level tree ({i}(j) -> {j}(i)). |
 | Structure | Branches To Outputs | `std.tree.branchoutputs` | Puts the first branches of a tree on separate outputs (Branch 0, Branch 1, …). Number of outputs: right click. |
-| Structure | Swap Last Level | `std.tree.swaplast` | Swaps the last path index with the item index: {…;B}(i) becomes {…;i}(B). |
+| Structure | Swap Last Level | `std.tree.swaplast` | Swaps the last path index with the item index: {…;B}(i) becomes {…;i}(B), {B}(i) becomes {i}(B). Paths that only differ in their first index ({A;0}) count as {A}. |
 | Structure | Replace Paths | `std.tree.replacepaths` | Gives branches that match a mask (Search) a new path (Replace at the same position). |
 
 ## Text
