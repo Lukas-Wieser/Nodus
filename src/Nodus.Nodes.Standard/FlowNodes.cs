@@ -282,19 +282,21 @@ namespace Nodus.Nodes.Standard
     }
 
     [Node("std.math.differences", "Differences", "Math", "Util",
-        Description = "Differences between consecutive values (b - a), one less than the input.",
+        Description = "Differences between consecutive values (b - a), one less than the input; with 'Leading Zero' a zero comes first so the count stays the same.",
         Keywords = "delta difference consecutive relative step")]
     public sealed class DifferencesNode : Node
     {
         protected override void DefinePorts()
         {
             AddInput<object>("Values", "V", "Numbers, vectors or points", Access.List);
+            AddInput<bool>("Leading Zero", "Z", "Start the result with a zero (same count as the input)", Access.Item, false, optional: true);
             AddOutput<object>("Differences", "D", "Differences", Access.List);
         }
         protected override void Solve(SolveAccess da)
         {
             var l = da.GetRawList(0);
             var res = new List<object>();
+            if (l.Count > 0 && da.GetRaw(1) is bool z && z) res.Add(FlowUtil.Subtract(l[0], l[0]));
             for (int i = 1; i < l.Count; i++) res.Add(FlowUtil.Subtract(l[i], l[i - 1]));
             da.SetList(0, res);
         }

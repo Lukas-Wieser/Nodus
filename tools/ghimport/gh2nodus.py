@@ -213,7 +213,6 @@ SPEC = {
     'Radians': ('std.math.toradians', I(1), I(1)),
     'Tangent': ('std.math.tan', I(1), I(1)),
     'Mass Addition': ('std.math.total', I(1), I(2)),
-    'Relative Differences': ('std.math.differences', I(1), I(1)),
     'Round To Decimal Place': ('std.math.rounddecimals', I(3), I(2)),
     'Series': ('std.math.sequence', I(3), I(1)),
     'Range': ('std.math.dividedomain', I(2), I(1)),
@@ -410,6 +409,11 @@ def conv_floating(ctx, o):
         ctx.src[sp['guid']] = (n, 0)
         stats['mapped'] += 1
         return
+    if t == 'Relative Differences':
+        # GH starts the result with a zero (same count as the input)
+        n = generic(ctx, o, 'std.math.differences', I(1), I(1))
+        ctx.set_data(n, 1, {'{0}': [{'t': 'bool', 'v': '1'}]})
+        return
     if t == 'Null Placeholder':
         pass
     if t in PARAMS:
@@ -455,6 +459,11 @@ def conv_component(ctx, o):
         approx['C# Script (Group By Max Sum)'] += 1
         generic(ctx, o, 'std.list.groupbysum', [{'L': 0, 'MaxLen': 1}.get(p['name']) for p in ins],
                 [None if p['name'] == 'out' else 0 for p in outs])
+        return
+    if t == 'Relative Differences':
+        # GH starts the result with a zero (same count as the input)
+        n = generic(ctx, o, 'std.math.differences', I(1), I(1))
+        ctx.set_data(n, 1, {'{0}': [{'t': 'bool', 'v': '1'}]})
         return
     if t == 'Null Placeholder':
         n = ctx.node(o, 'core.param.data')

@@ -61,7 +61,7 @@ Gesamt: **219 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Util | Square Root | `std.math.sqrt` | Square root of x. |
 | Util | Statistics | `std.math.statistics` | Sum, average, min, max, median, count of a list. |
 | Util | Total | `std.math.total` | Adds all values of a list (numbers, vectors or points; text is joined) and gives the running totals. |
-| Util | Differences | `std.math.differences` | Differences between consecutive values (b - a), one less than the input. |
+| Util | Differences | `std.math.differences` | Differences between consecutive values (b - a), one less than the input; optional leading zero keeps the count. |
 | Util | Round Decimals | `std.math.rounddecimals` | Rounds to a number of decimal places (negative = tens, hundreds …). Mode 0 = nearest, 1 = down, 2 = up. |
 
 ## Logic & Sets

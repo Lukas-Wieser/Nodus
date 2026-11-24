@@ -196,6 +196,13 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void DifferencesWithLeadingZero()
+        {
+            var (_, n) = One("std.math.differences", L(1.0, 3.0, 6.0), L(true));
+            Assert.Equal(new object[] { 0.0, 2.0, 3.0 }, n.Outputs[0].Data.AllData().ToArray());
+        }
+
+        [Fact]
         public void DeleteConsecutiveKeepsPaths()
         {
             var t = new DataTree();
