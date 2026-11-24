@@ -17,7 +17,11 @@ namespace Nodus.Editor
 
         public static readonly Brush CanvasBackground = B("#1E2227");
         public static readonly Brush GridLine = B("#262B31");
-        public static readonly Brush NodeBody = B("#2C323A");
+        public const string DefaultNodeBody = "#2C323A";
+        // node body brushes are not frozen: the body colour can be changed in the settings (UI thread only)
+        public static readonly SolidColorBrush NodeBody = new SolidColorBrush(C(DefaultNodeBody));
+        public static readonly SolidColorBrush BodyText = new SolidColorBrush(C("#E3E7EC"));
+        public static readonly SolidColorBrush BodyTextDim = new SolidColorBrush(C("#9AA5B1"));
         public static readonly Brush NodeBorder = B("#46505C");
         public static readonly Brush NodeSelected = B("#4FB0FF");
         public static readonly Brush Text = B("#E3E7EC");
@@ -57,7 +61,23 @@ namespace Nodus.Editor
             return HeaderOk;
         }
 
-        public static readonly Brush NodeBodyTop = B("#323942");
+        public static readonly SolidColorBrush NodeBodyTop = new SolidColorBrush(C("#323942"));
+
+        static Theme()
+        {
+            if (TryColor(UserSettings.Current.NodeColor, out var c)) SetNodeBody(c);
+        }
+
+        /// <summary>Sets the node body colour; the slightly lighter top and the text colours follow.</summary>
+        public static void SetNodeBody(Color c)
+        {
+            byte Up(byte v) => (byte)Math.Min(255, v + 7);
+            NodeBody.Color = c;
+            NodeBodyTop.Color = Color.FromRgb(Up(c.R), Up(c.G), Up(c.B));
+            bool light = (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255 > 0.55;
+            BodyText.Color = light ? C("#1B1D20") : C("#E3E7EC");
+            BodyTextDim.Color = light ? C("#4A525C") : C("#9AA5B1");
+        }
         public static readonly Brush HintText = B("#FFB454");
         public static readonly Brush Missing = B("#FF6B6B");
         public static readonly Brush FooterBackground = B("#262B31");

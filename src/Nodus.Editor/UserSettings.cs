@@ -17,6 +17,17 @@ namespace Nodus.Editor
         /// <summary>Text size of nodes and menus (1 = 100 %).</summary>
         public double FontScale { get; set; } = 1.0;
         public string CanvasColor { get; set; } = DefaultCanvasColor;
+        public string NodeColor { get; set; } = Theme.DefaultNodeBody;
+        /// <summary>Last colours chosen in the colour picker (newest first, max. 5).</summary>
+        public List<string> RecentColors { get; set; } = new List<string>();
+
+        public void AddRecentColor(string hex)
+        {
+            RecentColors.RemoveAll(x => string.Equals(x, hex, StringComparison.OrdinalIgnoreCase));
+            RecentColors.Insert(0, hex);
+            if (RecentColors.Count > 5) RecentColors.RemoveRange(5, RecentColors.Count - 5);
+            Save();
+        }
         public double PreviewWidth { get; set; } = 460;
         /// <summary>Additional folders with *.nodusc components (e.g. a company drive). The personal folder is always used.</summary>
         public List<string> ComponentFolders { get; set; } = new List<string>();
@@ -47,6 +58,9 @@ namespace Nodus.Editor
                 s.ShowPreview = B("ShowPreview", s.ShowPreview);
                 s.LargeNodeIcons = B("LargeNodeIcons", s.LargeNodeIcons);
                 try { if (j?["CanvasColor"] != null) s.CanvasColor = (string)j["CanvasColor"]; } catch { }
+                try { if (j?["NodeColor"] != null) s.NodeColor = (string)j["NodeColor"]; } catch { }
+                if (j?["RecentColors"] is JsonArray rc)
+                    foreach (var c in rc) if (!string.IsNullOrWhiteSpace((string)c) && s.RecentColors.Count < 5) s.RecentColors.Add((string)c);
                 try { if (j?["FontScale"] != null) s.FontScale = Math.Max(0.7, Math.Min(2.0, (double)j["FontScale"])); } catch { }
                 try { if (j?["PreviewWidth"] != null) s.PreviewWidth = Math.Max(200, (double)j["PreviewWidth"]); } catch { }
                 if (j?["ComponentFolders"] is JsonArray cf)
@@ -63,10 +77,13 @@ namespace Nodus.Editor
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
                 var arr = new JsonArray();
                 foreach (var f in ComponentFolders) arr.Add(f);
+                var rec = new JsonArray();
+                foreach (var c in RecentColors) rec.Add(c);
                 var j = new JsonObject
                 {
                     ["ShowRibbon"] = ShowRibbon, ["ShowLibraryTree"] = ShowLibraryTree, ["ShowPreview"] = ShowPreview,
                     ["LargeNodeIcons"] = LargeNodeIcons, ["CanvasColor"] = CanvasColor, ["PreviewWidth"] = PreviewWidth, ["FontScale"] = FontScale,
+                    ["NodeColor"] = NodeColor, ["RecentColors"] = rec,
                     ["ComponentFolders"] = arr,
                 };
                 File.WriteAllText(FilePath, j.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));

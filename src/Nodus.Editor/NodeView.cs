@@ -58,6 +58,9 @@ namespace Nodus.Editor
 
         public const double PortSize = 10;
 
+        /// <summary>Takes over the current node body colour (settings).</summary>
+        public void ApplyBodyColor() => Background = new LinearGradientBrush(Theme.NodeBodyTop.Color, Theme.NodeBody.Color, 90);
+
         public NodeView(Node node, GraphCanvas canvas)
         {
             Node = node;
@@ -65,7 +68,7 @@ namespace Nodus.Editor
             CornerRadius = new CornerRadius(7);
             BorderThickness = new Thickness(1.2);
             BorderBrush = Theme.NodeBorder;
-            Background = new LinearGradientBrush(((SolidColorBrush)Theme.NodeBodyTop).Color, ((SolidColorBrush)Theme.NodeBody).Color, 90);
+            ApplyBodyColor();
             MinWidth = 110;
             SnapsToDevicePixels = true;
             // The shadow/selection glow is a separate element behind the node (on the canvas shadow layer).
@@ -242,7 +245,7 @@ namespace Nodus.Editor
             foreach (var kv in _ports)
             {
                 kv.Value.Opacity = 1; kv.Value.Effect = null; kv.Value.RenderTransform = null;
-                if (_labelOf.TryGetValue(kv.Key, out var lbl)) { lbl.Opacity = 1; lbl.FontWeight = FontWeights.Normal; lbl.Foreground = Theme.TextDim; }
+                if (_labelOf.TryGetValue(kv.Key, out var lbl)) { lbl.Opacity = 1; lbl.FontWeight = FontWeights.Normal; lbl.Foreground = Theme.BodyTextDim; }
             }
             Refresh();   // restores the colors of the input labels
         }
@@ -420,7 +423,7 @@ namespace Nodus.Editor
                 VerticalAlignment = VerticalAlignment.Center,
             };
             _ports[p] = el;
-            var label = new TextBlock { Text = p.Name, Foreground = Theme.TextDim, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Tag = p };
+            var label = new TextBlock { Text = p.Name, Foreground = Theme.BodyTextDim, FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Tag = p };
             if (optional && ((InputPort)p).Optional) label.FontStyle = FontStyles.Italic;
             if (input) _inputLabels[(InputPort)p] = label;
             _portLabels.Add(label);
@@ -467,7 +470,7 @@ namespace Nodus.Editor
                 case SliderNode s:
                 {
                     var panel = new DockPanel { Margin = new Thickness(6, 4, 6, 0), Width = 200, ToolTip = "Double-click to type a value" };
-                    _sliderValue = new TextBlock { Foreground = Theme.Text, Width = 52, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+                    _sliderValue = new TextBlock { Foreground = Theme.BodyText, Width = 52, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
                     DockPanel.SetDock(_sliderValue, Dock.Right);
                     _slider = new Slider { VerticalAlignment = VerticalAlignment.Center };
                     _slider.ValueChanged += (o, e) =>
@@ -531,7 +534,7 @@ namespace Nodus.Editor
                 case BooleanParamNode bp:
                 {
                     var ip = bp.Inputs[0];
-                    _paramCheck = new CheckBox { Margin = new Thickness(8, 4, 8, 0), Foreground = Theme.Text, IsThreeState = false, ToolTip = "Value when nothing is connected (click to switch)" };
+                    _paramCheck = new CheckBox { Margin = new Thickness(8, 4, 8, 0), Foreground = Theme.BodyText, IsThreeState = false, ToolTip = "Value when nothing is connected (click to switch)" };
                     _paramCheck.Click += (o, e) =>
                     {
                         _canvas.SetPersistentFromText(ip, _paramCheck.IsChecked == true ? "True" : "False");
@@ -568,7 +571,7 @@ namespace Nodus.Editor
                 }
                 case ToggleNode t:
                 {
-                    _toggle = new CheckBox { Content = "", Margin = new Thickness(8, 4, 8, 0), Foreground = Theme.Text };
+                    _toggle = new CheckBox { Content = "", Margin = new Thickness(8, 4, 8, 0), Foreground = Theme.BodyText };
                     _toggle.Click += (o, e) => { t.Value = _toggle.IsChecked == true; _toggle.Content = t.Value ? "True" : "False"; _canvas.RequestSolve(); };
                     return _toggle;
                 }
@@ -686,7 +689,7 @@ namespace Nodus.Editor
 
         /// <summary>Called when the canvas zoom changes: selection stays visible when zoomed out.</summary>
         /// <summary>Below this zoom only the node body is drawn (no texts, symbols, ports).</summary>
-        public const double DetailZoom = 0.3;
+        public const double DetailZoom = 0.45;
         private bool _lowDetail;
 
         public void SetZoom(double zoom)
@@ -748,7 +751,7 @@ namespace Nodus.Editor
                     if (mod.HasFlag(PortModifier.Compact)) suffix += " ~";
                     if (mod.HasFlag(PortModifier.Reverse)) suffix += " ⇄";
                     kv.Value.Text = kv.Key.Name + (kv.Key.IsRequired ? " *" : "") + suffix;
-                    kv.Value.Foreground = kv.Key.IsMissing ? Theme.Missing : mod != PortModifier.None ? Theme.ModifierMark : Theme.TextDim;
+                    kv.Value.Foreground = kv.Key.IsMissing ? Theme.Missing : mod != PortModifier.None ? Theme.ModifierMark : Theme.BodyTextDim;
                 }
                 foreach (var kv in _ports)
                 {

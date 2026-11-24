@@ -185,6 +185,14 @@ namespace Nodus.Editor
             settings.Items.Add(largeIcons);
             settings.Items.Add(M("_Text size…", a: EditFontScale));
             settings.Items.Add(bg);
+            settings.Items.Add(M("_Node color…", a: () =>
+            {
+                var old = Theme.NodeBody.Color;
+                void Live(Color c) { Theme.SetNodeBody(c); _canvas.ApplyBodyColor(); }
+                var dlg = new ColorPickerDialog(old, "Node color", Live, ParseColor(Theme.DefaultNodeBody)) { Owner = this };
+                if (dlg.ShowDialog() == true) { _settings.NodeColor = ColorPickerDialog.Hex(dlg.Color); _settings.Save(); Live(dlg.Color); }
+                else Live(old);   // undo the live preview
+            }));
             settings.Items.Add(new Separator());
             settings.Items.Add(M("Component _folders…", a: EditComponentFolders));
             menu.Items.Add(settings);

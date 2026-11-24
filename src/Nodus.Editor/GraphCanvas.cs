@@ -325,6 +325,11 @@ namespace Nodus.Editor
         }
 
         /// <summary>Rebuilds all node views of the current graph (after nodes were replaced from outside).</summary>
+        public void ApplyBodyColor()
+        {
+            foreach (var v in _views.Values) v.ApplyBodyColor();
+        }
+
         public void ReloadViews(IEnumerable<Node> select = null)
         {
             _nodeLayer.Children.Clear();
@@ -728,6 +733,27 @@ namespace Nodus.Editor
                 mi.Icon = new Rectangle { Width = 12, Height = 12, Fill = new SolidColorBrush(ParseColor(c.Hex, Colors.Gray)) };
                 colors.Items.Add(mi);
             }
+            // recently picked colours (max. 5) and the picker
+            var recent = UserSettings.Current.RecentColors.Where(h => !GroupColors.Any(c => string.Equals(c.Hex, h, StringComparison.OrdinalIgnoreCase))).ToList();
+            if (recent.Count > 0) colors.Items.Add(new Separator());
+            foreach (var h in recent)
+            {
+                var hh = h;
+                var mi = Item(h, () => { Snapshot(); g.Color = hh; SetDirty(true); UpdateGroups(); }, string.Equals(g.Color, h, StringComparison.OrdinalIgnoreCase));
+                mi.Icon = new Rectangle { Width = 12, Height = 12, Fill = new SolidColorBrush(ParseColor(h, Colors.Gray)) };
+                colors.Items.Add(mi);
+            }
+            colors.Items.Add(new Separator());
+            colors.Items.Add(Item("Choose color…", () =>
+            {
+                var old = g.Color;
+                var dlg = new ColorPickerDialog(ParseColor(old, Color.FromRgb(0x5B, 0x8D, 0xEF)), "Group color",
+                                                c => { g.Color = ColorPickerDialog.Hex(c); UpdateGroups(); }) { Owner = Window.GetWindow(this) };
+                bool ok = dlg.ShowDialog() == true;
+                g.Color = old;
+                if (ok) { Snapshot(); g.Color = ColorPickerDialog.Hex(dlg.Color); SetDirty(true); }
+                UpdateGroups();
+            }));
             m.Items.Add(colors);
             m.Items.Add(Item("Select nodes", () => SelectGroup(g)));
             m.Items.Add(Item("Add selected nodes", () =>

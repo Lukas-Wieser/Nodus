@@ -45,6 +45,14 @@ namespace Nodus.Editor
                 for (int i = 0; i < 12; i++) palette.Children.Add(Swatch(FromHsv(i * 30, sat[r], val[r])));
             root.Children.Add(new TextBlock { Text = "Palette", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
             root.Children.Add(palette);
+            var recentColors = UserSettings.Current.RecentColors;
+            if (recentColors.Count > 0)
+            {
+                root.Children.Add(new TextBlock { Text = "Recent", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
+                var rp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
+                foreach (var h in recentColors) if (TryParse(h, out var rc)) rp.Children.Add(Swatch(rc));
+                root.Children.Add(rp);
+            }
 
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -82,6 +90,7 @@ namespace Nodus.Editor
             }
             var ok = new Button { Content = "OK", Width = 80, IsDefault = true, Margin = new Thickness(0, 0, 6, 0) };
             ok.Click += (s, e) => DialogResult = true;
+            Closed += (s, e) => { if (DialogResult == true) UserSettings.Current.AddRecentColor(Hex(Color)); };
             var cancel = new Button { Content = "Cancel", Width = 80, IsCancel = true };
             DockPanel.SetDock(cancel, Dock.Right); DockPanel.SetDock(ok, Dock.Right);
             bottom.Children.Add(cancel);

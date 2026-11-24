@@ -627,14 +627,14 @@ def cluster_def(o, defs):
             sp = io['self']
             if sp['guid'] in in_hooks:
                 outer = in_hooks[sp['guid']]
-                nn = inner.node(io, 'core.component.input', label=outer['nick'] or outer['name'] or 'In', state={'optional': '1'})
+                nn = inner.node(io, 'core.component.input', label=sp['nick'] or outer['nick'] or outer['name'] or 'In', state={'optional': '1'})
                 inner.set_data(nn, 0, pdata_json(sp.get('pdata')))
                 inner.src[sp['guid']] = (nn, 0)
                 hooks.append(('in', sp['guid'], nn))
                 continue
             if sp['guid'] in out_hooks:
                 outer = out_hooks[sp['guid']]
-                nn = inner.node(io, 'core.component.output', label=outer['nick'] or outer['name'] or 'Out')
+                nn = inner.node(io, 'core.component.output', label=sp['nick'] or outer['nick'] or outer['name'] or 'Out')
                 inner.connect_param(sp, [(nn, 0)])
                 hooks.append(('out', sp['guid'], nn))
                 continue
@@ -662,12 +662,28 @@ def cluster_def(o, defs):
     slug = re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-') or 'cluster'
     # the id follows the converted content: a changed conversion never collides with an older definition
     # of the same cluster that is already known (library, other open file)
-    ch = hashlib.sha1(json.dumps(inner.graph_json(), ensure_ascii=False, indent=1).encode('utf-8')).hexdigest()[:8]
+    # identical content (ids and hook labels aside) = one shared definition, also for copies of a cluster with other inner GUIDs
+    # hook labels are left out: GH names them per copy (e.g. 'S(0)'/'S(1)'), the first copy's labels win
+    hl = [(n, n.get('label')) for n in inner.nodes if 'label' in n and n['type'] in ('core.component.input', 'core.component.output')]
+    for n, _ in hl:
+        n['label'] = ''
+    text = json.dumps(inner.graph_json(), ensure_ascii=False, indent=1)
+    for n, lab in hl:
+        n['label'] = lab
+    for k, i in enumerate([n['id'] for n in inner.nodes] + [g['id'] for g in inner.groups]):
+        text = text.replace(i, f'#{k}')
+    ch = hashlib.sha1(text.encode('utf-8')).hexdigest()[:8]
+    if ch in BYCONTENT:
+        d = dict(BYCONTENT[ch], _inorder=order['in'], _outorder=order['out'])
+        defs[h] = d
+        stats['shared cluster copies'] += 1
+        return d
     d = {'format': 'nodus-component', 'id': f'custom.{slug}.{ch}', 'name': name, 'category': 'Imported',
          'subcategory': 'Clusters', 'description': f'Imported cluster "{name}".', 'keywords': 'imported cluster',
          'symbol': '', 'revision': 1, 'kind': 'component', 'graph': inner.graph_json(),
          '_inorder': order['in'], '_outorder': order['out']}
     defs[h] = d
+    BYCONTENT[ch] = d
     stats['cluster definitions'] += 1
     return d
 
@@ -690,6 +706,7 @@ def place_hooks(inner, hooks, objs):
         nd['x'], nd['y'] = round(od['x'] + dx, 1), od['y']
 
 
+BYCONTENT = {}   # content hash -> definition
 CANON = {}   # component guid -> most frequent name in the file (params can carry custom names)
 
 
@@ -744,7 +761,11 @@ def main():
     top.resolve()
     add_groups(top, objs)
     comps = []
+    seen = set()
     for d in defs.values():
+        if d['id'] in seen:
+            continue
+        seen.add(d['id'])
         d = dict(d); d.pop('_inorder'); d.pop('_outorder')
         comps.append(d)
     g = top.graph_json({'description': f'Imported from {os.path.basename(a.input)} with gh2nodus. Tekla parts are created when "Run" is on (default).'})

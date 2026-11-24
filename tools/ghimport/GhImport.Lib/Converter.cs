@@ -95,6 +95,7 @@ namespace Nodus.GhImport
         private sealed class Defs
         {
             public readonly Dictionary<string, ClusterDef> ByHash = new Dictionary<string, ClusterDef>();
+            public readonly Dictionary<string, ClusterDef> ByContent = new Dictionary<string, ClusterDef>();
             public readonly List<ClusterDef> List = new List<ClusterDef>();
         }
 
@@ -877,7 +878,7 @@ namespace Nodus.GhImport
                     var sp = io.Self;
                     if (sp.Guid != null && inHooks.TryGetValue(sp.Guid, out var outer))
                     {
-                        var nn = inner.Node(io, "core.component.input", label: FirstNonEmpty(outer.Nick, outer.Name, "In"), state: S(("optional", "1")));
+                        var nn = inner.Node(io, "core.component.input", label: FirstNonEmpty(sp.Nick, outer.Nick, outer.Name, "In"), state: S(("optional", "1")));
                         inner.SetData(nn, 0, PDataJson(sp.PData));
                         inner.Src[sp.Guid] = (nn, 0);
                         hooks.Add(("in", sp.Guid, nn));
@@ -885,7 +886,7 @@ namespace Nodus.GhImport
                     }
                     if (sp.Guid != null && outHooks.TryGetValue(sp.Guid, out outer))
                     {
-                        var nn = inner.Node(io, "core.component.output", label: FirstNonEmpty(outer.Nick, outer.Name, "Out"));
+                        var nn = inner.Node(io, "core.component.output", label: FirstNonEmpty(sp.Nick, outer.Nick, outer.Name, "Out"));
                         inner.ConnectParam(sp, nn, 0);
                         hooks.Add(("out", sp.Guid, nn));
                         continue;
@@ -925,17 +926,37 @@ namespace Nodus.GhImport
             }
             var slug = Regex.Replace(name.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
             if (slug.Length == 0) slug = "cluster";
+            // identical content (ids and hook labels aside) = one shared definition, also for copies of a cluster with other inner GUIDs
+            // hook labels are left out: GH names them per copy (e.g. "S(0)"/"S(1)"), the first copy's labels win
+            var hl = inner.Nodes.Where(n => n.ContainsKey("label")).Where(n => (string)n["type"] == "core.component.input" || (string)n["type"] == "core.component.output")
+                .Select(n => (n, n["label"])).ToList();
+            foreach (var (n, _) in hl) n["label"] = "";
+            var text = MiniJson.Write(inner.GraphJson());
+            foreach (var (n, l) in hl) n["label"] = l;
+            int ki = 0;
+            foreach (var id in inner.Nodes.Select(n => (string)n["id"]).Concat(inner.Groups.Select(g => (string)g["id"])).ToList())
+                text = text.Replace(id, "#" + (ki++).ToString(CultureInfo.InvariantCulture));
+            string ch;
+            using (var sha = SHA1.Create()) ch = string.Concat(sha.ComputeHash(Encoding.UTF8.GetBytes(text)).Take(4).Select(b => b.ToString("x2")));
+            if (defs.ByContent.TryGetValue(ch, out var same))
+            {
+                var shared = new ClusterDef { Json = same.Json, InOrder = order["in"], OutOrder = order["out"] };
+                defs.ByHash[h] = shared;
+                _stats.Add("shared cluster copies");
+                return shared;
+            }
             var d = new ClusterDef
             {
                 Json = new J
                 {
-                    ["format"] = "nodus-component", ["id"] = $"custom.{slug}.{ContentHash(inner.GraphJson())}", ["name"] = name, ["category"] = "Imported",
+                    ["format"] = "nodus-component", ["id"] = $"custom.{slug}.{ch}", ["name"] = name, ["category"] = "Imported",
                     ["subcategory"] = "Clusters", ["description"] = $"Imported cluster \"{name}\".", ["keywords"] = "imported cluster",
                     ["symbol"] = "", ["revision"] = 1, ["kind"] = "component", ["graph"] = inner.GraphJson(),
                 },
                 InOrder = order["in"], OutOrder = order["out"],
             };
             defs.ByHash[h] = d;
+            defs.ByContent[ch] = d;
             defs.List.Add(d);
             _stats.Add("cluster definitions");
             return d;
@@ -959,12 +980,6 @@ namespace Nodus.GhImport
         }
 
         /// <summary>The id follows the converted content: a changed conversion never collides with an older known definition.</summary>
-        private static string ContentHash(J graph)
-        {
-            using (var sha = SHA1.Create())
-                return string.Concat(sha.ComputeHash(Encoding.UTF8.GetBytes(MiniJson.Write(graph))).Take(4).Select(b => b.ToString("x2")));
-        }
-
         private static string FirstNonEmpty(params string[] s) => s.First(x => !string.IsNullOrEmpty(x));
 
         private void BuildCanon(List<GObj> objs)
