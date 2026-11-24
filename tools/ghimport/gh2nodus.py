@@ -254,8 +254,8 @@ SPEC = {
     'Trim Tree': ('std.tree.droplast', I(2), I(1)),
     'Flatten Tree': ('std.tree.collapse', I(2), I(1)),
     'Graft Tree': ('std.tree.separate', I(1), I(1)),
-    # GH 'Front' is not mapped: the reference results match removing all shared indices (Front=true included)
-    'Simplify Tree': ('std.tree.stripprefix', [0, None], I(1)),
+    # GH 'Front' only: removes shared leading indices (confirmed against GH)
+    'Simplify Tree': ('std.tree.stripprefix', [0, 1], I(1)),
     'Unflatten Tree': ('std.tree.reshape', I(2), I(1)),
     'Flip Matrix': ('std.tree.transpose', I(1), I(1)),
     'Flip Last': ('std.tree.swaplast', I(1), I(1)),
