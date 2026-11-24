@@ -156,11 +156,6 @@ namespace Nodus.Editor
             edit.Items.Add(M("Add _node…", AddCmd, gesture: "Ctrl+Space / double click"));
             menu.Items.Add(edit);
 
-            var view = new MenuItem { Header = "_View", Foreground = Theme.Text };
-            view.Items.Add(M("Zoom to _fit", FitCmd, gesture: "Ctrl+Shift+F"));
-            view.Items.Add(M("3D _preview on/off", PreviewCmd, gesture: "F9"));
-            menu.Items.Add(view);
-
             var settings = new MenuItem { Header = "S_ettings", Foreground = Theme.Text };
             var showRibbon = new MenuItem { Header = "Show node _ribbon", IsCheckable = true, IsChecked = _settings.ShowRibbon, Foreground = Brushes.Black };
             showRibbon.Click += (s, e) => { _settings.ShowRibbon = showRibbon.IsChecked; _settings.Save(); ApplyLayoutSettings(); };
@@ -209,6 +204,8 @@ namespace Nodus.Editor
                 System.Diagnostics.Process.Start("explorer.exe", "\"" + UserSettings.PersonalComponentFolder + "\"");
             }));
             comp.Items.Add(M("_Reload component library", a: () => { LoadComponents(); _status.Text = $"{ComponentLibrary.All.Count} custom node(s) loaded."; }));
+            comp.Items.Add(new Separator());
+            comp.Items.Add(M("Zoom to _fit", FitCmd, gesture: "Ctrl+Shift+F"));
             menu.Items.Add(comp);
 
             var solve = new MenuItem { Header = "_Solution", Foreground = Theme.Text };
