@@ -10,6 +10,8 @@ namespace Nodus.Core.Graph
     {
         public SkipIterationException(string message, MessageLevel level = MessageLevel.Warning) : base(message) { Level = level; }
         public MessageLevel Level { get; }
+        /// <summary>The iteration had data that could not be used: item outputs get a null item instead of nothing.</summary>
+        public bool YieldsNull { get; set; }
     }
 
     /// <summary>
@@ -102,7 +104,7 @@ namespace Nodus.Core.Graph
                 if (port.Optional) return default;
                 throw new SkipIterationException($"Input '{port.Name}' has no value.");
             }
-            throw new SkipIterationException($"Input '{port.Name}' has an invalid value.");
+            throw new SkipIterationException($"Input '{port.Name}' has an invalid value.") { YieldsNull = true };
         }
 
         public T Get<T>(string input) => Get<T>(IndexOf(input));
@@ -111,6 +113,9 @@ namespace Nodus.Core.Graph
         public T GetOrDefault<T>(string input, T fallback) => GetOrDefault(IndexOf(input), fallback);
 
         /// <summary>Raw (unconverted) item value; null when missing.</summary>
+        /// <summary>True when the input has a null item in this iteration (not just no data).</summary>
+        public bool IsNullItem(int input) => InputValues[input] == null;
+
         public object GetRaw(int input)
         {
             var v = InputValues[input];

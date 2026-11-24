@@ -225,6 +225,10 @@ namespace Nodus.Core.Graph
                     catch (SkipIterationException sk)
                     {
                         node.AddMessage(sk.Level, sk.Message);
+                        // unusable data keeps its place in the result as null (item outputs only)
+                        if (sk.YieldsNull)
+                            for (int o = 0; o < node.Outputs.Count; o++)
+                                if (node.Outputs[o].Access == Access.Item) results[o].Add(null, path);
                         continue;
                     }
 

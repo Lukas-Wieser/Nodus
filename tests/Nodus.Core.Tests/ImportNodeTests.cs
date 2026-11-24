@@ -146,10 +146,12 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
-        public void MultiplyPointAndVectorIsDotProduct()
+        public void MultiplyPointAndVectorIsComponentWise()
         {
-            var (_, n) = One("std.math.multiply", DataTree.FromItem(new Point3(1, 2, 3)), DataTree.FromItem(new Vector3(0, 1, 0)));
-            Assert.Equal(2.0, n.Outputs[0].Data.AllData().Single());
+            var (_, n) = One("std.math.multiply", DataTree.FromItem(new Point3(1, 2, 3)), DataTree.FromItem(new Vector3(4, 5, 6)));
+            Assert.Equal(new Point3(4, 10, 18), n.Outputs[0].Data.AllData().Single());
+            var (_, v) = One("std.math.multiply", DataTree.FromItem(new Vector3(0, -2750, 28600)), DataTree.FromItem(new Vector3(0, -1, 0)));
+            Assert.Equal(2750.0, v.Outputs[0].Data.AllData().Single());
         }
     
 

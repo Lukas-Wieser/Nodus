@@ -53,8 +53,9 @@ namespace Nodus.Nodes.Standard
             if (a is Point3 p && Num(b, out var h)) return p * h;
             if (b is Point3 q && Num(a, out var k)) return q * k;
             if (a is Vector3 v1 && b is Vector3 v2) return Vector3.Dot(v1, v2);
-            if (a is Point3 p1 && b is Vector3 v3) return p1.X * v3.X + p1.Y * v3.Y + p1.Z * v3.Z;   // point as position vector · vector
-            if (a is Vector3 v4 && b is Point3 p2) return p2.X * v4.X + p2.Y * v4.Y + p2.Z * v4.Z;
+            // point × vector: component-wise, result is a point (vector × vector stays the dot product)
+            if (a is Point3 p1 && b is Vector3 v3) return new Point3(p1.X * v3.X, p1.Y * v3.Y, p1.Z * v3.Z);
+            if (a is Vector3 v4 && b is Point3 p2) return new Point3(p2.X * v4.X, p2.Y * v4.Y, p2.Z * v4.Z);
             if (a is Point3 p3 && b is Point3 p4) return p3.X * p4.X + p3.Y * p4.Y + p3.Z * p4.Z;
             throw new InvalidOperationException($"Cannot multiply {ValueConverter.Describe(a)} and {ValueConverter.Describe(b)}.");
         }
@@ -86,8 +87,12 @@ namespace Nodus.Nodes.Standard
         /// <summary>A connected but empty operand is left out: the result is the other operand.</summary>
         protected virtual bool PassThroughB => true;
 
+        /// <summary>A null item as operand: Add leaves it out, the other operators give null.</summary>
+        protected virtual bool NullGivesNull => true;
+
         protected override void Solve(SolveAccess da)
         {
+            if (NullGivesNull && (da.IsNullItem(0) || da.IsNullItem(1))) { da.Set(0, null); return; }
             var a = da.GetRaw(0);
             var b = da.GetRaw(1);
             if (a == null && b == null) throw new SkipIterationException("Operands missing.");
@@ -102,7 +107,7 @@ namespace Nodus.Nodes.Standard
     }
 
     [Node("std.math.add", "Add", "Math", "Operators", Description = "A + B (numbers, points, vectors, text).", Keywords = "plus sum +")]
-    public sealed class AddNode : BinaryOpNode { protected override object Op(object a, object b) => Arith.Add(a, b); }
+    public sealed class AddNode : BinaryOpNode { protected override bool NullGivesNull => false; protected override object Op(object a, object b) => Arith.Add(a, b); }
 
     [Node("std.math.subtract", "Subtract", "Math", "Operators", Description = "A - B.", Keywords = "minus difference -")]
     public sealed class SubtractNode : BinaryOpNode { protected override bool PassThroughB => false; protected override object Op(object a, object b) => Arith.Sub(a, b); }
