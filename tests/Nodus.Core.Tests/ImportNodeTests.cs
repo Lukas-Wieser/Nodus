@@ -280,6 +280,11 @@ namespace Nodus.Core.Tests
             var t = new DataTree();
             t.AddRange(new object[] { 3160.0, 3160.0 }, DataPath.Parse("{1;0}"));
             Assert.Equal("{1}", t.Simplify().Paths.Single().ToString());
+            // several branches: shared positions go, empty branches stay (GH)
+            var u = new DataTree();
+            u.AddRange(new object[] { 1.0 }, DataPath.Parse("{2;0;1}"));
+            u.EnsureBranch(DataPath.Parse("{2;0;2}"));
+            Assert.Equal(new[] { "{1}", "{2}" }, u.Simplify().Paths.Select(p => p.ToString()).ToArray());
         }
 
         [Fact]
