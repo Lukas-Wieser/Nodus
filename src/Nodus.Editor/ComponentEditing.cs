@@ -56,7 +56,7 @@ namespace Nodus.Editor
         public static void Edit(GraphCanvas canvas, ComponentNode node)
         {
             var def = ComponentLibrary.Find(node.Definition.Id) ?? node.Definition;
-            var win = new ComponentEditorWindow(def) { Owner = Window.GetWindow(canvas) };
+            var win = new ComponentEditorWindow(def, node) { Owner = Window.GetWindow(canvas) };
             if (win.ShowDialog() != true) return;
             canvas.Snapshot();
             ComponentLibrary.UpdateInstances(canvas.Graph, def);
@@ -264,7 +264,9 @@ namespace Nodus.Editor
         private readonly GraphCanvas _canvas = new GraphCanvas { SolveDisabled = true };
         private readonly CheckBox _save;
 
-        public ComponentEditorWindow(ComponentDefinition def)
+        /// <param name="instance">Instance the editor was opened from: its current input data (and the remote senders around it)
+        /// feed the live preview. Null = edit without data (default values only).</param>
+        public ComponentEditorWindow(ComponentDefinition def, ComponentNode instance = null)
         {
             _def = def;
             Title = $"Edit custom node – {def.Name}";
@@ -322,7 +324,16 @@ namespace Nodus.Editor
             dock.Children.Add(work);
             Content = dock;
 
-            _canvas.LoadGraph(GraphSerializer.Deserialize(def.Graph).Graph);
+            var graph = GraphSerializer.Deserialize(def.Graph).Graph;
+            if (instance?.InnerGraph != null)
+            {
+                // snapshot of the data that currently reaches the instance (same node ids as in the definition)
+                foreach (var ci in graph.Nodes.OfType<ComponentInputNode>())
+                    if (instance.InnerGraph.Find(ci.Id) is ComponentInputNode src && src.Injected != null)
+                        ci.Injected = src.Injected.Duplicate();
+                graph.Host = instance;   // remote receivers inside find the senders of the surrounding graph
+            }
+            _canvas.LoadGraph(graph);
             Loaded += (s, e) => { _canvas.ZoomToFit(); _canvas.Focus(); };
             Closed += (s, e) =>
             {
