@@ -68,7 +68,7 @@ namespace Nodus.Editor
 
         static Theme()
         {
-            ApplyMode(UserSettings.Current.LightMode);
+            ApplyMode(LightChrome(UserSettings.Current));
             if (TryColor(UserSettings.Current.NodeColor, out var c)) SetNodeBody(c);
         }
 
@@ -144,6 +144,14 @@ namespace Nodus.Editor
 
         public const string DarkCanvas = "#1E2227", LightCanvas = "#D4D4D4", LightNodeBody = "#E8E8E8";
         public static bool Light { get; private set; }
+
+        /// <summary>Light chrome in light mode, and in user mode when the canvas colour is light.</summary>
+        public static bool LightChrome(UserSettings s)
+        {
+            if (s.ColorMode == "light") return true;
+            if (s.ColorMode != "user" || !TryColor(s.CanvasColor, out var c)) return false;
+            return (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255 > 0.55;
+        }
 
         /// <summary>Switches the chrome, header, text, border and wire colours between dark and light mode.</summary>
         public static void ApplyMode(bool light)

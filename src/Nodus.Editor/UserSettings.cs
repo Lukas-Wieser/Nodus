@@ -18,7 +18,10 @@ namespace Nodus.Editor
         public double FontScale { get; set; } = 1.0;
         public string CanvasColor { get; set; } = DefaultCanvasColor;
         public string NodeColor { get; set; } = Theme.DefaultNodeBody;
-        public bool LightMode { get; set; } = false;
+        /// <summary>Colour mode: "dark", "light" or "user" (own canvas/node colours, kept while another mode is active).</summary>
+        public string ColorMode { get; set; } = "dark";
+        public string UserCanvasColor { get; set; } = DefaultCanvasColor;
+        public string UserNodeColor { get; set; } = Theme.DefaultNodeBody;
         /// <summary>Last colours chosen in the colour picker (newest first, max. 5).</summary>
         public List<string> RecentColors { get; set; } = new List<string>();
 
@@ -58,9 +61,18 @@ namespace Nodus.Editor
                 s.ShowLibraryTree = B("ShowLibraryTree", s.ShowLibraryTree);
                 s.ShowPreview = B("ShowPreview", s.ShowPreview);
                 s.LargeNodeIcons = B("LargeNodeIcons", s.LargeNodeIcons);
-                s.LightMode = B("LightMode", s.LightMode);
+                if (B("LightMode", false)) s.ColorMode = "light";   // older settings
+                try { if (j?["ColorMode"] != null) s.ColorMode = (string)j["ColorMode"]; } catch { }
+                try { if (j?["UserCanvasColor"] != null) s.UserCanvasColor = (string)j["UserCanvasColor"]; } catch { }
+                try { if (j?["UserNodeColor"] != null) s.UserNodeColor = (string)j["UserNodeColor"]; } catch { }
                 try { if (j?["CanvasColor"] != null) s.CanvasColor = (string)j["CanvasColor"]; } catch { }
                 try { if (j?["NodeColor"] != null) s.NodeColor = (string)j["NodeColor"]; } catch { }
+                if (j?["ColorMode"] == null && s.ColorMode == "dark" &&
+                    (!string.Equals(s.CanvasColor, DefaultCanvasColor, StringComparison.OrdinalIgnoreCase) || !string.Equals(s.NodeColor, Theme.DefaultNodeBody, StringComparison.OrdinalIgnoreCase)))
+                {
+                    // own colours from before the colour modes existed
+                    s.ColorMode = "user"; s.UserCanvasColor = s.CanvasColor; s.UserNodeColor = s.NodeColor;
+                }
                 if (j?["RecentColors"] is JsonArray rc)
                     foreach (var c in rc) if (!string.IsNullOrWhiteSpace((string)c) && s.RecentColors.Count < 5) s.RecentColors.Add((string)c);
                 try { if (j?["FontScale"] != null) s.FontScale = Math.Max(0.7, Math.Min(2.0, (double)j["FontScale"])); } catch { }
@@ -85,7 +97,7 @@ namespace Nodus.Editor
                 {
                     ["ShowRibbon"] = ShowRibbon, ["ShowLibraryTree"] = ShowLibraryTree, ["ShowPreview"] = ShowPreview,
                     ["LargeNodeIcons"] = LargeNodeIcons, ["CanvasColor"] = CanvasColor, ["PreviewWidth"] = PreviewWidth, ["FontScale"] = FontScale,
-                    ["NodeColor"] = NodeColor, ["LightMode"] = LightMode, ["RecentColors"] = rec,
+                    ["NodeColor"] = NodeColor, ["ColorMode"] = ColorMode, ["UserCanvasColor"] = UserCanvasColor, ["UserNodeColor"] = UserNodeColor, ["RecentColors"] = rec,
                     ["ComponentFolders"] = arr,
                 };
                 File.WriteAllText(FilePath, j.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));

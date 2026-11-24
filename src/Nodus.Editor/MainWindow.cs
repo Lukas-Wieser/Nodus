@@ -170,21 +170,27 @@ namespace Nodus.Editor
             _showPreviewItem.Click += (s, e) => TogglePreview(_showPreviewItem.IsChecked);
             var largeIcons = new MenuItem { Header = "_Large node symbols", IsCheckable = true, IsChecked = _settings.LargeNodeIcons, Foreground = Brushes.Black };
             largeIcons.Click += (s, e) => { _settings.LargeNodeIcons = largeIcons.IsChecked; _settings.Save(); _canvas.ReloadViews(_canvas.SelectedViews.Select(v => v.Node).ToList()); };
-            var lightMode = new MenuItem { Header = "Light _mode", IsCheckable = true, IsChecked = _settings.LightMode, Foreground = Brushes.Black };
-            lightMode.Click += (s, e) => SetLightMode(lightMode.IsChecked);
+            var modeMenu = new MenuItem { Header = "Color _mode", Foreground = Brushes.Black };
+            foreach (var (key, label) in new[] { ("dark", "_Dark mode"), ("light", "_Light mode"), ("user", "_User mode") })
+            {
+                var mi = new MenuItem { Header = label, IsCheckable = true, Tag = key };
+                mi.Click += (s, e) => SetColorMode(key);
+                modeMenu.Items.Add(mi);
+            }
+            modeMenu.SubmenuOpened += (s, e) => { foreach (MenuItem mi in modeMenu.Items) mi.IsChecked = (string)mi.Tag == _settings.ColorMode; };
             var bg = M("_Background color…", a: () =>
             {
                 var old = _settings.CanvasColor;
                 var dlg = new ColorPickerDialog(ParseColor(old), "Background color", c => _canvas.Background = new SolidColorBrush(c),
                                                 ParseColor(Theme.Light ? Theme.LightCanvas : Theme.DarkCanvas)) { Owner = this };
-                if (dlg.ShowDialog() == true) SetCanvasColor(ColorPickerDialog.Hex(dlg.Color));
+                if (dlg.ShowDialog() == true) { ToUserMode(); _settings.UserCanvasColor = ColorPickerDialog.Hex(dlg.Color); SetColorMode("user"); }
                 else _canvas.Background = new SolidColorBrush(ParseColor(old));   // undo the live preview
             });
             settings.Items.Add(showRibbon);
             settings.Items.Add(showTree);
             settings.Items.Add(_showPreviewItem);
             settings.Items.Add(new Separator());
-            settings.Items.Add(lightMode);
+            settings.Items.Add(modeMenu);
             settings.Items.Add(largeIcons);
             settings.Items.Add(M("_Text size…", a: EditFontScale));
             settings.Items.Add(bg);
@@ -193,7 +199,7 @@ namespace Nodus.Editor
                 var old = Theme.NodeBody.Color;
                 void Live(Color c) { Theme.SetNodeBody(c); _canvas.ApplyBodyColor(); }
                 var dlg = new ColorPickerDialog(old, "Node color", Live, ParseColor(Theme.Light ? Theme.LightNodeBody : Theme.DefaultNodeBody)) { Owner = this };
-                if (dlg.ShowDialog() == true) { _settings.NodeColor = ColorPickerDialog.Hex(dlg.Color); _settings.Save(); Live(dlg.Color); }
+                if (dlg.ShowDialog() == true) { ToUserMode(); _settings.UserNodeColor = ColorPickerDialog.Hex(dlg.Color); SetColorMode("user"); }
                 else Live(old);   // undo the live preview
             }));
             settings.Items.Add(new Separator());
@@ -325,25 +331,25 @@ namespace Nodus.Editor
         }
 
         /// <summary>Dark/light mode: also resets canvas and node colour to the colours of the mode.</summary>
-        private void SetLightMode(bool light)
+        /// <summary>A colour picked in dark/light mode switches to user mode; the other colour starts from the current one.</summary>
+        private void ToUserMode()
         {
-            _settings.LightMode = light;
-            _settings.CanvasColor = light ? Theme.LightCanvas : Theme.DarkCanvas;
-            _settings.NodeColor = light ? Theme.LightNodeBody : Theme.DefaultNodeBody;
+            if (_settings.ColorMode == "user") return;
+            _settings.UserCanvasColor = _settings.CanvasColor;
+            _settings.UserNodeColor = _settings.NodeColor;
+        }
+
+        /// <summary>Dark, light or user mode; user mode restores the own colours.</summary>
+        private void SetColorMode(string mode)
+        {
+            _settings.ColorMode = mode;
+            _settings.CanvasColor = mode == "light" ? Theme.LightCanvas : mode == "user" ? _settings.UserCanvasColor : Theme.DarkCanvas;
+            _settings.NodeColor = mode == "light" ? Theme.LightNodeBody : mode == "user" ? _settings.UserNodeColor : Theme.DefaultNodeBody;
             _settings.Save();
-            Theme.ApplyMode(light);
+            Theme.ApplyMode(Theme.LightChrome(_settings));
             Theme.SetNodeBody(ParseColor(_settings.NodeColor));
             ApplyLayoutSettings();
             _canvas.ReloadViews(_canvas.SelectedViews.Select(v => v.Node).ToList());
-        }
-
-        private void SetCanvasColor(string hex)
-        {
-            try { ColorConverter.ConvertFromString(hex); }
-            catch { MessageBox.Show(this, $"'{hex}' is not a valid color. Use #RRGGBB.", "Nodus"); return; }
-            _settings.CanvasColor = hex;
-            _settings.Save();
-            ApplyLayoutSettings();
         }
 
         private void TogglePreview(bool show)
