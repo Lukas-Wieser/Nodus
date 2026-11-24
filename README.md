@@ -18,7 +18,8 @@ Nodus.sln
 ├─ examples/portal-frame.nodus               Beispiel: Stützenreihe + Riegel
 ├─ examples/beam-pick-point.nodus            Vorlage: Träger ab gepicktem Punkt, Richtung + Länge per Slider
 ├─ examples/stair-tower-exc2.nodus           Vorlage: freistehender Industrie-Treppenturm, EXC2 als UDA
-├─ tools/ghimport/gh2nodus.py                 Entwickler-Werkzeug: .gh-Definitionen nach .nodus übersetzen
+├─ tools/ghimport/gh2nodus.py                 Entwickler-Werkzeug: .gh-Definitionen nach .nodus übersetzen (Referenz)
+├─ tools/ghimport/GhImport.App/               dasselbe als gh2nodus.exe (net48, Dateidialoge, ohne Python)
 └─ docs/NODES.md                             Node-Katalog (219 Nodes)
 ```
 
@@ -181,6 +182,11 @@ public sealed class OffsetPointsNode : Node
 `TeklaBakeNode<T>` ableiten und nur `DefineInputs()` + `Build()` implementieren.
 
 ## Import von .gh-Definitionen (Entwickler-Werkzeug)
+
+**Windows ohne Python:** `tools/ghimport/GhImport.App/bin/Release/net48/gh2nodus.exe` starten (wird mit der Solution gebaut). Die Exe fragt nach der
+.gh-Datei, konvertiert sie, fragt nach dem Speicherort der .nodus-Datei und bietet an, den Import-Bericht daneben zu speichern.
+Ohne Dialoge: `gh2nodus.exe datei.gh datei.nodus [--report bericht.md]`. Die C#-Portierung (`GhImport.Lib`) erzeugt dieselbe Datei wie das
+Python-Skript (byte-gleich geprüft); Änderungen an der Abbildung in beiden nachziehen.
 
 `python3 tools/ghimport/gh2nodus.py datei.gh datei.nodus --report bericht.md` liest das Binärformat mit eigenem Parser und baut daraus einen Nodus-Graphen:
 Cluster werden eingebettete Custom Nodes, Remote-Sender/-Empfänger, Gruppen, Panels, Slider, Wertelisten und Pfad-Mapper werden übernommen,

@@ -1,0 +1,89 @@
+using System;
+using System.IO;
+using System.Text;
+using System.Windows.Forms;
+
+namespace Nodus.GhImport.App
+{
+    /// <summary>
+    /// gh2nodus.exe – without arguments: file dialog for the .gh file, conversion, save dialog for the .nodus file.
+    /// With arguments (no dialogs): gh2nodus.exe input.gh output.nodus [--report report.md]
+    /// </summary>
+    internal static class Program
+    {
+        private static readonly Encoding Utf8 = new UTF8Encoding(false);
+
+        [STAThread]
+        private static int Main(string[] args)
+        {
+            if (args.Length >= 2) return RunSilent(args);
+            Application.EnableVisualStyles();
+            try
+            {
+                string input;
+                using (var open = new OpenFileDialog { Title = "Select .gh file to convert", Filter = ".gh files (*.gh)|*.gh|All files (*.*)|*.*" })
+                {
+                    if (open.ShowDialog() != DialogResult.OK) return 0;
+                    input = open.FileName;
+                }
+
+                ConvertResult r;
+                Cursor.Current = Cursors.WaitCursor;
+                try { r = Converter.ConvertFile(input); }
+                finally { Cursor.Current = Cursors.Default; }
+
+                string output;
+                using (var save = new SaveFileDialog
+                {
+                    Title = "Save .nodus file",
+                    Filter = "Nodus graph (*.nodus)|*.nodus",
+                    InitialDirectory = Path.GetDirectoryName(input),
+                    FileName = Path.GetFileNameWithoutExtension(input) + ".nodus",
+                    OverwritePrompt = true,
+                })
+                {
+                    if (save.ShowDialog() != DialogResult.OK) return 0;
+                    output = save.FileName;
+                }
+                File.WriteAllText(output, r.Json, Utf8);
+
+                var summary =
+                    $"Saved: {output}\n\n" +
+                    $"Objects read: {r.Objects}\n" +
+                    $"Top-level nodes: {r.Nodes}, wires: {r.Wires}, groups: {r.Groups}\n" +
+                    $"Custom nodes (clusters): {r.ClusterDefinitions} definitions, {r.ClusterInstances} instances\n" +
+                    $"Placeholders: {r.Placeholders}, problems: {r.Problems}\n\n" +
+                    "Tekla parts are created only after switching \"Run\" on.\n\n" +
+                    "Save the import report next to the file?";
+                if (MessageBox.Show(summary, "gh2nodus", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                {
+                    var report = Path.ChangeExtension(output, null) + ".import-report.md";
+                    File.WriteAllText(report, r.Report, Utf8);
+                }
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Conversion failed:\n\n" + ex.Message, "gh2nodus", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return 1;
+            }
+        }
+
+        private static int RunSilent(string[] args)
+        {
+            try
+            {
+                var r = Converter.ConvertFile(args[0]);
+                File.WriteAllText(args[1], r.Json, Utf8);
+                int i = Array.IndexOf(args, "--report");
+                if (i >= 0 && i + 1 < args.Length) File.WriteAllText(args[i + 1], r.Report, Utf8);
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                File.WriteAllText(Path.ChangeExtension(args[1], ".error.txt"), ex.ToString(), Utf8);
+                return 1;
+            }
+        }
+    }
+}

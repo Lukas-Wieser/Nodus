@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Developer tool: asks for a .gh file, converts it and asks where to save the .nodus graph. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>Nodus.GhImport.App</RootNamespace>
+    <AssemblyName>gh2nodus</AssemblyName>
+    <ApplicationIcon>..\..\..\src\Nodus.Editor\Assets\nodus.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+  <!-- converter sources compiled in, so gh2nodus.exe is a single file -->
+  <ItemGroup>
+    <Compile Include="..\GhImport.Lib\*.cs" Link="Lib\%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
