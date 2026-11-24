@@ -146,6 +146,10 @@ namespace Nodus.Core.Graph
                     .OrderByDescending(i => branchPaths[i].Max(p => p.Length)).First();
             }
 
+            // an item input that supplies more than one value overall drives the iteration:
+            // list outputs then get one sub-branch per call (a single setting value does not)
+            bool itemDriven = itemInputs.Any(i => branchLists[i] != null && branchLists[i].Sum(l => l.Count) > 1);
+
             int callIndex = 0;
             for (int b = 0; b < branchIterations; b++)
             {
@@ -242,7 +246,7 @@ namespace Nodus.Core.Graph
                         {
                             // like item-wise data matching elsewhere: a list per item gets its own sub-branch {path;k}
                             // as soon as there is more than one iteration (several items or several branches)
-                            var target = itemIterations > 1 || (nonEmpty.Count > 0 && branchIterations > 1) ? path.Append(k) : path;
+                            var target = itemIterations > 1 || (itemDriven && branchIterations > 1) ? path.Append(k) : path;
                             var branch = results[o].EnsureBranch(target);
                             if (da.OutputSet[o])
                             {

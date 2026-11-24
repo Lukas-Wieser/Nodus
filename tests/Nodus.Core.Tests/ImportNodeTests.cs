@@ -174,5 +174,43 @@ namespace Nodus.Core.Tests
             var (_, n) = One("std.list.interleave", pattern, a);
             Assert.Equal(new[] { "{0;0;0}", "{0;1;0}" }, n.Outputs[0].Data.Paths.Select(p => p.ToString()).ToArray());
         }
+
+        [Fact]
+        public void SimplifyRemovesAllSharedIndices()
+        {
+            var t = new DataTree();
+            for (int k = 0; k < 3; k++) t.Add(k, new DataPath(0, k, 0, 0));
+            Assert.Equal(new[] { "{0}", "{1}", "{2}" }, t.Simplify().Paths.Select(p => p.ToString()).ToArray());
+            Assert.Equal(new[] { "{0;0;0}", "{1;0;0}", "{2;0;0}" }, t.Simplify(true).Paths.Select(p => p.ToString()).ToArray());
+        }
+
+        [Fact]
+        public void DeleteConsecutiveKeepsPaths()
+        {
+            var t = new DataTree();
+            t.AddRange(new object[] { 1.0, 1.0, 2.0 }, DataPath.Parse("{0;0}"));
+            t.AddRange(new object[] { 3.0 }, DataPath.Parse("{0;1}"));
+            var (_, n) = One("std.list.removeconsecutive", t);
+            Assert.Equal(new[] { "{0;0}", "{0;1}" }, n.Outputs[0].Data.Paths.Select(p => p.ToString()).ToArray());
+        }
+
+        [Fact]
+        public void DivideByDistancesAndGroupByMaxSum()
+        {
+            var line = DataTree.FromItem(new Line3(new Point3(0, 0, 0), new Point3(0, 0, 28600)));
+            var (_, n) = One("std.geo.dividedistances", line, L(10000.0, 10000.0, 8800.0));
+            Assert.Equal(new[] { 0.0, 10000, 20000, 28600 }, n.Outputs[0].Data.AllData().Cast<Point3>().Select(p => p.Z).ToArray());
+            var (_, g) = One("std.list.groupbysum", L(5.0, 5.0, 3.0, 9.0), L(10.0));
+            Assert.Equal(new[] { "{0}", "{1}", "{2}" }, g.Outputs[0].Data.Paths.Select(p => p.ToString()).ToArray());
+        }
+
+        [Fact]
+        public void CurveIntersectionsWithPolyline()
+        {
+            var a = DataTree.FromItem(new Line3(new Point3(0, -5, 0), new Point3(0, 5, 0)));
+            var b = DataTree.FromItem(new Polyline3(new[] { new Point3(-5, 1, 0), new Point3(5, 1, 0), new Point3(5, 3, 0) }));
+            var (_, n) = One("std.geo.curveintersect", a, b);
+            Assert.Equal(new Point3(0, 1, 0), n.Outputs[0].Data.AllData().Single());
+        }
     }
 }

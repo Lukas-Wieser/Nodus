@@ -146,10 +146,11 @@ class Ctx:
     def output(self, o, p, n, idx):
         """Registers a GH output; output modifiers become extra nodes."""
         chain = []
-        if p.get('reverse'): chain.append(('std.list.reverseorder', 'Reverse'))
-        if p.get('simplify'): chain.append(('std.tree.stripprefix', 'Simplify'))
+        # same order as input modifiers in the engine: mapping, simplify, reverse
         if p.get('mapping') == 1: chain.append(('std.tree.collapse', 'Flatten'))
         if p.get('mapping') == 2: chain.append(('std.tree.separate', 'Graft'))
+        if p.get('simplify'): chain.append(('std.tree.stripprefix', 'Simplify'))
+        if p.get('reverse'): chain.append(('std.list.reverseorder', 'Reverse'))
         cur = (n, idx)
         for k, (t, lab) in enumerate(chain):
             m = self.node(o, t, suffix=f'out{p["guid"]}{k}', label=lab, dx=230 + 160 * k)
@@ -229,7 +230,7 @@ SPEC = {
     'Trim Tree': ('std.tree.droplast', I(2), I(1)),
     'Flatten Tree': ('std.tree.collapse', I(2), I(1)),
     'Graft Tree': ('std.tree.separate', I(1), I(1)),
-    'Simplify Tree': ('std.tree.stripprefix', [0, None], I(1)),
+    'Simplify Tree': ('std.tree.stripprefix', [0, 1], I(1)),
     'Unflatten Tree': ('std.tree.reshape', I(2), I(1)),
     'Flip Matrix': ('std.tree.transpose', I(1), I(1)),
     'Flip Last': ('std.tree.swaplast', I(1), I(1)),
@@ -259,14 +260,18 @@ SPEC = {
     'Deconstruct Vector': ('std.geo.pointcoords', I(1), I(3)),
     'PolyLine': ('std.geo.polyline', I(2), [0]),
     'Explode': ('std.geo.polylineparts', [0, None], [1, 0]),
-    'Curve | Curve': ('std.geo.lineline', I(2), [0, None, None]),
+    'Curve | Curve': ('std.geo.curveintersect', I(2), I(3)),
+    # cluster without embedded document (only known by its name)
+    'Divide Distance Sequence': ('std.geo.dividedistances', I(3), I(1)),
     'Flip Curve': ('std.geo.flipline', I(2), I(2)),
     'Extend Curve': ('std.geo.extendline', [0, None, 1, 2], I(1)),
     # tekla
     'Part Attributes': ('tekla.part.attributes', I(7), I(1)),
     'Position': ('tekla.part.positionsettings', I(6), I(1)),
 }
-APPROX = {'Sort Duplicate Points', 'Cull Duplicates', 'Curve | Curve', 'Simplify Tree', 'Insert Items', 'Dot Product', 'Flip Last'}
+# clusters without an embedded document, recognised by name
+DOCLESS = {'Divide Distance Sequence'}
+APPROX = {'Sort Duplicate Points', 'Cull Duplicates', 'Divide Distance Sequence', 'Insert Items', 'Dot Product', 'Flip Last'}
 
 # component types whose ports are variable: (type, first fixed inputs)
 VARIN = {
@@ -387,6 +392,18 @@ def conv_floating(ctx, o):
     placeholder(ctx, o)
 
 
+def script_text(o):
+    import base64
+    for ch in o['chunks'].values():
+        v = ch.get('Text')
+        if isinstance(v, str):
+            try:
+                return base64.b64decode(v).decode('utf-8', 'replace')
+            except Exception:
+                return v
+    return ''
+
+
 def conv_component(ctx, o):
     t = o['type']
     ins, outs = o['inputs'], o['outputs']
@@ -402,6 +419,12 @@ def conv_component(ctx, o):
         return
     if t in VAROUT:
         generic(ctx, o, VAROUT[t], I(len(ins)), I(len(outs)), state={'outputs': len(outs)})
+        return
+    if t == 'C# Script' and 'sum + value > MaxLen' in script_text(o):
+        # known script: groups values by a maximum running sum
+        approx['C# Script (Group By Max Sum)'] += 1
+        generic(ctx, o, 'std.list.groupbysum', [{'L': 0, 'MaxLen': 1}.get(p['name']) for p in ins],
+                [None if p['name'] == 'out' else 0 for p in outs])
         return
     if t == 'Null Placeholder':
         n = ctx.node(o, 'core.param.data')
@@ -590,7 +613,7 @@ def convert_obj(ctx, o):
     stats['objects'] += 1
     if 'cluster' in o:
         o['type'] = 'Cluster'
-    elif o['cguid'] in CANON:
+    elif o['cguid'] in CANON and o['type'] not in DOCLESS:
         o['type'] = CANON[o['cguid']]
     if o['type'] == 'Group':
         return

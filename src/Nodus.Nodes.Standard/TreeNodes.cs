@@ -92,10 +92,11 @@ namespace Nodus.Nodes.Standard
         protected override DataTree Op(DataTree t, SolveAccess da) => t.Separate(da.GetTree(1).FirstItem is bool b && b);
     }
 
-    [Node("std.tree.stripprefix", "Strip Common Prefix", "Trees", "Structure", Description = "Removes leading path indices shared by all branches.", Keywords = "clean shorten")]
+    [Node("std.tree.stripprefix", "Strip Shared Indices", "Trees", "Structure", Description = "Removes path indices shared by all branches (only the leading ones if 'Leading Only').", Keywords = "clean shorten simplify prefix common")]
     public sealed class SimplifyTreeNode : TreeUnaryNode
     {
-        protected override DataTree Op(DataTree t, SolveAccess da) => t.Simplify();
+        protected override void DefineExtra() => AddInput<bool>("Leading Only", "L", "Only remove shared indices at the start", Access.Tree, false);
+        protected override DataTree Op(DataTree t, SolveAccess da) => t.Simplify(da.GetTree(1).FirstItem is bool b && b);
     }
 
     [Node("std.tree.droplast", "Drop Last Levels", "Trees", "Structure", Description = "Removes the last N path indices, merging branches.", Keywords = "collapse depth parent")]

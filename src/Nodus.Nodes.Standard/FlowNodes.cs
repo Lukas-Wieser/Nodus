@@ -568,4 +568,142 @@ namespace Nodus.Nodes.Standard
             da.Set(0, new Line3(l.Start - u * s, l.End + u * e));
         }
     }
+
+    internal static class CurveTools
+    {
+        public static List<Line3> Segments(object c)
+        {
+            if (c is Line3 l) return new List<Line3> { l };
+            if (c is Polyline3 p) return p.Segments().ToList();
+            return null;
+        }
+        public static double Length(List<Line3> segs) => segs.Sum(s => s.Length);
+        public static Point3 PointAtLength(List<Line3> segs, double d)
+        {
+            double acc = 0;
+            foreach (var s in segs)
+            {
+                if (acc + s.Length >= d - 1e-9) return s.PointAt(s.Length < 1e-12 ? 0 : Math.Max(0, Math.Min(1, (d - acc) / s.Length)));
+                acc += s.Length;
+            }
+            return segs[segs.Count - 1].End;
+        }
+    }
+
+    [Node("std.geo.curveintersect", "Curve Intersections", "Geometry", "Intersect",
+        Description = "Intersection points of two lines or polylines (within the segments). Parameters are lengths along each curve.",
+        Keywords = "intersect crossing curve line polyline")]
+    public sealed class CurveIntersectionsNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<object>("A", "A", "Line or polyline");
+            AddInput<object>("B", "B", "Line or polyline");
+            AddOutput<Point3>("Points", "P", "Intersection points", Access.List);
+            AddOutput<double>("Length A", "tA", "Length along A", Access.List);
+            AddOutput<double>("Length B", "tB", "Length along B", Access.List);
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            var a = CurveTools.Segments(da.GetRaw(0)) ?? throw new SkipIterationException("A must be a line or polyline.");
+            var b = CurveTools.Segments(da.GetRaw(1)) ?? throw new SkipIterationException("B must be a line or polyline.");
+            var pts = new List<Point3>(); var ta = new List<double>(); var tb = new List<double>();
+            double accA = 0;
+            foreach (var sa in a)
+            {
+                double accB = 0;
+                foreach (var sb in b)
+                {
+                    if (Intersect(sa, sb, out var s, out var t, out var p) && !pts.Any(q => q.DistanceTo(p) < 1e-6))
+                    {
+                        pts.Add(p); ta.Add(accA + s * sa.Length); tb.Add(accB + t * sb.Length);
+                    }
+                    accB += sb.Length;
+                }
+                accA += sa.Length;
+            }
+            da.SetList(0, pts); da.SetList(1, ta); da.SetList(2, tb);
+        }
+
+        internal static bool Intersect(Line3 a, Line3 b, out double s, out double t, out Point3 p)
+        {
+            s = t = 0; p = a.Start;
+            var d1 = a.Direction; var d2 = b.Direction; var r = a.Start - b.Start;
+            double aa = Vector3.Dot(d1, d1), e = Vector3.Dot(d2, d2), f = Vector3.Dot(d2, r), c = Vector3.Dot(d1, r), bb = Vector3.Dot(d1, d2);
+            double den = aa * e - bb * bb;
+            if (aa < 1e-18 || e < 1e-18 || Math.Abs(den) < 1e-12 * aa * e) return false;
+            s = (bb * f - c * e) / den; t = (aa * f - bb * c) / den;
+            const double tol = 1e-9;
+            if (s < -tol || s > 1 + tol || t < -tol || t > 1 + tol) return false;
+            s = Math.Max(0, Math.Min(1, s)); t = Math.Max(0, Math.Min(1, t));
+            var pa = a.PointAt(s); var pb = b.PointAt(t);
+            if (pa.DistanceTo(pb) > 1e-3) return false;
+            p = pa;
+            return true;
+        }
+    }
+
+    [Node("std.geo.dividedistances", "Divide By Distances", "Geometry", "Curve",
+        Description = "Points along a line or polyline at the start, after each distance of the sequence (cumulative) and at the end. A rest shorter than 'Min Rest' is merged into the last segment.",
+        Keywords = "divide distances sequence spacing split points")]
+    public sealed class DivideByDistancesNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<object>("Curve", "C", "Line or polyline");
+            AddInput<double>("Distances", "D", "Segment lengths, in order", Access.List);
+            AddInput<double>("Min Rest", "R", "Shorter rests are merged into the last segment", Access.Item, 0.0, optional: true);
+            AddOutput<Point3>("Points", "P", "Division points", Access.List);
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            var segs = CurveTools.Segments(da.GetRaw(0)) ?? throw new SkipIterationException("Curve must be a line or polyline.");
+            var len = CurveTools.Length(segs);
+            var minRest = Math.Max(1e-6, da.GetOrDefault(2, 0.0));
+            var at = new List<double> { 0 };
+            double acc = 0;
+            foreach (var d in da.GetList<double>(1))
+            {
+                if (d <= 0) continue;
+                acc += d;
+                if (acc >= len - 1e-6) break;
+                at.Add(acc);
+            }
+            if (len - at[at.Count - 1] < minRest && at.Count > 1) at.RemoveAt(at.Count - 1);
+            at.Add(len);
+            da.SetList(0, at.Select(x => CurveTools.PointAtLength(segs, x)));
+        }
+    }
+
+    [Node("std.list.groupbysum", "Group By Max Sum", "Lists", "Structure",
+        Description = "Puts consecutive values into groups whose sum does not exceed a maximum; each group becomes a branch.",
+        Keywords = "group chunk partition sum maximum length packing")]
+    public sealed class GroupByMaxSumNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<double>("Values", "V", "Values", Access.Tree);
+            AddInput<double>("Maximum", "M", "Maximum sum per group", Access.Tree);
+            AddOutput<double>("Groups", "G", "One branch per group", Access.Tree);
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            var t = da.GetTree(0);
+            if (!ValueConverter.TryConvert<double>(da.GetTree(1).FirstItem, out var max)) throw new SkipIterationException("Maximum is missing.");
+            var res = new DataTree();
+            bool single = t.BranchCount == 1;
+            foreach (var path in t.Paths)
+            {
+                double sum = 0; int group = 0;
+                foreach (var o in t.Branch(path))
+                {
+                    if (!ValueConverter.TryConvert<double>(o, out var v)) continue;
+                    if (sum + v > max) { group++; sum = 0; }
+                    res.Add(v, single ? new DataPath(group) : path.Append(group));
+                    sum += v;
+                }
+            }
+            da.SetTree(0, res);
+        }
+    }
 }

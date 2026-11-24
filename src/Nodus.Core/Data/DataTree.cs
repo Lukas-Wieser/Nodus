@@ -125,28 +125,41 @@ namespace Nodus.Core.Data
         }
 
         /// <summary>Removes the leading indices that all paths share, as long as paths remain distinct and non-empty.</summary>
-        public DataTree Simplify()
+        public DataTree Simplify() => Simplify(false);
+
+        /// <summary>
+        /// Removes path indices that are the same in all branches. With <paramref name="leadingOnly"/>
+        /// only the shared start is removed; otherwise every shared position is removed. At least one index remains.
+        /// </summary>
+        public DataTree Simplify(bool leadingOnly)
         {
             if (_branches.Count == 0) return new DataTree();
             var paths = _branches.Keys.ToList();
             int minLen = paths.Min(p => p.Length);
-            int common = 0;
+            var drop = new bool[minLen];
             if (paths.Count == 1)
             {
-                common = paths[0].Length - 1;
+                for (int i = 0; i < minLen - 1; i++) drop[i] = true;
             }
             else
             {
-                while (common < minLen - 1)
+                for (int i = 0; i < minLen; i++)
                 {
-                    int v = paths[0][common];
-                    if (paths.All(p => p[common] == v)) common++;
-                    else break;
+                    int v = paths[0][i];
+                    bool same = paths.All(p => p[i] == v);
+                    if (!same) { if (leadingOnly) break; continue; }
+                    drop[i] = true;
                 }
             }
-            if (common == 0) return Duplicate();
+            if (!drop.Any(d => d)) return Duplicate();
             var t = new DataTree();
-            foreach (var kv in _branches) t.AddRange(kv.Value, kv.Key.SubPath(common, kv.Key.Length - common));
+            foreach (var kv in _branches)
+            {
+                var keep = new List<int>();
+                for (int i = 0; i < kv.Key.Length; i++) if (i >= minLen || !drop[i]) keep.Add(kv.Key[i]);
+                if (keep.Count == 0) keep.Add(kv.Key[kv.Key.Length - 1]);
+                t.AddRange(kv.Value, new DataPath(keep.ToArray()));
+            }
             return t;
         }
 

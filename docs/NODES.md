@@ -1,7 +1,7 @@
 # Node-Katalog
 
 Automatisch aus den `[Node]`-Attributen erzeugt. Die Id wird in `.nodus`-Dateien gespeichert; umbenannte Ids werden beim Laden über eine Kompatibilitätsliste (`GraphSerializer.LegacyIds`) umgesetzt.
-Gesamt: **214 Nodes** (plus eigene Komponenten im Tab „Custom“)
+Gesamt: **217 Nodes** (plus eigene Komponenten im Tab „Custom“)
 
 
 ## Params
@@ -102,6 +102,7 @@ Gesamt: **214 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Filter | Remove At | `std.list.removeat` | Removes items at the given indices. |
 | Filter | Remove Nulls | `std.list.removenulls` | Removes null items (and optionally empty texts). |
 | Filter | Split By Mask | `std.list.splitmask` | Sends items to A or B according to a (repeating) boolean pattern. |
+| Structure | Group By Max Sum | `std.list.groupbysum` | Puts consecutive values into groups whose sum does not exceed a maximum; each group becomes a branch. |
 | Filter | Remove Consecutive Duplicates | `std.list.removeconsecutive` | Removes items that equal the item before them (optionally also last = first). |
 | Filter | Sift By Pattern | `std.list.sift` | Sends every item to the output given by a repeating index pattern. The other outputs get null at that position, so the lists stay aligned. |
 | Info | Count Items | `std.list.count` | Number of items in a list. |
@@ -141,7 +142,7 @@ Gesamt: **214 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Structure | Renumber Branches | `std.tree.renumber` | Renames branches to {0},{1},... keeping their order. |
 | Structure | Reshape Like | `std.tree.reshape` | Gives the data the branch structure of a guide tree (items are distributed in order). |
 | Structure | Separate Items | `std.tree.separate` | Puts every item in its own branch. |
-| Structure | Strip Common Prefix | `std.tree.stripprefix` | Removes leading path indices shared by all branches. |
+| Structure | Strip Shared Indices | `std.tree.stripprefix` | Removes path indices shared by all branches (only the leading ones if 'Leading Only'). |
 | Structure | Transpose Tree | `std.tree.transpose` | Swaps rows and columns of a two-level tree ({i}(j) -> {j}(i)). |
 | Structure | Branches To Outputs | `std.tree.branchoutputs` | Puts the first branches of a tree on separate outputs (Branch 0, Branch 1, …). Number of outputs: right click. |
 | Structure | Swap Last Level | `std.tree.swaplast` | Swaps the last path index with the item index: {…;B}(i) becomes {…;i}(B). |
@@ -197,6 +198,8 @@ Gesamt: **214 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Vector | Vector Between Points | `std.geo.vectorbetween` | Vector from A to B. |
 | Vector | Vector Operations | `std.geo.vectorops` | Unit vector, length, dot and cross product, angle. |
 | Vector | Vector XYZ | `std.geo.vectorxyz` | Vector from X, Y, Z. |
+| Curve | Divide By Distances | `std.geo.dividedistances` | Points along a line or polyline at the start, after each distance of the sequence (cumulative) and at the end. |
+| Intersect | Curve Intersections | `std.geo.curveintersect` | Intersection points of two lines or polylines (within the segments). |
 | Line | Extend Line | `std.geo.extendline` | Makes a line longer (or shorter with negative values) at its start and end. |
 | Line | Flip Line | `std.geo.flipline` | Reverses a line; with a guide it is only reversed when it points against the guide. |
 
