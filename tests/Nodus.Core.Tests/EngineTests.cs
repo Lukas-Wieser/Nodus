@@ -206,6 +206,7 @@ namespace Nodus.Core.Tests
             expr.Inputs[3].PersistentData = DataTree.FromItem(1.0);
             expr.Inputs[1].Modifier = PortModifier.Collapse;
             g.Connect(slider.Outputs[0], expr.Inputs[1]);
+            slider.Preview = false;
             var json = GraphSerializer.Serialize(g);
 
             var res = GraphSerializer.Deserialize(json);
@@ -217,6 +218,8 @@ namespace Nodus.Core.Tests
             Assert.Equal(4, e2.Inputs.Count);
             Assert.Equal("z", e2.Inputs[3].Name);
             Assert.Equal(PortModifier.Collapse, e2.Inputs[1].Modifier);
+            Assert.False(g2.Nodes.OfType<SliderNode>().Single().Preview);
+            Assert.True(e2.Preview);
             g2.Solve();
             Assert.Equal(26.0, e2.Outputs[0].Data.FirstItem);
         }

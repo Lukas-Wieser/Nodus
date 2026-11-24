@@ -52,7 +52,7 @@ namespace Nodus.Tekla
         {
             DefineInputs();
             _runIndex = Inputs.Count;
-            AddInput<bool>("Run", "Run", "Create when true (previous objects of this node are replaced)", Access.Item, false);
+            AddInput<bool>("Run", "Run", "Create when true (previous objects of this node are replaced)", Access.Item, true);
             DefineOutputs();
         }
 

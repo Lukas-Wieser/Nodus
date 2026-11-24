@@ -707,6 +707,7 @@ namespace Nodus.Editor
                 else if (Node.State == NodeState.Warning) { _badge.Visibility = Visibility.Visible; _badge.Background = Theme.HeaderWarning; _badgeText.Text = "?"; }
                 else _badge.Visibility = Visibility.Collapsed;
                 Opacity = Node.Enabled ? 1.0 : 0.6;
+                _header.Opacity = Node.Preview ? 1.0 : 0.5;   // preview off: dimmed header
 
                 // footer hint: missing required inputs first, otherwise the first error/warning
                 var missing = Node.Inputs.Where(i => i.IsMissing).Select(i => i.Name).ToList();

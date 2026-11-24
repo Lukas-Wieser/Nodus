@@ -349,13 +349,27 @@ def placeholder(ctx, o, reason='no counterpart'):
     return n
 
 
+def panel_size(text, connected, bounds):
+    """Text box size fitted to its content (Consolas 11: ~6.1 px per character, 13 px per line); viewers keep their size."""
+    if text and not connected:
+        lines = text.split('\n')
+        w = max(len(l) for l in lines) * 6.1 + 18
+        h = len(lines) * 13 + 14
+    elif bounds and len(bounds) >= 4:
+        w, h = bounds[2], bounds[3]
+    else:
+        w, h = 140, 80
+    return str(int(round(min(400, max(80, w))))), str(int(round(min(300, max(40, h)))))
+
+
 def conv_floating(ctx, o):
     t = o['type']
     sp = o['self']
     if t == 'Panel':
         pp = o['chunks'].get('PanelProperties', {})
         text = (o['items'].get('UserText') or '').replace('\r\n', '\n')
-        n = ctx.node(o, 'core.input.textbox', state={'text': text, 'multiline': '1' if pp.get('Multiline') else '0'})
+        w, h = panel_size(text, sp['sources'], o.get('bounds'))
+        n = ctx.node(o, 'core.input.textbox', state={'text': text, 'multiline': '1' if pp.get('Multiline') else '0', 'w': w, 'h': h})
         ctx.connect_param(sp, [(n, 0)])
         ctx.src[sp['guid']] = (n, 0)
         return
@@ -567,7 +581,6 @@ def conv_component(ctx, o):
         for k in range(4): ctx.connect_param(ins[k], [(n, k)])
         for k in (4, 5):
             if k < len(ins) and ins[k]['sources']: approx['Beam (Numbering/Deforming)'] += 1
-        ctx.set_data(n, 4, {'{0}': [{'t': 'bool', 'v': '0'}]})   # Run off: nothing is created until switched on
         ctx.output(o, outs[0], n, 0)
         return
     if t == 'Cluster' and 'cluster' in o:
@@ -625,6 +638,7 @@ def cluster_def(o, defs):
         convert_obj(inner, io)
     inner.resolve()
     add_groups(inner, o['cluster'])
+    place_hooks(inner, hooks, o['cluster'])
     # port order = order of the hook nodes by (y, x), like ComponentNode does; make positions unique
     order = {}
     for kind in ('in', 'out'):
@@ -644,6 +658,24 @@ def cluster_def(o, defs):
     defs[h] = d
     stats['cluster definitions'] += 1
     return d
+
+
+def place_hooks(inner, hooks, objs):
+    """Hook params without a stored position: inputs left of the first connected node, outputs right of it."""
+    nopos = {io['self']['guid'] for io in objs if 'self' in io and not io.get('pivot')}
+    for kind, guid, nn in hooks:
+        if guid not in nopos:
+            continue
+        if kind == 'in':
+            other = next((w['to'] for w in inner.wires if w['from'] == nn), None)
+            dx = -260
+        else:
+            other = next((w['from'] for w in inner.wires if w['to'] == nn), None)
+            dx = 260
+        if other is None or other not in inner.byid:
+            continue
+        nd, od = inner.byid[nn], inner.byid[other]
+        nd['x'], nd['y'] = round(od['x'] + dx, 1), od['y']
 
 
 CANON = {}   # component guid -> most frequent name in the file (params can carry custom names)
@@ -703,7 +735,7 @@ def main():
     for d in defs.values():
         d = dict(d); d.pop('_inorder'); d.pop('_outorder')
         comps.append(d)
-    g = top.graph_json({'description': f'Imported from {os.path.basename(a.input)} with gh2nodus. Tekla parts are created only after switching "Run" on.'})
+    g = top.graph_json({'description': f'Imported from {os.path.basename(a.input)} with gh2nodus. Tekla parts are created when "Run" is on (default).'})
     g['components'] = comps
     with open(a.output, 'w', encoding='utf-8') as f:
         json.dump(g, f, ensure_ascii=False, indent=1)

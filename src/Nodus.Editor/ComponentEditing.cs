@@ -288,7 +288,7 @@ namespace Nodus.Editor
                 if (d.ShowDialog() == true) { _save.IsChecked = d.SaveToLibrary; Title = $"Edit custom node – {_def.Name}"; }
             });
             B("Cancel", "Discard the changes", (s, e) => { DialogResult = false; });
-            var preview = new CheckBox { Content = "Live preview", Foreground = Theme.Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0), ToolTip = "Solve the content with the default values of the inputs. Tekla objects created by the preview are deleted when the window closes." };
+            var preview = new CheckBox { Content = "Live preview", Foreground = Theme.Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0), ToolTip = "Solve the content with the default values of the inputs and show its geometry in the 3D view on the right. Tekla objects created by the preview are deleted when the window closes." };
             preview.Click += (s, e) => { _canvas.SolveDisabled = preview.IsChecked != true; _canvas.Recompute(); };
             DockPanel.SetDock(preview, Dock.Left);
             bar.Children.Add(preview);
@@ -307,7 +307,19 @@ namespace Nodus.Editor
             var ribbon = new NodeRibbon(_canvas);
             DockPanel.SetDock(ribbon, Dock.Top);
             dock.Children.Add(ribbon);
-            dock.Children.Add(_canvas);
+            // canvas | splitter | 3D preview of the nodes inside the custom node (filled while "Live preview" is on)
+            var work = new Grid();
+            work.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            work.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            work.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(380), MinWidth = 0 });
+            work.Children.Add(_canvas);
+            var splitter = new GridSplitter { Width = 5, HorizontalAlignment = HorizontalAlignment.Stretch, Background = Theme.ChromeBackground, ResizeBehavior = GridResizeBehavior.PreviousAndNext };
+            Grid.SetColumn(splitter, 1);
+            work.Children.Add(splitter);
+            var view3d = new PreviewPanel(_canvas);
+            Grid.SetColumn(view3d, 2);
+            work.Children.Add(view3d);
+            dock.Children.Add(work);
             Content = dock;
 
             _canvas.LoadGraph(GraphSerializer.Deserialize(def.Graph).Graph);

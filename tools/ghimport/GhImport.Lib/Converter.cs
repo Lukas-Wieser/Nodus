@@ -43,7 +43,7 @@ namespace Nodus.GhImport
             foreach (var o in objs) ConvertObj(top, o);
             top.Resolve();
             AddGroups(top, objs);
-            var g = top.GraphJson(new J { ["description"] = $"Imported from {fileName} with gh2nodus. Tekla parts are created only after switching \"Run\" on." });
+            var g = top.GraphJson(new J { ["description"] = $"Imported from {fileName} with gh2nodus. Tekla parts are created when \"Run\" is on (default)." });
             g["components"] = defs.List.Select(d => d.Json).ToList();
             var lines = new List<string>
             {
@@ -510,6 +510,22 @@ namespace Nodus.GhImport
             return n;
         }
 
+        /// <summary>Text box size fitted to its content (Consolas 11: ~6.1 px per character, 13 px per line); viewers keep their size.</summary>
+        private static (string, string) PanelSize(string text, bool connected, double[] bounds)
+        {
+            double w, h;
+            if (!string.IsNullOrEmpty(text) && !connected)
+            {
+                var lines = text.Split('\n');
+                w = lines.Max(l => l.Length) * 6.1 + 18;
+                h = lines.Length * 13 + 14;
+            }
+            else if (bounds != null && bounds.Length >= 4) { w = bounds[2]; h = bounds[3]; }
+            else { w = 140; h = 80; }
+            string R(double v, double lo, double hi) => ((int)Math.Round(Math.Min(hi, Math.Max(lo, v)), MidpointRounding.ToEven)).ToString(CultureInfo.InvariantCulture);
+            return (R(w, 80, 400), R(h, 40, 300));
+        }
+
         private void ConvFloating(Ctx ctx, GObj o)
         {
             var t = o.Type;
@@ -518,7 +534,8 @@ namespace Nodus.GhImport
             {
                 o.Chunks.TryGetValue("PanelProperties", out var pp);
                 var text = ((Get(o.Items, "UserText") as string) ?? "").Replace("\r\n", "\n");
-                var n = ctx.Node(o, "core.input.textbox", state: S(("text", text), ("multiline", Truthy(Get(pp, "Multiline")) ? "1" : "0")));
+                var (bw, bh) = PanelSize(text, sp.Sources.Count > 0, o.Bounds);
+                var n = ctx.Node(o, "core.input.textbox", state: S(("text", text), ("multiline", Truthy(Get(pp, "Multiline")) ? "1" : "0"), ("w", bw), ("h", bh)));
                 ctx.ConnectParam(sp, n, 0);
                 ctx.Src[sp.Guid ?? ""] = (n, 0);
                 return;
@@ -799,7 +816,6 @@ namespace Nodus.GhImport
                 for (int k = 0; k < 4; k++) ctx.ConnectParam(ins[k], n, k);
                 foreach (var k in new[] { 4, 5 })
                     if (k < ins.Count && ins[k].Sources.Count > 0) _approx.Add("Beam (Numbering/Deforming)");
-                ctx.SetData(n, 4, One(D("bool", "0")));   // Run off: nothing is created until switched on
                 ctx.Output(o, outs[0], n, 0);
                 return;
             }
@@ -877,6 +893,7 @@ namespace Nodus.GhImport
             }
             inner.Resolve();
             AddGroups(inner, o.Cluster);
+            PlaceHooks(inner, hooks, o.Cluster);
             // port order = order of the hook nodes by (y, x), like the component node does; make positions unique
             var order = new Dictionary<string, Dictionary<string, int>>();
             foreach (var kind in new[] { "in", "out" })
@@ -910,6 +927,23 @@ namespace Nodus.GhImport
             defs.List.Add(d);
             _stats.Add("cluster definitions");
             return d;
+        }
+
+        /// <summary>Hook params without a stored position: inputs left of the first connected node, outputs right of it.</summary>
+        private static void PlaceHooks(Ctx inner, List<(string kind, string guid, string node)> hooks, List<GObj> objs)
+        {
+            var noPos = new HashSet<string>(objs.Where(io => io.Self != null && (io.Pivot == null || io.Pivot.Length == 0) && io.Self.Guid != null).Select(io => io.Self.Guid));
+            foreach (var (kind, guid, nn) in hooks)
+            {
+                if (!noPos.Contains(guid)) continue;
+                string other = kind == "in"
+                    ? inner.Wires.Where(w => (string)w["from"] == nn).Select(w => (string)w["to"]).FirstOrDefault()
+                    : inner.Wires.Where(w => (string)w["to"] == nn).Select(w => (string)w["from"]).FirstOrDefault();
+                if (other == null || !inner.ById.TryGetValue(other, out var od)) continue;
+                var nd = inner.ById[nn];
+                nd["x"] = PyRound1((double)od["x"] + (kind == "in" ? -260 : 260));
+                nd["y"] = od["y"];
+            }
         }
 
         private static string FirstNonEmpty(params string[] s) => s.First(x => !string.IsNullOrEmpty(x));

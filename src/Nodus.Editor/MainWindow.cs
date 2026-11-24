@@ -154,6 +154,9 @@ namespace Nodus.Editor
             edit.Items.Add(alignHost);
             edit.Items.Add(new Separator());
             edit.Items.Add(M("Add _node…", AddCmd, gesture: "Ctrl+Space / double click"));
+            edit.Items.Add(new Separator());
+            edit.Items.Add(M("_Enable/disable selected", a: () => _canvas.ToggleEnabledSelection(), gesture: "Ctrl+E"));
+            edit.Items.Add(M("Preview on/off for _selected", a: () => _canvas.TogglePreviewSelection(), gesture: "Ctrl+H"));
             menu.Items.Add(edit);
 
             var settings = new MenuItem { Header = "S_ettings", Foreground = Theme.Text };

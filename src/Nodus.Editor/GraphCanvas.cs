@@ -116,6 +116,8 @@ namespace Nodus.Editor
         public event EventHandler DirtyChanged;
         /// <summary>Raised (deferred, once per burst) when the node selection changed.</summary>
         public event EventHandler SelectionChanged;
+        /// <summary>Preview visibility of nodes changed (no solve needed).</summary>
+        public event EventHandler PreviewChanged;
         private bool _selectionPending;
 
         internal void NotifySelection()
@@ -1108,6 +1110,8 @@ namespace Nodus.Editor
             if (e.OriginalSource is TextBox) return;
             if (e.Key == Key.Escape && _drag == DragMode.Wire) { CancelWire(); e.Handled = true; return; }
             if (e.Key == Key.Delete || e.Key == Key.Back) { DeleteSelection(); e.Handled = true; return; }
+            if (e.Key == Key.E && Keyboard.Modifiers == ModifierKeys.Control) { ToggleEnabledSelection(); e.Handled = true; return; }
+            if (e.Key == Key.H && Keyboard.Modifiers == ModifierKeys.Control) { TogglePreviewSelection(); e.Handled = true; return; }
             if (e.Key == Key.F2 && SelectedViews.Count() == 1) { RenameNode(SelectedViews.First()); e.Handled = true; return; }
             if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt))
             {
@@ -1236,6 +1240,41 @@ namespace Nodus.Editor
             return mi;
         }
 
+        /// <summary>Enables/disables several nodes in one undo step.</summary>
+        public void SetEnabled(IEnumerable<NodeView> views, bool enabled)
+        {
+            var list = views.ToList();
+            if (list.Count == 0) return;
+            Snapshot();
+            foreach (var x in list) { x.Node.Enabled = enabled; x.Node.Expire(); x.Refresh(); }
+            SetDirty(true);
+            RequestSolve();
+        }
+
+        /// <summary>Shows/hides the geometry of several nodes in the 3D preview.</summary>
+        public void SetPreview(IEnumerable<NodeView> views, bool preview)
+        {
+            var list = views.ToList();
+            if (list.Count == 0) return;
+            Snapshot();
+            foreach (var x in list) { x.Node.Preview = preview; x.Refresh(); }
+            SetDirty(true);
+            PreviewChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>Toggles the selection; the new state follows the first selected node.</summary>
+        public void ToggleEnabledSelection()
+        {
+            var sel = SelectedViews.ToList();
+            if (sel.Count > 0) SetEnabled(sel, !sel[0].Node.Enabled);
+        }
+
+        public void TogglePreviewSelection()
+        {
+            var sel = SelectedViews.ToList();
+            if (sel.Count > 0) SetPreview(sel, !sel[0].Node.Preview);
+        }
+
         public void RenameNode(NodeView v)
         {
             var name = InputDialog.Show(Window.GetWindow(this), "Rename", "Label (empty = default name):", v.Node.Label ?? v.Node.DisplayName);
@@ -1256,7 +1295,10 @@ namespace Nodus.Editor
             m.Items.Add(new MenuItem { Header = $"{n.Info.Name}  ({n.Info.Id})", IsEnabled = false });
             m.Items.Add(new Separator());
             { var rn = Item("Rename…", () => RenameNode(v)); rn.InputGestureText = "F2"; m.Items.Add(rn); }
-            m.Items.Add(Item("Enabled", () => { Snapshot(); n.Enabled = !n.Enabled; SetDirty(true); RequestSolve(); }, n.Enabled));
+            var targets = v.IsSelected ? SelectedViews.ToList() : new List<NodeView> { v };
+            var many = targets.Count > 1 ? $" ({targets.Count} nodes)" : "";
+            { var en = Item("Enabled" + many, () => SetEnabled(targets, !n.Enabled), n.Enabled); en.InputGestureText = "Ctrl+E"; m.Items.Add(en); }
+            { var pv = Item("Preview" + many, () => SetPreview(targets, !n.Preview), n.Preview); pv.InputGestureText = "Ctrl+H"; m.Items.Add(pv); }
 
             var lacing = new MenuItem { Header = "Matching" };
             foreach (Lacing l in Enum.GetValues(typeof(Lacing)))

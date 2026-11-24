@@ -31,7 +31,7 @@ namespace Nodus.GhImport
     public sealed class GObj
     {
         public string Type, CGuid, Lib, Nick, Name, Guid;
-        public double[] Pivot;
+        public double[] Pivot, Bounds;
         public bool Locked;
         public List<GParam> Inputs = new List<GParam>(), Outputs = new List<GParam>();
         public Dictionary<string, object> Items = new Dictionary<string, object>();
@@ -69,6 +69,15 @@ namespace Nodus.GhImport
         }
 
         private static object Get(Dictionary<string, object> d, string k) => d.TryGetValue(k, out var v) ? v : null;
+
+        /// <summary>Position of an object: pivot, else the corner of its bounds.</summary>
+        private static double[] Position(Dictionary<string, object> attributes)
+        {
+            var p = ToDoubles(Get(attributes, "Pivot"));
+            if (p != null && p.Length > 0) return p;
+            var b = ToDoubles(Get(attributes, "Bounds"));
+            return b != null && b.Length >= 2 ? new[] { b[0], b[1] } : null;
+        }
 
         private static double[] ToDoubles(object v)
         {
@@ -122,7 +131,7 @@ namespace Nodus.GhImport
             p.Expr = Get(it, "InternalExpression") as string;
             p.Invert = Truthy(Get(it, "InvertBooleans"));
             p.PData = PData(c);
-            p.Pivot = ToDoubles(Get(ai, "Pivot"));
+            p.Pivot = Position(ai);
             return p;
         }
 
@@ -143,7 +152,7 @@ namespace Nodus.GhImport
                 {
                     Type = Get(oi, "Name") as string, CGuid = Get(oi, "GUID") as string, Lib = Get(oi, "Lib") as string,
                     Nick = Get(ci, "NickName") as string, Name = Get(ci, "Name") as string, Guid = Get(ci, "InstanceGuid") as string,
-                    Pivot = ToDoubles(Get(ai, "Pivot")), Locked = Truthy(Get(ci, "Locked")),
+                    Pivot = Position(ai), Bounds = ToDoubles(Get(ai, "Bounds")), Locked = Truthy(Get(ci, "Locked")),
                     Inputs = cont.Sub("param_input").Select(Param).ToList(),
                     Outputs = cont.Sub("param_output").Select(Param).ToList(),
                     Cont = cont,

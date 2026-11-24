@@ -60,6 +60,7 @@ namespace Nodus.Editor
 
             _canvas.Solved += (s, e) => Schedule();
             _canvas.SelectionChanged += (s, e) => Schedule();
+            _canvas.PreviewChanged += (s, e) => Schedule();
             IsVisibleChanged += (s, e) => { if (IsVisible) Schedule(true); };
         }
 
@@ -76,7 +77,7 @@ namespace Nodus.Editor
             var items = new List<PreviewView.Item>();
             foreach (var n in _canvas.Graph.Nodes)
             {
-                if (!n.Enabled) continue;
+                if (!n.Enabled || !n.Preview) continue;
                 bool sel = selected.Contains(n);
                 if (_selectedOnly.IsChecked == true && !sel) continue;
                 var color = Theme.Accent(n.Info?.Category);

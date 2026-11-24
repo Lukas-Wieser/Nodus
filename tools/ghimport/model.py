@@ -24,13 +24,18 @@ def pdata(c):
             vals.append(v)
         out.append({'path':bi.get('Path') or bi.get('Name'),'items':vals,'info':{k:v for k,v in bi.items()}})
     return out
+def pos(ai):
+    """position of an object: pivot, else the corner of its bounds"""
+    if ai.get('Pivot'): return ai['Pivot']
+    b = ai.get('Bounds')
+    return list(b[:2]) if b and len(b) >= 2 else None
 def param(c):
     it=items(c)
     srcs=[it[f'Source[{k}]'] for k in range(it.get('SourceCount',0)) if f'Source[{k}]' in it]
     a=first(c,'Attributes'); ai=items(a) if a else {}
     return {'name':it.get('Name'),'nick':it.get('NickName'),'guid':it.get('InstanceGuid'),'sources':srcs,'access':it.get('Access'),
             'mapping':it.get('Mapping'),'reverse':it.get('ReverseData') or it.get('Reverse'),'simplify':it.get('SimplifyData') or it.get('Simplify'),'optional':it.get('Optional'),'expr':it.get('InternalExpression'),'invert':it.get('InvertBooleans'),
-            'pdata':pdata(c),'pivot':ai.get('Pivot'),'raw':{k:v for k,v in it.items() if not k.startswith('Source') and not isinstance(v,dict)}}
+            'pdata':pdata(c),'pivot':pos(ai),'raw':{k:v for k,v in it.items() if not k.startswith('Source') and not isinstance(v,dict)}}
 def doc_from_bytes(b):
     raw=zlib.decompress(b,-15)
     return chunk(R(raw))
@@ -43,7 +48,7 @@ def objects(defn):
         ci=items(cont)
         a=first(cont,'Attributes'); ai=items(a) if a else {}
         obj={'type':oi.get('Name'),'cguid':oi.get('GUID'),'lib':oi.get('Lib'),'nick':ci.get('NickName'),'name':ci.get('Name'),'guid':ci.get('InstanceGuid'),
-             'pivot':ai.get('Pivot'),'bounds':ai.get('Bounds'),'locked':ci.get('Locked',False),
+             'pivot':pos(ai),'bounds':ai.get('Bounds'),'locked':ci.get('Locked',False),
              'inputs':[param(p) for p in sub(cont,'param_input')],'outputs':[param(p) for p in sub(cont,'param_output')],
              'items':{k:v for k,v in ci.items() if not isinstance(v,dict) and k not in ('Description',)},
              'chunks':{x['name']:items(x) for x in cont['chunks'] if x['name'] not in ('param_input','param_output','Attributes')}}

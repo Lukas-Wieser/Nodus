@@ -53,7 +53,7 @@ namespace Nodus.GhImport.App
                     $"Top-level nodes: {r.Nodes}, wires: {r.Wires}, groups: {r.Groups}\n" +
                     $"Custom nodes (clusters): {r.ClusterDefinitions} definitions, {r.ClusterInstances} instances\n" +
                     $"Placeholders: {r.Placeholders}, problems: {r.Problems}\n\n" +
-                    "Tekla parts are created only after switching \"Run\" on.\n\n" +
+                    "Tekla parts are created as soon as the graph runs (\"Run\" is on by default).\n\n" +
                     "Save the import report next to the file?";
                 if (MessageBox.Show(summary, "gh2nodus", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
                 {

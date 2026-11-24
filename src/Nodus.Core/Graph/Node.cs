@@ -53,6 +53,9 @@ namespace Nodus.Core.Graph
         /// <summary>Editor display size: 0 = full, 1 = compact (symbol and name, no labels/controls), 2 = symbol only.</summary>
         public int Collapse { get; set; }
 
+        /// <summary>Show the geometry of this node in the 3D preview (editor only, does not affect solving).</summary>
+        public bool Preview { get; set; } = true;
+
         /// <summary>Name of the custom preset this node was created from (shown with a star). Null for normal nodes.</summary>
         public string PresetName { get; set; }
         public virtual string DisplayName => string.IsNullOrEmpty(Label) ? Info?.Name ?? GetType().Name : Label;

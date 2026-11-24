@@ -191,8 +191,8 @@ Python-Skript (byte-gleich geprüft); Änderungen an der Abbildung in beiden nac
 `python3 tools/ghimport/gh2nodus.py datei.gh datei.nodus --report bericht.md` liest das Binärformat mit eigenem Parser und baut daraus einen Nodus-Graphen:
 Cluster werden eingebettete Custom Nodes, Remote-Sender/-Empfänger, Gruppen, Panels, Slider, Wertelisten und Pfad-Mapper werden übernommen,
 Ein-/Ausgangs-Modifikatoren werden zu Port-Modifikatoren bzw. eingefügten Nodes. Funktionen ohne Nodus-Gegenstück werden
-`Placeholder`-Nodes (Ports und Drähte bleiben, Warnung „not available“). Tekla-Träger werden `Beam From Line` mit **Run = aus** – es wird nichts erzeugt,
-bevor man Run einschaltet. Das Werkzeug ist nicht Teil der Anwendung; Kundendateien und erzeugte Graphen gehören nicht ins Repository.
+`Placeholder`-Nodes (Ports und Drähte bleiben, Warnung „not available“). Tekla-Träger werden `Beam From Line` mit **Run = an** (Standard, wie im Original) – die Träger entstehen
+im offenen Modell, sobald der Graph rechnet. Das Werkzeug ist nicht Teil der Anwendung; Kundendateien und erzeugte Graphen gehören nicht ins Repository.
 
 ## Rechtliches / Abgrenzung
 
