@@ -23,7 +23,7 @@ namespace Nodus.Editor
         private readonly Canvas _world = new Canvas();
         private readonly Canvas _groupLayer = new Canvas();
         private readonly Canvas _wireLayer = new Canvas { IsHitTestVisible = true };
-        private readonly Canvas _nodeLayer = new Canvas();
+        private readonly LayerCanvas _nodeLayer = new LayerCanvas();
         private readonly Canvas _shadowLayer = new Canvas { IsHitTestVisible = false };
 
         internal void AttachShadow(UIElement s) { if (!_shadowLayer.Children.Contains(s)) _shadowLayer.Children.Add(s); }
@@ -155,7 +155,10 @@ namespace Nodus.Editor
             _solveTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(15) };
             _solveTimer.Tick += (s, e) => { _solveTimer.Stop(); SolveNow(); };
 
-            _nodeLayer.LayoutUpdated += (s, e) => UpdateWires();
+            // LayoutUpdated fires for every layout pass in the window (also for the 3D preview, status bar ...):
+            // recompute wire ends only after the node layer itself was arranged (node moved, resized, added, removed)
+            _nodeLayer.Arranged += () => _wiresDirty = true;
+            _nodeLayer.LayoutUpdated += (s, e) => { if (_wiresDirty) { _wiresDirty = false; UpdateWires(); } };
             AllowDrop = true;
             Drop += OnDrop;
             DragOver += (s, e) => { e.Effects = e.Data.GetDataPresent(typeof(NodeInfo)) ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true; };
@@ -478,6 +481,21 @@ namespace Nodus.Editor
         // (Setting Path.Data unconditionally invalidates layout -> LayoutUpdated -> endless loop = CPU load at idle.)
         private readonly Dictionary<Path, (Point, Point)> _wireEnds = new Dictionary<Path, (Point, Point)>();
 
+        private bool _wiresDirty = true;
+        internal void MarkWiresDirty() => _wiresDirty = true;
+
+        /// <summary>Canvas that reports when it was arranged.</summary>
+        private sealed class LayerCanvas : Canvas
+        {
+            public event Action Arranged;
+            protected override Size ArrangeOverride(Size arrangeSize)
+            {
+                var r = base.ArrangeOverride(arrangeSize);
+                Arranged?.Invoke();
+                return r;
+            }
+        }
+
         private void UpdateWires()
         {
             foreach (var kv in _wires)
@@ -528,9 +546,11 @@ namespace Nodus.Editor
                 _groupLayer.Children.Remove(_groupViews[dead].Title);
                 _groupViews.Remove(dead);
             }
+            var byId = new Dictionary<Guid, NodeView>();
+            foreach (var kv in _views) byId[kv.Key.Id] = kv.Value;
             foreach (var g in Graph.Groups)
             {
-                var members = g.Members.Select(id => _views.Keys.FirstOrDefault(n => n.Id == id)).Where(n => n != null && _views.ContainsKey(n)).Select(n => _views[n]).ToList();
+                var members = g.Members.Select(id => byId.TryGetValue(id, out var mv) ? mv : null).Where(mv => mv != null).ToList();
                 if (!_groupViews.TryGetValue(g, out var gv))
                 {
                     gv = new GroupVisual

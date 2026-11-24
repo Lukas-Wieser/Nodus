@@ -97,7 +97,7 @@ class Ctx:
         self.members = collections.defaultdict(list)   # gh object guid -> node ids
         self.groups = []
 
-    def node(self, o, type_, suffix='', label=None, dx=0, dy=0, state=None, inputCount=None):
+    def node(self, o, type_, suffix='', label=None, dx=0, dy=0, state=None, inputCount=None, collapse=None):
         p = o.get('pivot') or [0, 0]
         n = {'id': nid(self.key, o['guid'], suffix), 'type': type_,
              'x': round(p[0] * SX + dx, 1), 'y': round(p[1] * SY + dy, 1)}
@@ -110,6 +110,8 @@ class Ctx:
             n['state'] = {k: str(v) for k, v in state.items()}
         if inputCount is not None:
             n['inputCount'] = inputCount
+        if collapse:
+            n['collapse'] = collapse     # editor display size: 1 = compact (symbol and name)
         n['inputs'] = []
         self.nodes.append(n)
         self.byid[n['id']] = n
@@ -379,13 +381,13 @@ def conv_floating(ctx, o):
         ctx.output(o, sp, n, 0)
         return
     if t == 'Remote Sender':
-        n = ctx.node(o, 'core.remote.sender', state={'key': o['nick'] or 'A', 'auto': '0'})
+        n = ctx.node(o, 'core.remote.sender', state={'key': o['nick'] or 'A', 'auto': '0'}, collapse=1)
         ctx.connect_param(sp, [(n, 0)])
         ctx.src[sp['guid']] = (n, 0)
         stats['remote'] += 1
         return
     if t == 'Remote Receiver':
-        n = ctx.node(o, 'core.remote.receiver', state={'key': o['nick'] or 'A', 'auto': '0'})
+        n = ctx.node(o, 'core.remote.receiver', state={'key': o['nick'] or 'A', 'auto': '0'}, collapse=1)
         ctx.output(o, sp, n, 0)
         stats['remote'] += 1
         return

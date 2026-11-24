@@ -20,6 +20,14 @@ namespace Nodus.Editor
     {
         public Node Node { get; }
         private readonly GraphCanvas _canvas;
+
+        // inner layout changed (ports rebuilt, text, controls): the wire ends have to be recomputed
+        protected override Size ArrangeOverride(Size arrangeBounds)
+        {
+            var r = base.ArrangeOverride(arrangeBounds);
+            _canvas?.MarkWiresDirty();
+            return r;
+        }
         private readonly Border _header;
         private readonly TextBlock _title;
         private readonly FrameworkElement _glyph;

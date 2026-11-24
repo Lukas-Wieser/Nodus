@@ -2,10 +2,12 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Nodus.Core.Geometry;
 using Nodus.Core.Graph;
 using Nodus.Core.Nodes;
@@ -113,7 +115,10 @@ namespace Nodus.Editor
         }
     }
 
-    /// <summary>Orthographic wireframe renderer (no 3D engine needed).</summary>
+    /// <summary>
+    /// Orthographic wireframe renderer (no 3D engine needed). The picture is rasterised on a worker thread into a bitmap,
+    /// so rotating stays responsive with large models; identical geometry of several nodes is drawn only once.
+    /// </summary>
     internal sealed class PreviewView : FrameworkElement
     {
         public sealed class Item
@@ -124,7 +129,7 @@ namespace Nodus.Editor
             public bool Selected;
         }
 
-        private List<Item> _items = new List<Item>();
+        private Scene _scene = Scene.Empty;
         private double _yaw = -35 * Math.PI / 180, _pitch = 30 * Math.PI / 180;
         private double _scale = 0.05;
         private Vector _pan;
@@ -134,19 +139,33 @@ namespace Nodus.Editor
         private Mode _mode;
         private bool _everFitted;
         private static readonly Color SelectedColor = Color.FromRgb(0xFF, 0xB0, 0x30);
+        private static readonly Color BackColor = Color.FromRgb(0x17, 0x1A, 0x1E);
+
+        // background rendering
+        private bool _rendering, _dirty;
+        private WriteableBitmap _bmp;
+        private int[] _buffer;
+
+        // content is drawn into a child visual: redrawing it does not trigger a layout pass of the window
+        private readonly DrawingVisual _visual = new DrawingVisual();
+        protected override int VisualChildrenCount => 1;
+        protected override Visual GetVisualChild(int index) => _visual;
 
         public PreviewView()
         {
+            AddVisualChild(_visual);
             ClipToBounds = true;
             Focusable = true;
             Cursor = Cursors.Cross;
         }
 
+        public int ItemCount => _scene.Count;
+
         public void SetItems(List<Item> items, bool fit)
         {
-            _items = items;
+            _scene = Scene.Build(items);
             if (fit || !_everFitted) Fit();
-            else InvalidateVisual();
+            else RequestRender();
         }
 
         public void SetView(double yawDeg, double pitchDeg)
@@ -162,99 +181,86 @@ namespace Nodus.Editor
             return (new Vector3(cy, sy, 0), new Vector3(-sy * sp, cy * sp, cp));
         }
 
-        private Point Project(Point3 p, Vector3 right, Vector3 up)
-        {
-            var d = p - _center;
-            double x = d.X * right.X + d.Y * right.Y + d.Z * right.Z;
-            double y = d.X * up.X + d.Y * up.Y + d.Z * up.Z;
-            return new Point(ActualWidth / 2 + _pan.X + x * _scale, ActualHeight / 2 + _pan.Y - y * _scale);
-        }
-
         public void Fit()
         {
-            _everFitted = _items.Count > 0 || _everFitted;
-            var pts = _items.SelectMany(i => i.Points).ToList();
-            if (pts.Count == 0) { _center = Point3.Origin; _pan = new Vector(); _scale = 0.05; InvalidateVisual(); return; }
-            _center = new Point3((pts.Min(p => p.X) + pts.Max(p => p.X)) / 2, (pts.Min(p => p.Y) + pts.Max(p => p.Y)) / 2, (pts.Min(p => p.Z) + pts.Max(p => p.Z)) / 2);
+            _everFitted = _scene.Count > 0 || _everFitted;
+            var sc = _scene;
+            if (sc.Count == 0) { _center = Point3.Origin; _pan = new Vector(); _scale = 0.05; RequestRender(); return; }
+            _center = new Point3((sc.MinX + sc.MaxX) / 2, (sc.MinY + sc.MaxY) / 2, (sc.MinZ + sc.MaxZ) / 2);
             var (r, u) = Basis();
             double minX = double.MaxValue, maxX = double.MinValue, minY = double.MaxValue, maxY = double.MinValue;
-            foreach (var p in pts)
+            void Acc(double[] a)
             {
-                var d = p - _center;
-                double x = d.X * r.X + d.Y * r.Y + d.Z * r.Z, y = d.X * u.X + d.Y * u.Y + d.Z * u.Z;
-                minX = Math.Min(minX, x); maxX = Math.Max(maxX, x); minY = Math.Min(minY, y); maxY = Math.Max(maxY, y);
+                for (int i = 0; i + 2 < a.Length; i += 3)
+                {
+                    double dx = a[i] - _center.X, dy = a[i + 1] - _center.Y, dz = a[i + 2] - _center.Z;
+                    double x = dx * r.X + dy * r.Y + dz * r.Z, y = dx * u.X + dy * u.Y + dz * u.Z;
+                    if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+                }
             }
+            foreach (var b in sc.Batches) { Acc(b.Seg); Acc(b.Pts); }
             double w = Math.Max(1, maxX - minX), h = Math.Max(1, maxY - minY);
             double aw = Math.Max(50, ActualWidth - 40), ah = Math.Max(50, ActualHeight - 40);
             _scale = Math.Min(aw / w, ah / h);
             if (double.IsInfinity(_scale) || _scale <= 0) _scale = 0.05;
             _pan = new Vector(-(minX + maxX) / 2 * _scale, (minY + maxY) / 2 * _scale);
-            InvalidateVisual();
+            RequestRender();
         }
 
         protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
         {
             base.OnRenderSizeChanged(sizeInfo);
-            if (sizeInfo.PreviousSize.Width < 60 || sizeInfo.PreviousSize.Height < 60) Fit(); else InvalidateVisual();
+            if (sizeInfo.PreviousSize.Width < 60 || sizeInfo.PreviousSize.Height < 60) Fit(); else RequestRender();
         }
 
-        protected override void OnRender(DrawingContext dc)
+        // ------------------------------------------------------------ background rendering
+        private void RequestRender()
         {
-            dc.DrawRectangle(new SolidColorBrush(Color.FromRgb(0x17, 0x1A, 0x1E)), null, new Rect(0, 0, ActualWidth, ActualHeight));
+            if (_rendering) { _dirty = true; return; }
+            StartRender();
+        }
+
+        private void StartRender()
+        {
+            if (ActualWidth < 1 || ActualHeight < 1) { Redraw(); return; }
+            var dpi = VisualTreeHelper.GetDpi(this);
+            int w = (int)Math.Ceiling(ActualWidth * dpi.DpiScaleX), h = (int)Math.Ceiling(ActualHeight * dpi.DpiScaleY);
             var (r, u) = Basis();
-
-            // ground grid around the centre, 1 m spacing (only when looking from above-ish)
-            var gridPen = new Pen(new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)), 0.6); gridPen.Freeze();
-            if (_items.Count > 0)
+            var cam = new Camera
             {
-                var pts = _items.SelectMany(i => i.Points);
-                double minX = pts.Min(p => p.X), maxX = pts.Max(p => p.X), minY = pts.Min(p => p.Y), maxY = pts.Max(p => p.Y), z0 = pts.Min(p => p.Z);
-                double step = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(maxX - minX, maxY - minY) + 1))) / 5;
-                if (step < 100) step = 100;
-                double gx0 = Math.Floor(minX / step) * step - step, gx1 = Math.Ceiling(maxX / step) * step + step;
-                double gy0 = Math.Floor(minY / step) * step - step, gy1 = Math.Ceiling(maxY / step) * step + step;
-                if ((gx1 - gx0) / step < 200 && (gy1 - gy0) / step < 200)
-                {
-                    var gg = new StreamGeometry();
-                    using (var c = gg.Open())
-                    {
-                        for (double x = gx0; x <= gx1 + 1e-6; x += step) { c.BeginFigure(Project(new Point3(x, gy0, z0), r, u), false, false); c.LineTo(Project(new Point3(x, gy1, z0), r, u), true, false); }
-                        for (double y = gy0; y <= gy1 + 1e-6; y += step) { c.BeginFigure(Project(new Point3(gx0, y, z0), r, u), false, false); c.LineTo(Project(new Point3(gx1, y, z0), r, u), true, false); }
-                    }
-                    gg.Freeze();
-                    dc.DrawGeometry(null, gridPen, gg);
-                }
-            }
-
-            foreach (var grp in _items.GroupBy(i => (i.Selected, i.Selected ? SelectedColor : i.Color)))
+                R = r, U = u, Center = _center, Scale = _scale, PanX = _pan.X, PanY = _pan.Y,
+                W = ActualWidth, H = ActualHeight, Sx = dpi.DpiScaleX, Sy = dpi.DpiScaleY,
+            };
+            var scene = _scene;
+            if (_buffer == null || _buffer.Length != w * h) _buffer = new int[w * h];
+            var buf = _buffer;
+            _rendering = true;
+            _dirty = false;
+            Task.Run(() => Raster.Render(scene, cam, w, h, buf)).ContinueWith(t =>
             {
-                var brush = new SolidColorBrush(grp.Key.Item2); brush.Freeze();
-                var pen = new Pen(brush, grp.Key.Selected ? 2.2 : 1.2); pen.Freeze();
-                var geo = new StreamGeometry();
-                var dots = new StreamGeometry();
-                using (var c = geo.Open())
-                using (var cd = dots.Open())
+                _rendering = false;
+                if (t.Exception == null)
                 {
-                    foreach (var it in grp)
-                    {
-                        if (it.IsPoint)
-                        {
-                            var p = Project(it.Points[0], r, u);
-                            double s = grp.Key.Selected ? 3 : 2;
-                            cd.BeginFigure(new Point(p.X - s, p.Y - s), true, true);
-                            cd.LineTo(new Point(p.X + s, p.Y - s), false, false);
-                            cd.LineTo(new Point(p.X + s, p.Y + s), false, false);
-                            cd.LineTo(new Point(p.X - s, p.Y + s), false, false);
-                            continue;
-                        }
-                        c.BeginFigure(Project(it.Points[0], r, u), false, false);
-                        for (int i = 1; i < it.Points.Length; i++) c.LineTo(Project(it.Points[i], r, u), true, false);
-                    }
+                    if (_bmp == null || _bmp.PixelWidth != w || _bmp.PixelHeight != h)
+                        _bmp = new WriteableBitmap(w, h, 96 * dpi.DpiScaleX, 96 * dpi.DpiScaleY, PixelFormats.Bgr32, null);
+                    _bmp.WritePixels(new Int32Rect(0, 0, w, h), buf, w * 4, 0);
+                    Redraw();
                 }
-                geo.Freeze(); dots.Freeze();
-                dc.DrawGeometry(null, pen, geo);
-                dc.DrawGeometry(brush, null, dots);
-            }
+                if (_dirty) StartRender();
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        private void Redraw()
+        {
+            using (var dc = _visual.RenderOpen()) Draw(dc);
+        }
+
+        private void Draw(DrawingContext dc)
+        {
+            var bg = new SolidColorBrush(BackColor); bg.Freeze();
+            dc.DrawRectangle(bg, null, new Rect(0, 0, ActualWidth, ActualHeight));
+            if (_bmp != null) dc.DrawImage(_bmp, new Rect(0, 0, _bmp.PixelWidth * 96 / _bmp.DpiX, _bmp.PixelHeight * 96 / _bmp.DpiY));
+            var (r, u) = Basis();
 
             // axis gizmo
             var o = new Point(34, ActualHeight - 34);
@@ -270,7 +276,7 @@ namespace Nodus.Editor
             Axis(Vector3.YAxis, Color.FromRgb(0x50, 0xC0, 0x60), "Y");
             Axis(Vector3.ZAxis, Color.FromRgb(0x50, 0x90, 0xE0), "Z");
 
-            if (_items.Count == 0)
+            if (_scene.Count == 0)
             {
                 var ft = new FormattedText("No geometry – points, lines, polylines and Tekla parts appear here.", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 11, Theme.TextDim, 1.0);
                 dc.DrawText(ft, new Point(12, 12));
@@ -301,7 +307,7 @@ namespace Nodus.Editor
                 _pitch = Math.Max(-Math.PI / 2, Math.Min(Math.PI / 2, _pitch + d.Y * 0.01));
             }
             else _pan += d;
-            InvalidateVisual();
+            RequestRender();
         }
 
         protected override void OnMouseUp(MouseButtonEventArgs e)
@@ -319,8 +325,221 @@ namespace Nodus.Editor
             var m = e.GetPosition(this) - new Point(ActualWidth / 2, ActualHeight / 2);
             _pan = m - (m - _pan) * f;   // zoom about the cursor
             _scale *= f;
-            InvalidateVisual();
+            RequestRender();
             e.Handled = true;
+        }
+
+        // ------------------------------------------------------------ scene (immutable, shared with the worker)
+        private sealed class Batch
+        {
+            public int Color;          // 0xRRGGBB
+            public double Alpha = 1;
+            public bool Thick;
+            public double PointSize;   // half size in DIPs
+            public double[] Seg = new double[0];   // x0,y0,z0,x1,y1,z1 per segment
+            public double[] Pts = new double[0];   // x,y,z per point
+        }
+
+        private sealed class Scene
+        {
+            public static readonly Scene Empty = new Scene { Batches = new Batch[0] };
+            public Batch[] Batches;
+            public int Count;
+            public double MinX, MaxX, MinY, MaxY, MinZ, MaxZ;
+
+            private static long Q(double v) => (long)Math.Round(v * 100);
+
+            /// <summary>Removes duplicates (same geometry from several nodes; a selected copy wins), groups by colour, adds the ground grid.</summary>
+            public static Scene Build(List<Item> items)
+            {
+                var unique = new Dictionary<object, Item>();
+                var order = new List<object>();
+                foreach (var it in items)
+                {
+                    if (it.Points == null || it.Points.Length == 0) continue;
+                    object key;
+                    var p = it.Points;
+                    if (it.IsPoint) key = (0, Q(p[0].X), Q(p[0].Y), Q(p[0].Z));
+                    else if (p.Length == 2)
+                    {
+                        var (a, b) = (Q(p[0].X), Q(p[0].Y)).CompareTo((Q(p[1].X), Q(p[1].Y))) <= 0 ? (p[0], p[1]) : (p[1], p[0]);
+                        key = (1, Q(a.X), Q(a.Y), Q(a.Z), Q(b.X), Q(b.Y), Q(b.Z));
+                    }
+                    else key = "P" + string.Join(";", p.Select(q => Q(q.X) + "," + Q(q.Y) + "," + Q(q.Z)));
+                    if (unique.TryGetValue(key, out var have))
+                    {
+                        if (it.Selected && !have.Selected) unique[key] = it;
+                        continue;
+                    }
+                    unique[key] = it;
+                    order.Add(key);
+                }
+
+                var sc = new Scene { Count = order.Count, MinX = double.MaxValue, MinY = double.MaxValue, MinZ = double.MaxValue, MaxX = double.MinValue, MaxY = double.MinValue, MaxZ = double.MinValue };
+                var groups = new Dictionary<(bool, Color), (List<double> seg, List<double> pts)>();
+                var batches = new List<Batch>();
+                foreach (var k in order)
+                {
+                    var it = unique[k];
+                    var gk = (it.Selected, it.Selected ? SelectedColor : it.Color);
+                    if (!groups.TryGetValue(gk, out var g)) groups[gk] = g = (new List<double>(), new List<double>());
+                    foreach (var q in it.Points)
+                    {
+                        if (q.X < sc.MinX) sc.MinX = q.X; if (q.X > sc.MaxX) sc.MaxX = q.X;
+                        if (q.Y < sc.MinY) sc.MinY = q.Y; if (q.Y > sc.MaxY) sc.MaxY = q.Y;
+                        if (q.Z < sc.MinZ) sc.MinZ = q.Z; if (q.Z > sc.MaxZ) sc.MaxZ = q.Z;
+                    }
+                    if (it.IsPoint) { g.pts.Add(it.Points[0].X); g.pts.Add(it.Points[0].Y); g.pts.Add(it.Points[0].Z); continue; }
+                    for (int i = 1; i < it.Points.Length; i++)
+                    {
+                        var a = it.Points[i - 1]; var b = it.Points[i];
+                        g.seg.Add(a.X); g.seg.Add(a.Y); g.seg.Add(a.Z); g.seg.Add(b.X); g.seg.Add(b.Y); g.seg.Add(b.Z);
+                    }
+                }
+
+                // ground grid around the geometry (drawn first)
+                if (sc.Count > 0)
+                {
+                    double step = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(sc.MaxX - sc.MinX, sc.MaxY - sc.MinY) + 1))) / 5;
+                    if (step < 100) step = 100;
+                    double gx0 = Math.Floor(sc.MinX / step) * step - step, gx1 = Math.Ceiling(sc.MaxX / step) * step + step;
+                    double gy0 = Math.Floor(sc.MinY / step) * step - step, gy1 = Math.Ceiling(sc.MaxY / step) * step + step, z0 = sc.MinZ;
+                    if ((gx1 - gx0) / step < 200 && (gy1 - gy0) / step < 200)
+                    {
+                        var grid = new List<double>();
+                        for (double x = gx0; x <= gx1 + 1e-6; x += step) grid.AddRange(new[] { x, gy0, z0, x, gy1, z0 });
+                        for (double y = gy0; y <= gy1 + 1e-6; y += step) grid.AddRange(new[] { gx0, y, z0, gx1, y, z0 });
+                        batches.Add(new Batch { Color = 0xFFFFFF, Alpha = 0x30 / 255.0, Seg = grid.ToArray() });
+                    }
+                }
+                // unselected first, selected on top
+                foreach (var kv in groups.OrderBy(g => g.Key.Item1 ? 1 : 0))
+                {
+                    var c = kv.Key.Item2;
+                    batches.Add(new Batch
+                    {
+                        Color = (c.R << 16) | (c.G << 8) | c.B, Thick = kv.Key.Item1, PointSize = kv.Key.Item1 ? 3 : 2,
+                        Seg = kv.Value.seg.ToArray(), Pts = kv.Value.pts.ToArray(),
+                    });
+                }
+                sc.Batches = batches.ToArray();
+                return sc;
+            }
+        }
+
+        private struct Camera
+        {
+            public Vector3 R, U;
+            public Point3 Center;
+            public double Scale, PanX, PanY, W, H, Sx, Sy;
+        }
+
+        /// <summary>Software rasteriser: anti-aliased lines (Wu) and square points into a Bgr32 buffer.</summary>
+        private static class Raster
+        {
+            public static void Render(Scene sc, Camera c, int w, int h, int[] buf)
+            {
+                int bg = (BackColor.R << 16) | (BackColor.G << 8) | BackColor.B;
+                for (int i = 0; i < buf.Length; i++) buf[i] = bg;
+                double cx = c.W / 2 + c.PanX, cy = c.H / 2 + c.PanY;
+                foreach (var b in sc.Batches)
+                {
+                    var s = b.Seg;
+                    for (int i = 0; i + 5 < s.Length; i += 6)
+                    {
+                        Project(s[i], s[i + 1], s[i + 2], ref c, cx, cy, out var x0, out var y0);
+                        Project(s[i + 3], s[i + 4], s[i + 5], ref c, cx, cy, out var x1, out var y1);
+                        if (!Clip(ref x0, ref y0, ref x1, ref y1, w, h)) continue;
+                        Line(buf, w, h, x0, y0, x1, y1, b.Color, b.Alpha);
+                        if (b.Thick)
+                        {
+                            if (Math.Abs(x1 - x0) >= Math.Abs(y1 - y0)) Line(buf, w, h, x0, y0 + 1, x1, y1 + 1, b.Color, b.Alpha);
+                            else Line(buf, w, h, x0 + 1, y0, x1 + 1, y1, b.Color, b.Alpha);
+                        }
+                    }
+                    var p = b.Pts;
+                    int hs = Math.Max(1, (int)Math.Round(b.PointSize * c.Sx));
+                    for (int i = 0; i + 2 < p.Length; i += 3)
+                    {
+                        Project(p[i], p[i + 1], p[i + 2], ref c, cx, cy, out var x, out var y);
+                        int px = (int)Math.Round(x), py = (int)Math.Round(y);
+                        if (px < -hs || py < -hs || px >= w + hs || py >= h + hs) continue;
+                        for (int yy = Math.Max(0, py - hs); yy < Math.Min(h, py + hs); yy++)
+                        for (int xx = Math.Max(0, px - hs); xx < Math.Min(w, px + hs); xx++)
+                            buf[yy * w + xx] = b.Color;
+                    }
+                }
+            }
+
+            private static void Project(double X, double Y, double Z, ref Camera c, double cx, double cy, out double x, out double y)
+            {
+                double dx = X - c.Center.X, dy = Y - c.Center.Y, dz = Z - c.Center.Z;
+                x = (cx + (dx * c.R.X + dy * c.R.Y + dz * c.R.Z) * c.Scale) * c.Sx;
+                y = (cy - (dx * c.U.X + dy * c.U.Y + dz * c.U.Z) * c.Scale) * c.Sy;
+            }
+
+            /// <summary>Liang–Barsky clipping to the bitmap (with a margin of one pixel).</summary>
+            private static bool Clip(ref double x0, ref double y0, ref double x1, ref double y1, int w, int h)
+            {
+                if (double.IsNaN(x0) || double.IsNaN(y0) || double.IsNaN(x1) || double.IsNaN(y1)) return false;
+                double t0 = 0, t1 = 1, dx = x1 - x0, dy = y1 - y0;
+                bool Edge(double p, double q)
+                {
+                    if (p == 0) return q >= 0;
+                    double r = q / p;
+                    if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+                    else { if (r < t0) return false; if (r < t1) t1 = r; }
+                    return true;
+                }
+                if (!Edge(-dx, x0 + 1) || !Edge(dx, w - x0) || !Edge(-dy, y0 + 1) || !Edge(dy, h - y0)) return false;
+                double nx0 = x0 + t0 * dx, ny0 = y0 + t0 * dy, nx1 = x0 + t1 * dx, ny1 = y0 + t1 * dy;
+                x0 = nx0; y0 = ny0; x1 = nx1; y1 = ny1;
+                return true;
+            }
+
+            private static void Plot(int[] buf, int w, int h, int x, int y, int color, double a)
+            {
+                if ((uint)x >= (uint)w || (uint)y >= (uint)h || a <= 0) return;
+                int i = y * w + x, d = buf[i];
+                int dr = (d >> 16) & 0xFF, dg = (d >> 8) & 0xFF, db = d & 0xFF;
+                int sr = (color >> 16) & 0xFF, sg = (color >> 8) & 0xFF, sb = color & 0xFF;
+                buf[i] = ((int)(dr + (sr - dr) * a) << 16) | ((int)(dg + (sg - dg) * a) << 8) | (int)(db + (sb - db) * a);
+            }
+
+            private static double Frac(double x) => x - Math.Floor(x);
+
+            /// <summary>Xiaolin Wu's anti-aliased line.</summary>
+            private static void Line(int[] buf, int w, int h, double x0, double y0, double x1, double y1, int color, double alpha)
+            {
+                bool steep = Math.Abs(y1 - y0) > Math.Abs(x1 - x0);
+                if (steep) { (x0, y0) = (y0, x0); (x1, y1) = (y1, x1); }
+                if (x0 > x1) { (x0, x1) = (x1, x0); (y0, y1) = (y1, y0); }
+                double dx = x1 - x0, dy = y1 - y0;
+                double grad = dx < 1e-9 ? 1 : dy / dx;
+                void P(int x, int y, double a)
+                {
+                    if (steep) Plot(buf, w, h, y, x, color, a * alpha); else Plot(buf, w, h, x, y, color, a * alpha);
+                }
+                // first end point
+                double xend = Math.Round(x0), yend = y0 + grad * (xend - x0), xgap = 1 - Frac(x0 + 0.5);
+                int xp1 = (int)xend, yp1 = (int)Math.Floor(yend);
+                P(xp1, yp1, (1 - Frac(yend)) * xgap);
+                P(xp1, yp1 + 1, Frac(yend) * xgap);
+                double inter = yend + grad;
+                // second end point
+                xend = Math.Round(x1); yend = y1 + grad * (xend - x1); xgap = Frac(x1 + 0.5);
+                int xp2 = (int)xend, yp2 = (int)Math.Floor(yend);
+                P(xp2, yp2, (1 - Frac(yend)) * xgap);
+                P(xp2, yp2 + 1, Frac(yend) * xgap);
+                for (int x = xp1 + 1; x < xp2; x++)
+                {
+                    int iy = (int)Math.Floor(inter);
+                    double f = inter - iy;
+                    P(x, iy, 1 - f);
+                    P(x, iy + 1, f);
+                    inter += grad;
+                }
+            }
         }
     }
 }

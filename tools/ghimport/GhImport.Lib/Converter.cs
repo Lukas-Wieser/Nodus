@@ -227,7 +227,7 @@ namespace Nodus.GhImport
             public Ctx(Converter cv, string key, Defs defs) { _cv = cv; Key = key; Defs = defs; }
 
             public string Node(GObj o, string type, string suffix = "", string label = null, double dx = 0, double dy = 0,
-                               IEnumerable<KeyValuePair<string, object>> state = null, int? inputCount = null)
+                               IEnumerable<KeyValuePair<string, object>> state = null, int? inputCount = null, int collapse = 0)
             {
                 var p = o.Pivot != null && o.Pivot.Length >= 2 ? o.Pivot : new double[] { 0, 0 };
                 var n = new J
@@ -245,6 +245,7 @@ namespace Nodus.GhImport
                     if (st.Count > 0) n["state"] = st;
                 }
                 if (inputCount != null) n["inputCount"] = inputCount.Value;
+                if (collapse > 0) n["collapse"] = collapse;   // editor display size: 1 = compact (symbol and name)
                 n["inputs"] = new List<J>();
                 var id = (string)n["id"];
                 Nodes.Add(n);
@@ -555,7 +556,7 @@ namespace Nodus.GhImport
             }
             if (t == "Remote Sender")
             {
-                var n = ctx.Node(o, "core.remote.sender", state: S(("key", string.IsNullOrEmpty(o.Nick) ? "A" : o.Nick), ("auto", "0")));
+                var n = ctx.Node(o, "core.remote.sender", state: S(("key", string.IsNullOrEmpty(o.Nick) ? "A" : o.Nick), ("auto", "0")), collapse: 1);
                 ctx.ConnectParam(sp, n, 0);
                 ctx.Src[sp.Guid ?? ""] = (n, 0);
                 _stats.Add("remote");
@@ -563,7 +564,7 @@ namespace Nodus.GhImport
             }
             if (t == "Remote Receiver")
             {
-                var n = ctx.Node(o, "core.remote.receiver", state: S(("key", string.IsNullOrEmpty(o.Nick) ? "A" : o.Nick), ("auto", "0")));
+                var n = ctx.Node(o, "core.remote.receiver", state: S(("key", string.IsNullOrEmpty(o.Nick) ? "A" : o.Nick), ("auto", "0")), collapse: 1);
                 ctx.Output(o, sp, n, 0);
                 _stats.Add("remote");
                 return;
