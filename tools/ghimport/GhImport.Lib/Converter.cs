@@ -238,6 +238,7 @@ namespace Nodus.GhImport
                 var lab = label ?? o.Nick;
                 if (!string.IsNullOrEmpty(lab) && (label != null || lab != o.Type)) n["label"] = lab;
                 if (o.Locked) n["enabled"] = false;
+                if (Truthy(Get(o.Items, "Hidden"))) n["preview"] = false;   // preview switched off in the original
                 if (state != null)
                 {
                     var st = new J();
@@ -875,7 +876,7 @@ namespace Nodus.GhImport
                     var sp = io.Self;
                     if (sp.Guid != null && inHooks.TryGetValue(sp.Guid, out var outer))
                     {
-                        var nn = inner.Node(io, "core.component.input", label: FirstNonEmpty(outer.Name, outer.Nick, "In"), state: S(("optional", "1")));
+                        var nn = inner.Node(io, "core.component.input", label: FirstNonEmpty(outer.Nick, outer.Name, "In"), state: S(("optional", "1")));
                         inner.SetData(nn, 0, PDataJson(sp.PData));
                         inner.Src[sp.Guid] = (nn, 0);
                         hooks.Add(("in", sp.Guid, nn));
@@ -883,7 +884,7 @@ namespace Nodus.GhImport
                     }
                     if (sp.Guid != null && outHooks.TryGetValue(sp.Guid, out outer))
                     {
-                        var nn = inner.Node(io, "core.component.output", label: FirstNonEmpty(outer.Name, outer.Nick, "Out"));
+                        var nn = inner.Node(io, "core.component.output", label: FirstNonEmpty(outer.Nick, outer.Name, "Out"));
                         inner.ConnectParam(sp, nn, 0);
                         hooks.Add(("out", sp.Guid, nn));
                         continue;

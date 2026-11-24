@@ -106,6 +106,8 @@ class Ctx:
             n['label'] = lab
         if o.get('locked'):
             n['enabled'] = False
+        if (o.get('items') or {}).get('Hidden'):
+            n['preview'] = False         # preview switched off in the original
         if state:
             n['state'] = {k: str(v) for k, v in state.items()}
         if inputCount is not None:
@@ -624,14 +626,14 @@ def cluster_def(o, defs):
             sp = io['self']
             if sp['guid'] in in_hooks:
                 outer = in_hooks[sp['guid']]
-                nn = inner.node(io, 'core.component.input', label=outer['name'] or outer['nick'] or 'In', state={'optional': '1'})
+                nn = inner.node(io, 'core.component.input', label=outer['nick'] or outer['name'] or 'In', state={'optional': '1'})
                 inner.set_data(nn, 0, pdata_json(sp.get('pdata')))
                 inner.src[sp['guid']] = (nn, 0)
                 hooks.append(('in', sp['guid'], nn))
                 continue
             if sp['guid'] in out_hooks:
                 outer = out_hooks[sp['guid']]
-                nn = inner.node(io, 'core.component.output', label=outer['name'] or outer['nick'] or 'Out')
+                nn = inner.node(io, 'core.component.output', label=outer['nick'] or outer['name'] or 'Out')
                 inner.connect_param(sp, [(nn, 0)])
                 hooks.append(('out', sp['guid'], nn))
                 continue

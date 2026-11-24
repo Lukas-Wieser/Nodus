@@ -170,7 +170,13 @@ namespace Nodus.Editor
             var largeIcons = new MenuItem { Header = "_Large node symbols", IsCheckable = true, IsChecked = _settings.LargeNodeIcons, Foreground = Brushes.Black };
             largeIcons.Click += (s, e) => { _settings.LargeNodeIcons = largeIcons.IsChecked; _settings.Save(); _canvas.ReloadViews(_canvas.SelectedViews.Select(v => v.Node).ToList()); };
             var bg = new MenuItem { Header = "_Background color", Foreground = Brushes.Black };
-            foreach (var (name, hex) in new[] { ("Dark (default)", UserSettings.DefaultCanvasColor), ("Darker", "#14171A"), ("Graphite", "#2B2F36"), ("Blue gray", "#263238"), ("Mid gray", "#5A6068"), ("Light gray", "#D5D9DE"), ("White", "#FFFFFF") })
+            foreach (var (name, hex) in new[]
+            {
+                ("Dark (default)", UserSettings.DefaultCanvasColor), ("Blue gray", "#263238"), ("Slate", "#2E3440"),
+                ("Gray 1 – almost black", "#101214"), ("Gray 2", "#181A1D"), ("Gray 3", "#202327"), ("Gray 4", "#2A2D31"), ("Gray 5", "#34373C"),
+                ("Gray 6", "#40444A"), ("Gray 7", "#4E5258"), ("Gray 8", "#5E6268"), ("Gray 9", "#72767C"), ("Gray 10", "#8A8E93"),
+                ("Gray 11", "#A4A7AB"), ("Gray 12", "#BEC1C4"), ("Gray 13", "#D5D7D9"), ("Gray 14", "#E6E7E8"), ("Gray 15", "#F2F3F4"), ("White", "#FFFFFF"),
+            })
             {
                 var h = hex;
                 var mi = new MenuItem { Header = name, Foreground = Brushes.Black, Icon = new System.Windows.Shapes.Rectangle { Width = 14, Height = 14, Stroke = Brushes.Gray, Fill = new SolidColorBrush(ParseColor(hex)) } };
@@ -178,10 +184,12 @@ namespace Nodus.Editor
                 bg.Items.Add(mi);
             }
             bg.Items.Add(new Separator());
-            bg.Items.Add(M("Custom… (#RRGGBB)", a: () =>
+            bg.Items.Add(M("_More colors…", a: () =>
             {
-                var t = InputDialog.Show(this, "Background color", "Color as #RRGGBB (e.g. #20262E):", _settings.CanvasColor);
-                if (t != null) SetCanvasColor(t.Trim());
+                var old = _settings.CanvasColor;
+                var dlg = new ColorPickerDialog(ParseColor(old), "Background color", c => _canvas.Background = new SolidColorBrush(c)) { Owner = this };
+                if (dlg.ShowDialog() == true) SetCanvasColor(ColorPickerDialog.Hex(dlg.Color));
+                else _canvas.Background = new SolidColorBrush(ParseColor(old));   // undo the live preview
             }));
             settings.Items.Add(showRibbon);
             settings.Items.Add(showTree);

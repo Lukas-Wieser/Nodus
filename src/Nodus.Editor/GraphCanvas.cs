@@ -94,10 +94,28 @@ namespace Nodus.Editor
             return res;
         }
 
+        public const double MinZoom = 0.03, MaxZoom = 3.0;
+        private DispatcherTimer _zoomTimer;
+
         private void ApplyZoomToViews()
         {
-            foreach (var v in _views.Values) v.SetZoom(_scale.ScaleX);
-            _guideX.StrokeThickness = _guideY.StrokeThickness = 1 / Math.Max(0.15, _scale.ScaleX);
+            _zoomTimer?.Stop();
+            var z = _scale.ScaleX;
+            foreach (var v in _views.Values) v.SetZoom(z);
+            _shadowLayer.Visibility = z < 0.5 ? Visibility.Hidden : Visibility.Visible;   // shadows are expensive when many nodes are visible
+            _guideX.StrokeThickness = _guideY.StrokeThickness = 1 / Math.Max(0.15, z);
+        }
+
+        /// <summary>While the wheel turns only the transform changes; the nodes follow when it stops.</summary>
+        private void ApplyZoomToViewsLater()
+        {
+            if (_zoomTimer == null)
+            {
+                _zoomTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(140) };
+                _zoomTimer.Tick += (s, e) => ApplyZoomToViews();
+            }
+            _zoomTimer.Stop();
+            _zoomTimer.Start();
         }
         private DragMode _drag;
         private Point _dragStart;
@@ -751,11 +769,11 @@ namespace Nodus.Editor
             if (e.Handled) return;
             if (e.OriginalSource is DependencyObject d && FindParent<ScrollViewer>(d) != null && FindParent<TextBox>(d) != null) return;
             var factor = e.Delta > 0 ? 1.12 : 1 / 1.12;
-            var newScale = Math.Max(0.15, Math.Min(3.0, _scale.ScaleX * factor));
+            var newScale = Math.Max(MinZoom, Math.Min(MaxZoom, _scale.ScaleX * factor));
             var mouse = e.GetPosition(this);
             var world = WorldPos(e);
             _scale.ScaleX = _scale.ScaleY = newScale;
-            ApplyZoomToViews();
+            ApplyZoomToViewsLater();
             _pan.X = mouse.X - world.X * newScale;
             _pan.Y = mouse.Y - world.Y * newScale;
             e.Handled = true;
@@ -1162,7 +1180,7 @@ namespace Nodus.Editor
             double minX = _views.Values.Min(v => v.Node.X), minY = _views.Values.Min(v => v.Node.Y);
             double maxX = _views.Values.Max(v => v.Node.X + v.ActualWidth), maxY = _views.Values.Max(v => v.Node.Y + v.ActualHeight);
             var w = Math.Max(1, maxX - minX + 80); var h = Math.Max(1, maxY - minY + 80);
-            var s = Math.Max(0.15, Math.Min(1.5, Math.Min(ActualWidth / w, ActualHeight / h)));
+            var s = Math.Max(MinZoom, Math.Min(1.5, Math.Min(ActualWidth / w, ActualHeight / h)));
             _scale.ScaleX = _scale.ScaleY = s;
             ApplyZoomToViews();
             _pan.X = -minX * s + 40 * s + (ActualWidth - w * s) / 2;

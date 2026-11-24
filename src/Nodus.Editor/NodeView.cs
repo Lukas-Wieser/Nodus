@@ -300,7 +300,8 @@ namespace Nodus.Editor
             Brush b = Theme.NodeBorder; double t = 1.2;
             if (Node.State == NodeState.Error) { b = Theme.HeaderError; t = 2; }
             else if (Node.State == NodeState.Warning) { b = Theme.HeaderWarning; t = 2; }
-            double k = _zoom < 1 ? 1 / Math.Max(0.15, _zoom) : 1;   // constant on screen when zoomed out
+            // thicker when zoomed out; in steps, because every change of the thickness re-lays out the node
+            double k = _zoom >= 0.9 ? 1 : _zoom >= 0.55 ? 1.6 : _zoom >= 0.3 ? 2.5 : _zoom >= 0.15 ? 4 : 8;
             if (_selected) { b = Theme.NodeSelected; t = 2.2 * k; }
             else t = Math.Min(t * k, 3);
             BorderBrush = b;
@@ -681,11 +682,21 @@ namespace Nodus.Editor
         private double _zoom = 1;
 
         /// <summary>Called when the canvas zoom changes: selection stays visible when zoomed out.</summary>
+        /// <summary>Below this zoom only the node body is drawn (no texts, symbols, ports).</summary>
+        public const double DetailZoom = 0.3;
+        private bool _lowDetail;
+
         public void SetZoom(double zoom)
         {
             if (Math.Abs(zoom - _zoom) < 1e-3) return;
             _zoom = zoom;
             UpdateBorder();
+            bool low = zoom < DetailZoom;
+            if (low != _lowDetail && Child is UIElement content)
+            {
+                _lowDetail = low;
+                content.Visibility = low ? Visibility.Hidden : Visibility.Visible;   // Hidden keeps the size: no re-layout
+            }
         }
 
         private void UpdateSliderText()
