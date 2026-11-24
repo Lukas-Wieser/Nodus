@@ -263,6 +263,7 @@ namespace Nodus.Editor
         private readonly ComponentDefinition _def;
         private readonly GraphCanvas _canvas = new GraphCanvas { SolveDisabled = true };
         private readonly CheckBox _save;
+        private readonly TextBlock _status;
 
         /// <param name="instance">Instance the editor was opened from: its current input data (and the remote senders around it)
         /// feed the live preview. Null = edit without data (default values only).</param>
@@ -302,10 +303,13 @@ namespace Nodus.Editor
                 Text = "Ports: “Component Input/Output” nodes (Params › Component). Rename them to name the ports; top-to-bottom = port order. An input with a Default value is optional.",
                 Foreground = Theme.TextDim, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, FontSize = 11,
             });
+            _status = new TextBlock { Foreground = Theme.Text, Margin = new Thickness(8, 2, 8, 2), FontSize = 11 };
 
             var dock = new DockPanel();
             DockPanel.SetDock(bar, Dock.Top);
             dock.Children.Add(bar);
+            DockPanel.SetDock(_status, Dock.Bottom);
+            dock.Children.Add(_status);
             var ribbon = new NodeRibbon(_canvas);
             DockPanel.SetDock(ribbon, Dock.Top);
             dock.Children.Add(ribbon);
@@ -325,15 +329,35 @@ namespace Nodus.Editor
             Content = dock;
 
             var graph = GraphSerializer.Deserialize(def.Graph).Graph;
+            int injected = 0, inputs = graph.Nodes.OfType<ComponentInputNode>().Count();
             if (instance?.InnerGraph != null)
             {
-                // snapshot of the data that currently reaches the instance (same node ids as in the definition)
-                foreach (var ci in graph.Nodes.OfType<ComponentInputNode>())
-                    if (instance.InnerGraph.Find(ci.Id) is ComponentInputNode src && src.Injected != null)
-                        ci.Injected = src.Injected.Duplicate();
+                // snapshot of the data that currently reaches the instance (same node ids as in the definition;
+                // fallback: same port order top-to-bottom)
+                var mine = graph.Nodes.OfType<ComponentInputNode>().OrderBy(n => n.Y).ThenBy(n => n.X).ToList();
+                var theirs = instance.InnerGraph.Nodes.OfType<ComponentInputNode>().OrderBy(n => n.Y).ThenBy(n => n.X).ToList();
+                for (int k = 0; k < mine.Count; k++)
+                {
+                    var src = instance.InnerGraph.Find(mine[k].Id) as ComponentInputNode ?? (k < theirs.Count ? theirs[k] : null);
+                    var data = src?.Injected;
+                    if ((data == null || data.IsEmpty) && k < instance.Inputs.Count) data = instance.Inputs[k].CollectedData;
+                    if (data == null || data.IsEmpty) continue;
+                    mine[k].Injected = data.Duplicate();
+                    injected++;
+                }
                 graph.Host = instance;   // remote receivers inside find the senders of the surrounding graph
             }
+            _status.Text = instance == null ? "Opened without an instance: inputs use their Default values."
+                : injected > 0 ? $"Inputs: data of the selected instance ({injected} of {inputs} input(s)). Switch on Live preview to solve."
+                : "The instance has no input data yet (solve the main file first, F5): inputs use their Default values.";
             _canvas.LoadGraph(graph);
+            // with data from the instance, solve right away – unless the content would write to the Tekla model
+            if (injected > 0 && !WritesTekla(graph))
+            {
+                preview.IsChecked = true;
+                _canvas.SolveDisabled = false;
+                Loaded += (s, e) => _canvas.Recompute();
+            }
             Loaded += (s, e) => { _canvas.ZoomToFit(); _canvas.Focus(); };
             Closed += (s, e) =>
             {
@@ -341,6 +365,10 @@ namespace Nodus.Editor
                 foreach (var n in _canvas.Graph.Nodes.ToList()) _canvas.Graph.Remove(n, true);
             };
         }
+
+        private static bool WritesTekla(NodeGraph g, int depth = 0) =>
+            g.Nodes.Any(n => n is ComponentNode cn ? cn.InnerGraph != null && depth < 20 && WritesTekla(cn.InnerGraph, depth + 1)
+                : n.Info != null && n.Info.Id.StartsWith("tekla.", StringComparison.Ordinal) && n.Inputs.Any(i => i.Name == "Run"));
 
         private void SaveAndClose()
         {
