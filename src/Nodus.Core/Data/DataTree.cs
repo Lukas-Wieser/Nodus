@@ -129,7 +129,8 @@ namespace Nodus.Core.Data
 
         /// <summary>
         /// Removes path indices that are the same in all branches. With <paramref name="leadingOnly"/>
-        /// only the shared start is removed; otherwise every shared position is removed. At least one index remains.
+        /// only the shared start is removed; otherwise every shared position is removed. At least one index remains
+        /// (a single branch keeps its first index).
         /// </summary>
         public DataTree Simplify(bool leadingOnly)
         {
@@ -139,7 +140,8 @@ namespace Nodus.Core.Data
             var drop = new bool[minLen];
             if (paths.Count == 1)
             {
-                for (int i = 0; i < minLen - 1; i++) drop[i] = true;
+                // a single branch keeps its first index (GH: {1;0} -> {1})
+                for (int i = 1; i < minLen; i++) drop[i] = true;
             }
             else
             {

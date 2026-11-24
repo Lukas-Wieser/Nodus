@@ -275,6 +275,14 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void SimplifySingleBranchKeepsFirstIndex()
+        {
+            var t = new DataTree();
+            t.AddRange(new object[] { 3160.0, 3160.0 }, DataPath.Parse("{1;0}"));
+            Assert.Equal("{1}", t.Simplify().Paths.Single().ToString());
+        }
+
+        [Fact]
         public void DivideByDistancesAndGroupByMaxSum()
         {
             var line = DataTree.FromItem(new Line3(new Point3(0, 0, 0), new Point3(0, 0, 28600)));
