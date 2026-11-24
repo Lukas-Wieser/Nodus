@@ -291,7 +291,7 @@ namespace Nodus.Editor
                 if (d.ShowDialog() == true) { _save.IsChecked = d.SaveToLibrary; Title = $"Edit custom node – {_def.Name}"; }
             });
             B("Cancel", "Discard the changes", (s, e) => { DialogResult = false; });
-            var preview = new CheckBox { Content = "Live preview", Foreground = Theme.Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0), ToolTip = "Solve the content with the default values of the inputs and show its geometry in the 3D view on the right. Tekla objects created by the preview are deleted when the window closes." };
+            var preview = new CheckBox { Content = "Live preview", Foreground = Theme.Text, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0), ToolTip = "Solve the content (inputs: data of the instance the editor was opened from, otherwise their Default values) and show its geometry in the 3D view on the right. Tekla objects created by the preview are deleted when the window closes." };
             preview.Click += (s, e) => { _canvas.SolveDisabled = preview.IsChecked != true; _canvas.Recompute(); };
             DockPanel.SetDock(preview, Dock.Left);
             bar.Children.Add(preview);
