@@ -53,6 +53,9 @@ namespace Nodus.Nodes.Standard
             if (a is Point3 p && Num(b, out var h)) return p * h;
             if (b is Point3 q && Num(a, out var k)) return q * k;
             if (a is Vector3 v1 && b is Vector3 v2) return Vector3.Dot(v1, v2);
+            if (a is Point3 p1 && b is Vector3 v3) return p1.X * v3.X + p1.Y * v3.Y + p1.Z * v3.Z;   // point as position vector · vector
+            if (a is Vector3 v4 && b is Point3 p2) return p2.X * v4.X + p2.Y * v4.Y + p2.Z * v4.Z;
+            if (a is Point3 p3 && b is Point3 p4) return p3.X * p4.X + p3.Y * p4.Y + p3.Z * p4.Z;
             throw new InvalidOperationException($"Cannot multiply {ValueConverter.Describe(a)} and {ValueConverter.Describe(b)}.");
         }
 
@@ -266,7 +269,10 @@ namespace Nodus.Nodes.Standard
             var expr = da.Get<string>(0);
             var vars = new Dictionary<string, double>();
             for (int i = 1; i < Inputs.Count; i++)
+            {
                 if (da.TryGet<double>(i, out var v)) vars[Inputs[i].Name] = v;
+                else if (Inputs[i].IsConnected) { da.Set(0, null); return; }   // connected but no value here: result is null, like the missing input
+            }
             da.Set(0, ExpressionEvaluator.Evaluate(expr, vars));
         }
     }

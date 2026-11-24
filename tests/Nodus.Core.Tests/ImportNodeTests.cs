@@ -1,0 +1,155 @@
+using System.Linq;
+using Nodus.Core.Data;
+using Nodus.Core.Geometry;
+using Nodus.Core.Graph;
+using Nodus.Core.Nodes;
+using Nodus.Core.Serialization;
+using Nodus.Nodes.Standard;
+using Xunit;
+
+namespace Nodus.Core.Tests
+{
+    /// <summary>Nodes and engine behaviour added for importing larger definitions.</summary>
+    public class ImportNodeTests
+    {
+        public ImportNodeTests() => Fixture.Init();
+
+        private static (NodeGraph g, Node n) One(string type, params DataTree[] inputs)
+        {
+            var g = new NodeGraph();
+            var n = NodeRegistry.Create(type);
+            g.Add(n);
+            for (int i = 0; i < inputs.Length; i++) if (inputs[i] != null) n.Inputs[i].PersistentData = inputs[i];
+            g.Solve();
+            return (g, n);
+        }
+
+        private static DataTree L(params object[] items) => DataTree.FromList(items.ToList());
+
+        [Fact]
+        public void MapPathsWithSeveralRulesAndItemIndex()
+        {
+            var t = new DataTree();
+            t.AddRange(new object[] { 1, 2, 3 }, DataPath.Parse("{0}"));
+            t.AddRange(new object[] { 4, 5 }, DataPath.Parse("{1}"));
+            // transpose: {A}(i) -> {i}(A); a second rule for deeper paths is not used here
+            var (_, n) = One("std.tree.mappaths", t, L("{A}(i)", "{B;A}(i)"), L("{i}(A)", "{B;i}(A)"));
+            var r = n.Outputs[0].Data;
+            Assert.Equal(new object[] { 1, 4 }, r.Branch(DataPath.Parse("{0}")).ToArray());
+            Assert.Equal(new object[] { 3 }, r.Branch(DataPath.Parse("{2}")).ToArray());
+
+            var t2 = new DataTree();
+            t2.AddRange(new object[] { "a" }, DataPath.Parse("{3;7}"));
+            t2.AddRange(new object[] { "b" }, DataPath.Parse("{3;9}"));
+            var (_, n2) = One("std.tree.mappaths", t2, L("{A;B}"), L("{A;path_index}"));
+            Assert.Equal(new[] { "{3;0}", "{3;1}" }, n2.Outputs[0].Data.Paths.Select(p => p.ToString()).ToArray());
+            var (_, n3) = One("std.tree.mappaths", t2, L("{*;B}"), L("{B;1}"));
+            Assert.Equal(new[] { "{7;1}", "{9;1}" }, n3.Outputs[0].Data.Paths.Select(p => p.ToString()).ToArray());
+        }
+
+        [Fact]
+        public void PathMaskAlternatives()
+        {
+            Assert.True(new PathMask("{0,2;*}").Matches(DataPath.Parse("{2;5}")));
+            Assert.False(new PathMask("{0,2;*}").Matches(DataPath.Parse("{1;5}")));
+        }
+
+        [Fact]
+        public void NullCheckTreatsEmptyInputAsNull()
+        {
+            var (_, n) = One("std.logic.nullcheck", new DataTree());
+            Assert.Equal(true, n.Outputs[0].Data.AllData().Single());
+            Assert.Equal(true, n.Outputs[1].Data.AllData().Single());
+        }
+
+        [Fact]
+        public void ReplaceValuesRemovesWithoutReplacement()
+        {
+            var (_, n) = One("std.list.replacevalues", L(1.0, null, 3.0), L(""), null);
+            Assert.Equal(new object[] { 1.0, 3.0 }, n.Outputs[0].Data.AllData().ToArray());
+            var (_, n2) = One("std.list.replacevalues", L("a", "b"), L("b"), L("x"));
+            Assert.Equal(new object[] { "a", "x" }, n2.Outputs[0].Data.AllData().ToArray());
+        }
+
+        [Fact]
+        public void PickAndRouteStreams()
+        {
+            var (_, p) = One("std.flow.pickstream", L(1), L("a"), L("b"));
+            Assert.Equal("b", p.Outputs[0].Data.AllData().Single());
+            var (_, r) = One("std.flow.routestream", L("x"), L(1));
+            Assert.True(r.Outputs[0].Data.IsEmpty);
+            Assert.Equal("x", r.Outputs[1].Data.AllData().Single());
+        }
+
+        [Fact]
+        public void TotalAndDifferences()
+        {
+            var (_, t) = One("std.math.total", L(1.0, 2.0, 3.0));
+            Assert.Equal(6.0, t.Outputs[0].Data.AllData().Single());
+            Assert.Equal(new object[] { 1.0, 3.0, 6.0 }, t.Outputs[1].Data.AllData().ToArray());
+            var (_, d) = One("std.math.differences", L(1.0, 4.0, 9.0));
+            Assert.Equal(new object[] { 3.0, 5.0 }, d.Outputs[0].Data.AllData().ToArray());
+        }
+
+        [Fact]
+        public void TextMatchesWildcards()
+        {
+            var (_, n) = One("std.text.matches", L("11*2030"), L("*#"));
+            Assert.Equal(true, n.Outputs[0].Data.AllData().Single());
+        }
+
+        [Fact]
+        public void PlaceholderKeepsPortsWhenSaved()
+        {
+            var g = new NodeGraph();
+            var p = new PlaceholderNode();
+            p.ReadState(new System.Collections.Generic.Dictionary<string, string> { ["original"] = "X", ["inputs"] = "A|B|C", ["outputs"] = "R|S" });
+            g.Add(p);
+            var g2 = GraphSerializer.Deserialize(GraphSerializer.Serialize(g)).Graph;
+            var p2 = g2.Nodes.OfType<PlaceholderNode>().Single();
+            Assert.Equal(3, p2.Inputs.Count);
+            Assert.Equal(new[] { "R", "S" }, p2.Outputs.Select(o => o.Name).ToArray());
+        }
+
+        [Fact]
+        public void ReceiverInsideComponentFindsOuterSenderAndOptionalInput()
+        {
+            // inner graph: optional input (unused) + receiver "K" -> output
+            var inner = new NodeGraph();
+            var cin = new ComponentInputNode { Label = "In", Optional = true };
+            var rec = new RemoteReceiverNode { Key = "K", AutoKey = false };
+            var cout = new ComponentOutputNode { Label = "Out" };
+            inner.Add(cin); inner.Add(rec); inner.Add(cout);
+            inner.Connect(rec.Outputs[0], cout.Inputs[0]);
+            var def = new ComponentDefinition { Id = "custom.test-remote.000001", Name = "T", Graph = GraphSerializer.Serialize(inner) };
+            ComponentLibrary.Register(def);
+
+            var g = new NodeGraph();
+            var tb = new PanelNode { Text = "42" };
+            var snd = new RemoteSenderNode { Key = "K", AutoKey = false };
+            var inst = NodeRegistry.Create(def.Id);
+            g.Add(tb); g.Add(snd); g.Add(inst);
+            g.Connect(tb.Outputs[0], snd.Inputs[0]);
+            Assert.False(inst.Inputs[0].IsRequired);
+            g.Solve();
+            Assert.Equal("42", inst.Outputs[0].Data.AllData().Single());
+        }
+
+        [Fact]
+        public void ValuePickerGivesVectors()
+        {
+            var g = new NodeGraph();
+            var v = new ValuePickerNode { ItemsText = "+x={1,0,0}\n-z={0,0,-1}", SelectedIndex = 1 };
+            g.Add(v);
+            g.Solve();
+            Assert.Equal(new Vector3(0, 0, -1), v.Outputs[0].Data.AllData().Single());
+        }
+
+        [Fact]
+        public void MultiplyPointAndVectorIsDotProduct()
+        {
+            var (_, n) = One("std.math.multiply", DataTree.FromItem(new Point3(1, 2, 3)), DataTree.FromItem(new Vector3(0, 1, 0)));
+            Assert.Equal(2.0, n.Outputs[0].Data.AllData().Single());
+        }
+    }
+}

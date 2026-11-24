@@ -31,9 +31,11 @@ namespace Nodus.Nodes.Standard
         private static Func<int, bool> ParseToken(string s)
         {
             if (s == "?" || s.Length == 0) return _ => true;
-            if (s.StartsWith("(") && s.EndsWith(")"))
+            if (s.StartsWith("(") && s.EndsWith(")")) s = s.Substring(1, s.Length - 2);
+            if (s.IndexOf(',') >= 0)
             {
-                var parts = s.Substring(1, s.Length - 2).Split(',').Select(p => ParseToken(p.Trim())).ToList();
+                // alternatives: "0,2" or "(0,2)"
+                var parts = s.Split(',').Select(p => ParseToken(p.Trim())).ToList();
                 return i => parts.Any(p => p(i));
             }
             var r = s.IndexOf("..", StringComparison.Ordinal);
@@ -272,50 +274,131 @@ namespace Nodus.Nodes.Standard
     {
         protected override void DefineExtra()
         {
-            AddInput<string>("Source", "S", "Source pattern, e.g. {A;B}", Access.Tree, "{A;B}");
-            AddInput<string>("Target", "Tg", "Target pattern, e.g. {B;A} or {A}(i)", Access.Tree, "{B;A}");
+            AddInput<string>("Source", "S", "Source patterns, e.g. {A;B} or {A;B}(i); several = several rules, the first matching rule wins", Access.Tree, "{A;B}");
+            AddInput<string>("Target", "Tg", "Target patterns, e.g. {B;A}, {B;i}(A), {A;path_index}, {A;B+1}", Access.Tree, "{B;A}");
         }
 
-        private static List<string> Tokens(string s)
+        /// <summary>One mapping rule: source pattern {A;B}(i) and target pattern {B;i}(A).</summary>
+        internal sealed class Rule
         {
-            var idx = s.IndexOf('}');
-            var body = (idx >= 0 ? s.Substring(0, idx) : s).Trim().TrimStart('{');
-            return body.Split(';').Select(x => x.Trim()).ToList();
+            public List<string> Src, Tgt;
+            public string SrcItem, TgtItem;
+            public static Rule Parse(string src, string tgt)
+            {
+                var r = new Rule();
+                (r.Src, r.SrcItem) = Split(src);
+                (r.Tgt, r.TgtItem) = Split(tgt);
+                return r;
+            }
+
+            private static (List<string>, string) Split(string s)
+            {
+                s = (s ?? "").Trim();
+                string item = null;
+                // path part: between the first '{' or '(' and the first '}' (tolerates "(A;B}")
+                int close = s.IndexOf('}');
+                string body = close >= 0 ? s.Substring(0, close) : s;
+                body = body.TrimStart('{', '(').Trim();
+                if (close >= 0)
+                {
+                    var rest = s.Substring(close + 1).Trim();
+                    if (rest.StartsWith("(") && rest.EndsWith(")")) item = rest.Substring(1, rest.Length - 2).Trim();
+                }
+                var toks = body.Length == 0 ? new List<string>() : body.Split(';').Select(x => x.Trim()).ToList();
+                return (toks, string.IsNullOrEmpty(item) ? null : item);
+            }
+
+            /// <summary>Binds variables when the path matches the source pattern.</summary>
+            public bool Match(DataPath p, Dictionary<string, int> vars)
+            {
+                int star = Src.IndexOf("*");
+                if (star < 0 && p.Length != Src.Count) return false;
+                if (star >= 0 && p.Length < Src.Count - 1) return false;
+                int tail = Src.Count - star - 1; // tokens after '*'
+                for (int k = 0; k < Src.Count; k++)
+                {
+                    if (k == star) continue;
+                    int pi = star >= 0 && k > star ? p.Length - (Src.Count - k) : k;
+                    if (pi < 0 || pi >= p.Length) return false;
+                    var tok = Src[k];
+                    if (int.TryParse(tok, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)) { if (p[pi] != n) return false; continue; }
+                    vars[tok] = p[pi];
+                }
+                return true;
+            }
+        }
+
+        private static int Eval(string tok, Dictionary<string, int> vars)
+        {
+            if (vars.TryGetValue(tok, out var v)) return v;
+            if (int.TryParse(tok, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)) return n;
+            var dv = vars.ToDictionary(x => x.Key, x => (double)x.Value, StringComparer.OrdinalIgnoreCase);
+            return (int)Math.Round(ExpressionEvaluator.Evaluate(tok, dv));
+        }
+
+        private static List<string> Texts(DataTree t, string fallback)
+        {
+            var l = t.AllData().Where(o => o != null).Select(o => DisplayFormatter.Format(o)).Where(x => x.Length > 0).ToList();
+            if (l.Count == 0) l.Add(fallback);
+            return l;
         }
 
         protected override DataTree Op(DataTree t, SolveAccess da)
         {
-            var src = Tokens(DisplayFormatter.Format(da.GetTree(1).FirstItem ?? "{A;B}"));
-            var tgtStr = DisplayFormatter.Format(da.GetTree(2).FirstItem ?? "{A}");
-            var tgt = Tokens(tgtStr);
-            bool usesItem = tgt.Any(x => x == "i");
-            var res = new DataTree();
+            var srcs = Texts(da.GetTree(1), "{A;B}");
+            var tgts = Texts(da.GetTree(2), "{B;A}");
+            var rules = new List<Rule>();
+            for (int k = 0; k < srcs.Count; k++) rules.Add(Rule.Parse(srcs[k], tgts[Math.Min(k, tgts.Count - 1)]));
+
+            // collect placements; items with an explicit target index are placed at that index
+            var placed = new SortedDictionary<DataPath, List<(int? idx, object item)>>();
+            int pathIndex = 0, unmatched = 0;
             foreach (var kv in t)
             {
-                if (kv.Key.Length != src.Count)
+                var vars = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                var rule = rules.FirstOrDefault(r => { vars.Clear(); return r.Match(kv.Key, vars); });
+                if (rule == null)
                 {
-                    da.Warn($"Path {kv.Key} does not match source pattern; kept unchanged.");
-                    res.AddRange(kv.Value, kv.Key);
+                    unmatched++;
+                    if (!placed.TryGetValue(kv.Key, out var keep)) placed[kv.Key] = keep = new List<(int?, object)>();
+                    keep.AddRange(kv.Value.Select(o => ((int?)null, o)));
+                    pathIndex++;
                     continue;
                 }
-                var vars = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-                for (int k = 0; k < src.Count; k++) vars[src[k]] = kv.Key[k];
-
-                DataPath Build(int item)
+                vars["path_index"] = pathIndex++;
+                var itemVar = rule.SrcItem ?? "i";
+                bool perItem = rule.Tgt.Any(x => x.IndexOf(itemVar, StringComparison.OrdinalIgnoreCase) >= 0 && !vars.ContainsKey(x))
+                               || (rule.TgtItem != null && rule.TgtItem != itemVar);
+                for (int i = 0; i < kv.Value.Count; i++)
                 {
-                    return new DataPath(tgt.Select(tok =>
-                    {
-                        if (tok == "i") return item;
-                        if (vars.TryGetValue(tok, out var v)) return v;
-                        if (int.TryParse(tok, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)) return n;
-                        var dv = vars.ToDictionary(x => x.Key, x => (double)x.Value);
-                        dv["i"] = item;
-                        return (int)Math.Round(ExpressionEvaluator.Evaluate(tok, dv));
-                    }).ToArray());
+                    vars[itemVar] = i;
+                    var path = rule.Tgt.Count == 0 ? DataPath.Root : new DataPath(rule.Tgt.Select(x => Eval(x, vars)).ToArray());
+                    int? idx = rule.TgtItem != null && rule.TgtItem != itemVar ? Eval(rule.TgtItem, vars) : (int?)null;
+                    if (!placed.TryGetValue(path, out var list)) placed[path] = list = new List<(int?, object)>();
+                    list.Add((idx, kv.Value[i]));
                 }
+                if (kv.Value.Count == 0 && !perItem)
+                {
+                    vars[itemVar] = 0;
+                    var path = rule.Tgt.Count == 0 ? DataPath.Root : new DataPath(rule.Tgt.Select(x => Eval(x, vars)).ToArray());
+                    if (!placed.ContainsKey(path)) placed[path] = new List<(int?, object)>();
+                }
+                vars.Remove(itemVar);
+            }
+            if (unmatched > 0) da.Warn($"{unmatched} branches match no source pattern; kept unchanged.");
 
-                if (usesItem) for (int i = 0; i < kv.Value.Count; i++) res.Add(kv.Value[i], Build(i));
-                else res.AddRange(kv.Value, Build(0));
+            var res = new DataTree();
+            foreach (var kv in placed)
+            {
+                var b = res.EnsureBranch(kv.Key);
+                var free = kv.Value.Where(x => x.idx == null).Select(x => x.item).ToList();
+                var indexed = kv.Value.Where(x => x.idx != null && x.idx >= 0).ToList();
+                if (indexed.Count == 0) { b.AddRange(free); continue; }
+                int n = indexed.Max(x => x.idx.Value) + 1;
+                var arr = new object[n];
+                foreach (var x in indexed) arr[x.idx.Value] = x.item;
+                b.AddRange(arr);
+                b.AddRange(free);
             }
             return res;
         }

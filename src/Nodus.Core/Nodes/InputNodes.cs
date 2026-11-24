@@ -231,6 +231,7 @@ namespace Nodus.Core.Nodes
             if (Items.Count == 0) { da.Warn("No items defined."); return; }
             var item = Items[Math.Max(0, Math.Min(Items.Count - 1, _selected))];
             if (double.TryParse(item.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)) da.Set(0, d);
+            else if (item.Value.StartsWith("{") && item.Value.EndsWith("}") && Point3.TryParse(item.Value, out var v)) da.Set(0, new Vector3(v.X, v.Y, v.Z));
             else da.Set(0, item.Value);
         }
 

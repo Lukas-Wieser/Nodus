@@ -315,6 +315,12 @@ namespace Nodus.Core.Nodes
 
         public bool HasDefault => !(Inputs[0].PersistentData?.IsEmpty ?? true) || Inputs[0].IsConnected;
 
+        /// <summary>The component input may stay unconnected even without a default (the inner graph then gets no data).</summary>
+        public bool Optional { get; set; }
+
+        public override void WriteState(IDictionary<string, string> s) { if (Optional) s["optional"] = "1"; }
+        public override void ReadState(IReadOnlyDictionary<string, string> s) => Optional = s.TryGetValue("optional", out var o) && o == "1";
+
         protected override void Solve(SolveAccess da)
         {
             var t = Injected != null && !Injected.IsEmpty ? Injected : da.GetTree(0);
@@ -362,18 +368,38 @@ namespace Nodus.Core.Nodes
         {
             var res = GraphSerializer.Deserialize(Definition.Graph);
             _inner = res.Graph;
+            _inner.Host = this;
             _inner.SolveRequested += (s, e) => { Expire(); Graph?.RequestSolve(); };
             _ins = _inner.Nodes.OfType<ComponentInputNode>().OrderBy(n => n.Y).ThenBy(n => n.X).ToList();
             _outs = _inner.Nodes.OfType<ComponentOutputNode>().OrderBy(n => n.Y).ThenBy(n => n.X).ToList();
             foreach (var i in _ins)
             {
                 var desc = i.Inputs[0].Description;
-                AddInput(typeof(object), i.DisplayName, Short(i.DisplayName), "Component input", Access.Tree, null, optional: i.HasDefault);
+                AddInput(typeof(object), i.DisplayName, Short(i.DisplayName), "Component input", Access.Tree, null, optional: i.HasDefault || i.Optional);
             }
             foreach (var o in _outs) AddOutput(typeof(object), o.DisplayName, Short(o.DisplayName), "Component output", Access.Tree);
         }
 
         private static string Short(string s) => string.IsNullOrEmpty(s) ? "?" : s.Length <= 3 ? s : s.Substring(0, 3);
+
+        /// <summary>Names of remote receivers inside (also nested) that get their data from outside.</summary>
+        public IReadOnlyList<string> OuterRemoteKeys() => _outerKeys ?? (_outerKeys = ComputeOuterKeys().Distinct(StringComparer.OrdinalIgnoreCase).ToList());
+        private List<string> _outerKeys;   // the inner graph is fixed per instance (a changed definition creates a new instance)
+
+        private IEnumerable<string> ComputeOuterKeys()
+        {
+            var own = new HashSet<string>(_inner.Nodes.OfType<RemoteSenderNode>().Select(s => s.Key.Trim()), StringComparer.OrdinalIgnoreCase);
+            foreach (var r in _inner.Nodes.OfType<RemoteReceiverNode>()) if (!own.Contains(r.Key.Trim())) yield return r.Key;
+            foreach (var c in _inner.Nodes.OfType<ComponentNode>())
+                foreach (var k in c.OuterRemoteKeys()) if (!own.Contains(k.Trim())) yield return k;
+        }
+
+        public override IEnumerable<Node> HiddenSources(NodeGraph graph)
+        {
+            var keys = OuterRemoteKeys();
+            if (keys.Count == 0) return Enumerable.Empty<Node>();
+            return graph.Nodes.OfType<RemoteSenderNode>().Where(s => keys.Any(k => RemoteNodeBase.Same(k, s.Key)));
+        }
 
         protected override void Solve(SolveAccess da)
         {
@@ -382,6 +408,9 @@ namespace Nodus.Core.Nodes
                 _ins[i].Injected = da.GetTree(i) ?? new DataTree();
                 _inner.Expire(_ins[i]);
             }
+            // data of outside remote senders may have changed
+            foreach (var n in _inner.Nodes)
+                if (n is RemoteReceiverNode || n is ComponentNode c && c.OuterRemoteKeys().Count > 0) _inner.Expire(n);
             _inner.Solve();
             for (int o = 0; o < _outs.Count; o++) da.SetTree(o, _outs[o].Result);
 

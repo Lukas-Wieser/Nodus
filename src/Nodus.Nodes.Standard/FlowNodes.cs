@@ -1,0 +1,571 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using Nodus.Core.Data;
+using Nodus.Core.Geometry;
+using Nodus.Core.Graph;
+
+namespace Nodus.Nodes.Standard
+{
+    /// <summary>Base for nodes with a user-defined number of outputs (stored as state "outputs").</summary>
+    public abstract class DynamicOutputsNode : Node, IDynamicPorts
+    {
+        private int _count = 2;
+        protected abstract string OutputPrefix { get; }
+        protected virtual int MinOutputs => 1;
+        protected virtual int MaxOutputs => 50;
+
+        public int OutputCount
+        {
+            get => _count;
+            set
+            {
+                var v = Math.Max(MinOutputs, Math.Min(MaxOutputs, value));
+                if (v == _count && Outputs.Count == v) return;
+                _count = v;
+                var g = Graph;
+                while (Outputs.Count > v) { g?.DisconnectAll(Outputs[Outputs.Count - 1]); Outputs.RemoveAt(Outputs.Count - 1); }
+                while (Outputs.Count < v) AddOutput<object>(OutputPrefix + " " + Outputs.Count, Outputs.Count.ToString(CultureInfo.InvariantCulture), OutputPrefix + " " + Outputs.Count, OutputAccess);
+                Expire();
+            }
+        }
+
+        protected virtual Access OutputAccess => Access.Tree;
+        protected abstract void DefineInputs();
+
+        protected override void DefinePorts()
+        {
+            DefineInputs();
+            for (int i = 0; i < _count; i++) AddOutput<object>(OutputPrefix + " " + i, i.ToString(CultureInfo.InvariantCulture), OutputPrefix + " " + i, OutputAccess);
+        }
+
+        public override void WriteState(IDictionary<string, string> s) => s["outputs"] = _count.ToString(CultureInfo.InvariantCulture);
+        public override void ReadState(IReadOnlyDictionary<string, string> s)
+        {
+            if (s.TryGetValue("outputs", out var c) && int.TryParse(c, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)) OutputCount = n;
+        }
+    }
+
+    internal static class FlowUtil
+    {
+        public static int FirstInt(DataTree t, int fallback = 0) => t.AllData().Where(o => o != null).Select(o => ValueConverter.TryConvert<int>(o, out var i) ? (int?)i : null).FirstOrDefault(i => i.HasValue) ?? fallback;
+
+        /// <summary>Equality used for "find/replace" style nodes: numbers with tolerance, otherwise text.</summary>
+        public static bool Same(object a, object b)
+        {
+            if (a == null || b == null) return a == null && b == null;
+            if (IsNumber(a) && IsNumber(b)) return Math.Abs(Convert.ToDouble(a, CultureInfo.InvariantCulture) - Convert.ToDouble(b, CultureInfo.InvariantCulture)) < 1e-9;
+            if (a.Equals(b)) return true;
+            return string.Equals(DisplayFormatter.Format(a), DisplayFormatter.Format(b), StringComparison.Ordinal);
+        }
+
+        public static bool IsNumber(object o) => o is double || o is int || o is long || o is float || o is decimal;
+
+        /// <summary>a + b for numbers, vectors/points; text is joined.</summary>
+        public static object Add(object a, object b)
+        {
+            if (a == null) return b;
+            if (b == null) return a;
+            if (IsNumber(a) && IsNumber(b)) return Convert.ToDouble(a, CultureInfo.InvariantCulture) + Convert.ToDouble(b, CultureInfo.InvariantCulture);
+            if (a is Vector3 va && b is Vector3 vb) return va + vb;
+            if (a is Point3 pa && b is Vector3 vb2) return pa + vb2;
+            if (a is Point3 pa2 && b is Point3 pb2) return new Point3(pa2.X + pb2.X, pa2.Y + pb2.Y, pa2.Z + pb2.Z);
+            if (a is Vector3 va3 && b is Point3 pb3) return new Point3(va3.X + pb3.X, va3.Y + pb3.Y, va3.Z + pb3.Z);
+            if (ValueConverter.TryConvert<double>(a, out var da) && ValueConverter.TryConvert<double>(b, out var db)) return da + db;
+            return DisplayFormatter.Format(a) + DisplayFormatter.Format(b);
+        }
+
+        public static object Subtract(object a, object b)
+        {
+            if (a is Vector3 va && b is Vector3 vb) return va - vb;
+            if (a is Point3 pa && b is Point3 pb) return new Vector3(pa.X - pb.X, pa.Y - pb.Y, pa.Z - pb.Z);
+            if (ValueConverter.TryConvert<double>(a, out var da) && ValueConverter.TryConvert<double>(b, out var db)) return da - db;
+            return null;
+        }
+    }
+
+    [Node("std.flow.pickstream", "Pick Stream", "Logic & Sets", "Flow",
+        Description = "Passes on one of several input trees: the one whose number is given by Gate (0 = first stream).",
+        Keywords = "switch select stream gate choose input filter")]
+    public sealed class PickStreamNode : Node, IVariableInputs
+    {
+        public int MinInputs => 2;
+        public int MaxInputs => 51;
+
+        protected override void DefinePorts()
+        {
+            AddInput<int>("Gate", "G", "Number of the stream to pass on", Access.Tree, 0);
+            AddInput<object>("Stream 0", "0", "Stream 0", Access.Tree, null, optional: true);
+            AddInput<object>("Stream 1", "1", "Stream 1", Access.Tree, null, optional: true);
+            AddOutput<object>("Stream", "S", "Selected stream", Access.Tree);
+        }
+
+        public InputPort CreateVariableInput(int index) => CreateInput<object>("Stream", "S", "Stream", Access.Tree, null, true);
+
+        protected override void RenameVariableInputs()
+        {
+            for (int i = 1; i < Inputs.Count; i++) { Inputs[i].Name = "Stream " + (i - 1); Inputs[i].NickName = (i - 1).ToString(CultureInfo.InvariantCulture); }
+        }
+
+        protected override void Solve(SolveAccess da)
+        {
+            var g = FlowUtil.FirstInt(da.GetTree(0));
+            if (g < 0 || g >= Inputs.Count - 1) { da.Warn($"Gate {g} is outside 0..{Inputs.Count - 2}."); da.SetTree(0, new DataTree()); return; }
+            da.SetTree(0, da.GetTree(g + 1));
+        }
+    }
+
+    [Node("std.flow.routestream", "Route Stream", "Logic & Sets", "Flow",
+        Description = "Sends the input tree to one of several outputs (Gate = output number); the other outputs stay empty. Number of outputs: right click.",
+        Keywords = "switch route gate target stream")]
+    public sealed class RouteStreamNode : DynamicOutputsNode
+    {
+        protected override string OutputPrefix => "Target";
+        protected override void DefineInputs()
+        {
+            AddInput<object>("Stream", "S", "Data to send", Access.Tree);
+            AddInput<int>("Gate", "G", "Output number", Access.Tree, 0);
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            var g = FlowUtil.FirstInt(da.GetTree(1));
+            for (int i = 0; i < Outputs.Count; i++) da.SetTree(i, i == g ? da.GetTree(0) : new DataTree());
+            if (g < 0 || g >= Outputs.Count) da.Warn($"Gate {g} is outside 0..{Outputs.Count - 1}.");
+        }
+    }
+
+    [Node("std.flow.pickpattern", "Pick By Pattern", "Logic & Sets", "Flow",
+        Description = "For every item: takes the value from the stream whose number is given by Pattern.",
+        Keywords = "pick choose pattern streams select")]
+    public sealed class PickByPatternNode : Node, IVariableInputs
+    {
+        public int MinInputs => 2;
+        public int MaxInputs => 51;
+
+        protected override void DefinePorts()
+        {
+            AddInput<int>("Pattern", "P", "Stream number per item", Access.Item, 0);
+            AddInput<object>("Stream 0", "0", "Stream 0", Access.Item, null, optional: true);
+            AddInput<object>("Stream 1", "1", "Stream 1", Access.Item, null, optional: true);
+            AddOutput<object>("Result", "R", "Picked values");
+        }
+
+        public InputPort CreateVariableInput(int index) => CreateInput<object>("Stream", "S", "Stream", Access.Item, null, true);
+
+        protected override void RenameVariableInputs()
+        {
+            for (int i = 1; i < Inputs.Count; i++) { Inputs[i].Name = "Stream " + (i - 1); Inputs[i].NickName = (i - 1).ToString(CultureInfo.InvariantCulture); }
+        }
+
+        protected override void Solve(SolveAccess da)
+        {
+            var p = da.Get<int>(0);
+            if (p < 0 || p >= Inputs.Count - 1) throw new SkipIterationException($"Pattern value {p} has no stream.");
+            da.Set(0, da.GetRaw(p + 1));
+        }
+    }
+
+    [Node("std.list.sift", "Sift By Pattern", "Lists", "Filter",
+        Description = "Sends every item to the output given by a repeating index pattern. The other outputs get null at that position, so the lists stay aligned.",
+        Keywords = "sift pattern split distribute")]
+    public sealed class SiftNode : DynamicOutputsNode
+    {
+        protected override string OutputPrefix => "Output";
+        protected override Access OutputAccess => Access.List;
+        protected override void DefineInputs()
+        {
+            AddInput<object>("List", "L", "Items", Access.List);
+            AddInput<int>("Pattern", "P", "Output number per item (repeats)", Access.List, 0);
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            var l = da.GetRawList(0);
+            var p = da.GetList<int>(1);
+            if (p.Count == 0) p.Add(0);
+            var outs = Enumerable.Range(0, Outputs.Count).Select(_ => new List<object>()).ToList();
+            for (int i = 0; i < l.Count; i++)
+            {
+                var t = p[i % p.Count];
+                for (int k = 0; k < outs.Count; k++) outs[k].Add(k == t ? l[i] : null);
+            }
+            for (int k = 0; k < outs.Count; k++) da.SetList(k, outs[k]);
+        }
+    }
+
+    [Node("std.logic.nullcheck", "Null Check", "Logic & Sets", "Flow",
+        Description = "Tells whether an item is null (missing) or invalid, with a short description. An empty input counts as one null item.",
+        Keywords = "null empty invalid valid check item")]
+    public sealed class NullCheckNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<object>("Item", "I", "Item to test", Access.Tree, null, optional: true);
+            AddOutput<bool>("Is Null", "N", "True for null items", Access.Tree);
+            AddOutput<bool>("Is Invalid", "X", "True for null or invalid items (NaN, empty text)", Access.Tree);
+            AddOutput<string>("Description", "D", "Description", Access.Tree);
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            var t = da.GetTree(0);
+            var n = new DataTree(); var x = new DataTree(); var d = new DataTree();
+            if (t.DataCount == 0)
+            {
+                // nothing at all counts as one missing item
+                var p0 = t.BranchCount > 0 ? t.Path(0) : DataPath.Root;
+                n.Add(true, p0); x.Add(true, p0); d.Add("Null", p0);
+                da.SetTree(0, n); da.SetTree(1, x); da.SetTree(2, d);
+                return;
+            }
+            foreach (var kv in t)
+            {
+                n.EnsureBranch(kv.Key); x.EnsureBranch(kv.Key); d.EnsureBranch(kv.Key);
+                foreach (var o in kv.Value)
+                {
+                    bool isNull = o == null;
+                    bool invalid = !isNull && (o is double dd && (double.IsNaN(dd) || double.IsInfinity(dd)) || o is string s && s.Length == 0);
+                    n.Add(isNull, kv.Key); x.Add(isNull || invalid, kv.Key);
+                    d.Add(isNull ? "Null" : invalid ? "Invalid " + o.GetType().Name : o.GetType().Name, kv.Key);
+                }
+            }
+            da.SetTree(0, n); da.SetTree(1, x); da.SetTree(2, d);
+        }
+    }
+
+    [Node("std.list.replacenulls", "Replace Nulls", "Lists", "Modify",
+        Description = "Replaces null items with values from Replacements (the last replacement repeats).",
+        Keywords = "null replace fill default")]
+    public sealed class ReplaceNullsNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<object>("Items", "I", "Items", Access.List, null, optional: true);
+            AddInput<object>("Replacements", "R", "Values for the nulls", Access.List);
+            AddOutput<object>("Items", "I", "Items without nulls", Access.List);
+            AddOutput<int>("Count", "N", "Number of replaced items");
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            var l = da.GetRawList(0);
+            var r = da.GetRawList(1);
+            int k = 0, count = 0;
+            var res = new List<object>();
+            foreach (var o in l)
+            {
+                if (o == null && r.Count > 0) { res.Add(r[Math.Min(k, r.Count - 1)]); k++; count++; }
+                else res.Add(o);
+            }
+            da.SetList(0, res); da.Set(1, count);
+        }
+    }
+
+    [Node("std.math.total", "Total", "Math", "Util",
+        Description = "Adds all values of a list (numbers, vectors or points; text is joined) and gives the running totals.",
+        Keywords = "sum total add all mass partial running")]
+    public sealed class TotalNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<object>("Values", "V", "Values", Access.List);
+            AddOutput<object>("Sum", "S", "Total");
+            AddOutput<object>("Partial Results", "P", "Running totals", Access.List);
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            object acc = null;
+            var partial = new List<object>();
+            foreach (var o in da.GetRawList(0).Where(o => o != null)) { acc = FlowUtil.Add(acc, o); partial.Add(acc); }
+            da.Set(0, acc); da.SetList(1, partial);
+        }
+    }
+
+    [Node("std.math.differences", "Differences", "Math", "Util",
+        Description = "Differences between consecutive values (b - a), one less than the input.",
+        Keywords = "delta difference consecutive relative step")]
+    public sealed class DifferencesNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<object>("Values", "V", "Numbers, vectors or points", Access.List);
+            AddOutput<object>("Differences", "D", "Differences", Access.List);
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            var l = da.GetRawList(0);
+            var res = new List<object>();
+            for (int i = 1; i < l.Count; i++) res.Add(FlowUtil.Subtract(l[i], l[i - 1]));
+            da.SetList(0, res);
+        }
+    }
+
+    [Node("std.text.matches", "Text Matches", "Text", "Info",
+        Description = "Tests text against a pattern: * = any text, ? = one character, # = one digit – or a regular expression.",
+        Keywords = "match wildcard pattern like regex")]
+    public sealed class TextMatchesNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<string>("Text", "T", "Text", Access.Item);
+            AddInput<string>("Pattern", "P", "Pattern (wildcards)", Access.Item, "*", optional: true);
+            AddInput<string>("Regex", "R", "Regular expression (used instead of Pattern when set)", Access.Item, null, optional: true);
+            AddInput<bool>("Case Sensitive", "C", "Case sensitive", Access.Item, true);
+            AddOutput<bool>("Match", "M", "True if the text matches");
+        }
+
+        public static string WildcardToRegex(string p)
+        {
+            var sb = new StringBuilder("^");
+            foreach (var ch in p ?? "")
+            {
+                if (ch == '*') sb.Append(".*");
+                else if (ch == '?') sb.Append('.');
+                else if (ch == '#') sb.Append("\\d");
+                else sb.Append(Regex.Escape(ch.ToString()));
+            }
+            return sb.Append('$').ToString();
+        }
+
+        protected override void Solve(SolveAccess da)
+        {
+            var t = da.GetOrDefault<string>(0, "") ?? "";
+            var cs = da.GetOrDefault(3, true);
+            var opt = cs ? RegexOptions.None : RegexOptions.IgnoreCase;
+            if (da.TryGet<string>(2, out var rx) && !string.IsNullOrEmpty(rx)) { da.Set(0, Regex.IsMatch(t, rx, opt)); return; }
+            var p = da.GetOrDefault<string>(1, "*");
+            da.Set(0, Regex.IsMatch(t, WildcardToRegex(p), opt | RegexOptions.Singleline));
+        }
+    }
+
+    [Node("std.list.replacevalues", "Replace Values", "Lists", "Modify",
+        Description = "Replaces every item that equals an entry of Find by the entry of Replace at the same position (the last one repeats). Without replacements the found items are removed. Empty text in Find also finds nulls.",
+        Keywords = "replace members map lookup translate find cull")]
+    public sealed class ReplaceValuesNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<object>("List", "L", "Items to translate", Access.List, null, optional: true);
+            AddInput<object>("Find", "F", "Values to look for", Access.List, null, optional: true);
+            AddInput<object>("Replace", "R", "Replacement per Find value; empty = remove found items", Access.List, null, optional: true);
+            AddOutput<object>("List", "L", "Result", Access.List);
+        }
+
+        private static bool Match(object item, object find)
+        {
+            if (item == null) return find == null || find is string fs && fs.Length == 0;
+            return FlowUtil.Same(item, find);
+        }
+
+        protected override void Solve(SolveAccess da)
+        {
+            var l = da.GetRawList(0);
+            var f = da.GetRawList(1);
+            var r = da.GetRawList(2);
+            var res = new List<object>();
+            foreach (var v in l)
+            {
+                int k = f.FindIndex(x => Match(v, x));
+                if (k < 0) res.Add(v);
+                else if (r.Count > 0) res.Add(r[Math.Min(k, r.Count - 1)]);
+            }
+            da.SetList(0, res);
+        }
+    }
+
+    [Node("std.list.removeconsecutive", "Remove Consecutive Duplicates", "Lists", "Filter",
+        Description = "Removes items that equal the item before them (optionally also last = first).",
+        Keywords = "duplicate consecutive repeated delete")]
+    public sealed class RemoveConsecutiveNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<object>("List", "L", "Items", Access.List);
+            AddInput<bool>("Wrap", "W", "Also compare last with first", Access.Item, false);
+            AddOutput<object>("List", "L", "Items without consecutive duplicates", Access.List);
+            AddOutput<int>("Count", "N", "Removed items");
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            var l = da.GetRawList(0);
+            var res = new List<object>();
+            foreach (var o in l) if (res.Count == 0 || !FlowUtil.Same(res[res.Count - 1], o)) res.Add(o);
+            if (da.GetOrDefault(1, false) && res.Count > 1 && FlowUtil.Same(res[0], res[res.Count - 1])) res.RemoveAt(res.Count - 1);
+            da.SetList(0, res); da.Set(1, l.Count - res.Count);
+        }
+    }
+
+    [Node("std.tree.swaplast", "Swap Last Level", "Trees", "Structure",
+        Description = "Swaps the last path index with the item index: {…;B}(i) becomes {…;i}(B).",
+        Keywords = "flip last transpose swap level")]
+    public sealed class SwapLastLevelNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<object>("Tree", "T", "Data tree", Access.Tree);
+            AddOutput<object>("Tree", "T", "Result", Access.Tree);
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            var t = da.GetTree(0);
+            var res = new DataTree();
+            foreach (var kv in t)
+            {
+                var basePath = kv.Key.Length > 1 ? kv.Key.Parent() : null;
+                for (int i = 0; i < kv.Value.Count; i++)
+                    res.Add(kv.Value[i], basePath == null ? new DataPath(i) : basePath.Append(i));
+            }
+            // order inside the new branches follows the old last index, because branches are read in path order
+            da.SetTree(0, res);
+        }
+    }
+
+    [Node("std.tree.branchoutputs", "Branches To Outputs", "Trees", "Structure",
+        Description = "Puts the first branches of a tree on separate outputs (Branch 0, Branch 1, …). Number of outputs: right click.",
+        Keywords = "explode branches split outputs")]
+    public sealed class BranchesToOutputsNode : DynamicOutputsNode
+    {
+        protected override string OutputPrefix => "Branch";
+        protected override Access OutputAccess => Access.List;
+        protected override void DefineInputs() => AddInput<object>("Tree", "T", "Data tree", Access.Tree);
+        protected override void Solve(SolveAccess da)
+        {
+            var t = da.GetTree(0);
+            for (int i = 0; i < Outputs.Count; i++) da.SetList(i, i < t.BranchCount ? t.Branch(i) : new List<object>());
+            if (t.BranchCount > Outputs.Count) da.Remark($"{t.BranchCount - Outputs.Count} more branches are not shown.");
+        }
+    }
+
+    [Node("std.tree.branchesbyinput", "Branches By Input", "Trees", "Combine",
+        Description = "Combines inputs; the input number is put in front of every path: input k, branch {p} → {k;p}.",
+        Keywords = "entwine combine prefix inputs")]
+    public sealed class BranchesByInputNode : Node, IVariableInputs
+    {
+        public int MinInputs => 1;
+        public int MaxInputs => 50;
+        protected override void DefinePorts()
+        {
+            AddInput<object>("B0", "B0", "Input 0", Access.Tree, null, optional: true);
+            AddInput<object>("B1", "B1", "Input 1", Access.Tree, null, optional: true);
+            AddOutput<object>("Result", "R", "Combined tree", Access.Tree);
+        }
+        public InputPort CreateVariableInput(int index) => CreateInput<object>("B", "B", "Input", Access.Tree, null, true);
+        protected override void RenameVariableInputs()
+        {
+            for (int i = 0; i < Inputs.Count; i++) { Inputs[i].Name = "B" + i; Inputs[i].NickName = Inputs[i].Name; }
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            var res = new DataTree();
+            for (int i = 0; i < Inputs.Count; i++)
+                foreach (var kv in da.GetTree(i)) res.AddRange(kv.Value, kv.Key.Prepend(i));
+            da.SetTree(0, res);
+        }
+    }
+
+    [Node("std.tree.replacepaths", "Replace Paths", "Trees", "Structure",
+        Description = "Gives branches that match a mask (Search) a new path (Replace at the same position).",
+        Keywords = "replace path rename branch")]
+    public sealed class ReplacePathsNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<object>("Tree", "T", "Data tree", Access.Tree);
+            AddInput<string>("Search", "S", "Path masks", Access.Tree);
+            AddInput<string>("Replace", "R", "New paths", Access.Tree);
+            AddOutput<object>("Tree", "T", "Result", Access.Tree);
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            var masks = da.GetTree(1).AllData().Select(o => new PathMask(DisplayFormatter.Format(o))).ToList();
+            var repl = da.GetTree(2).AllData().Select(o => DataPath.TryParse(DisplayFormatter.Format(o), out var p) ? p : null).ToList();
+            var res = new DataTree();
+            foreach (var kv in da.GetTree(0))
+            {
+                int k = masks.FindIndex(m => m.Matches(kv.Key));
+                var path = k >= 0 && repl.Count > 0 ? repl[Math.Min(k, repl.Count - 1)] ?? kv.Key : kv.Key;
+                res.AddRange(kv.Value, path);
+            }
+            da.SetTree(0, res);
+        }
+    }
+
+    [Node("std.math.rounddecimals", "Round Decimals", "Math", "Util",
+        Description = "Rounds to a number of decimal places (negative = tens, hundreds …). Mode 0 = nearest, 1 = down, 2 = up.",
+        Keywords = "round decimals digits precision")]
+    public sealed class RoundDecimalsNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<double>("Value", "x", "Number", Access.Item);
+            AddInput<int>("Decimals", "D", "Decimal places", Access.Item, 0);
+            AddInput<int>("Mode", "M", "0 = nearest, 1 = down, 2 = up", Access.Item, 0);
+            AddOutput<double>("Rounded", "R", "Rounded value");
+            AddOutput<double>("Difference", "D", "Rounded - value");
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            var x = da.Get<double>(0);
+            var n = da.GetOrDefault(1, 0);
+            var f = Math.Pow(10, n);
+            double r;
+            switch (da.GetOrDefault(2, 0))
+            {
+                case 1: r = Math.Floor(x * f + 1e-9) / f; break;
+                case 2: r = Math.Ceiling(x * f - 1e-9) / f; break;
+                default: r = Math.Round(x * f, MidpointRounding.AwayFromZero) / f; break;
+            }
+            da.Set(0, r); da.Set(1, r - x);
+        }
+    }
+
+    [Node("std.geo.flipline", "Flip Line", "Geometry", "Line",
+        Description = "Reverses a line; with a guide it is only reversed when it points against the guide.",
+        Keywords = "flip reverse direction curve")]
+    public sealed class FlipLineNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<Line3>("Line", "L", "Line", Access.Item);
+            AddInput<Line3>("Guide", "G", "Guide line (optional)", Access.Item, null, optional: true);
+            AddOutput<Line3>("Line", "L", "Line");
+            AddOutput<bool>("Flipped", "F", "True if reversed");
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            var l = da.Get<Line3>(0);
+            bool flip = true;
+            if (da.TryGet<Line3>(1, out var g) && g != null)
+            {
+                var a = l.Direction; var b = g.Direction;
+                flip = a.X * b.X + a.Y * b.Y + a.Z * b.Z < 0;
+            }
+            da.Set(0, flip ? new Line3(l.End, l.Start) : l);
+            da.Set(1, flip);
+        }
+    }
+
+    [Node("std.geo.extendline", "Extend Line", "Geometry", "Line",
+        Description = "Makes a line longer (or shorter with negative values) at its start and end.",
+        Keywords = "extend lengthen trim curve")]
+    public sealed class ExtendLineNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<Line3>("Line", "L", "Line", Access.Item);
+            AddInput<double>("Start", "S", "Extension at the start", Access.Item, 0.0);
+            AddInput<double>("End", "E", "Extension at the end", Access.Item, 0.0);
+            AddOutput<Line3>("Line", "L", "Extended line");
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            var l = da.Get<Line3>(0);
+            var d = l.Direction;
+            var len = Math.Sqrt(d.X * d.X + d.Y * d.Y + d.Z * d.Z);
+            if (len < 1e-12) throw new SkipIterationException("Line has no length.");
+            var u = new Vector3(d.X / len, d.Y / len, d.Z / len);
+            var s = da.GetOrDefault(1, 0.0); var e = da.GetOrDefault(2, 0.0);
+            da.Set(0, new Line3(l.Start - u * s, l.End + u * e));
+        }
+    }
+}

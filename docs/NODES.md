@@ -1,7 +1,7 @@
 # Node-Katalog
 
 Automatisch aus den `[Node]`-Attributen erzeugt. Die Id wird in `.nodus`-Dateien gespeichert; umbenannte Ids werden beim Laden über eine Kompatibilitätsliste (`GraphSerializer.LegacyIds`) umgesetzt.
-Gesamt: **191 Nodes** (plus eigene Komponenten im Tab „Custom“)
+Gesamt: **214 Nodes** (plus eigene Komponenten im Tab „Custom“)
 
 
 ## Params
@@ -25,6 +25,7 @@ Gesamt: **191 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Primitive | Integer | `core.param.integer` | Integer numbers. |
 | Primitive | Number | `core.param.number` | Floating point numbers. |
 | Primitive | Text | `core.param.text` | Text values. |
+| Util | Placeholder | `core.import.placeholder` | Stands for an imported function that Nodus does not have. Keeps ports and wires; outputs are empty until it is replaced. |
 
 ## Math
 
@@ -59,6 +60,9 @@ Gesamt: **191 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Util | Round | `std.math.round` | Rounds a number to a number of decimals or to a multiple of a step. |
 | Util | Square Root | `std.math.sqrt` | Square root of x. |
 | Util | Statistics | `std.math.statistics` | Sum, average, min, max, median, count of a list. |
+| Util | Total | `std.math.total` | Adds all values of a list (numbers, vectors or points; text is joined) and gives the running totals. |
+| Util | Differences | `std.math.differences` | Differences between consecutive values (b - a), one less than the input. |
+| Util | Round Decimals | `std.math.rounddecimals` | Rounds to a number of decimal places (negative = tens, hundreds …). Mode 0 = nearest, 1 = down, 2 = up. |
 
 ## Logic & Sets
 
@@ -71,6 +75,10 @@ Gesamt: **191 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Comparison | Compare | `std.logic.compare` | Compares A and B (numbers with tolerance, otherwise text). |
 | Flow | If Else | `std.logic.ifelse` | Returns A if the condition is true, otherwise B. |
 | Flow | Is Valid | `std.logic.isvalid` | Checks whether a value exists (not null, not empty text). |
+| Flow | Pick By Pattern | `std.flow.pickpattern` | For every item: takes the value from the stream whose number is given by Pattern. |
+| Flow | Null Check | `std.logic.nullcheck` | Tells whether an item is null (missing) or invalid, with a short description. An empty input counts as one null item. |
+| Flow | Pick Stream | `std.flow.pickstream` | Passes on one of several input trees: the one whose number is given by Gate (0 = first stream). |
+| Flow | Route Stream | `std.flow.routestream` | Sends the input tree to one of several outputs (Gate = output number); the other outputs stay empty. Number of outputs: right click. |
 | Sets | Distinct | `std.set.distinct` | Unique items of a list plus a map from every original item to its unique index. |
 | Sets | Group By Key | `std.set.groupby` | Groups values by equal keys into branches. |
 | Set Info | Contains | `std.set.contains` | Tests whether a set contains an item. |
@@ -94,6 +102,8 @@ Gesamt: **191 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Filter | Remove At | `std.list.removeat` | Removes items at the given indices. |
 | Filter | Remove Nulls | `std.list.removenulls` | Removes null items (and optionally empty texts). |
 | Filter | Split By Mask | `std.list.splitmask` | Sends items to A or B according to a (repeating) boolean pattern. |
+| Filter | Remove Consecutive Duplicates | `std.list.removeconsecutive` | Removes items that equal the item before them (optionally also last = first). |
+| Filter | Sift By Pattern | `std.list.sift` | Sends every item to the output given by a repeating index pattern. The other outputs get null at that position, so the lists stay aligned. |
 | Info | Count Items | `std.list.count` | Number of items in a list. |
 | Info | Index Of | `std.list.indexof` | Indices where an item occurs in a list. |
 | Modify | Align Lists | `std.list.align` | Makes two lists the same length (repeat last, trim, or pad with nulls). |
@@ -106,6 +116,8 @@ Gesamt: **191 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Modify | Slice | `std.list.slice` | Items from Start with given Count. |
 | Modify | Sort Items | `std.list.sortitems` | Sorts keys (numbers or text) and reorders an optional value list in sync. |
 | Modify | Split At Index | `std.list.splitat` | Splits a list at an index into two lists. |
+| Modify | Replace Nulls | `std.list.replacenulls` | Replaces null items with values from Replacements (the last replacement repeats). |
+| Modify | Replace Values | `std.list.replacevalues` | Replaces every item that equals an entry of Find by the entry of Replace at the same position (the last one repeats). Without replacements the found items are removed. Empty text in Find also finds nulls. |
 
 ## Trees
 
@@ -115,6 +127,7 @@ Gesamt: **191 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Access | Get Item At Path | `std.tree.itemat` | Item at a path and index. |
 | Combine | Combine Trees | `std.tree.combine` | Merges all inputs into one tree (equal paths are joined). |
 | Combine | Inputs To Branches | `std.tree.inputbranches` | Puts every input (collapsed) into its own branch {i}. |
+| Combine | Branches By Input | `std.tree.branchesbyinput` | Combines inputs; the input number is put in front of every path: input k, branch {p} → {k;p}. |
 | Filter | Filter By Path | `std.tree.filterpaths` | Splits branches by path masks, e.g. {0;*} or {?;(0,2)}. |
 | Filter | Filter By Size | `std.tree.filtersize` | Keeps branches whose item count is within [Min, Max] (Max < 0 = unlimited). |
 | Filter | Remove Empty | `std.tree.removeempty` | Removes nulls and/or empty branches. |
@@ -130,6 +143,9 @@ Gesamt: **191 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Structure | Separate Items | `std.tree.separate` | Puts every item in its own branch. |
 | Structure | Strip Common Prefix | `std.tree.stripprefix` | Removes leading path indices shared by all branches. |
 | Structure | Transpose Tree | `std.tree.transpose` | Swaps rows and columns of a two-level tree ({i}(j) -> {j}(i)). |
+| Structure | Branches To Outputs | `std.tree.branchoutputs` | Puts the first branches of a tree on separate outputs (Branch 0, Branch 1, …). Number of outputs: right click. |
+| Structure | Swap Last Level | `std.tree.swaplast` | Swaps the last path index with the item index: {…;B}(i) becomes {…;i}(B). |
+| Structure | Replace Paths | `std.tree.replacepaths` | Gives branches that match a mask (Search) a new path (Replace at the same position). |
 
 ## Text
 
@@ -142,6 +158,7 @@ Gesamt: **191 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Convert | Text To Number | `std.text.tonumber` | Parses a number (accepts '.' and ',' as decimal separator). |
 | Info | Regex Match | `std.text.regex` | Matches a regular expression; returns success, match and groups. |
 | Info | Text Info | `std.text.info` | Length and tests of a text. |
+| Info | Text Matches | `std.text.matches` | Tests text against a pattern: * = any text, ? = one character, # = one digit – or a regular expression. |
 | Modify | Change Case | `std.text.case` | Upper, lower, title case or trim. |
 | Modify | Replace Text | `std.text.replace` | Replaces occurrences of a text (optionally as regular expression). |
 | Modify | Split Text | `std.text.split` | Splits a text at any of the separator characters. |
@@ -161,6 +178,7 @@ Gesamt: **191 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Curve | Point On Line | `std.geo.pointonline` | Point at a normalized parameter (0..1) or at a distance from the start. |
 | Curve | Polyline | `std.geo.polyline` | Polyline through points. |
 | Curve | Polyline Parts | `std.geo.polylineparts` | Vertices and segments of a polyline. |
+| Curve | Divide By Length | `std.geo.divideLength` | Points along a line at a fixed spacing (remainder at the end). |
 | Intersect | Line Line Intersection | `std.geo.lineline` | Closest points between two (infinite) lines. |
 | Plane | Plane From Axes | `std.geo.planeaxes` | Plane from origin, X and Y axis. |
 | Plane | Plane Properties | `std.geo.planeprops` | Origin and axes of a plane. |
@@ -179,6 +197,8 @@ Gesamt: **191 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Vector | Vector Between Points | `std.geo.vectorbetween` | Vector from A to B. |
 | Vector | Vector Operations | `std.geo.vectorops` | Unit vector, length, dot and cross product, angle. |
 | Vector | Vector XYZ | `std.geo.vectorxyz` | Vector from X, Y, Z. |
+| Line | Extend Line | `std.geo.extendline` | Makes a line longer (or shorter with negative values) at its start and end. |
+| Line | Flip Line | `std.geo.flipline` | Reverses a line; with a guide it is only reversed when it points against the guide. |
 
 ## Tekla Model
 
@@ -203,10 +223,13 @@ Gesamt: **191 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Position | Class | `tekla.preset.class` | Drop-down: class numbers with their default colours → 'Class'. |
 | Position | Weld Type | `tekla.preset.weldtype` | Drop-down: all Tekla weld types → 'Type' of Weld. |
 | Position | Bolt Type | `tekla.preset.bolttype` | Drop-down: Site / Workshop → 'Type' of Bolt Group. |
+| Position | Part Attributes | `tekla.part.attributes` | Bundles name, profile, material, finish, class, phase and user attributes into one value for 'Beam From Line'. |
+| Position | Position Settings | `tekla.part.positionsettings` | Bundles position plane, rotation, depth and offsets into one value for 'Beam From Line'. |
 | Parts | Beam | `tekla.model.beam` | Creates/updates a beam between two points. |
 | Parts | Column | `tekla.model.column` | Creates/updates a column from a base point and height. |
 | Parts | Contour Plate | `tekla.model.contourplate` | Creates/updates a plate from a closed outline. |
 | Parts | Poly Beam | `tekla.model.polybeam` | Creates/updates a polybeam through points. |
+| Parts | Beam From Line | `tekla.model.beamfromline` | Creates/updates a beam along a line, with bundled 'Part Attributes' and 'Position Settings'. Profile overrides the profile of the attributes. |
 | Properties | Deconstruct Part | `tekla.model.deconstructpart` | Main properties and geometry of a part. |
 | Properties | Get User Attribute | `tekla.model.getuda` | Reads a user-defined attribute (UDA). |
 | Properties | Modify Part | `tekla.model.modifypart` | Changes properties of existing parts (only connected/set inputs are applied). |

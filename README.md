@@ -18,7 +18,8 @@ Nodus.sln
 ├─ examples/portal-frame.nodus               Beispiel: Stützenreihe + Riegel
 ├─ examples/beam-pick-point.nodus            Vorlage: Träger ab gepicktem Punkt, Richtung + Länge per Slider
 ├─ examples/stair-tower-exc2.nodus           Vorlage: freistehender Industrie-Treppenturm, EXC2 als UDA
-└─ docs/NODES.md                             Node-Katalog (178 Nodes)
+├─ tools/ghimport/gh2nodus.py                 Entwickler-Werkzeug: .gh-Definitionen nach .nodus übersetzen
+└─ docs/NODES.md                             Node-Katalog (214 Nodes)
 ```
 
 Der Kern kennt Tekla nicht. Tekla ist nur eine Node-Bibliothek, die beim Start per Reflection geladen wird
@@ -147,7 +148,8 @@ Geometrie-Node: *Geometry › Structures › Stair Tower Layout*; Vorlage neu er
 | Portabilität | Verwendete Definitionen werden in jede `.nodus`-Datei eingebettet – die Datei öffnet auch ohne Bibliothek |
 | Ein Node als Vorlage | Nur **einen** Node markieren → *Create custom node…*: speichert genau diesen Node mit allen Einstellungen (Werte, Eingänge, Name) als ★-Eintrag im Tab *Custom* – kein verschachtelter Custom Node |
 | Bearbeiten | Ctrl+Doppelklick auf den Node oder Rechtsklick → *Edit custom node…*; *Save & update* aktualisiert alle Instanzen der offenen Datei (Drähte bleiben über die Port-Namen erhalten) |
-| Ports | Nodes *Params › Component › Component Input / Output*; Label = Port-Name, Reihenfolge = von oben nach unten; Input mit *Default*-Wert ist optional |
+| Ports | Nodes *Params › Component › Component Input / Output*; Label = Port-Name, Reihenfolge = von oben nach unten; Input mit *Default*-Wert (oder Status `optional`) ist optional |
+| Remote | Remote Receiver in einem Custom Node finden auch Sender in der umgebenden Datei |
 | Vorschau | Im Bearbeiten-Fenster aus (keine Tekla-Objekte); *Live preview* rechnet mit den Defaults, Vorschau-Objekte werden beim Schließen gelöscht |
 | Tekla-Objekte | gehören der jeweiligen Instanz (nicht der Definition); Löschen der Instanz löscht ihre Objekte |
 | Auflösen | Rechtsklick → *Unpack* ersetzt die Instanz wieder durch ihren Inhalt |
@@ -177,6 +179,14 @@ public sealed class OffsetPointsNode : Node
 
 `Get<T>` überspringt die Iteration mit Warnung, wenn ein Pflicht-Input fehlt. Für Tekla-Objekte mit Tracking von
 `TeklaBakeNode<T>` ableiten und nur `DefineInputs()` + `Build()` implementieren.
+
+## Import von .gh-Definitionen (Entwickler-Werkzeug)
+
+`python3 tools/ghimport/gh2nodus.py datei.gh datei.nodus --report bericht.md` liest das Binärformat mit eigenem Parser und baut daraus einen Nodus-Graphen:
+Cluster werden eingebettete Custom Nodes, Remote-Sender/-Empfänger, Gruppen, Panels, Slider, Wertelisten und Pfad-Mapper werden übernommen,
+Ein-/Ausgangs-Modifikatoren werden zu Port-Modifikatoren bzw. eingefügten Nodes. Funktionen ohne Nodus-Gegenstück werden
+`Placeholder`-Nodes (Ports und Drähte bleiben, Warnung „not available“). Tekla-Träger werden `Beam From Line` mit **Run = aus** – es wird nichts erzeugt,
+bevor man Run einschaltet. Das Werkzeug ist nicht Teil der Anwendung; Kundendateien und erzeugte Graphen gehören nicht ins Repository.
 
 ## Rechtliches / Abgrenzung
 

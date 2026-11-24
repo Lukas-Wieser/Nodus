@@ -99,9 +99,20 @@ namespace Nodus.Core.Nodes
         public override IEnumerable<Node> HiddenSources(NodeGraph graph) =>
             graph.Nodes.OfType<RemoteSenderNode>().Where(s => Same(s.Key, Key));
 
+        /// <summary>Senders with this name: in the own graph, otherwise in the graphs around it (inside custom components).</summary>
+        public List<RemoteSenderNode> FindSenders()
+        {
+            for (var g = Graph; g != null; g = g.ParentGraph)
+            {
+                var l = g.Nodes.OfType<RemoteSenderNode>().Where(s => Same(s.Key, Key)).ToList();
+                if (l.Count > 0) return l;
+            }
+            return new List<RemoteSenderNode>();
+        }
+
         protected override void Solve(SolveAccess da)
         {
-            var senders = Graph?.Nodes.OfType<RemoteSenderNode>().Where(s => Same(s.Key, Key)).ToList() ?? new List<RemoteSenderNode>();
+            var senders = FindSenders();
             if (senders.Count == 0) { da.Warn($"No Remote Sender named '{Key}'."); da.SetTree(0, new DataTree()); return; }
             if (senders.Count == 1) { da.SetTree(0, senders[0].Stored); return; }
             var t = new DataTree();

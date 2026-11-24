@@ -22,6 +22,12 @@ namespace Nodus.Core.Graph
 
         public IReadOnlyList<Node> Nodes => _nodes;
 
+        /// <summary>The node that owns this graph (a custom component instance), or null for a top-level graph.</summary>
+        public Node Host { get; set; }
+
+        /// <summary>The graph that contains <see cref="Host"/>.</summary>
+        public NodeGraph ParentGraph => Host?.Graph;
+
         public Dictionary<string, string> Metadata { get; } = new Dictionary<string, string>();
 
         /// <summary>Visual groups of nodes (editor only, no effect on solving).</summary>
