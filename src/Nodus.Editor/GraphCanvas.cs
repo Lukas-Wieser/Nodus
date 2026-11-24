@@ -1251,6 +1251,28 @@ namespace Nodus.Editor
             RequestSolve();
         }
 
+        /// <summary>
+        /// Sets the stored "Run" value of all Tekla nodes of this graph (Delete Objects excluded). Wired Run inputs are left alone.
+        /// Returns (changed, skipped because wired).
+        /// </summary>
+        public (int changed, int wired) SetTeklaRun(bool run)
+        {
+            var nodes = Graph.Nodes.Where(n => n.Info != null && n.Info.Id.StartsWith("tekla.", StringComparison.Ordinal) && n.Info.Id != "tekla.model.delete")
+                .Select(n => (n, ip: n.Inputs.FirstOrDefault(i => i.Name == "Run"))).Where(x => x.ip != null).ToList();
+            int changed = 0, wired = 0;
+            if (nodes.Count == 0) return (0, 0);
+            Snapshot();
+            foreach (var (n, ip) in nodes)
+            {
+                if (ip.Sources.Count > 0) { wired++; continue; }
+                ip.PersistentData = DataTree.FromItem(run);
+                n.Expire();
+                changed++;
+            }
+            if (changed > 0) { RefreshViews(); SetDirty(true); RequestSolve(); }
+            return (changed, wired);
+        }
+
         /// <summary>Shows/hides the geometry of several nodes in the 3D preview.</summary>
         public void SetPreview(IEnumerable<NodeView> views, bool preview)
         {

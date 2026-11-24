@@ -26,6 +26,7 @@ namespace Nodus.Editor
         private NodeRibbon _ribbon;
         private FrameworkElement _libraryPanel;
         private PreviewPanel _preview;
+        private MenuItem _autoSolveItem;
         private ColumnDefinition _previewColumn, _splitterColumn;
         private GridSplitter _splitter;
         private MenuItem _showPreviewItem;
@@ -212,10 +213,18 @@ namespace Nodus.Editor
             menu.Items.Add(comp);
 
             var solve = new MenuItem { Header = "_Solution", Foreground = Theme.Text };
-            var auto = new MenuItem { Header = "_Automatic solving", IsCheckable = true, IsChecked = true, Foreground = Brushes.Black };
+            var auto = _autoSolveItem = new MenuItem { Header = "_Automatic solving", IsCheckable = true, IsChecked = true, Foreground = Brushes.Black };
             auto.Click += (s, e) => { _canvas.AutoSolve = auto.IsChecked; if (auto.IsChecked) _canvas.RequestSolve(); };
             solve.Items.Add(auto);
             solve.Items.Add(M("_Recompute all", RecomputeCmd, gesture: "F5"));
+            solve.Items.Add(new Separator());
+            void TeklaRun(bool on)
+            {
+                var (changed, wired) = _canvas.SetTeklaRun(on);
+                _status.Text = $"Run {(on ? "on" : "off")} for {changed} Tekla node(s)" + (wired > 0 ? $", {wired} with a wired Run input unchanged" : "") + " (Delete Objects is never switched).";
+            }
+            solve.Items.Add(M("Tekla: Run _on for all nodes", a: () => TeklaRun(true)));
+            solve.Items.Add(M("Tekla: Run o_ff for all nodes", a: () => TeklaRun(false)));
             solve.Items.Add(M("_Check Tekla connection", a: UpdateTeklaStatus));
             solve.Items.Add(M("Tekla _diagnostics…", a: () => { UpdateTeklaStatus(); MessageBox.Show(this, _tekla.Text + "\n\n" + TeklaAssemblyResolver.Diagnostics(), "Tekla diagnostics"); }));
             menu.Items.Add(solve);
@@ -422,6 +431,16 @@ namespace Nodus.Editor
                                           "Only run them if you trust the source of the file.\n\nRun the scripts?", "Nodus – scripts in file",
                                     MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
                     foreach (var sn in scripts) sn.Blocked = true;
+                // Tekla nodes with Run on would change the open model as soon as the file solves: ask once
+                int tekla = CountTeklaWriters(res.Graph);
+                if (tekla > 0)
+                {
+                    var run = MessageBox.Show(this, $"This file creates or changes objects in the open Tekla model ({tekla} Tekla node(s) with Run on).\n\n" +
+                                                    "Solve it now?\n\nNo = open with automatic solving switched off; press F5 or switch it on (Solution menu) to create the objects.",
+                                              "Nodus – Tekla objects", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+                    SetAutoSolve(run);
+                    if (!run) _status.Text = "Automatic solving is off – nothing was created in Tekla. F5 = solve now.";
+                }
                 _canvas.LoadGraph(res.Graph);
                 _canvas.IsDirty = false;
                 _file = path;
@@ -434,6 +453,27 @@ namespace Nodus.Editor
             {
                 MessageBox.Show(this, ex.Message, "Open failed", MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+        private void SetAutoSolve(bool on)
+        {
+            _canvas.AutoSolve = on;
+            if (_autoSolveItem != null) _autoSolveItem.IsChecked = on;
+        }
+
+        /// <summary>Tekla nodes (also inside custom nodes) whose "Run" input is connected or switched on.</summary>
+        private static int CountTeklaWriters(NodeGraph g, int depth = 0)
+        {
+            int count = 0;
+            foreach (var n in g.Nodes)
+            {
+                if (n is ComponentNode cn && cn.InnerGraph != null && depth < 20) { count += CountTeklaWriters(cn.InnerGraph, depth + 1); continue; }
+                if (!n.Enabled || n.Info == null || !n.Info.Id.StartsWith("tekla.", StringComparison.Ordinal)) continue;
+                var run = n.Inputs.FirstOrDefault(i => i.Name == "Run");
+                if (run == null) continue;
+                if (run.Sources.Count > 0 || (run.PersistentData != null && run.PersistentData.AllData().Any(v => v is bool b && b))) count++;
+            }
+            return count;
         }
 
         private void Open()
