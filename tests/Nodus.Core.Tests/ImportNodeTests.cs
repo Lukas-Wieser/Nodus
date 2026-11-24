@@ -151,5 +151,28 @@ namespace Nodus.Core.Tests
             var (_, n) = One("std.math.multiply", DataTree.FromItem(new Point3(1, 2, 3)), DataTree.FromItem(new Vector3(0, 1, 0)));
             Assert.Equal(2.0, n.Outputs[0].Data.AllData().Single());
         }
+    
+
+        [Fact]
+        public void ListOutputPerItemGetsSubBranchWhenSeveralBranches()
+        {
+            var t = new DataTree();
+            t.Add("1 2", DataPath.Parse("{0}"));
+            t.Add("3 4 5", DataPath.Parse("{1}"));
+            var (_, n) = One("std.text.split", t, L(" "));
+            Assert.Equal(new[] { "{0;0}", "{1;0}" }, n.Outputs[0].Data.Paths.Select(p => p.ToString()).ToArray());
+            // a single branch with one item keeps its path
+            var (_, n1) = One("std.text.split", L("1 2"), L(" "));
+            Assert.Equal(new[] { "{0}" }, n1.Outputs[0].Data.Paths.Select(p => p.ToString()).ToArray());
+        }
+
+        [Fact]
+        public void OutputPathsFollowDeeperInputOnTie()
+        {
+            var pattern = new DataTree(); pattern.Add(0, DataPath.Parse("{0;0}")); pattern.Add(0, DataPath.Parse("{0;1}"));
+            var a = new DataTree(); a.Add("x", DataPath.Parse("{0;0;0}")); a.Add("y", DataPath.Parse("{0;1;0}"));
+            var (_, n) = One("std.list.interleave", pattern, a);
+            Assert.Equal(new[] { "{0;0;0}", "{0;1;0}" }, n.Outputs[0].Data.Paths.Select(p => p.ToString()).ToArray());
+        }
     }
 }

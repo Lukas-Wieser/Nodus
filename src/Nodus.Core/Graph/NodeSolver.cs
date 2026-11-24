@@ -141,7 +141,9 @@ namespace Nodus.Core.Graph
                 int maxB = branchInputs.Max(i => branchLists[i].Length);
                 int minB = branchInputs.Min(i => branchLists[i].Length);
                 branchIterations = node.Lacing == Lacing.Truncate ? minB : maxB;
-                master = branchInputs.First(i => branchLists[i].Length == maxB);
+                // the input with the most branches gives the output paths; on a tie the one with the deeper paths
+                master = branchInputs.Where(i => branchLists[i].Length == maxB)
+                    .OrderByDescending(i => branchPaths[i].Max(p => p.Length)).First();
             }
 
             int callIndex = 0;
@@ -238,7 +240,9 @@ namespace Nodus.Core.Graph
                         }
                         if (port.Access == Access.List)
                         {
-                            var target = itemIterations > 1 ? path.Append(k) : path;
+                            // like item-wise data matching elsewhere: a list per item gets its own sub-branch {path;k}
+                            // as soon as there is more than one iteration (several items or several branches)
+                            var target = itemIterations > 1 || (nonEmpty.Count > 0 && branchIterations > 1) ? path.Append(k) : path;
                             var branch = results[o].EnsureBranch(target);
                             if (da.OutputSet[o])
                             {
