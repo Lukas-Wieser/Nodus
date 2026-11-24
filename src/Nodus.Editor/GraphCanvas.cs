@@ -1291,6 +1291,24 @@ namespace Nodus.Editor
             return (changed, wired);
         }
 
+        /// <summary>Colour picker for the header of the nodes (text colour follows automatically).</summary>
+        public void PickNodeColor(IList<NodeView> views)
+        {
+            if (views.Count == 0) return;
+            var start = Theme.TryColor(views[0].Node.Color, out var c) ? c : Theme.Accent(views[0].Node.Info?.Category);
+            var dlg = new ColorPickerDialog(start, "Node color") { Owner = Window.GetWindow(this) };
+            if (dlg.ShowDialog() == true) SetNodeColor(views, ColorPickerDialog.Hex(dlg.Color));
+        }
+
+        public void SetNodeColor(IEnumerable<NodeView> views, string hex)
+        {
+            var list = views.ToList();
+            if (list.Count == 0) return;
+            Snapshot();
+            foreach (var x in list) { x.Node.Color = hex; x.Refresh(); }
+            SetDirty(true);
+        }
+
         /// <summary>Shows/hides the geometry of several nodes in the 3D preview.</summary>
         public void SetPreview(IEnumerable<NodeView> views, bool preview)
         {
@@ -1339,6 +1357,8 @@ namespace Nodus.Editor
             var many = targets.Count > 1 ? $" ({targets.Count} nodes)" : "";
             { var en = Item("Enabled" + many, () => SetEnabled(targets, !n.Enabled), n.Enabled); en.InputGestureText = "Ctrl+E"; m.Items.Add(en); }
             { var pv = Item("Preview" + many, () => SetPreview(targets, !n.Preview), n.Preview); pv.InputGestureText = "Ctrl+H"; m.Items.Add(pv); }
+            m.Items.Add(Item("Color…" + many, () => PickNodeColor(targets)));
+            if (targets.Any(t => !string.IsNullOrEmpty(t.Node.Color))) m.Items.Add(Item("Reset color" + many, () => SetNodeColor(targets, null)));
 
             var lacing = new MenuItem { Header = "Matching" };
             foreach (Lacing l in Enum.GetValues(typeof(Lacing)))

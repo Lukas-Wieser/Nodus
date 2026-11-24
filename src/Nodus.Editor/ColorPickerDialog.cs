@@ -20,7 +20,8 @@ namespace Nodus.Editor
         public Color Color { get; private set; }
 
         /// <param name="live">Called on every change (e.g. to preview the colour on the canvas).</param>
-        public ColorPickerDialog(Color initial, string title = "Color", Action<Color> live = null)
+        /// <param name="defaultColor">Shown as a "Default" button when given.</param>
+        public ColorPickerDialog(Color initial, string title = "Color", Action<Color> live = null, Color? defaultColor = null)
         {
             Title = title;
             SizeToContent = SizeToContent.WidthAndHeight;
@@ -73,6 +74,12 @@ namespace Nodus.Editor
                 if (TryParse(_hex.Text, out var c)) Set(c, updateHex: false);
             };
             bottom.Children.Add(hexPanel);
+            if (defaultColor != null)
+            {
+                var def = new Button { Content = "Default", Padding = new Thickness(8, 1, 8, 1), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                def.Click += (s, e) => Set(defaultColor.Value);
+                bottom.Children.Add(def);
+            }
             var ok = new Button { Content = "OK", Width = 80, IsDefault = true, Margin = new Thickness(0, 0, 6, 0) };
             ok.Click += (s, e) => DialogResult = true;
             var cancel = new Button { Content = "Cancel", Width = 80, IsCancel = true };

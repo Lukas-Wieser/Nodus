@@ -14,6 +14,9 @@ namespace Nodus.Core.Nodes
         protected abstract Type ValueType { get; }
         protected virtual string ValueName => "Value";
 
+        /// <summary>Primitive parameters are shown compact (symbol and name) by default.</summary>
+        public override int DefaultCollapse => 1;
+
         protected override void DefinePorts()
         {
             AddInput(ValueType, ValueName, ValueName.Substring(0, 1), "Values (connected or stored)", Access.Tree, null, optional: true);
@@ -197,7 +200,7 @@ namespace Nodus.Core.Nodes
             if (s.TryGetValue("text", out var t)) _text = t;
             if (s.TryGetValue("multiline", out var m)) Multiline = m == "1";
             if (s.TryGetValue("w", out var w) && double.TryParse(w, NumberStyles.Float, CultureInfo.InvariantCulture, out var wv)) BoxWidth = Math.Max(80, wv);
-            if (s.TryGetValue("h", out var h) && double.TryParse(h, NumberStyles.Float, CultureInfo.InvariantCulture, out var hv)) BoxHeight = Math.Max(40, hv);
+            if (s.TryGetValue("h", out var h) && double.TryParse(h, NumberStyles.Float, CultureInfo.InvariantCulture, out var hv)) BoxHeight = Math.Max(20, hv);
         }
     }
 

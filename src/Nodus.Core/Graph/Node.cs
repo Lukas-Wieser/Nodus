@@ -41,7 +41,11 @@ namespace Nodus.Core.Graph
         {
             Info = NodeRegistry.InfoFor(GetType());
             DefinePorts();
+            Collapse = DefaultCollapse;
         }
+
+        /// <summary>Display size of a new node (0 full, 1 compact, 2 symbol only).</summary>
+        public virtual int DefaultCollapse => 0;
 
         public Guid Id { get; set; } = Guid.NewGuid();
         public NodeInfo Info { get; protected set; }
@@ -52,6 +56,9 @@ namespace Nodus.Core.Graph
 
         /// <summary>Editor display size: 0 = full, 1 = compact (symbol and name, no labels/controls), 2 = symbol only.</summary>
         public int Collapse { get; set; }
+
+        /// <summary>Custom header colour "#RRGGBB" chosen by the user; null = colour of the category.</summary>
+        public string Color { get; set; }
 
         /// <summary>Show the geometry of this node in the 3D preview (editor only, does not affect solving).</summary>
         public bool Preview { get; set; } = true;

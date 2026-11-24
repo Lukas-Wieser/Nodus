@@ -108,6 +108,26 @@ namespace Nodus.Editor
 
         public static Color C(string hex) => (Color)ColorConverter.ConvertFromString(hex);
 
+        public static bool TryColor(string hex, out Color c)
+        {
+            c = Colors.Black;
+            if (string.IsNullOrEmpty(hex)) return false;
+            try { c = C(hex); return true; } catch { return false; }
+        }
+
+        private static readonly Brush DarkText = B("#1B1D20");
+
+        /// <summary>Readable text colour on a background: dark on light colours, light on dark ones.</summary>
+        public static Brush TextOn(Color bg)
+        {
+            double l = (0.2126 * bg.R + 0.7152 * bg.G + 0.0722 * bg.B) / 255;
+            return l > 0.55 ? DarkText : Text;
+        }
+
+        /// <summary>Title colour of a node header.</summary>
+        public static Brush HeaderText(Node n) =>
+            n.State != NodeState.Disabled && TryColor(n.Color, out var c) ? TextOn(c) : Text;
+
         public static Brush HeaderGradient(Node n)
         {
             Color top, bottom;
@@ -115,6 +135,7 @@ namespace Nodus.Editor
             {
                 case NodeState.Disabled: top = C("#5A5A5A"); bottom = C("#444444"); break;
                 default:
+                    if (TryColor(n.Color, out var own)) { top = own; bottom = Mix(own, Colors.Black, 0.18); break; }
                     var a = Accent(n.Info?.Category);
                     top = Mix(C("#3A424D"), a, 0.35);
                     bottom = Mix(C("#2F363F"), a, 0.18);

@@ -356,12 +356,12 @@ def panel_size(text, connected, bounds):
     if text and not connected:
         lines = text.split('\n')
         w = max(len(l) for l in lines) * 6.1 + 18
-        h = len(lines) * 13 + 14
+        h = len(lines) * 13 + 8
     elif bounds and len(bounds) >= 4:
         w, h = bounds[2], bounds[3]
     else:
         w, h = 140, 80
-    return str(int(round(min(400, max(80, w))))), str(int(round(min(300, max(40, h)))))
+    return str(int(round(min(400, max(80, w))))), str(int(round(min(300, max(22, h)))))
 
 
 def conv_floating(ctx, o):
@@ -408,7 +408,7 @@ def conv_floating(ctx, o):
         stats['remote'] += 1
         return
     if t == 'Tekla Point':
-        n = ctx.node(o, 'core.param.point')
+        n = ctx.node(o, 'core.param.point', collapse=1)
         pts = [o['items'][k] for k in sorted(o['items']) if k.startswith('TeklaPoints[')]
         ctx.set_data(n, 0, {'{0}': [{'t': 'pt', 'v': p} for p in pts]} if pts else None)
         ctx.connect_param(dict(sp, pdata=None), [(n, 0)]) if sp['sources'] else None
@@ -421,6 +421,7 @@ def conv_floating(ctx, o):
         srcs = [it.get(f'source[{k}]', it.get('source')) for k in range(cnt)]
         tgts = [it.get(f'target[{k}]', it.get('target')) for k in range(cnt)]
         n = ctx.node(o, 'std.tree.mappaths')
+        ctx.byid[n]['preview'] = False      # no geometry of its own (like the original)
         ctx.connect_param(sp, [(n, 0)])
         ctx.set_data(n, 1, {'{0}': [{'t': 'str', 'v': s or '{A}'} for s in srcs]})
         ctx.set_data(n, 2, {'{0}': [{'t': 'str', 'v': s or '{A}'} for s in tgts]})
@@ -435,7 +436,7 @@ def conv_floating(ctx, o):
     if t == 'Null Placeholder':
         pass
     if t in PARAMS:
-        n = ctx.node(o, PARAMS[t])
+        n = ctx.node(o, PARAMS[t], collapse=1)   # primitive params: compact
         ctx.connect_param(sp, [(n, 0)])
         ctx.src[sp['guid']] = (n, 0)
         stats['params'] += 1
@@ -484,7 +485,7 @@ def conv_component(ctx, o):
         ctx.set_data(n, 1, {'{0}': [{'t': 'bool', 'v': '1'}]})
         return
     if t == 'Null Placeholder':
-        n = ctx.node(o, 'core.param.data')
+        n = ctx.node(o, 'core.param.data', collapse=1)
         ctx.set_data(n, 0, {'{0}': [None]})
         ctx.output(o, outs[0], n, 0)
         return
@@ -641,19 +642,28 @@ def cluster_def(o, defs):
     inner.resolve()
     add_groups(inner, o['cluster'])
     place_hooks(inner, hooks, o['cluster'])
-    # port order = order of the hook nodes by (y, x), like ComponentNode does; make positions unique
+    # port order = order of the cluster's own parameter list; the component node sorts its ports by (y, x),
+    # so the hook positions are made strictly increasing in that order
     order = {}
-    for kind in ('in', 'out'):
-        hs = [hk for hk in hooks if hk[0] == kind]
-        seen = set()
-        for hk in hs:
-            nd = inner.byid[hk[2]]
-            while (nd['y'], nd['x']) in seen: nd['y'] += 0.5
-            seen.add((nd['y'], nd['x']))
-        hs.sort(key=lambda hk: (inner.byid[hk[2]]['y'], inner.byid[hk[2]]['x']))
-        order[kind] = {hk[1]: k for k, hk in enumerate(hs)}
+    for kind, params in (('in', o['cin']), ('out', o['cout'])):
+        hk = {g: nn for kd, g, nn in hooks if kd == kind}
+        seq = []
+        for p in params:
+            g = o['parammap'].get(p['guid'])
+            if g in hk and g not in seq: seq.append(g)
+        seq += sorted((g for g in hk if g not in seq), key=lambda g: (inner.byid[hk[g]]['y'], inner.byid[hk[g]]['x']))
+        prev = None
+        for g in seq:
+            nd = inner.byid[hk[g]]
+            if prev is not None and (nd['y'], nd['x']) <= prev:
+                nd['y'] = round(prev[0] + 1.0, 1)
+            prev = (nd['y'], nd['x'])
+        order[kind] = {g: k for k, g in enumerate(seq)}
     slug = re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-') or 'cluster'
-    d = {'format': 'nodus-component', 'id': f'custom.{slug}.{h}', 'name': name, 'category': 'Imported',
+    # the id follows the converted content: a changed conversion never collides with an older definition
+    # of the same cluster that is already known (library, other open file)
+    ch = hashlib.sha1(json.dumps(inner.graph_json(), ensure_ascii=False, indent=1).encode('utf-8')).hexdigest()[:8]
+    d = {'format': 'nodus-component', 'id': f'custom.{slug}.{ch}', 'name': name, 'category': 'Imported',
          'subcategory': 'Clusters', 'description': f'Imported cluster "{name}".', 'keywords': 'imported cluster',
          'symbol': '', 'revision': 1, 'kind': 'component', 'graph': inner.graph_json(),
          '_inorder': order['in'], '_outorder': order['out']}

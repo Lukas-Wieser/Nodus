@@ -82,6 +82,7 @@ namespace Nodus.Editor
             Grid.SetColumn(_preview, 2);
             work.Children.Add(_preview);
             ApplyLayoutSettings();
+            if (Math.Abs(_settings.FontScale - 1) > 1e-3) FontSize = 12 * _settings.FontScale;
             dock.Children.Add(work);
             Content = dock;
 
@@ -169,33 +170,20 @@ namespace Nodus.Editor
             _showPreviewItem.Click += (s, e) => TogglePreview(_showPreviewItem.IsChecked);
             var largeIcons = new MenuItem { Header = "_Large node symbols", IsCheckable = true, IsChecked = _settings.LargeNodeIcons, Foreground = Brushes.Black };
             largeIcons.Click += (s, e) => { _settings.LargeNodeIcons = largeIcons.IsChecked; _settings.Save(); _canvas.ReloadViews(_canvas.SelectedViews.Select(v => v.Node).ToList()); };
-            var bg = new MenuItem { Header = "_Background color", Foreground = Brushes.Black };
-            foreach (var (name, hex) in new[]
-            {
-                ("Dark (default)", UserSettings.DefaultCanvasColor), ("Blue gray", "#263238"), ("Slate", "#2E3440"),
-                ("Gray 1 – almost black", "#101214"), ("Gray 2", "#181A1D"), ("Gray 3", "#202327"), ("Gray 4", "#2A2D31"), ("Gray 5", "#34373C"),
-                ("Gray 6", "#40444A"), ("Gray 7", "#4E5258"), ("Gray 8", "#5E6268"), ("Gray 9", "#72767C"), ("Gray 10", "#8A8E93"),
-                ("Gray 11", "#A4A7AB"), ("Gray 12", "#BEC1C4"), ("Gray 13", "#D5D7D9"), ("Gray 14", "#E6E7E8"), ("Gray 15", "#F2F3F4"), ("White", "#FFFFFF"),
-            })
-            {
-                var h = hex;
-                var mi = new MenuItem { Header = name, Foreground = Brushes.Black, Icon = new System.Windows.Shapes.Rectangle { Width = 14, Height = 14, Stroke = Brushes.Gray, Fill = new SolidColorBrush(ParseColor(hex)) } };
-                mi.Click += (s, e) => SetCanvasColor(h);
-                bg.Items.Add(mi);
-            }
-            bg.Items.Add(new Separator());
-            bg.Items.Add(M("_More colors…", a: () =>
+            var bg = M("_Background color…", a: () =>
             {
                 var old = _settings.CanvasColor;
-                var dlg = new ColorPickerDialog(ParseColor(old), "Background color", c => _canvas.Background = new SolidColorBrush(c)) { Owner = this };
+                var dlg = new ColorPickerDialog(ParseColor(old), "Background color", c => _canvas.Background = new SolidColorBrush(c),
+                                                ParseColor(UserSettings.DefaultCanvasColor)) { Owner = this };
                 if (dlg.ShowDialog() == true) SetCanvasColor(ColorPickerDialog.Hex(dlg.Color));
                 else _canvas.Background = new SolidColorBrush(ParseColor(old));   // undo the live preview
-            }));
+            });
             settings.Items.Add(showRibbon);
             settings.Items.Add(showTree);
             settings.Items.Add(_showPreviewItem);
             settings.Items.Add(new Separator());
             settings.Items.Add(largeIcons);
+            settings.Items.Add(M("_Text size…", a: EditFontScale));
             settings.Items.Add(bg);
             settings.Items.Add(new Separator());
             settings.Items.Add(M("Component _folders…", a: EditComponentFolders));
@@ -461,6 +449,41 @@ namespace Nodus.Editor
             {
                 MessageBox.Show(this, ex.Message, "Open failed", MessageBoxButton.OK, MessageBoxImage.Error);
             }
+        }
+
+        private void ApplyFontScale()
+        {
+            FontSize = 12 * _settings.FontScale;   // menus, ribbon, dialogs (where no own size is set)
+            _canvas.ReloadViews(_canvas.SelectedViews.Select(v => v.Node).ToList());
+        }
+
+        /// <summary>Slider for the general text size with live preview.</summary>
+        private void EditFontScale()
+        {
+            var old = _settings.FontScale;
+            var win = new Window { Title = "Text size", Owner = this, SizeToContent = SizeToContent.WidthAndHeight, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+            var panel = new StackPanel { Margin = new Thickness(12) };
+            var label = new TextBlock { Margin = new Thickness(0, 0, 0, 6) };
+            var slider = new Slider { Minimum = 70, Maximum = 200, Value = old * 100, Width = 300, TickFrequency = 10, IsSnapToTickEnabled = true, TickPlacement = System.Windows.Controls.Primitives.TickPlacement.BottomRight };
+            void Show() => label.Text = $"Text size: {slider.Value:0} %";
+            Show();
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+            timer.Tick += (s, e) => { timer.Stop(); _settings.FontScale = slider.Value / 100; ApplyFontScale(); };
+            slider.ValueChanged += (s, e) => { Show(); timer.Stop(); timer.Start(); };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, 0, 0) };
+            var reset = new Button { Content = "100 %", Width = 70, Margin = new Thickness(0, 0, 6, 0) };
+            reset.Click += (s, e) => slider.Value = 100;
+            var ok = new Button { Content = "OK", Width = 70, IsDefault = true, Margin = new Thickness(0, 0, 6, 0) };
+            ok.Click += (s, e) => win.DialogResult = true;
+            var cancel = new Button { Content = "Cancel", Width = 70, IsCancel = true };
+            buttons.Children.Add(reset); buttons.Children.Add(ok); buttons.Children.Add(cancel);
+            panel.Children.Add(label); panel.Children.Add(slider); panel.Children.Add(buttons);
+            win.Content = panel;
+            bool accepted = win.ShowDialog() == true;
+            timer.Stop();
+            _settings.FontScale = accepted ? slider.Value / 100 : old;
+            _settings.Save();
+            ApplyFontScale();
         }
 
         private void SetAutoSolve(bool on)

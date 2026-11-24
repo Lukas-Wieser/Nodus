@@ -14,6 +14,8 @@ namespace Nodus.Editor
         public bool ShowLibraryTree { get; set; } = false;
         public bool ShowPreview { get; set; } = false;
         public bool LargeNodeIcons { get; set; } = false;
+        /// <summary>Text size of nodes and menus (1 = 100 %).</summary>
+        public double FontScale { get; set; } = 1.0;
         public string CanvasColor { get; set; } = DefaultCanvasColor;
         public double PreviewWidth { get; set; } = 460;
         /// <summary>Additional folders with *.nodusc components (e.g. a company drive). The personal folder is always used.</summary>
@@ -45,6 +47,7 @@ namespace Nodus.Editor
                 s.ShowPreview = B("ShowPreview", s.ShowPreview);
                 s.LargeNodeIcons = B("LargeNodeIcons", s.LargeNodeIcons);
                 try { if (j?["CanvasColor"] != null) s.CanvasColor = (string)j["CanvasColor"]; } catch { }
+                try { if (j?["FontScale"] != null) s.FontScale = Math.Max(0.7, Math.Min(2.0, (double)j["FontScale"])); } catch { }
                 try { if (j?["PreviewWidth"] != null) s.PreviewWidth = Math.Max(200, (double)j["PreviewWidth"]); } catch { }
                 if (j?["ComponentFolders"] is JsonArray cf)
                     foreach (var f in cf) if (!string.IsNullOrWhiteSpace((string)f)) s.ComponentFolders.Add((string)f);
@@ -63,7 +66,7 @@ namespace Nodus.Editor
                 var j = new JsonObject
                 {
                     ["ShowRibbon"] = ShowRibbon, ["ShowLibraryTree"] = ShowLibraryTree, ["ShowPreview"] = ShowPreview,
-                    ["LargeNodeIcons"] = LargeNodeIcons, ["CanvasColor"] = CanvasColor, ["PreviewWidth"] = PreviewWidth,
+                    ["LargeNodeIcons"] = LargeNodeIcons, ["CanvasColor"] = CanvasColor, ["PreviewWidth"] = PreviewWidth, ["FontScale"] = FontScale,
                     ["ComponentFolders"] = arr,
                 };
                 File.WriteAllText(FilePath, j.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));

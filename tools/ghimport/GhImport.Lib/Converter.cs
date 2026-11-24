@@ -519,12 +519,12 @@ namespace Nodus.GhImport
             {
                 var lines = text.Split('\n');
                 w = lines.Max(l => l.Length) * 6.1 + 18;
-                h = lines.Length * 13 + 14;
+                h = lines.Length * 13 + 8;
             }
             else if (bounds != null && bounds.Length >= 4) { w = bounds[2]; h = bounds[3]; }
             else { w = 140; h = 80; }
             string R(double v, double lo, double hi) => ((int)Math.Round(Math.Min(hi, Math.Max(lo, v)), MidpointRounding.ToEven)).ToString(CultureInfo.InvariantCulture);
-            return (R(w, 80, 400), R(h, 40, 300));
+            return (R(w, 80, 400), R(h, 22, 300));
         }
 
         private void ConvFloating(Ctx ctx, GObj o)
@@ -589,7 +589,7 @@ namespace Nodus.GhImport
             }
             if (t == "Tekla Point")
             {
-                var n = ctx.Node(o, "core.param.point");
+                var n = ctx.Node(o, "core.param.point", collapse: 1);
                 var pts = o.Items.Keys.Where(k => k.StartsWith("TeklaPoints[", StringComparison.Ordinal)).OrderBy(k => k, StringComparer.Ordinal)
                     .Select(k => (object)new J { ["t"] = "pt", ["v"] = o.Items[k] }).ToList();
                 ctx.SetData(n, 0, pts.Count > 0 ? new J { ["{0}"] = pts } : null);
@@ -605,6 +605,7 @@ namespace Nodus.GhImport
                 var srcs = Enumerable.Range(0, cnt).Select(k => (it.TryGetValue($"source[{k}]", out var v) ? v : Get(it, "source")) as string).ToList();
                 var tgts = Enumerable.Range(0, cnt).Select(k => (it.TryGetValue($"target[{k}]", out var v) ? v : Get(it, "target")) as string).ToList();
                 var n = ctx.Node(o, "std.tree.mappaths");
+                ctx.ById[n]["preview"] = false;   // no geometry of its own (like the original)
                 ctx.ConnectParam(sp, n, 0);
                 ctx.SetData(n, 1, new J { ["{0}"] = srcs.Select(s => (object)D("str", string.IsNullOrEmpty(s) ? "{A}" : s)).ToList() });
                 ctx.SetData(n, 2, new J { ["{0}"] = tgts.Select(s => (object)D("str", string.IsNullOrEmpty(s) ? "{A}" : s)).ToList() });
@@ -621,7 +622,7 @@ namespace Nodus.GhImport
             }
             if (t != null && Params.TryGetValue(t, out var pt))
             {
-                var n = ctx.Node(o, pt);
+                var n = ctx.Node(o, pt, collapse: 1);   // primitive params: compact
                 ctx.ConnectParam(sp, n, 0);
                 ctx.Src[sp.Guid ?? ""] = (n, 0);
                 _stats.Add("params");
@@ -683,7 +684,7 @@ namespace Nodus.GhImport
             }
             if (t == "Null Placeholder")
             {
-                var n = ctx.Node(o, "core.param.data");
+                var n = ctx.Node(o, "core.param.data", collapse: 1);
                 ctx.SetData(n, 0, new J { ["{0}"] = new List<object> { null } });
                 ctx.Output(o, outs[0], n, 0);
                 return;
@@ -895,21 +896,31 @@ namespace Nodus.GhImport
             inner.Resolve();
             AddGroups(inner, o.Cluster);
             PlaceHooks(inner, hooks, o.Cluster);
-            // port order = order of the hook nodes by (y, x), like the component node does; make positions unique
+            // port order = order of the cluster's own parameter list; the component node sorts its ports by (y, x),
+            // so the hook positions are made strictly increasing in that order
             var order = new Dictionary<string, Dictionary<string, int>>();
-            foreach (var kind in new[] { "in", "out" })
+            foreach (var (kind, prms) in new[] { ("in", o.Cin), ("out", o.Cout) })
             {
-                var hs = hooks.Where(hk => hk.kind == kind).ToList();
-                var seen = new HashSet<(double, double)>();
-                foreach (var hk in hs)
+                var hk = new Dictionary<string, string>();
+                foreach (var h0 in hooks) if (h0.kind == kind) hk[h0.guid] = h0.node;
+                var seq = new List<string>();
+                foreach (var p in prms)
+                    if (p.Guid != null && o.ParamMap.TryGetValue(p.Guid, out var g) && g != null && hk.ContainsKey(g) && !seq.Contains(g)) seq.Add(g);
+                seq.AddRange(hk.Keys.Where(g => !seq.Contains(g)).OrderBy(g => (double)inner.ById[hk[g]]["y"]).ThenBy(g => (double)inner.ById[hk[g]]["x"]).ToList());
+                (double y, double x)? prev = null;
+                foreach (var g in seq)
                 {
-                    var nd = inner.ById[hk.node];
-                    while (seen.Contains(((double)nd["y"], (double)nd["x"]))) nd["y"] = (double)nd["y"] + 0.5;
-                    seen.Add(((double)nd["y"], (double)nd["x"]));
+                    var nd = inner.ById[hk[g]];
+                    double y = (double)nd["y"], x = (double)nd["x"];
+                    if (prev != null && (y < prev.Value.y || (y == prev.Value.y && x <= prev.Value.x)))
+                    {
+                        y = PyRound1(prev.Value.y + 1.0);
+                        nd["y"] = y;
+                    }
+                    prev = (y, x);
                 }
-                hs = hs.OrderBy(hk => (double)inner.ById[hk.node]["y"]).ThenBy(hk => (double)inner.ById[hk.node]["x"]).ToList();
                 var ord = new Dictionary<string, int>();
-                for (int k = 0; k < hs.Count; k++) ord[hs[k].guid] = k;
+                for (int k = 0; k < seq.Count; k++) ord[seq[k]] = k;
                 order[kind] = ord;
             }
             var slug = Regex.Replace(name.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
@@ -918,7 +929,7 @@ namespace Nodus.GhImport
             {
                 Json = new J
                 {
-                    ["format"] = "nodus-component", ["id"] = $"custom.{slug}.{h}", ["name"] = name, ["category"] = "Imported",
+                    ["format"] = "nodus-component", ["id"] = $"custom.{slug}.{ContentHash(inner.GraphJson())}", ["name"] = name, ["category"] = "Imported",
                     ["subcategory"] = "Clusters", ["description"] = $"Imported cluster \"{name}\".", ["keywords"] = "imported cluster",
                     ["symbol"] = "", ["revision"] = 1, ["kind"] = "component", ["graph"] = inner.GraphJson(),
                 },
@@ -945,6 +956,13 @@ namespace Nodus.GhImport
                 nd["x"] = PyRound1((double)od["x"] + (kind == "in" ? -260 : 260));
                 nd["y"] = od["y"];
             }
+        }
+
+        /// <summary>The id follows the converted content: a changed conversion never collides with an older known definition.</summary>
+        private static string ContentHash(J graph)
+        {
+            using (var sha = SHA1.Create())
+                return string.Concat(sha.ComputeHash(Encoding.UTF8.GetBytes(MiniJson.Write(graph))).Take(4).Select(b => b.ToString("x2")));
         }
 
         private static string FirstNonEmpty(params string[] s) => s.First(x => !string.IsNullOrEmpty(x));

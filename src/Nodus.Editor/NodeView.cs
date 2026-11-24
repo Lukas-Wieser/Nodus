@@ -137,6 +137,9 @@ namespace Nodus.Editor
             }
 
             Child = root;
+            // general text size (Settings): the node content is scaled, the ports move with it
+            var fs = UserSettings.Current.FontScale;
+            if (Math.Abs(fs - 1) > 1e-3) root.LayoutTransform = new ScaleTransform(fs, fs);
             AddPorts();
             Refresh();
 
@@ -605,7 +608,7 @@ namespace Nodus.Editor
                     grip.DragDelta += (o, e) =>
                     {
                         p.BoxWidth = Math.Max(MinBoxWidth(), _panelBox.Width + e.HorizontalChange);
-                        p.BoxHeight = Math.Max(40, _panelBox.Height + e.VerticalChange);
+                        p.BoxHeight = Math.Max(20, _panelBox.Height + e.VerticalChange);
                         _panelBox.Width = p.BoxWidth;
                         _panelBox.Height = p.BoxHeight;
                     };
@@ -713,6 +716,7 @@ namespace Nodus.Editor
                 _title.Text = IsCollapsed ? CollapsedTitle : FullTitle;
                 if (!string.IsNullOrEmpty(Node.PresetName)) _title.ToolTip = "From custom preset '" + Node.PresetName + "'";
                 _header.Background = Theme.HeaderGradient(Node);
+                _title.Foreground = Theme.HeaderText(Node);
                 UpdateBorder();
                 if (Node.State == NodeState.Error) { _badge.Visibility = Visibility.Visible; _badge.Background = Theme.HeaderError; _badgeText.Text = "✕"; }
                 else if (Node.State == NodeState.Warning) { _badge.Visibility = Visibility.Visible; _badge.Background = Theme.HeaderWarning; _badgeText.Text = "?"; }
