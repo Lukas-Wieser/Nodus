@@ -149,6 +149,9 @@ namespace Nodus.Core.Graph
             // an item input that supplies more than one value overall drives the iteration:
             // list outputs then get one sub-branch per call (a single setting value does not)
             bool itemDriven = itemInputs.Any(i => branchLists[i] != null && branchLists[i].Sum(l => l.Count) > 1);
+            // several branches: list outputs also get one sub-branch per call when an item input other than a pure option exists
+            if (!itemDriven && branchIterations > 1 && itemInputs.Any(i => !inputs[i].IsSetting))
+                itemDriven = true;
 
             int callIndex = 0;
             for (int b = 0; b < branchIterations; b++)

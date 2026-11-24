@@ -107,7 +107,7 @@ namespace Nodus.Nodes.Standard
         {
             AddInput<object>("Keys", "K", "Sort keys", Access.List);
             AddInput<object>("Values", "V", "Values sorted like the keys", Access.List, null, optional: true);
-            AddInput<bool>("Descending", "D", "Sort descending", Access.Item, false);
+            AddInput<bool>("Descending", "D", "Sort descending", Access.Item, false).IsSetting = true;
             AddOutput<object>("Keys", "K", "Sorted keys", Access.List);
             AddOutput<object>("Values", "V", "Sorted values", Access.List);
             AddOutput<int>("Indices", "I", "Original indices", Access.List);

@@ -73,6 +73,12 @@ namespace Nodus.Core.Graph
 
         public bool Optional { get; set; }
 
+        /// <summary>
+        /// A pure option (e.g. sort direction): it does not count as iterated data, so list outputs of a node
+        /// running over several branches keep their paths instead of getting one sub-branch per call.
+        /// </summary>
+        public bool IsSetting { get; set; }
+
         /// <summary>Default value (used to reset persistent data).</summary>
         public object DefaultValue { get; internal set; }
 

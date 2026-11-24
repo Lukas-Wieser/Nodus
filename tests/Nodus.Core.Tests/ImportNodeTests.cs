@@ -203,13 +203,36 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
-        public void DeleteConsecutiveKeepsPaths()
+        public void SwapLastSimplifiesFirst()
+        {
+            string Show(DataTree t) => string.Join(" ", t.Paths.Select(p => p + string.Concat(t.Branch(p).Select(o => o.ToString()))));
+            DataTree Tree(params (string p, string[] v)[] b) { var t = new DataTree(); foreach (var x in b) t.AddRange(x.v, DataPath.Parse(x.p)); return t; }
+            Assert.Equal("{0}a {1}b {2}c", Show(One("std.tree.swaplast", Tree(("{0}", new[] { "a", "b", "c" }))).Item2.Outputs[0].Data));
+            Assert.Equal("{0}ab", Show(One("std.tree.swaplast", Tree(("{0}", new[] { "a" }), ("{1}", new[] { "b" }))).Item2.Outputs[0].Data));
+            Assert.Equal("{0}ac {1}bd", Show(One("std.tree.swaplast", Tree(("{0;0}", new[] { "a", "b" }), ("{1;0}", new[] { "c", "d" }))).Item2.Outputs[0].Data));
+            Assert.Equal("{0;0}ac {0;1}bd {1;0}eg {1;1}fh", Show(One("std.tree.swaplast", Tree(("{0;0}", new[] { "a", "b" }), ("{0;1}", new[] { "c", "d" }), ("{1;0}", new[] { "e", "f" }), ("{1;1}", new[] { "g", "h" }))).Item2.Outputs[0].Data));
+        }
+
+        [Fact]
+        public void ListOutputsOverSeveralBranchesGetSubBranch()
+        {
+            var t = new DataTree();
+            t.AddRange(new object[] { 1.0, 2.0, 3.0 }, DataPath.Parse("{0;0}"));
+            t.AddRange(new object[] { 4.0, 5.0 }, DataPath.Parse("{0;1}"));
+            var (_, s) = One("std.list.splitat", t);
+            Assert.Equal(new[] { "{0;0;0}", "{0;1;0}" }, s.Outputs[1].Data.Paths.Select(p => p.ToString()).ToArray());
+            var (_, o) = One("std.list.sortitems", t);
+            Assert.Equal(new[] { "{0;0}", "{0;1}" }, o.Outputs[0].Data.Paths.Select(p => p.ToString()).ToArray());
+        }
+
+        [Fact]
+        public void DeleteConsecutiveAddsSubBranchPerCall()
         {
             var t = new DataTree();
             t.AddRange(new object[] { 1.0, 1.0, 2.0 }, DataPath.Parse("{0;0}"));
             t.AddRange(new object[] { 3.0 }, DataPath.Parse("{0;1}"));
             var (_, n) = One("std.list.removeconsecutive", t);
-            Assert.Equal(new[] { "{0;0}", "{0;1}" }, n.Outputs[0].Data.Paths.Select(p => p.ToString()).ToArray());
+            Assert.Equal(new[] { "{0;0;0}", "{0;1;0}" }, n.Outputs[0].Data.Paths.Select(p => p.ToString()).ToArray());
         }
 
         [Fact]

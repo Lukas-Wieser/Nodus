@@ -398,7 +398,7 @@ namespace Nodus.Nodes.Standard
     }
 
     [Node("std.tree.swaplast", "Swap Last Level", "Trees", "Structure",
-        Description = "Swaps the last path index with the item index: {…;B}(i) becomes {…;i}(B).",
+        Description = "Swaps the last path index with the item index: {…;B}(i) becomes {…;i}(B), {B}(i) becomes {i}(B). Paths that only differ in their first index ({A;0}) count as {A}.",
         Keywords = "flip last transpose swap level")]
     public sealed class SwapLastLevelNode : Node
     {
@@ -410,6 +410,9 @@ namespace Nodus.Nodes.Standard
         protected override void Solve(SolveAccess da)
         {
             var t = da.GetTree(0);
+            // a tree like {0;0},{1;0},{2;0} (one shared trailing index) is treated as the flat list {0},{1},{2}
+            var flat = t.Simplify(false);
+            if (flat.Paths.All(p => p.Length == 1) && t.Paths.Select(p => p[0]).SequenceEqual(flat.Paths.Select(p => p[0]))) t = flat;
             var res = new DataTree();
             foreach (var kv in t)
             {
