@@ -133,8 +133,30 @@ class Ctx:
     def wire(self, a, ao, b, bi):
         self.wires.append({'from': a, 'output': ao, 'to': b, 'input': bi})
 
+    def value_chain(self, p, tag):
+        """Expression / boolean inversion of a GH param as extra nodes: [(node, input)] first, last node."""
+        chain = []
+        anchor = {'guid': p['guid'], 'pivot': p.get('pivot'), 'nick': None, 'type': None}
+        if p.get('expr'):
+            f = self.node(anchor, 'std.math.formula', suffix=tag + 'expr', label=p['expr'], dx=-170 if tag == 'in' else 170, inputCount=3)
+            self.set_data(f, 0, {'{0}': [{'t': 'str', 'v': p['expr']}]})
+            chain.append((f, 1))
+            stats['param expressions'] += 1
+        if p.get('invert'):
+            m = self.node(anchor, 'std.logic.not', suffix=tag + 'inv', label='Invert', dx=-90 if tag == 'in' else 90)
+            chain.append((m, 0))
+            stats['inverted boolean params'] += 1
+        return chain
+
     def connect_param(self, p, targets):
         """GH input param -> Nodus inputs: wires, modifier, persistent data."""
+        chain = self.value_chain(p, 'in')
+        if chain:
+            for (a, ai), (b, bi) in zip(chain, chain[1:]):
+                self.wire(a, 0, b, bi)
+            for (n, i) in targets:
+                self.wire(chain[-1][0], 0, n, i)
+            targets = [chain[0]]
         for (n, i) in targets:
             self.set_mod(n, i, modifier(p))
             if p['sources']:
@@ -152,6 +174,9 @@ class Ctx:
         if p.get('simplify'): chain.append(('std.tree.stripprefix', 'Simplify'))
         if p.get('reverse'): chain.append(('std.list.reverseorder', 'Reverse'))
         cur = (n, idx)
+        for (m, mi) in self.value_chain(p, 'out'):
+            self.wire(cur[0], cur[1], m, mi)
+            cur = (m, 0)
         for k, (t, lab) in enumerate(chain):
             m = self.node(o, t, suffix=f'out{p["guid"]}{k}', label=lab, dx=230 + 160 * k)
             self.wire(cur[0], cur[1], m, 0)
