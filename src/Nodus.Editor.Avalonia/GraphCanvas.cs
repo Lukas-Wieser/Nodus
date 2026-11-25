@@ -11,6 +11,7 @@ using Nodus.Core.Data;
 using Nodus.Core.Graph;
 using Nodus.Core.Nodes;
 using Nodus.Core.Serialization;
+using Nodus.Scripting;
 
 namespace Nodus.Editor.Avalonia
 {
@@ -25,6 +26,8 @@ namespace Nodus.Editor.Avalonia
         public NodeGraph Graph { get; private set; } = new NodeGraph();
         public HashSet<Node> Selection { get; } = new HashSet<Node>();
         public bool AutoSolve { get; set; } = true;
+        /// <summary>When true nothing is solved (component editor without live preview).</summary>
+        public bool SolveDisabled { get; set; }
         public SolveReport LastReport { get; private set; }
 
         public event EventHandler SelectionChanged;
@@ -68,15 +71,63 @@ namespace Nodus.Editor.Avalonia
             g.SolveRequested += (s, e) => RequestSolve();
         }
 
-        public void LoadGraph(NodeGraph g)
+        public void LoadGraph(NodeGraph g) => LoadGraph(g, true);
+
+        private void LoadGraph(NodeGraph g, bool resetView)
         {
+            var selected = new HashSet<Guid>(Selection.Select(n => n.Id));
             Graph = g ?? new NodeGraph();
             Attach(Graph);
             Selection.Clear();
+            if (resetView)
+            {
+                _undo.Clear(); _redo.Clear();
+                IsDirty = false;
+                if (Bounds.Width > 0) ZoomToFit(); else LayoutUpdated += FitOnce;
+            }
+            else foreach (var n in Graph.Nodes.Where(n => selected.Contains(n.Id))) Selection.Add(n);
             SelectionChanged?.Invoke(this, EventArgs.Empty);
-            IsDirty = false;
-            if (Bounds.Width > 0) ZoomToFit(); else LayoutUpdated += FitOnce;
+            UndoChanged?.Invoke(this, EventArgs.Empty);
             RequestSolve();
+            InvalidateVisual();
+        }
+
+        // ------------------------------------------------------------------ undo (snapshots of the serialized graph)
+
+        private readonly Stack<string> _undo = new Stack<string>();
+        private readonly Stack<string> _redo = new Stack<string>();
+        private bool _movedSinceSnapshot;
+        public event EventHandler UndoChanged;
+        public bool CanUndo => _undo.Count > 0;
+        public bool CanRedo => _redo.Count > 0;
+
+        /// <summary>Remembers the current graph; call before every change.</summary>
+        public void Snapshot()
+        {
+            _undo.Push(GraphSerializer.Serialize(Graph));
+            if (_undo.Count > 100)
+            {
+                var keep = _undo.Take(100).Reverse().ToList();
+                _undo.Clear();
+                foreach (var k in keep) _undo.Push(k);
+            }
+            _redo.Clear();
+            UndoChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public void Undo() => Restore(_undo, _redo);
+        public void Redo() => Restore(_redo, _undo);
+
+        private void Restore(Stack<string> from, Stack<string> to)
+        {
+            if (from.Count == 0) return;
+            to.Push(GraphSerializer.Serialize(Graph));
+            var before = new HashSet<Guid>(Graph.Nodes.Select(n => n.Id));
+            var res = GraphSerializer.Deserialize(from.Pop());
+            LoadGraph(res.Graph, false);
+            if (Selection.Count == 0)   // e.g. undo of a delete: select what came back
+                SetSelection(Graph.Nodes.Where(n => !before.Contains(n.Id)).ToArray());
+            IsDirty = true;
         }
 
         private void FitOnce(object s, EventArgs e)
@@ -97,6 +148,7 @@ namespace Nodus.Editor.Avalonia
 
         public SolveReport SolveNow()
         {
+            if (SolveDisabled) { InvalidateVisual(); return LastReport; }
             try { LastReport = Graph.Solve(); }
             catch (Exception ex) { LastReport = null; Console.Error.WriteLine("Solve failed: " + ex); }
             InvalidateVisual();
@@ -109,6 +161,9 @@ namespace Nodus.Editor.Avalonia
             Graph.ExpireAll();
             return SolveNow();
         }
+
+        /// <summary>Marks the graph as changed (dirty, solve, redraw). Call <see cref="Snapshot"/> before the change.</summary>
+        public void MarkChanged(bool solve = true) => Changed(solve);
 
         private void Changed(bool solve = true)
         {
@@ -385,9 +440,15 @@ namespace Nodus.Editor.Avalonia
             var n = hit.Node;
             if (hit.Widget.Width > 0 && hit.Widget.Contains(world) && WidgetPress(n, hit.Widget, world, e.ClickCount)) { e.Pointer.Capture(this); return; }
 
+            if (e.ClickCount == 2 && !hit.Header.Contains(world))
+            {
+                if (n is ScriptNode sn) { EditScript(sn); return; }
+                if (n is ComponentNode cn) { ComponentEditRequested?.Invoke(cn); return; }
+            }
+
             if (e.ClickCount == 2 && hit.Header.Contains(world))
             {
-                EditTextRequested?.Invoke("Name of the node", n.Label ?? "", s => { n.Label = string.IsNullOrWhiteSpace(s) ? null : s.Trim(); Changed(false); });
+                EditTextRequested?.Invoke("Name of the node", n.Label ?? "", s => { Snapshot(); n.Label = string.IsNullOrWhiteSpace(s) ? null : s.Trim(); Changed(false); });
                 return;
             }
 
@@ -399,6 +460,7 @@ namespace Nodus.Editor.Avalonia
             else if (!Selection.Contains(n)) SetSelection(n);
             _drag = Drag.Move;
             _moveStart = Selection.ToDictionary(s => s, s => new Point(s.X, s.Y));
+            _movedSinceSnapshot = false;
             e.Pointer.Capture(this);
             InvalidateVisual();
         }
@@ -412,10 +474,11 @@ namespace Nodus.Editor.Avalonia
                         string.Format(CultureInfo.InvariantCulture, "{0}; {1}; {2}; {3}", s.Value, s.Min, s.Max, s.Decimals), txt => ApplySlider(s, txt));
                     return true;
                 case SliderNode s:
+                    Snapshot();
                     _drag = Drag.Slider; _sliderNode = s;
                     SetSlider(s, r, world);
                     return true;
-                case ToggleNode t: t.Value = !t.Value; Changed(); return true;
+                case ToggleNode t: Snapshot(); t.Value = !t.Value; Changed(); return true;
                 case ButtonNode b: b.Press(); RequestSolve(); InvalidateVisual(); return true;
                 case ValuePickerNode vp:
                 {
@@ -424,14 +487,14 @@ namespace Nodus.Editor.Avalonia
                     {
                         var idx = i;
                         var mi = new MenuItem { Header = vp.Items[i].Key };
-                        mi.Click += (s, e) => { vp.SelectedIndex = idx; Changed(); };
+                        mi.Click += (s, e) => { Snapshot(); vp.SelectedIndex = idx; Changed(); };
                         menu.Items.Add(mi);
                     }
                     menu.Open(this);
                     return true;
                 }
                 case PanelNode p when clicks == 2 && !(p.Inputs.Count > 0 && p.Inputs[0].IsConnected):
-                    EditTextRequested?.Invoke("Text", p.Text, txt => { p.Text = txt; Changed(); });
+                    EditTextRequested?.Invoke("Text", p.Text, txt => { Snapshot(); p.Text = txt; Changed(); });
                     return true;
             }
             return false;
@@ -439,6 +502,7 @@ namespace Nodus.Editor.Avalonia
 
         private void ApplySlider(SliderNode s, string txt)
         {
+            Snapshot();
             var v = txt.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Select(x => double.TryParse(x.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : double.NaN).ToArray();
             if (v.Length >= 4 && !double.IsNaN(v[3])) s.Decimals = (int)v[3];
             if (v.Length >= 3 && !double.IsNaN(v[1]) && !double.IsNaN(v[2]) && v[2] > v[1]) { s.Min = v[1]; s.Max = v[2]; }
@@ -468,6 +532,15 @@ namespace Nodus.Editor.Avalonia
                 case Drag.Move:
                 {
                     var d = (screen - _dragStartScreen) / Zoom;
+                    if (!_movedSinceSnapshot && (Math.Abs(d.X) >= 1 || Math.Abs(d.Y) >= 1))
+                    {
+                        // snapshot of the positions before the move
+                        var now = _moveStart.ToDictionary(kv => kv.Key, kv => new Point(kv.Key.X, kv.Key.Y));
+                        foreach (var kv in _moveStart) { kv.Key.X = kv.Value.X; kv.Key.Y = kv.Value.Y; }
+                        Snapshot();
+                        foreach (var kv in now) { kv.Key.X = kv.Value.X; kv.Key.Y = kv.Value.Y; }
+                        _movedSinceSnapshot = true;
+                    }
                     foreach (var kv in _moveStart) { kv.Key.X = Math.Round(kv.Value.X + d.X); kv.Key.Y = Math.Round(kv.Value.Y + d.Y); }
                     if (d.X != 0 || d.Y != 0) IsDirty = true;
                     InvalidateVisual();
@@ -510,6 +583,7 @@ namespace Nodus.Editor.Avalonia
                         if (src != null)
                         {
                             bool add = (e.KeyModifiers & KeyModifiers.Shift) != 0;
+                            Snapshot();
                             if ((e.KeyModifiers & KeyModifiers.Control) != 0) Graph.Disconnect(src, dst);
                             else if (add) Graph.Connect(src, dst);
                             else Graph.ConnectExclusive(src, dst);
@@ -552,6 +626,9 @@ namespace Nodus.Editor.Avalonia
             if (e.Key == Key.Delete || e.Key == Key.Back) { DeleteSelection(); e.Handled = true; }
             else if (ctrl && e.Key == Key.A) { SetSelection(Graph.Nodes.ToArray()); e.Handled = true; }
             else if (ctrl && e.Key == Key.D) { Duplicate(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.Z && (e.KeyModifiers & KeyModifiers.Shift) != 0) { Redo(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.Z) { Undo(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.Y) { Redo(); e.Handled = true; }
             else if (ctrl && e.Key == Key.C) { Copy(); e.Handled = true; }
             else if (ctrl && e.Key == Key.V) { Paste(); e.Handled = true; }
             else if (e.Key == Key.F && !ctrl) { ZoomToFit(); e.Handled = true; }
@@ -572,6 +649,7 @@ namespace Nodus.Editor.Avalonia
             Node n;
             try { n = NodeRegistry.Create(info.Id); }
             catch (Exception ex) { Console.Error.WriteLine($"'{info.Name}' could not be created: {ex.InnerException?.Message ?? ex.Message}"); return null; }
+            Snapshot();
             Graph.Add(n, Math.Round(world.X), Math.Round(world.Y));
             SetSelection(n);
             Changed();
@@ -581,6 +659,7 @@ namespace Nodus.Editor.Avalonia
         public void DeleteSelection()
         {
             if (Selection.Count == 0) return;
+            Snapshot();
             foreach (var n in Selection.ToList()) Graph.Remove(n);
             SetSelection();
             Changed();
@@ -598,6 +677,7 @@ namespace Nodus.Editor.Avalonia
         public void Paste()
         {
             if (_clip == null) return;
+            Snapshot();
             var before = new HashSet<Node>(Graph.Nodes);
             GraphSerializer.Deserialize(_clip, Graph, newIds: true, offsetX: 30, offsetY: 30);
             SetSelection(Graph.Nodes.Where(n => !before.Contains(n)).ToArray());
@@ -605,6 +685,58 @@ namespace Nodus.Editor.Avalonia
         }
 
         public void Duplicate() { Copy(); Paste(); }
+
+        // ------------------------------------------------------------------ scripts and custom nodes
+
+        /// <summary>Request to open the editor of a custom node (handled by the main window).</summary>
+        public event Action<ComponentNode> ComponentEditRequested;
+
+        /// <summary>Opens the code editor; every Apply is one undo step.</summary>
+        public ScriptEditorWindow EditScript(ScriptNode node)
+        {
+            var win = new ScriptEditorWindow(node);
+            bool snap = false;
+            win.Applied += (code, ins, outs) =>
+            {
+                if (!snap) { Snapshot(); snap = true; }
+                node.Blocked = false;   // the user just looked at / wrote the code
+                node.SetScript(code, ins, outs);
+                Changed();
+            };
+            if (TopLevel.GetTopLevel(this) is Window owner && owner.IsVisible) win.ShowDialog(owner); else win.Show();
+            return win;
+        }
+
+        /// <summary>Replaces a Stair Tower Layout node by an equivalent, editable C# Script node (same ports, wires and values).</summary>
+        public ScriptNode StairTowerToScript(Node layout)
+        {
+            var g = Graph;
+            Snapshot();
+            var sc = new ScriptNode { Label = layout.Label ?? "Stair Tower (script)" };
+            sc.SetScript(ScriptNode.Template("StairTower"), ScriptNode.ParseParams(ScriptNode.StairTowerInputs), ScriptNode.ParseParams(ScriptNode.StairTowerOutputs));
+            for (int i = 0; i < layout.Inputs.Count && i < sc.Inputs.Count; i++) sc.Inputs[i].PersistentData = layout.Inputs[i].PersistentData;
+            var ins = g.Wires.Where(w => w.Target.Owner == layout).Select(w => (w.Source, w.Target.Index)).ToList();
+            var outs = g.Wires.Where(w => w.Source.Owner == layout).Select(w => (w.Source.Index, w.Target)).ToList();
+            var grp = g.GroupOf(layout);
+            g.Add(sc, layout.X, layout.Y);
+            g.Remove(layout, notify: false);
+            foreach (var (src, i) in ins) if (i < sc.Inputs.Count) g.Connect(src, sc.Inputs[i]);
+            foreach (var (o, dst) in outs) if (o < sc.Outputs.Count) g.Connect(sc.Outputs[o], dst);
+            if (grp != null) { grp.Members.Add(sc.Id); if (!g.Groups.Contains(grp)) g.Groups.Add(grp); }
+            SetSelection(sc);
+            Changed();
+            EditScript(sc);
+            return sc;
+        }
+
+        /// <summary>Replaces a custom node by its content (wires reconnected through the component inputs/outputs).</summary>
+        public void Unpack(ComponentNode cn)
+        {
+            Snapshot();
+            var added = ComponentOps.Unpack(Graph, cn);
+            SetSelection(added.ToArray());
+            Changed();
+        }
 
         private void ShowContextMenu(Point world)
         {
@@ -622,33 +754,47 @@ namespace Nodus.Editor.Avalonia
             {
                 Item($"Set value of '{ip.Name}'…", () => EditTextRequested?.Invoke($"{ip.Owner.DisplayName} › {ip.Name} (one value per line)",
                     ip.PersistentData == null ? "" : string.Join("\n", ip.PersistentData.AllData().Select(DisplayFormatter.Format)),
-                    txt => { ip.SetPersistentValues(txt.Split('\n').Select(x => x.TrimEnd('\r')).Where(x => x.Length > 0).Cast<object>()); ip.Owner.Expire(); Changed(); }));
-                Item("Clear value", () => { ip.PersistentData = new DataTree(); ip.Owner.Expire(); Changed(); }, ip.PersistentData != null && !ip.PersistentData.IsEmpty);
-                Item("Disconnect", () => { Graph.DisconnectAll(ip); Changed(); }, ip.IsConnected);
+                    txt => { Snapshot(); ip.SetPersistentValues(txt.Split('\n').Select(x => x.TrimEnd('\r')).Where(x => x.Length > 0).Cast<object>()); ip.Owner.Expire(); Changed(); }));
+                Item("Clear value", () => { Snapshot(); ip.PersistentData = new DataTree(); ip.Owner.Expire(); Changed(); }, ip.PersistentData != null && !ip.PersistentData.IsEmpty);
+                Item("Disconnect", () => { Snapshot(); Graph.DisconnectAll(ip); Changed(); }, ip.IsConnected);
                 foreach (var mod in new[] { PortModifier.None, PortModifier.Collapse, PortModifier.Separate, PortModifier.Compact, PortModifier.Reverse })
                 {
                     var m = mod;
-                    Item((ip.Modifier == m ? "● " : "   ") + m, () => { ip.SetModifier(m); ip.Owner.Expire(); Changed(); });
+                    Item((ip.Modifier == m ? "● " : "   ") + m, () => { Snapshot(); ip.SetModifier(m); ip.Owner.Expire(); Changed(); });
                 }
             }
             else if (port is OutputPort op)
             {
-                Item("Disconnect all", () => { Graph.DisconnectAll(op); Changed(); }, Graph.Wires.Any(w => w.Source == op));
+                Item("Disconnect all", () => { Snapshot(); Graph.DisconnectAll(op); Changed(); }, Graph.Wires.Any(w => w.Source == op));
             }
             else if (node != null)
             {
                 if (!Selection.Contains(node)) SetSelection(node);
-                Item("Rename…", () => EditTextRequested?.Invoke("Name of the node", node.Label ?? "", s => { node.Label = string.IsNullOrWhiteSpace(s) ? null : s.Trim(); Changed(false); }));
-                Item(node.Enabled ? "Disable" : "Enable", () => { node.Enabled = !node.Enabled; Changed(); });
+                Item("Rename…", () => EditTextRequested?.Invoke("Name of the node", node.Label ?? "", s => { Snapshot(); node.Label = string.IsNullOrWhiteSpace(s) ? null : s.Trim(); Changed(false); }));
+                Item(node.Enabled ? "Disable" : "Enable", () => { Snapshot(); node.Enabled = !node.Enabled; Changed(); });
                 Item("Duplicate", Duplicate);
                 Item("Delete", DeleteSelection);
+                if (node is ScriptNode sn)
+                {
+                    menu.Items.Add(new Separator());
+                    Item("Edit code…", () => EditScript(sn));
+                    if (sn.Blocked) Item("Allow this script to run", () => { sn.Blocked = false; sn.Expire(); RequestSolve(); InvalidateVisual(); });
+                }
+                if (node is Nodus.Nodes.Standard.StairTowerLayoutNode)
+                    Item("Open as editable C# script…", () => StairTowerToScript(node));
+                if (node is ComponentNode cn)
+                {
+                    menu.Items.Add(new Separator());
+                    Item("Edit custom node…", () => ComponentEditRequested?.Invoke(cn));
+                    Item("Unpack (replace by its content)", () => Unpack(cn));
+                }
                 if (node is INodeCommands nc)
                 {
                     menu.Items.Add(new Separator());
                     foreach (var c in nc.GetCommands())
                     {
                         var cmd = c;
-                        Item(cmd.Name, () => { cmd.Execute(); Changed(); });
+                        Item(cmd.Name, () => { Snapshot(); cmd.Execute(); Changed(); });
                     }
                 }
             }

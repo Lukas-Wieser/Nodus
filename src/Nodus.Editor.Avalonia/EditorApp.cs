@@ -46,6 +46,16 @@ namespace Nodus.Editor.Avalonia
             NodeRegistry.LoadFrom(Path.Combine(appDir, "plugins"), "*.dll");
         }
 
+        /// <summary>Fluent theme + styles of the code editor control (AvaloniaEdit).</summary>
+        public static void AddStyles(Application app)
+        {
+            app.Styles.Add(new FluentTheme());
+            app.Styles.Add(new global::Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://Nodus.Editor.Avalonia/"))
+            {
+                Source = new Uri("avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml"),
+            });
+        }
+
         internal static WindowIcon Icon()
         {
             try
@@ -61,7 +71,7 @@ namespace Nodus.Editor.Avalonia
     {
         public override void Initialize()
         {
-            Styles.Add(new FluentTheme());
+            AvaloniaEditor.AddStyles(this);
             RequestedThemeVariant = ThemeVariant.Dark;
         }
 

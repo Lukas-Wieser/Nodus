@@ -46,6 +46,29 @@ namespace Nodus.Editor.Avalonia
             return B("#3C4043");
         }
 
+        /// <summary>Category colour for the 3D preview (same as the WPF editor).</summary>
+        public static Color Accent(string category)
+        {
+            switch (category ?? "")
+            {
+                case "Params": return Color.Parse("#3FB68B");
+                case "Math": return Color.Parse("#5B8DEF");
+                case "Logic":
+                case "Logic & Sets": return Color.Parse("#B07CE8");
+                case "Lists": return Color.Parse("#33B5C9");
+                case "Sets": return Color.Parse("#E0A33B");
+                case "Trees": return Color.Parse("#E5793B");
+                case "Text": return Color.Parse("#D45D9A");
+                case "Geometry": return Color.Parse("#8BC34A");
+                case "Tekla Model":
+                case "FreeCAD":
+                case "Blender": return Color.Parse("#3D8BFD");
+                case "Custom": return Color.Parse("#E8C547");
+                case "Script": return Color.Parse("#4EC9B0");
+                default: return Color.Parse("#8C99A6");
+            }
+        }
+
         public static IBrush B(string hex) => new SolidColorBrush(Color.Parse(hex));
     }
 }

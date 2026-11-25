@@ -28,6 +28,8 @@ namespace Nodus.Editor.Avalonia
         private readonly TextBlock _host = new TextBlock { Margin = new Thickness(8, 3), VerticalAlignment = VerticalAlignment.Center };
         private readonly StackPanel _inspector = new StackPanel { Margin = new Thickness(8), Spacing = 4 };
         private MenuItem _autoSolveItem;
+        private PreviewView _preview;
+        private Grid _side;
         private string _file;
 
         public MainWindow()
@@ -48,9 +50,22 @@ namespace Nodus.Editor.Avalonia
             DockPanel.SetDock(statusBar, Dock.Bottom);
             dock.Children.Add(statusBar);
 
-            var side = new ScrollViewer { Width = 300, Content = _inspector, Background = EditorTheme.Panel };
+            // right: 3D preview above the inspector, both resizable
+            var side = new Grid { Width = 380, RowDefinitions = new RowDefinitions("3*,Auto,2*") };
+            _preview = new PreviewView(_canvas);
+            side.Children.Add(_preview);
+            var split = new GridSplitter { Height = 5, Background = EditorTheme.WidgetBack, ResizeDirection = GridResizeDirection.Rows };
+            Grid.SetRow(split, 1);
+            side.Children.Add(split);
+            var insp = new ScrollViewer { Content = _inspector, Background = EditorTheme.Panel };
+            Grid.SetRow(insp, 2);
+            side.Children.Add(insp);
+            _side = side;
             DockPanel.SetDock(side, Dock.Right);
             dock.Children.Add(side);
+            var vsplit = new GridSplitter { Width = 5, Background = EditorTheme.WidgetBack, ResizeDirection = GridResizeDirection.Columns };
+            DockPanel.SetDock(vsplit, Dock.Right);
+            dock.Children.Add(vsplit);
             dock.Children.Add(_canvas);
             Content = dock;
 
@@ -59,6 +74,13 @@ namespace Nodus.Editor.Avalonia
             _canvas.DirtyChanged += (s, e) => UpdateTitle();
             _canvas.AddNodeRequested += p => ShowAddNode(p);
             _canvas.EditTextRequested += (title, text, apply) => _ = EditText(title, text, apply);
+            _canvas.ComponentEditRequested += cn => _ = ComponentEditing.Edit(this, _canvas, cn);
+            try
+            {
+                var errors = ComponentFolders.Load();
+                if (errors.Count > 0) _status.Text = "Custom node warnings: " + string.Join(" | ", errors);
+            }
+            catch (Exception ex) { _status.Text = "Custom nodes not loaded: " + ex.Message; }
             Closing += OnClosing;
             KeyDown += OnKey;
 
@@ -93,6 +115,13 @@ namespace Nodus.Editor.Avalonia
             menu.Items.Add(file);
 
             var edit = M("_Edit");
+            var undo = M("_Undo", _canvas.Undo, "Ctrl+Z");
+            var redo = M("_Redo", _canvas.Redo, "Ctrl+Y");
+            undo.IsEnabled = redo.IsEnabled = false;
+            _canvas.UndoChanged += (s, e) => { undo.IsEnabled = _canvas.CanUndo; redo.IsEnabled = _canvas.CanRedo; };
+            edit.Items.Add(undo);
+            edit.Items.Add(redo);
+            edit.Items.Add(new Separator());
             edit.Items.Add(M("_Add node…", () => ShowAddNode(_canvas.ScreenCenterWorld), "Ctrl+Space"));
             edit.Items.Add(M("_Copy", _canvas.Copy, "Ctrl+C"));
             edit.Items.Add(M("_Paste", _canvas.Paste, "Ctrl+V"));
@@ -100,8 +129,22 @@ namespace Nodus.Editor.Avalonia
             edit.Items.Add(M("_Delete", _canvas.DeleteSelection, "Delete"));
             edit.Items.Add(M("Select _all", () => _canvas.SetSelection(_canvas.Graph.Nodes.ToArray()), "Ctrl+A"));
             edit.Items.Add(new Separator());
-            edit.Items.Add(M("_Zoom to fit", _canvas.ZoomToFit, "F"));
+            edit.Items.Add(M("Create _custom node from selection…", () => _ = ComponentEditing.CreateFromSelection(this, _canvas), "Ctrl+G"));
+            edit.Items.Add(M("_Edit custom node…", () => { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _ = ComponentEditing.Edit(this, _canvas, cn); }));
+            edit.Items.Add(M("Unpack custom node", () => { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _canvas.Unpack(cn); }));
+            edit.Items.Add(M("Export custom node…", () => { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _ = ComponentEditing.Export(this, cn.Definition); }));
+            edit.Items.Add(M("Edit script…", () => { if (_canvas.Selection.FirstOrDefault() is ScriptNode sn) _canvas.EditScript(sn); }));
             menu.Items.Add(edit);
+
+            var view = M("_View");
+            view.Items.Add(M("_Zoom to fit", _canvas.ZoomToFit, "F"));
+            var show3d = M("_3D preview and inspector", () => { _side.IsVisible = !_side.IsVisible; });
+            show3d.ToggleType = MenuItemToggleType.CheckBox;
+            show3d.IsChecked = true;
+            show3d.Click += (s, e) => show3d.IsChecked = _side.IsVisible;
+            view.Items.Add(show3d);
+            view.Items.Add(M("3D: _fit", () => _preview.Surface.Fit()));
+            menu.Items.Add(view);
 
             var hostName = Host.Current.Name;
             var solve = M("_Solution");
@@ -134,8 +177,9 @@ namespace Nodus.Editor.Avalonia
                 "Right click on port: set value, disconnect, Collapse / Separate / Compact / Reverse\n" +
                 "Right click on node: rename, enable, duplicate, delete, node commands\n" +
                 "Middle/right drag: pan, wheel: zoom, F: zoom to fit\n" +
-                "Double click on header: rename, on slider: exact values, on panel: edit text\n" +
-                "F5: recompute, Ctrl+S: save")));
+                "Double click on header: rename, on slider: exact values, on panel: edit text, on script / custom node: open its editor\n" +
+                "Ctrl+G: custom node from selection, 3D preview: left drag rotate, right drag pan, wheel zoom\n" +
+                "Ctrl+Z / Ctrl+Y: undo / redo, F5: recompute, Ctrl+S: save")));
             menu.Items.Add(help);
             return menu;
         }
@@ -149,6 +193,7 @@ namespace Nodus.Editor.Avalonia
             else if (ctrl && e.Key == Key.N) { _ = New(); e.Handled = true; }
             else if (ctrl && e.Key == Key.Space) { ShowAddNode(_canvas.ScreenCenterWorld); e.Handled = true; }
             else if (e.Key == Key.F5) { _canvas.Recompute(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.G) { _ = ComponentEditing.CreateFromSelection(this, _canvas); e.Handled = true; }
         }
 
         private void SetAutoSolve(bool on)
@@ -161,6 +206,7 @@ namespace Nodus.Editor.Avalonia
         private void SetRunAll(bool on)
         {
             int changed = 0, wired = 0;
+            _canvas.Snapshot();
             foreach (var n in _canvas.Graph.Nodes.Where(Host.Current.IncludeInRunAll))
             {
                 var ip = n.Inputs.FirstOrDefault(i => i.Name == "Run");
@@ -236,87 +282,13 @@ namespace Nodus.Editor.Avalonia
             return sp;
         }
 
-        // ------------------------------------------------------------------ add node search
-
-        private void ShowAddNode(Point world)
-        {
-            var box = new TextBox { Watermark = "Search node…", Width = 380 };
-            var list = new ListBox { Height = 360, Width = 380 };
-            var win = new Window
-            {
-                Title = "Add node", SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner,
-                Content = new StackPanel { Margin = new Thickness(8), Spacing = 6, Children = { box, list } },
-            };
-            List<NodeInfo> items = new List<NodeInfo>();
-            void Fill()
-            {
-                var q = box.Text ?? "";
-                items = (q.Trim().Length == 0 ? NodeRegistry.All.Where(i => !i.Hidden).OrderBy(i => i.Category).ThenBy(i => i.Subcategory).ThenBy(i => i.Name)
-                                              : NodeRegistry.Search(q)).Take(200).ToList();
-                list.ItemsSource = items.Select(i => $"{i.Name}    ·  {i.Category} › {i.Subcategory}").ToList();
-                if (items.Count > 0) list.SelectedIndex = 0;
-            }
-            void Accept()
-            {
-                var i = list.SelectedIndex;
-                if (i < 0 || i >= items.Count) return;
-                win.Close();
-                var n = _canvas.AddNode(items[i], world);
-                if (n == null) _status.Text = $"'{items[i].Name}' could not be created";
-            }
-            box.TextChanged += (s, e) => Fill();
-            box.KeyDown += (s, e) =>
-            {
-                if (e.Key == Key.Enter) { Accept(); e.Handled = true; }
-                else if (e.Key == Key.Escape) win.Close();
-                else if (e.Key == Key.Down && list.SelectedIndex < items.Count - 1) { list.SelectedIndex++; list.ScrollIntoView(list.SelectedIndex); e.Handled = true; }
-                else if (e.Key == Key.Up && list.SelectedIndex > 0) { list.SelectedIndex--; list.ScrollIntoView(list.SelectedIndex); e.Handled = true; }
-            };
-            list.DoubleTapped += (s, e) => Accept();
-            win.Opened += (s, e) => box.Focus();
-            Fill();
-            win.ShowDialog(this);
-        }
-
         // ------------------------------------------------------------------ dialogs
 
-        private async Task EditText(string title, string text, Action<string> apply)
-        {
-            var multi = title.Contains("per line") || title == "Text";
-            var box = new TextBox { Text = text, Width = 420, AcceptsReturn = multi, Height = multi ? 200 : double.NaN, TextWrapping = multi ? TextWrapping.Wrap : TextWrapping.NoWrap };
-            var res = await Dialog(title, box, "OK", "Cancel", () => box.Focus());
-            if (res == 0) apply(box.Text ?? "");
-        }
-
-        private Task<int> Info(string title, string text) =>
-            Dialog(title, new ScrollViewer { MaxHeight = 500, Width = 560, Content = new SelectableTextBlock { Text = text, TextWrapping = TextWrapping.Wrap } }, "OK");
-
-        private async Task<bool> Ask(string title, string text, string yes = "Yes", string no = "No") =>
-            await Dialog(title, new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Width = 460 }, yes, no) == 0;
-
-        /// <summary>Modal dialog; returns the index of the pressed button (-1 when closed).</summary>
-        private async Task<int> Dialog(string title, Control content, params string[] buttons) => await Dialog(title, content, buttons, null);
-
-        private async Task<int> Dialog(string title, Control content, string ok, string cancel, Action opened) => await Dialog(title, content, new[] { ok, cancel }, opened);
-
-        private async Task<int> Dialog(string title, Control content, string[] buttons, Action opened)
-        {
-            int result = -1;
-            var win = new Window { Title = title, SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner };
-            var bar = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 6 };
-            for (int i = 0; i < buttons.Length; i++)
-            {
-                var idx = i;
-                var b = new Button { Content = buttons[i], MinWidth = 80, IsDefault = i == 0 && !(content is TextBox tb && tb.AcceptsReturn), IsCancel = i == buttons.Length - 1 && buttons.Length > 1 };
-                b.Click += (s, e) => { result = idx; win.Close(); };
-                bar.Children.Add(b);
-            }
-            win.Content = new StackPanel { Margin = new Thickness(12), Spacing = 10, Children = { content, bar } };
-            if (opened != null) win.Opened += (s, e) => opened();
-            await win.ShowDialog(this);
-            return result;
-        }
-
+        private void ShowAddNode(Point world) => Dialogs.AddNode(this, _canvas, world, s => _status.Text = s);
+        private Task EditText(string title, string text, Action<string> apply) => Dialogs.EditText(this, title, text, apply);
+        private Task<int> Info(string title, string text) => Dialogs.Info(this, title, text);
+        private Task<bool> Ask(string title, string text, string yes = "Yes", string no = "No") => Dialogs.Ask(this, title, text, yes, no);
+        private Task<int> Dialog(string title, Control content, params string[] buttons) => Dialogs.Dialog(this, title, content, buttons);
         // ------------------------------------------------------------------ files
 
         private static readonly FilePickerFileType NodusType = new FilePickerFileType("Nodus graph") { Patterns = new[] { "*.nodus" } };

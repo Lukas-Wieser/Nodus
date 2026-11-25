@@ -114,7 +114,10 @@ ohne FreeCAD laufen nur die Offline-Tests.
 Unter Linux laufen Nodus4FreeCAD und Nodus4Blender mit dem Avalonia-Editor (Ziel `net8.0`). Gleiche Graphen (`*.nodus`),
 gleiche Nodes und Bridges wie unter Windows; der Editor bietet Canvas (Pan/Zoom, Verbinden, Slider/Toggle/Button/Panel/Picker),
 Node-Suche, Inspector (Eingänge/Ausgänge/Meldungen), Kontextmenüs für Ports und Nodes, Run on/off, Host-Befehle und Diagnose.
-Spezialfenster des WPF-Editors (Script-Editor, Komponenten-Editor, 3D-Vorschau, Undo) gibt es dort noch nicht.
+Außerdem: Undo/Redo (Strg+Z/Strg+Y), C#-Script-Editor (Syntax-Highlighting mit AvaloniaEdit, MIT; Ein-/Ausgänge,
+Compile-Prüfung), eigene Komponenten (aus Auswahl erstellen Strg+G, bearbeiten mit Live-Vorschau, entpacken, exportieren;
+Bibliothek `~/.config/Nodus/Components`) und die 3D-Drahtgittervorschau (Ansichten, Orbit/Pan/Zoom).
+Noch nicht im Linux-Editor: Ribbon, Gruppen, Einstellungsdialoge (Komponentenordner werden aus `user-settings.json` gelesen).
 Nodus4Tekla bleibt WPF/net48 und unverändert.
 
 ```bash
