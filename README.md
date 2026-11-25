@@ -85,8 +85,24 @@ Blender-Nodes (Kategorie *Blender*): dieselben wie bei FreeCAD; Träger/Stützen
 HEA/HEB/HEM/IPE oder parametrisch, zusätzlich `I300x150x7x10`), Boolean mit exaktem Solver, Get/Set Property auch für
 Pfade (`location`, `data.name`) und Custom Properties, Material mit Farbe (`#RRGGBB`).
 
-**Profile (Blender):** `blender/nodus_bridge/profiles.py` enthält eine eigene Tabelle HEA/HEB/HEM/IPE mit den
-Nennmaßen nach EN 10365 (h, b, tw, tf, r), abgeglichen mit öffentlichen Herstellertabellen. Schreibweisen `HEA200` und `HE 200 A`.
+**Profile (FreeCAD und Blender):** eigene Querschnittstabelle `blender/nodus_bridge/profiles.py` (identische Kopie
+`freecad/NodusBridge/nodus_profiles.py`, ein Test prüft die Gleichheit), von Hand nach den Normen erstellt und mit
+öffentlichen Herstellertabellen abgeglichen, Quellen im Dateikopf:
+
+| Reihe | Norm | Schreibweise |
+|---|---|---|
+| HEA, HEB, HEM, IPE | EN 10365 | `HEA200`, `HE 200 A`, `IPE300` |
+| UPN, UPE | EN 10365 | `UPN200` (`U200`), `UPE200` |
+| L gleich-/ungleichschenklig | EN 10056-1 | `L100x10`, `L100x65x8` |
+| Formrohr kaltgefertigt | EN 10219-2 | `CFRHS100x5`, `CFRHS200x100x8` |
+| Formrohr warmgefertigt | EN 10210-2 | `HFRHS100x5`, `HFRHS200x100x8` |
+| Rundrohr | EN 10210-2 / 10219-2 | `CHS114.3x5` |
+| Kantprofile C, Z (mit Lippe), U, L | gängige Händlermaße | `C200x70x20x2`, `Z200x70x20x2`, `KU200x80x3`, `KL80x60x4` |
+
+Kantprofile, Formrohre und Rundrohre gehen auch mit beliebigen Maßen (gleiche Schreibweise). Formrohre werden mit
+Eckradien nach Norm modelliert (CF: ro = 2t/2,5t/3t, HF: ro = 1,5t), Walzprofile und Kantprofile mit scharfen Kanten.
+UPN mit parallelen Flanschen (mittlere Flanschdicke). Namen, die nicht in der Tabelle stehen, sucht FreeCAD weiter in
+seinem eigenen Katalog.
 
 Tests: `dotnet test tests/Nodus.Blender.Tests` startet `blender -b` (Pfad über `NODUS_BLENDER_EXE`).
 

@@ -18,6 +18,8 @@ import fnmatch
 
 import FreeCAD as App
 
+import nodus_profiles as profiles
+
 VERSION = "0.1.0"
 DEFAULT_PORT = 47800
 _server = None
@@ -142,6 +144,9 @@ def parse_profile(text):
     import re
     t = (text or "").strip()
     key = t.replace(" ", "").upper()
+    sec = profiles.resolve(key)
+    if sec is not None:
+        return [0, "Nodus", sec.name, "NODUS", sec]      # own section table (nodus_profiles.py)
     p = presets().get(key)
     if p is not None:
         return list(p)
@@ -161,7 +166,7 @@ def parse_profile(text):
     if m:
         d = _num(m.group(2))
         return [0, "Custom", t, "C", d, d / 2.0]
-    raise ValueError("Unknown profile '%s' (catalogue name like HEA200/IPE300 or R200x100, PL20*200, RHS200x100x8, CHS114.3x6, D60)" % text)
+    raise ValueError("Unknown profile '%s' (HEA200, IPE300, UPN200, L100x10, CFRHS100x5, CHS114.3x5, C200x70x20x2, ... or R200x100, PL20*200, RHS200x100x8, CHS114.3x6, D60)" % text)
 
 
 # ---------------------------------------------------------------- object building
@@ -210,6 +215,37 @@ def _apply_common(d, o, a):
             pass
 
 
+def _profile_name(base):
+    if base is None:
+        return None
+    if hasattr(base, "NodusProfile"):
+        return base.NodusProfile
+    prof = getattr(getattr(base, "Proxy", None), "Profile", None)
+    return prof[2] if prof else None
+
+
+def _make_profile_base(d, prof):
+    """Profile object for Arch.makeStructure: FreeCAD Arch profile, or a Part face from the Nodus section table."""
+    import Arch
+    if prof[3] != "NODUS":
+        return Arch.makeProfile(prof)
+    import Part
+    outer, inner = profiles.loops(prof[4], corner_segments=6)
+    def wire(loop):
+        pts = [App.Vector(x, y, 0) for x, y in loop]
+        clean = [p for i, p in enumerate(pts) if (p - pts[i - 1]).Length > 1e-9]
+        return Part.makePolygon(clean + [clean[0]])
+    face = Part.Face(wire(outer))
+    if inner:
+        face = face.cut(Part.Face(wire(inner))).Faces[0]     # hole (wire orientation handled by the boolean)
+    o = d.addObject("Part::Feature", "Profile")
+    o.Shape = face
+    o.addProperty("App::PropertyString", "NodusProfile", "Nodus", "Section name (Nodus section table)")
+    o.NodusProfile = prof[2]
+    o.Label = prof[2]
+    return o
+
+
 def member(a, default_ifc):
     """Beam/column: Arch Structure extruded from a profile along start->end."""
     import Arch
@@ -222,15 +258,16 @@ def member(a, default_ifc):
         o = None
     if o is not None:
         base = o.Base
-        if base is None or getattr(base.Proxy, "Profile", None) is None or list(base.Proxy.Profile)[2:] != prof[2:]:
+        same = _profile_name(base) == prof[2] and (prof[3] == "NODUS" or list(getattr(getattr(base, "Proxy", None), "Profile", None) or [])[2:] == prof[2:])
+        if not same:
             if base is not None:
                 o.Base = None
                 d.removeObject(base.Name)
-            base = Arch.makeProfile(prof)
+            base = _make_profile_base(d, prof)
             o.Base = base
         o.Height = length
     else:
-        base = Arch.makeProfile(prof)
+        base = _make_profile_base(d, prof)
         o = Arch.makeStructure(base, height=length)
     base.Placement = App.Placement()
     if App.GuiUp:
@@ -430,8 +467,8 @@ def object_details(a):
             r["height"] = to_json(o.Height)
         if hasattr(o, "Material") and o.Material is not None:
             r["material"] = o.Material.Label
-        if hasattr(o, "Base") and o.Base is not None and hasattr(o.Base, "Proxy") and getattr(o.Base.Proxy, "Profile", None):
-            r["profile"] = o.Base.Proxy.Profile[2]
+        if hasattr(o, "Base") and _profile_name(o.Base):
+            r["profile"] = _profile_name(o.Base)
         res.append(r)
     return res
 

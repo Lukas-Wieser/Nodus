@@ -157,14 +157,15 @@ def _num(s):
 
 
 def parse_profile(text):
-    """(outer loop, inner loop or None) in mm. Catalogue I/H names (HEA200, HEB300, IPE240, HEM...) or parametric:
+    """(outer loop, inner loop or None) in mm. Catalogue names from profiles.py (HEA200, IPE240, UPN200, UPE200, L100x10,
+    CFRHS100x5, HFRHS200x100x8, CHS114.3x5, C200x70x20x2, Z..., KU..., KL...) or parametric:
     R200x100 / PL20*200 / RHS200x100x8 / CHS114.3x6 / D60 / I300x150x7x10 (h x b x tw x tf)."""
     import re
     t = (text or "").strip()
     key = t.replace(" ", "").upper()
-    sec = profiles.lookup(key)
+    sec = profiles.resolve(key)
     if sec is not None:
-        return _ishape(sec.b, sec.h, sec.tw, sec.tf), None
+        return profiles.loops(sec)
     num = r"(\d+(?:[.,]\d+)?)"
     m = re.match(r"^(R|RECT|FL|BL)" + num + "[X*]" + num + "$", key)
     if m:
@@ -187,7 +188,7 @@ def parse_profile(text):
     if m:
         h, b, tw, tf = (_num(m.group(i)) for i in range(1, 5))
         return _ishape(b, h, tw, tf), None
-    raise ValueError("Unknown profile '%s' (HEA200, IPE300, ... or R200x100, PL20*200, RHS200x100x8, CHS114.3x6, D60, I300x150x7x10)" % text)
+    raise ValueError("Unknown profile '%s' (HEA200, IPE300, UPN200, L100x10, CFRHS100x5, CHS114.3x5, C200x70x20x2, ... or R200x100, PL20*200, RHS200x100x8, CHS114.3x6, D60, I300x150x7x10)" % text)
 
 
 # ---------------------------------------------------------------- mesh building

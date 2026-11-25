@@ -136,6 +136,37 @@ namespace Nodus.FreeCAD.Tests
             Assert.Equal(300, bb[5] - bb[2], 3);
         }
 
+        [Theory]
+        [InlineData("UPN200", "UPN200", 75, 200, 3229.5)]
+        [InlineData("UPE200", "UPE200", 80, 200, 2828.0)]
+        [InlineData("L100x10", "L100X100X10", 100, 100, 1900.0)]
+        [InlineData("L100x65x8", "L100X65X8", 65, 100, 1256.0)]
+        [InlineData("CFRHS100x5", "CFRHS100X100X5", 100, 100, 1829.6)]
+        [InlineData("HFRHS200x100x8", "HFRHS200X100X8", 100, 200, 4468.9)]
+        [InlineData("CHS114.3x5", "CHS114.3X5", 114.3, 114.3, 1712.0)]
+        [InlineData("C200x70x20x2", "C200X70X20X2", 70, 200, 744.0)]
+        [InlineData("Z200x70x20x2", "Z200X70X20X2", 138, 200, 744.0)]
+        [InlineData("KU200x80x3", "KU200X80X3", 80, 200, 1062.0)]
+        [InlineData("KL80x60x4", "KL80X60X4", 60, 80, 544.0)]
+        public void SectionTableProfilesAreBuilt(string profile, string tableName, double width, double height, double area)
+        {
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var b = g.Add(new FcBeamNode());
+            Set(b, "Start", new Point3(0, 0, 0));
+            Set(b, "End", new Point3(2000, 0, 0));
+            Set(b, "Profile", profile);
+            g.Solve();
+            var o = (FcObject)b.Outputs[0].Data.FirstItem;
+            Assert.True(o != null, Errors(b));
+            var bb = BBox(o);
+            Assert.Equal(width, bb[4] - bb[1], tolerance: width * 0.01);
+            Assert.Equal(height, bb[5] - bb[2], tolerance: height * 0.01);
+            var d = Details(o);
+            Assert.Equal(tableName, (string)d["profile"]);
+            Assert.Equal(area * 2000, d["volume"].GetValue<double>(), tolerance: area * 2000 * 0.01);
+        }
+
         [Fact]
         public void IterationsCreateSeveralObjectsAndStaleOnesAreDeleted()
         {
@@ -276,6 +307,15 @@ namespace Nodus.FreeCAD.Tests
         }
 
         [Fact]
+        public void SectionTableIsTheSameForFreeCadAndBlender()
+        {
+            var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+            var fc = File.ReadAllText(Path.Combine(root, "freecad", "NodusBridge", "nodus_profiles.py"));
+            var bl = File.ReadAllText(Path.Combine(root, "blender", "nodus_bridge", "profiles.py"));
+            Assert.True(fc == bl, "freecad/NodusBridge/nodus_profiles.py and blender/nodus_bridge/profiles.py differ: copy the changed one over the other");
+        }
+
+        [Fact]
         public void HostAdapterClassifiesWriters()
         {
             var h = new FreeCadHost();
@@ -293,7 +333,7 @@ namespace Nodus.FreeCAD.Tests
             var dir = Path.Combine(Path.GetTempPath(), "nodus-mod-" + Guid.NewGuid().ToString("N"));
             BridgeInstaller.InstallTo(dir);
             var files = Directory.GetFiles(Path.Combine(dir, "NodusBridge")).Select(Path.GetFileName).OrderBy(x => x).ToArray();
-            Assert.Equal(new[] { "Init.py", "InitGui.py", "nodus_bridge.py", "nodus_bridge_gui.py" }.OrderBy(x => x).ToArray(), files);
+            Assert.Equal(new[] { "Init.py", "InitGui.py", "nodus_bridge.py", "nodus_bridge_gui.py", "nodus_profiles.py" }.OrderBy(x => x).ToArray(), files);
             Directory.Delete(dir, true);
         }
 
