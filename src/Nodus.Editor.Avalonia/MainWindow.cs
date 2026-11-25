@@ -28,6 +28,8 @@ namespace Nodus.Editor.Avalonia
         private readonly TextBlock _host = new TextBlock { Margin = new Thickness(8, 3), VerticalAlignment = VerticalAlignment.Center };
         private readonly StackPanel _inspector = new StackPanel { Margin = new Thickness(8), Spacing = 4 };
         private MenuItem _autoSolveItem;
+        private NodeRibbon _ribbon;
+        public NodeRibbon Ribbon => _ribbon;
         private PreviewView _preview;
         private Grid _side;
         private string _file;
@@ -42,6 +44,9 @@ namespace Nodus.Editor.Avalonia
             var menu = BuildMenu();
             DockPanel.SetDock(menu, Dock.Top);
             dock.Children.Add(menu);
+            _ribbon = new NodeRibbon(_canvas);
+            DockPanel.SetDock(_ribbon, Dock.Top);
+            dock.Children.Add(_ribbon);
 
             var statusBar = new DockPanel { Background = EditorTheme.WidgetBack };
             DockPanel.SetDock(_host, Dock.Right);
@@ -68,6 +73,10 @@ namespace Nodus.Editor.Avalonia
             dock.Children.Add(vsplit);
             dock.Children.Add(_canvas);
             Content = dock;
+            KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.F && e.KeyModifiers == KeyModifiers.Control) { _ribbon.IsVisible = true; _ribbon.FocusSearch(); e.Handled = true; }
+            };
 
             _canvas.SelectionChanged += (s, e) => UpdateInspector();
             _canvas.Solved += (s, e) => { _status.Text = _canvas.LastReport?.ToString() ?? "Solve failed"; UpdateInspector(); };
@@ -143,6 +152,12 @@ namespace Nodus.Editor.Avalonia
             show3d.IsChecked = true;
             show3d.Click += (s, e) => show3d.IsChecked = _side.IsVisible;
             view.Items.Add(show3d);
+            var showRibbon = M("Node _ribbon", () => { _ribbon.IsVisible = !_ribbon.IsVisible; });
+            showRibbon.ToggleType = MenuItemToggleType.CheckBox;
+            showRibbon.IsChecked = true;
+            showRibbon.Click += (s, e) => showRibbon.IsChecked = _ribbon.IsVisible;
+            view.Items.Add(showRibbon);
+            view.Items.Add(M("_Search nodes", () => { _ribbon.IsVisible = true; _ribbon.FocusSearch(); }, "Ctrl+F"));
             view.Items.Add(M("3D: _fit", () => _preview.Surface.Fit()));
             menu.Items.Add(view);
 

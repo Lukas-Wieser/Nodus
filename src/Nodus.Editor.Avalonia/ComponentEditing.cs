@@ -53,6 +53,34 @@ namespace Nodus.Editor.Avalonia
     /// <summary>Graph operations on custom nodes (no UI).</summary>
     public static class ComponentOps
     {
+        /// <summary>Moves a file to the trash (Windows recycle bin, freedesktop trash on Linux); returns an error text or null.</summary>
+        public static string MoveToTrash(string file)
+        {
+            try
+            {
+                if (System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows))
+                {
+                    Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(file, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+                    return null;
+                }
+                var data = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
+                if (string.IsNullOrEmpty(data)) data = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share");
+                var trash = System.IO.Path.Combine(data, "Trash");
+                System.IO.Directory.CreateDirectory(System.IO.Path.Combine(trash, "files"));
+                System.IO.Directory.CreateDirectory(System.IO.Path.Combine(trash, "info"));
+                var name = System.IO.Path.GetFileName(file);
+                var baseName = System.IO.Path.GetFileNameWithoutExtension(file);
+                var ext = System.IO.Path.GetExtension(file);
+                for (int i = 2; System.IO.File.Exists(System.IO.Path.Combine(trash, "files", name)) || System.IO.File.Exists(System.IO.Path.Combine(trash, "info", name + ".trashinfo")); i++)
+                    name = baseName + "." + i + ext;
+                System.IO.File.WriteAllText(System.IO.Path.Combine(trash, "info", name + ".trashinfo"),
+                    "[Trash Info]\nPath=" + Uri.EscapeUriString(System.IO.Path.GetFullPath(file)) + "\nDeletionDate=" + DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss") + "\n");
+                System.IO.File.Move(file, System.IO.Path.Combine(trash, "files", name));
+                return null;
+            }
+            catch (Exception ex) { return ex.Message; }
+        }
+
         /// <summary>Replaces an instance by a copy of its content and reconnects the wires; returns the added nodes.</summary>
         public static List<Node> Unpack(NodeGraph g, ComponentNode inst)
         {
@@ -309,6 +337,8 @@ namespace Nodus.Editor.Avalonia
 
             var dock = new DockPanel();
             DockPanel.SetDock(bar, Dock.Top); dock.Children.Add(bar);
+            var ribbon = new NodeRibbon(_canvas);
+            DockPanel.SetDock(ribbon, Dock.Top); dock.Children.Add(ribbon);
             DockPanel.SetDock(hint, Dock.Top); dock.Children.Add(hint);
             DockPanel.SetDock(_status, Dock.Bottom); dock.Children.Add(_status);
             var preview3d = new PreviewView(_canvas) { Width = 380 };

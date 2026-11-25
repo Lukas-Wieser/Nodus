@@ -238,5 +238,44 @@ namespace Nodus.Editor.Avalonia.Tests
             win.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
             Assert.Empty(canvas.Graph.Nodes);
         }
+            [AvaloniaFact]
+        public void Node_icons_are_read_from_the_wpf_table()
+        {
+            Assert.True(NodeIcons.Map.Count > 200, "icons: " + NodeIcons.Map.Count);
+            Assert.Empty(NodeIcons.InvalidIcons());
+        }
+
+        [AvaloniaFact]
+        public void Ribbon_shows_categories_and_adds_nodes()
+        {
+            var win = new MainWindow();
+            win.Show();
+            var canvas = win.GetVisualDescendants().OfType<GraphCanvas>().Single();
+            var ribbon = win.Ribbon;
+            Assert.Contains("Math", ribbon.TabNames);
+            ribbon.Select("Math");
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Contains(ribbon.ShownNodes, n => n.Category == "Math");
+            Assert.DoesNotContain(ribbon.ShownNodes, n => n.Category != "Math");
+
+            // click on the first node button
+            var info = ribbon.ShownNodes.First();
+            var button = ribbon.GetVisualDescendants().OfType<global::Avalonia.Controls.Border>().First(b => b.Tag == info);
+            var p = button.TranslatePoint(new global::Avalonia.Point(button.Bounds.Width / 2, button.Bounds.Height / 2), win).Value;
+            win.MouseDown(p, MouseButton.Left);
+            win.MouseUp(p, MouseButton.Left);
+            Assert.Single(canvas.Graph.Nodes);
+            Assert.Equal(info.Id, canvas.Graph.Nodes[0].Info.Id);
+
+            // search across categories
+            win.GetVisualDescendants().OfType<global::Avalonia.Controls.TextBox>().First(t => t.Watermark?.ToString()?.StartsWith("Search") == true).Text = "slider";
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Contains(ribbon.ShownNodes, n => n.Name.IndexOf("Slider", System.StringComparison.OrdinalIgnoreCase) >= 0);
+            Shot(win.CaptureRenderedFrame(), "ribbon-search.png");
+            win.GetVisualDescendants().OfType<global::Avalonia.Controls.TextBox>().First(t => t.Watermark?.ToString()?.StartsWith("Search") == true).Text = "";
+            ribbon.Select("Math");
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Shot(win.CaptureRenderedFrame(), "ribbon.png");
+        }
     }
 }

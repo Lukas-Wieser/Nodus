@@ -69,6 +69,55 @@ namespace Nodus.Editor.Avalonia
             }
         }
 
+        /// <summary>Small symbol per category (ribbon tabs, fallback icon).</summary>
+        public static string Glyph(string category)
+        {
+            switch (category ?? "")
+            {
+                case "Params": return "◆";
+                case "Math": return "∑";
+                case "Logic":
+                case "Logic & Sets": return "≟";
+                case "Lists": return "≡";
+                case "Sets": return "∪";
+                case "Trees": return "⌥";
+                case "Text": return "T";
+                case "Geometry": return "△";
+                case "Tekla Model":
+                case "FreeCAD":
+                case "Blender": return "▣";
+                case "Tekla Drawing": return "▤";
+                case "Custom": return "★";
+                case "Script": return "{}";
+                default: return "●";
+            }
+        }
+
+        /// <summary>Order of the ribbon tabs (same as the WPF editor).</summary>
+        public static int CategoryOrder(string c)
+        {
+            switch (c)
+            {
+                case "Params": return 0;
+                case "Math": return 1;
+                case "Logic":
+                case "Logic & Sets": return 2;
+                case "Lists": return 3;
+                case "Sets": return 4;
+                case "Trees": return 5;
+                case "Text": return 6;
+                case "Geometry": return 7;
+                case "Tekla Model":
+                case "FreeCAD":
+                case "Blender": return 8;
+                case "Tekla Drawing": return 9;
+                default: return 10;
+            }
+        }
+
+        public static Color Mix(Color a, Color b, double t) =>
+            Color.FromRgb((byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
+
         public static IBrush B(string hex) => new SolidColorBrush(Color.Parse(hex));
     }
 }
