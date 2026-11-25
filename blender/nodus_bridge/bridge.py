@@ -162,9 +162,9 @@ def parse_profile(text):
     import re
     t = (text or "").strip()
     key = t.replace(" ", "").upper()
-    if key in profiles.H_PROFILES:
-        b, h, tw, tf = profiles.H_PROFILES[key]
-        return _ishape(b, h, tw, tf), None
+    sec = profiles.lookup(key)
+    if sec is not None:
+        return _ishape(sec.b, sec.h, sec.tw, sec.tf), None
     num = r"(\d+(?:[.,]\d+)?)"
     m = re.match(r"^(R|RECT|FL|BL)" + num + "[X*]" + num + "$", key)
     if m:
