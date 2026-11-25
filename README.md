@@ -17,13 +17,15 @@ Nodus.sln
 ├─ src/Nodus4Tekla           net48 WinExe    Nodus4Tekla.exe: Editor + Nodus.Tekla, lädt Tekla-DLLs zur Laufzeit
 ├─ src/Nodus.Bridge          netstandard2.0  gemeinsame Basis für Python-Bridge-Hosts: TCP/JSON-Client, Objekt-Tracking, alle Node-Logik
 ├─ src/Nodus.FreeCAD         netstandard2.0  FreeCAD-Nodes (nur IDs/Namen, Logik aus Nodus.Bridge)
-├─ src/Nodus4FreeCAD         net48 WinExe    Nodus4FreeCAD.exe: Editor + Nodus.FreeCAD
+├─ src/Nodus.Editor.Avalonia net8.0          Plattformübergreifender Editor (Avalonia, Linux/Windows/macOS)
+├─ src/Nodus4FreeCAD         net48 + net8.0  Nodus4FreeCAD: WPF-Editor (net48) bzw. Avalonia-Editor (net8.0) + Nodus.FreeCAD
 ├─ src/Nodus.Blender         netstandard2.0  Blender-Nodes (nur IDs/Namen, Logik aus Nodus.Bridge)
-├─ src/Nodus4Blender         net48 WinExe    Nodus4Blender.exe: Editor + Nodus.Blender
+├─ src/Nodus4Blender         net48 + net8.0  Nodus4Blender: WPF-Editor (net48) bzw. Avalonia-Editor (net8.0) + Nodus.Blender
 ├─ freecad/NodusBridge       Python          FreeCAD-Addon: Socket-Server in FreeCAD (127.0.0.1:47800)
 ├─ blender/nodus_bridge       Python          Blender-Addon: Socket-Server in Blender (127.0.0.1:47801)
 ├─ tests/Nodus.FreeCAD.Tests net8.0          Integrationstests gegen echtes FreeCAD (freecadcmd)
 ├─ tests/Nodus.Blender.Tests net8.0          Integrationstests gegen echtes Blender (blender -b)
+├─ tests/Nodus.Editor.Avalonia.Tests net8.0 UI-Tests des Avalonia-Editors ohne Bildschirm (Avalonia.Headless)
 ├─ tests/Nodus.Core.Tests    net8.0          xUnit-Tests für Kern + Standard-Nodes (laufen ohne Tekla)
 ├─ examples/portal-frame.nodus               Beispiel: Stützenreihe + Riegel
 ├─ examples/beam-pick-point.nodus            Vorlage: Träger ab gepicktem Punkt, Richtung + Länge per Slider
@@ -83,10 +85,35 @@ Blender-Nodes (Kategorie *Blender*): dieselben wie bei FreeCAD; Träger/Stützen
 HEA/HEB/HEM/IPE oder parametrisch, zusätzlich `I300x150x7x10`), Boolean mit exaktem Solver, Get/Set Property auch für
 Pfade (`location`, `data.name`) und Custom Properties, Material mit Farbe (`#RRGGBB`).
 
+**Profile (Blender):** `blender/nodus_bridge/profiles.py` enthält eine eigene Tabelle HEA/HEB/HEM/IPE mit den
+Nennmaßen nach EN 10365 (h, b, tw, tf, r), abgeglichen mit öffentlichen Herstellertabellen. Schreibweisen `HEA200` und `HE 200 A`.
+
 Tests: `dotnet test tests/Nodus.Blender.Tests` startet `blender -b` (Pfad über `NODUS_BLENDER_EXE`).
 
 Tests: `dotnet test tests/Nodus.FreeCAD.Tests` startet `freecadcmd` mit der Bridge (Pfad über `NODUS_FREECADCMD`);
 ohne FreeCAD laufen nur die Offline-Tests.
+
+### Linux (FreeCAD und Blender)
+
+Unter Linux laufen Nodus4FreeCAD und Nodus4Blender mit dem Avalonia-Editor (Ziel `net8.0`). Gleiche Graphen (`*.nodus`),
+gleiche Nodes und Bridges wie unter Windows; der Editor bietet Canvas (Pan/Zoom, Verbinden, Slider/Toggle/Button/Panel/Picker),
+Node-Suche, Inspector (Eingänge/Ausgänge/Meldungen), Kontextmenüs für Ports und Nodes, Run on/off, Host-Befehle und Diagnose.
+Spezialfenster des WPF-Editors (Script-Editor, Komponenten-Editor, 3D-Vorschau, Undo) gibt es dort noch nicht.
+Nodus4Tekla bleibt WPF/net48 und unverändert.
+
+```bash
+dotnet build src/Nodus4FreeCAD -c Release   # unter Linux nur net8.0
+dotnet build src/Nodus4Blender -c Release
+src/Nodus4FreeCAD/bin/Release/net8.0/Nodus4FreeCAD examples/my-graph.nodus
+src/Nodus4Blender/bin/Release/net8.0/Nodus4Blender
+```
+
+- Bridge installieren: *Solution → FreeCAD: install bridge addon* (→ `~/.local/share/FreeCAD/Mod/NodusBridge`) bzw.
+  *Blender: install bridge addon* (→ `~/.config/blender/<Version>/scripts/addons/nodus_bridge`).
+- Programm wird gesucht über `NODUS_FREECAD_EXE` / `NODUS_BLENDER_EXE`, `/usr/bin`, `/usr/local/bin`, Snap, Flatpak, `PATH`
+  und AppImages in `~/Applications` bzw. `~/Downloads`.
+- Unter Windows startet die net8.0-Variante ebenfalls (`bin/Release/net8.0/Nodus4FreeCAD.exe`), Standard bleibt dort net48/WPF.
+- Prüfung ohne Bildschirm: `xvfb-run Nodus4FreeCAD --screenshot out.png graph.nodus` lädt, löst und speichert ein Bild des Fensters.
 
 ## Build
 

@@ -1,4 +1,5 @@
 using System;
+using Nodus.Bridge;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -55,7 +56,7 @@ namespace Nodus.FreeCAD
             var env = Environment.GetEnvironmentVariable("NODUS_FREECAD_MOD");
             if (!string.IsNullOrEmpty(env)) { yield return env; yield break; }
             var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            if (!string.IsNullOrEmpty(appData)) roots.Add(Path.Combine(appData, "FreeCAD"));
+            if (HostProgram.IsWindows && !string.IsNullOrEmpty(appData)) roots.Add(Path.Combine(appData, "FreeCAD"));
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             if (!string.IsNullOrEmpty(home)) roots.Add(Path.Combine(home, ".local", "share", "FreeCAD"));
             foreach (var r in roots.Distinct())
@@ -89,8 +90,9 @@ namespace Nodus.FreeCAD
                 var targets = ModFolders().ToList();
                 if (targets.Count == 0)
                 {
-                    var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-                    targets.Add(Path.Combine(appData, "FreeCAD", "Mod"));
+                    targets.Add(HostProgram.IsWindows
+                        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FreeCAD", "Mod")
+                        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share", "FreeCAD", "Mod"));
                 }
                 var done = targets.Select(InstallTo).ToList();
                 return "NodusBridge installed to:\n" + string.Join("\n", done) + "\n\nRestart FreeCAD; the bridge starts automatically (FreeCAD report view: 'Nodus bridge ... listening').";
@@ -100,25 +102,22 @@ namespace Nodus.FreeCAD
 
         public static string FindFreeCad()
         {
-            var env = Environment.GetEnvironmentVariable("NODUS_FREECAD_EXE");
-            if (!string.IsNullOrEmpty(env) && File.Exists(env)) return env;
             var cands = new List<string>();
-            foreach (var pf in new[] { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) + "\\Programs" })
+            foreach (var pf in new[] { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs") })
             {
                 if (string.IsNullOrEmpty(pf) || !Directory.Exists(pf)) continue;
                 foreach (var d in Directory.GetDirectories(pf, "FreeCAD*").OrderByDescending(x => x))
                     cands.Add(Path.Combine(d, "bin", "freecad.exe"));
             }
-            cands.Add("/usr/bin/freecad");
-            return cands.FirstOrDefault(File.Exists);
+            cands.AddRange(new[] { "/usr/bin/freecad", "/usr/local/bin/freecad", "/usr/bin/FreeCAD", "/snap/bin/freecad", "/var/lib/flatpak/exports/bin/org.freecad.FreeCAD" });
+            return HostProgram.Find("NODUS_FREECAD_EXE", cands, "freecad", "FreeCAD");
         }
 
         public static string StartFreeCad()
         {
             var exe = FindFreeCad();
-            if (exe == null) return "FreeCAD not found. Set NODUS_FREECAD_EXE to freecad.exe.";
-            try { Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true }); return "Started " + exe; }
-            catch (Exception ex) { return "Could not start FreeCAD: " + ex.Message; }
+            if (exe == null) return "FreeCAD not found. Set NODUS_FREECAD_EXE to the FreeCAD program (freecad.exe, /usr/bin/freecad or the AppImage).";
+            return HostProgram.Start(exe);
         }
     }
 }

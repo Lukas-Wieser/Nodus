@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Plattformuebergreifender Editor (Linux, Windows, macOS) mit Avalonia (MIT), Code-only ohne XAML.
+    Genutzt von Nodus4FreeCAD / Nodus4Blender im Ziel net8.0. Der WPF-Editor (Nodus.Editor) bleibt fuer net48/Tekla.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Nodus.Editor.Avalonia</RootNamespace>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.8" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.8" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.8" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.8" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nodus.Core\Nodus.Core.csproj" />
+    <ProjectReference Include="..\Nodus.Nodes.Standard\Nodus.Nodes.Standard.csproj" />
+    <ProjectReference Include="..\Nodus.Scripting\Nodus.Scripting.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\Nodus.Editor\Assets\nodus.png" LogicalName="Nodus.Editor.Avalonia.nodus.png" />
+  </ItemGroup>
+</Project>

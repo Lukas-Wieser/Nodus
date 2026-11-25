@@ -1,0 +1,51 @@
+using System;
+using Avalonia.Media;
+
+namespace Nodus.Editor.Avalonia
+{
+    /// <summary>Colours of the cross-platform editor (dark scheme, same category colours as the WPF editor).</summary>
+    internal static class EditorTheme
+    {
+        public static readonly IBrush Background = B("#1E1F22");
+        public static readonly IBrush GridMinor = B("#26282C");
+        public static readonly IBrush GridMajor = B("#2E3035");
+        public static readonly IBrush NodeBody = B("#2B2D31");
+        public static readonly IBrush NodeBorder = B("#45484F");
+        public static readonly IBrush Selected = B("#F0B232");
+        public static readonly IBrush Text = B("#E6E6E6");
+        public static readonly IBrush TextDim = B("#9AA0A6");
+        public static readonly IBrush PortIn = B("#8AB4F8");
+        public static readonly IBrush PortOut = B("#81C995");
+        public static readonly IBrush PortMissing = B("#F28B82");
+        public static readonly IBrush Wire = B("#9AA0A6");
+        public static readonly IBrush WireActive = B("#F0B232");
+        public static readonly IBrush Error = B("#E5534B");
+        public static readonly IBrush Warning = B("#E3A008");
+        public static readonly IBrush Disabled = B("#5F6368");
+        public static readonly IBrush WidgetBack = B("#1A1B1E");
+        public static readonly IBrush WidgetFill = B("#3D8BFD");
+        public static readonly IBrush Panel = B("#25272B");
+        public static readonly IBrush SelectionBox = new SolidColorBrush(Color.Parse("#403D8BFD"));
+
+        public static IBrush Header(string category)
+        {
+            switch (category ?? "")
+            {
+                case "Params": return B("#4A5568");
+                case "Math": return B("#2F6F4E");
+                case "Logic":
+                case "Logic & Sets": return B("#6B4F2A");
+                case "Lists": return B("#5B3E7A");
+                case "Sets": return B("#5B3E7A");
+                case "Trees": return B("#7A3E5B");
+                case "Text": return B("#3E5B7A");
+                case "Geometry": return B("#2E6A73");
+            }
+            if (category.StartsWith("Tekla", StringComparison.Ordinal) || category.StartsWith("FreeCAD", StringComparison.Ordinal) || category.StartsWith("Blender", StringComparison.Ordinal))
+                return B("#2E4F7A");
+            return B("#3C4043");
+        }
+
+        public static IBrush B(string hex) => new SolidColorBrush(Color.Parse(hex));
+    }
+}

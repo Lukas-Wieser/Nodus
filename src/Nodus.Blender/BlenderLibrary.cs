@@ -163,23 +163,19 @@ namespace Nodus.Blender
 
         public static string FindBlender()
         {
-            var env = Environment.GetEnvironmentVariable("NODUS_BLENDER_EXE");
-            if (!string.IsNullOrEmpty(env) && File.Exists(env)) return env;
             var cands = new List<string>();
-            var pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-            var bf = Path.Combine(pf ?? "", "Blender Foundation");
+            var bf = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) ?? "", "Blender Foundation");
             if (Directory.Exists(bf))
                 foreach (var d in Directory.GetDirectories(bf, "Blender*").OrderByDescending(x => x)) cands.Add(Path.Combine(d, "blender.exe"));
-            cands.Add("/usr/bin/blender");
-            return cands.FirstOrDefault(File.Exists);
+            cands.AddRange(new[] { "/usr/bin/blender", "/usr/local/bin/blender", "/snap/bin/blender", "/var/lib/flatpak/exports/bin/org.blender.Blender" });
+            return HostProgram.Find("NODUS_BLENDER_EXE", cands, "blender");
         }
 
         public static string StartBlender()
         {
             var exe = FindBlender();
-            if (exe == null) return "Blender not found. Set NODUS_BLENDER_EXE to blender.exe.";
-            try { Process.Start(new ProcessStartInfo(exe, "--addons nodus_bridge") { UseShellExecute = true }); return "Started " + exe; }
-            catch (Exception ex) { return "Could not start Blender: " + ex.Message; }
+            if (exe == null) return "Blender not found. Set NODUS_BLENDER_EXE to the Blender program (blender.exe or /usr/bin/blender).";
+            return HostProgram.Start(exe, "--addons nodus_bridge");
         }
     }
 }
