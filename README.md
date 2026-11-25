@@ -15,10 +15,15 @@ Nodus.sln
 ├─ src/Nodus.Tekla           net48           Tekla-Nodes (Model + Drawing), Objekt-Tracking, Typkonvertierung
 ├─ src/Nodus.Editor          net48 Library   gemeinsamer WPF-Editor (Code-only, kein XAML), host-neutral
 ├─ src/Nodus4Tekla           net48 WinExe    Nodus4Tekla.exe: Editor + Nodus.Tekla, lädt Tekla-DLLs zur Laufzeit
-├─ src/Nodus.FreeCAD         netstandard2.0  FreeCAD-Nodes (BIM, Part, Abfragen), TCP/JSON-Client zur NodusBridge
+├─ src/Nodus.Bridge          netstandard2.0  gemeinsame Basis für Python-Bridge-Hosts: TCP/JSON-Client, Objekt-Tracking, alle Node-Logik
+├─ src/Nodus.FreeCAD         netstandard2.0  FreeCAD-Nodes (nur IDs/Namen, Logik aus Nodus.Bridge)
 ├─ src/Nodus4FreeCAD         net48 WinExe    Nodus4FreeCAD.exe: Editor + Nodus.FreeCAD
+├─ src/Nodus.Blender         netstandard2.0  Blender-Nodes (nur IDs/Namen, Logik aus Nodus.Bridge)
+├─ src/Nodus4Blender         net48 WinExe    Nodus4Blender.exe: Editor + Nodus.Blender
 ├─ freecad/NodusBridge       Python          FreeCAD-Addon: Socket-Server in FreeCAD (127.0.0.1:47800)
+├─ blender/nodus_bridge       Python          Blender-Addon: Socket-Server in Blender (127.0.0.1:47801)
 ├─ tests/Nodus.FreeCAD.Tests net8.0          Integrationstests gegen echtes FreeCAD (freecadcmd)
+├─ tests/Nodus.Blender.Tests net8.0          Integrationstests gegen echtes Blender (blender -b)
 ├─ tests/Nodus.Core.Tests    net8.0          xUnit-Tests für Kern + Standard-Nodes (laufen ohne Tekla)
 ├─ examples/portal-frame.nodus               Beispiel: Stützenreihe + Riegel
 ├─ examples/beam-pick-point.nodus            Vorlage: Träger ab gepicktem Punkt, Richtung + Länge per Slider
@@ -40,9 +45,15 @@ Menü *Solution*). Jede Variante ist ein kleiner Launcher, der seinen Adapter se
 | Variante | Launcher | Node-Bibliothek | Verbindung |
 |---|---|---|---|
 | Nodus4Tekla | `src/Nodus4Tekla` | `Nodus.Tekla` (`tekla.*`) | Tekla Open API (Remoting) |
-| Nodus4FreeCAD | `src/Nodus4FreeCAD` | `Nodus.FreeCAD` (`freecad.*`) | NodusBridge-Addon, TCP/JSON auf 127.0.0.1 |
+| Nodus4FreeCAD | `src/Nodus4FreeCAD` | `Nodus.FreeCAD` (`freecad.*`) | NodusBridge-Addon, TCP/JSON auf 127.0.0.1:47800 |
+| Nodus4Blender | `src/Nodus4Blender` | `Nodus.Blender` (`blender.*`) | nodus_bridge-Addon, TCP/JSON auf 127.0.0.1:47801 |
 
 Ein weiterer Host = neue Node-Bibliothek + Adapter + Launcher, ohne Änderungen an Editor oder Core.
+
+FreeCAD und Blender teilen sich zusätzlich `Nodus.Bridge`: Die Node-Klassen (Beam, Column, Plate, Box, …, Object Info,
+Python) existieren dort einmal generisch; jeder Host deklariert nur `[Node("<host>.…")] class X : BridgeBeamNode<Obj, Binding> { }`.
+Beide Python-Bridges sprechen dasselbe Protokoll (Befehle `beam`, `column`, `plate`, `solid`, `boolean`, `list`, `details`, …;
+Längen immer in mm). Ein neuer Python-fähiger Host braucht also nur ein Bridge-Addon und eine Binding-Klasse.
 
 ### FreeCAD einrichten
 
@@ -59,6 +70,21 @@ Extrude, Polyline, Boolean, Objects, Selected Objects, Object Info, Get/Set Prop
 Document, Recompute, Save Document. Erzeugte Objekte werden wie bei Tekla verfolgt: neu lösen aktualisiert dieselben
 Objekte, überzählige werden gelöscht, `Run = false` lässt sie unverändert.
 
+### Blender einrichten
+
+1. `Nodus4Blender.exe` starten, *Solution → Blender: install bridge addon* (kopiert `blender/nodus_bridge` nach
+   `%APPDATA%\Blender Foundation\Blender\<Version>\scripts\addons`; Blender muss vorher einmal gestartet worden sein).
+2. In Blender *Edit → Preferences → Add-ons*, „Nodus Bridge" einmal aktivieren, oder *Solution → Blender: start Blender with bridge*
+   (`blender --addons nodus_bridge`). Panel in der 3D-Ansicht: Sidebar → *Nodus* (Start/Stop). Port in den Addon-Einstellungen
+   bzw. `NODUS_BLENDER_PORT`.
+3. Einheiten: Nodus rechnet in mm, Blender in m (Faktor 0.001, `NODUS_BLENDER_SCALE`). Alles, was über die Bridge zurückkommt, ist in mm.
+
+Blender-Nodes (Kategorie *Blender*): dieselben wie bei FreeCAD; Träger/Stützen/Platten sind Meshes (Profile: I/H-Katalog
+HEA/HEB/HEM/IPE oder parametrisch, zusätzlich `I300x150x7x10`), Boolean mit exaktem Solver, Get/Set Property auch für
+Pfade (`location`, `data.name`) und Custom Properties, Material mit Farbe (`#RRGGBB`).
+
+Tests: `dotnet test tests/Nodus.Blender.Tests` startet `blender -b` (Pfad über `NODUS_BLENDER_EXE`).
+
 Tests: `dotnet test tests/Nodus.FreeCAD.Tests` startet `freecadcmd` mit der Bridge (Pfad über `NODUS_FREECADCMD`);
 ohne FreeCAD laufen nur die Offline-Tests.
 
@@ -71,6 +97,7 @@ dotnet build Nodus.sln -c Release
 dotnet test  tests/Nodus.Core.Tests
 src\Nodus4Tekla\bin\Release\net48\Nodus4Tekla.exe examples\portal-frame.nodus
 src\Nodus4FreeCAD\bin\Release\net48\Nodus4FreeCAD.exe
+src\Nodus4Blender\bin\Release\net48\Nodus4Blender.exe
 ```
 
 **Tekla-Version:** In `Directory.Build.props` ist `TeklaVersion` (Standard `2026.0.3`) gesetzt. An die installierte

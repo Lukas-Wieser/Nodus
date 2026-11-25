@@ -45,7 +45,7 @@ namespace Nodus.FreeCAD.Tests
             Proc.ErrorDataReceived += (s, e) => { if (e.Data != null) lock (log) log.WriteLine(e.Data); };
             Proc.BeginOutputReadLine(); Proc.BeginErrorReadLine();
 
-            FreeCadContext.Client = new FreeCadClient("127.0.0.1", port);
+            FreeCadContext.Client = new Nodus.Bridge.BridgeClient("127.0.0.1", port);
             var sw = Stopwatch.StartNew();
             while (sw.Elapsed < TimeSpan.FromSeconds(60))
             {
@@ -316,7 +316,7 @@ namespace Nodus.FreeCAD.Tests
             try
             {
                 // unused port: nothing listens
-                FreeCadContext.Client = new FreeCadClient("127.0.0.1", 1) { ConnectTimeoutMs = 300 };
+                FreeCadContext.Client = new Nodus.Bridge.BridgeClient("127.0.0.1", 1) { ConnectTimeoutMs = 300 };
                 var b = g.Add(new FcBeamNode());
                 b.Inputs[0].PersistentData = DataTree.FromItem(new Point3(0, 0, 0));
                 b.Inputs[1].PersistentData = DataTree.FromItem(new Point3(1, 0, 0));

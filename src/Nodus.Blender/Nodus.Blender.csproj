@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Blender-Nodes: Verbindung ueber das Addon blender/nodus_bridge (TCP/JSON), Logik aus Nodus.Bridge -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>Nodus.Blender</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nodus.Core\Nodus.Core.csproj" />
+    <ProjectReference Include="..\Nodus.Bridge\Nodus.Bridge.csproj" />
+  </ItemGroup>
+  <!-- Addon eingebettet: "Install Blender bridge" schreibt es nach %APPDATA%\Blender Foundation\Blender\<Version>\scripts\addons\nodus_bridge -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\blender\nodus_bridge\*.py" LogicalName="nodus_bridge/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

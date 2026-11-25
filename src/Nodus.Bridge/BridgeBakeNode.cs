@@ -4,10 +4,10 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using Nodus.Core.Graph;
 
-namespace Nodus.FreeCAD
+namespace Nodus.Bridge
 {
-    /// <summary>Remembers which FreeCAD objects ("Doc#Name") a node created, per iteration (same idea as the Tekla tracker).</summary>
-    public sealed class FcObjectTracker
+    /// <summary>Remembers which host objects (keys such as "Doc#Name") a node created, per iteration (same idea as the Tekla tracker).</summary>
+    public sealed class BridgeObjectTracker
     {
         private readonly List<string> _ids = new List<string>();
         private List<string> _current = new List<string>();
@@ -39,12 +39,39 @@ namespace Nodus.FreeCAD
     }
 
     /// <summary>
-    /// Base class for nodes that create FreeCAD objects which follow the graph: on the next solution the same objects
-    /// are updated (by name) instead of created again, surplus objects are deleted. A trailing "Run" input disables changes.
+    /// Everything a generic bridge node needs to know about one host: its connection and its object references.
+    /// One small class per host (FreeCAD, Blender); the node classes are shared.
     /// </summary>
-    public abstract class FreeCadBakeNode : Node, INodeCommands, Nodus.Core.Nodes.IPreviewSource
+    public interface IBridgeBinding<TObj> where TObj : class
     {
-        protected readonly FcObjectTracker Tracker = new FcObjectTracker();
+        BridgeConnection Connection { get; }
+        /// <summary>Object from a bridge answer ({"doc","name",...} or {"$obj": {...}}).</summary>
+        TObj Parse(JsonNode n);
+        TObj FromKey(string key);
+        string KeyOf(TObj obj);
+        string LabelOf(TObj obj);
+        /// <summary>Starting code of the Python node.</summary>
+        string PythonTemplate { get; }
+        /// <summary>Version text from a ping answer.</summary>
+        string Describe(JsonNode ping);
+    }
+
+    /// <summary>
+    /// Base class for nodes that create host objects which follow the graph: on the next solution the same objects
+    /// are updated (by key) instead of created again, surplus objects are deleted. A trailing "Run" input disables changes.
+    /// The bridge command gets the previous key as "name" and answers with the object; "delete" takes {"names": [...]},
+    /// "doc.recompute" refreshes the host after a solution.
+    /// </summary>
+    public abstract class BridgeBakeNode<TObj, TB> : Node, INodeCommands, Nodus.Core.Nodes.IPreviewSource
+        where TObj : class where TB : IBridgeBinding<TObj>, new()
+    {
+        protected static readonly TB Binding = new TB();
+        protected BridgeConnection Connection => Binding.Connection;
+        protected TObj ParseObject(JsonNode answer) => Binding.Parse(answer);
+        protected TObj ObjectFromKey(string key) => Binding.FromKey(key);
+        protected string KeyOf(TObj obj) => Binding.KeyOf(obj);
+
+        protected readonly BridgeObjectTracker Tracker = new BridgeObjectTracker();
         private int _runIndex;
         private bool _ranAny, _changed;
         private readonly List<object> _preview = new List<object>();
@@ -68,7 +95,7 @@ namespace Nodus.FreeCAD
             DefineInputs();
             _runIndex = Inputs.Count;
             AddInput<bool>("Run", "Run", "Create/update objects in FreeCAD (false = keep existing objects unchanged)", Access.Item, true);
-            AddOutput<FcObject>(OutputName, "O", "FreeCAD objects");
+            AddOutput<TObj>(OutputName, "O", Connection.AppName + " objects");
         }
 
         protected override void BeforeSolve()
@@ -85,29 +112,29 @@ namespace Nodus.FreeCAD
             if (!da.GetOrDefault(_runIndex, true))
             {
                 Tracker.Record(prev);
-                if (!string.IsNullOrEmpty(prev)) da.Set(0, FcObject.Parse(prev));
+                if (!string.IsNullOrEmpty(prev)) da.Set(0, ObjectFromKey(prev));
                 return;
             }
-            if (!FreeCadContext.IsConnected)
+            if (!Connection.IsConnected)
             {
                 Tracker.Record(prev);
-                throw new InvalidOperationException("Not connected to FreeCAD. " + FreeCadContext.LastError);
+                throw new InvalidOperationException($"Not connected to {Connection.AppName}. " + Connection.LastError);
             }
             _ranAny = true;
             JsonObject args;
             try { args = BuildArgs(da); }
             catch { Tracker.Record(prev); throw; }
             if (!string.IsNullOrEmpty(prev)) args["name"] = prev;
-            FcObject obj;
-            try { obj = FcObject.FromJson(FreeCadContext.Call(Command, args)); }
-            catch (FreeCadException ex)
+            TObj obj;
+            try { obj = ParseObject(Connection.Call(Command, args)); }
+            catch (BridgeException ex)
             {
                 Tracker.Record(prev);
-                da.Error("FreeCAD: " + ex.Message);
+                da.Error(Connection.AppName + ": " + ex.Message);
                 return;
             }
             _changed = true;
-            Tracker.Record(obj.Key);
+            Tracker.Record(KeyOf(obj));
             da.Set(0, obj);
         }
 
@@ -118,20 +145,20 @@ namespace Nodus.FreeCAD
             try
             {
                 if (stale.Count > 0) { Delete(stale); _changed = true; }
-                if (_changed) FreeCadContext.Call("doc.recompute");
+                if (_changed) Connection.Call("doc.recompute");
             }
             catch (Exception) { /* reported by the next solution */ }
         }
 
-        private static void Delete(IEnumerable<string> keys) =>
-            FreeCadContext.Call("delete", new JsonObject { ["names"] = new JsonArray(keys.Select(k => (JsonNode)k).ToArray()) });
+        private void Delete(IEnumerable<string> keys) =>
+            Connection.Call("delete", new JsonObject { ["names"] = new JsonArray(keys.Select(k => (JsonNode)k).ToArray()) });
 
         public void DeleteCreatedObjects()
         {
-            if (!FreeCadContext.IsConnected) return;
+            if (!Connection.IsConnected) return;
             if (Tracker.Ids.Count > 0) Delete(Tracker.Ids.Where(i => !string.IsNullOrEmpty(i)));
             Tracker.Clear();
-            FreeCadContext.Call("doc.recompute");
+            Connection.Call("doc.recompute");
         }
 
         public void ReleaseObjects() => Tracker.Clear();
@@ -139,15 +166,16 @@ namespace Nodus.FreeCAD
 
         public IEnumerable<NodeCommand> GetCommands()
         {
-            yield return new NodeCommand($"Delete created FreeCAD objects ({Tracker.Ids.Count})", DeleteCreatedObjects, "Deletes all objects this node created in FreeCAD.");
-            yield return new NodeCommand("Release FreeCAD objects", ReleaseObjects, "Objects stay in the document but are no longer updated by this node.");
+            var app = Connection.AppName;
+            yield return new NodeCommand($"Delete created {app} objects ({Tracker.Ids.Count})", DeleteCreatedObjects, $"Deletes all objects this node created in {app}.");
+            yield return new NodeCommand($"Release {app} objects", ReleaseObjects, "Objects stay but are no longer updated by this node.");
             yield return new NodeCommand(DeleteOnRemove ? "Keep objects when node is deleted" : "Delete objects when node is deleted", () => DeleteOnRemove = !DeleteOnRemove);
         }
 
         public override void OnRemoved(NodeGraph graph)
         {
             if (!DeleteOnRemove) return;
-            try { DeleteCreatedObjects(); } catch { /* FreeCAD not available */ }
+            try { DeleteCreatedObjects(); } catch { /* host not available */ }
         }
 
         public override void WriteState(IDictionary<string, string> state)

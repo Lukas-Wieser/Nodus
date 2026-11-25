@@ -413,7 +413,8 @@ namespace Nodus.Editor
                 case "Geometry": return 7;
                 case "Tekla Model": return 8;
                 case "Tekla Drawing": return 9;
-                case "FreeCAD": return 8;
+                case "FreeCAD":
+                case "Blender": return 8;
                 default: return 10;
             }
         }

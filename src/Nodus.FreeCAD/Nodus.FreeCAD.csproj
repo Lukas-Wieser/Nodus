@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Nodus.Core\Nodus.Core.csproj" />
+    <ProjectReference Include="..\Nodus.Bridge\Nodus.Bridge.csproj" />
   </ItemGroup>
   <!-- FreeCAD-Addon (Python) eingebettet: "Install FreeCAD bridge" schreibt es nach %APPDATA%\FreeCAD\Mod\NodusBridge -->
   <ItemGroup>

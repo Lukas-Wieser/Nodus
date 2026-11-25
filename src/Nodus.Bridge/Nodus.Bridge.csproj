@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Gemeinsame Basis fuer Hosts, die ueber ein Python-Bridge-Addon gesteuert werden (FreeCAD, Blender):
+    TCP/JSON-Client, Verbindungs-Cache, Objekt-Tracking und Basisklasse fuer "Bake"-Nodes.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>Nodus.Bridge</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nodus.Core\Nodus.Core.csproj" />
+  </ItemGroup>
+</Project>

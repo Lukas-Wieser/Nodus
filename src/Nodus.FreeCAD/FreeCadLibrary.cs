@@ -7,6 +7,7 @@ using Nodus.Core.Data;
 using Nodus.Core.Geometry;
 using Nodus.Core.Graph;
 using Nodus.Core.Serialization;
+using Nodus.Bridge;
 
 namespace Nodus.FreeCAD
 {
@@ -81,96 +82,40 @@ namespace Nodus.FreeCAD
     /// <summary>Access to the running FreeCAD (via the NodusBridge addon).</summary>
     public static class FreeCadContext
     {
-        private static FreeCadClient _client;
-        private static DateTime _checked = DateTime.MinValue;
-        private static bool _connected;
+        public const int DefaultPort = 47800;
 
-        public static FreeCadClient Client
-        {
-            get => _client ?? (_client = new FreeCadClient(Environment.GetEnvironmentVariable("NODUS_FREECAD_HOST") ?? "127.0.0.1", FreeCadClient.PortFromEnvironment()));
-            set { _client?.Dispose(); _client = value; _checked = DateTime.MinValue; }
-        }
+        public static readonly BridgeConnection Connection = new BridgeConnection("FreeCAD",
+            () => new BridgeClient(Environment.GetEnvironmentVariable("NODUS_FREECAD_HOST") ?? "127.0.0.1",
+                                   BridgeClient.PortFromEnvironment("NODUS_FREECAD_PORT", DefaultPort), "FreeCAD"),
+            "Start FreeCAD with the NodusBridge addon (Solution > FreeCAD: install bridge addon).");
 
-        /// <summary>Answer of the last successful ping (versions, active document).</summary>
-        public static JsonNode LastPing { get; private set; }
-        public static string LastError { get; private set; }
+        public static BridgeClient Client { get => Connection.Client; set => Connection.Client = value; }
+        public static JsonNode LastPing => Connection.LastPing;
+        public static string LastError => Connection.LastError;
+        public static bool IsConnected => Connection.IsConnected;
+        public static void EnsureConnected() => Connection.EnsureConnected();
+        public static JsonNode Call(string cmd, JsonObject args = null) => Connection.Call(cmd, args);
 
-        /// <summary>Checks the connection; the result is cached for one second (many nodes ask during one solution).</summary>
-        public static bool IsConnected
-        {
-            get
-            {
-                if ((DateTime.UtcNow - _checked).TotalSeconds < 1) return _connected;
-                _connected = Client.TryPing(out var info, out var err);
-                LastPing = info; LastError = err;
-                _checked = DateTime.UtcNow;
-                return _connected;
-            }
-        }
+        public static JsonArray J(Point3 p) => BridgeJson.J(p);
+        public static JsonArray J(Vector3 v) => BridgeJson.J(v);
+        public static JsonObject J(Plane3 p) => BridgeJson.J(p);
+        public static JsonArray J(IEnumerable<Point3> pts) => BridgeJson.J(pts);
+        public static Plane3 Pl(JsonNode n) => BridgeJson.Pl(n);
+        public static double D(JsonNode n) => BridgeJson.D(n);
 
-        public static void EnsureConnected()
-        {
-            if (!IsConnected) throw new InvalidOperationException("No connection to FreeCAD. Start FreeCAD with the NodusBridge addon (Solution > FreeCAD: install bridge). " + LastError);
-        }
+        public static JsonNode ToJson(object v) => BridgeJson.ToJson(v, o => o is FcObject f ? new JsonObject { ["$obj"] = new JsonObject { ["doc"] = f.Doc, ["name"] = f.Name } } : null);
+        public static object FromJson(JsonNode n) => BridgeJson.FromJson(n, FcObject.FromJson);
+    }
 
-        public static JsonNode Call(string cmd, JsonObject args = null)
-        {
-            try { return Client.Call(cmd, args); }
-            catch (System.IO.IOException) { _checked = DateTime.MinValue; throw; }
-        }
-
-        // ------------------------------------------------------------ JSON helpers
-
-        public static JsonArray J(Point3 p) => new JsonArray(p.X, p.Y, p.Z);
-        public static JsonArray J(Vector3 v) => new JsonArray(v.X, v.Y, v.Z);
-        public static JsonObject J(Plane3 p) => new JsonObject { ["o"] = J(p.Origin), ["x"] = J(p.XAxis), ["y"] = J(p.YAxis) };
-        public static JsonArray J(IEnumerable<Point3> pts) => new JsonArray(pts.Select(p => (JsonNode)J(p)).ToArray());
-
-        public static Point3 P(JsonNode n) => n is JsonArray a && a.Count >= 3 ? new Point3(D(a[0]), D(a[1]), D(a[2])) : Point3.Origin;
-        public static Vector3 Vec(JsonNode n) => n is JsonArray a && a.Count >= 3 ? new Vector3(D(a[0]), D(a[1]), D(a[2])) : new Vector3(0, 0, 0);
-        public static Plane3 Pl(JsonNode n) => n is JsonObject o ? new Plane3(P(o["o"]), Vec(o["x"]), Vec(o["y"])) : null;
-        public static double D(JsonNode n) => n == null ? 0 : n.GetValue<double>();
-
-        /// <summary>Nodus value to bridge JSON (points, vectors, planes and objects get tags the bridge turns into FreeCAD types).</summary>
-        public static JsonNode ToJson(object v)
-        {
-            switch (v)
-            {
-                case null: return null;
-                case bool b: return b;
-                case int i: return i;
-                case long l: return l;
-                case double d: return d;
-                case float f: return f;
-                case string s: return s;
-                case Point3 p: return new JsonObject { ["$v"] = J(p) };
-                case Vector3 vec: return new JsonObject { ["$v"] = J(vec) };
-                case Plane3 pl: return new JsonObject { ["$pl"] = J(pl) };
-                case FcObject o: return new JsonObject { ["$obj"] = new JsonObject { ["doc"] = o.Doc, ["name"] = o.Name } };
-                case System.Collections.IEnumerable e: return new JsonArray(e.Cast<object>().Select(ToJson).ToArray());
-            }
-            return System.Convert.ToString(v, CultureInfo.InvariantCulture);
-        }
-
-        /// <summary>Bridge JSON to Nodus values.</summary>
-        public static object FromJson(JsonNode n)
-        {
-            switch (n)
-            {
-                case null: return null;
-                case JsonObject o when o["$v"] != null: { var p = P(o["$v"]); return p; }
-                case JsonObject o when o["$pl"] != null: return Pl(o["$pl"]);
-                case JsonObject o when o["$obj"] != null: return FcObject.FromJson(o);
-                case JsonArray a: return a.Select(FromJson).ToList();
-                case JsonObject o: return o.ToJsonString();
-                case JsonValue v:
-                    if (v.TryGetValue<bool>(out var b)) return b;
-                    if (v.TryGetValue<long>(out var l)) return l >= int.MinValue && l <= int.MaxValue ? (object)(int)l : (double)l;
-                    if (v.TryGetValue<double>(out var d)) return d;
-                    if (v.TryGetValue<string>(out var s)) return s;
-                    return v.ToJsonString();
-            }
-            return n.ToJsonString();
-        }
+    /// <summary>FreeCAD side of the shared bridge nodes.</summary>
+    public sealed class FreeCadBinding : IBridgeBinding<FcObject>
+    {
+        public BridgeConnection Connection => FreeCadContext.Connection;
+        public FcObject Parse(JsonNode n) => FcObject.FromJson(n);
+        public FcObject FromKey(string key) => FcObject.Parse(key);
+        public string KeyOf(FcObject obj) => obj.Key;
+        public string LabelOf(FcObject obj) => obj.Label;
+        public string PythonTemplate => "# x, y: inputs; doc: active document; App, Part\nresult = len(doc.Objects)";
+        public string Describe(JsonNode p) => $"FreeCAD {(string)p?["freecad"]}, bridge {(string)p?["bridge"]}{((bool?)p?["gui"] == false ? " (console)" : "")}";
     }
 }

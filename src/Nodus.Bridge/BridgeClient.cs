@@ -4,33 +4,35 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json.Nodes;
 
-namespace Nodus.FreeCAD
+namespace Nodus.Bridge
 {
-    /// <summary>Error reported by the bridge inside FreeCAD (bad profile, unknown object, ...).</summary>
-    public sealed class FreeCadException : Exception
+    /// <summary>Error reported by the bridge inside the host application (bad profile, unknown object, ...).</summary>
+    public sealed class BridgeException : Exception
     {
-        public FreeCadException(string message) : base(message) { }
+        public BridgeException(string message) : base(message) { }
     }
 
     /// <summary>
-    /// Connection to the NodusBridge running inside FreeCAD: one JSON request per line over TCP (127.0.0.1).
-    /// Thread safe; reconnects automatically after FreeCAD was restarted.
+    /// Connection to a Nodus bridge addon running inside the host application (FreeCAD, Blender):
+    /// one JSON request per line over TCP (127.0.0.1). Thread safe; reconnects automatically after the host was restarted.
     /// </summary>
-    public sealed class FreeCadClient : IDisposable
+    public sealed class BridgeClient : IDisposable
     {
-        public const int DefaultPort = 47800;
-
         private readonly object _lock = new object();
         private TcpClient _tcp;
         private StreamReader _reader;
         private StreamWriter _writer;
         private int _nextId;
 
-        public FreeCadClient(string host = "127.0.0.1", int port = DefaultPort)
+        public BridgeClient(string host, int port, string appName = "host")
         {
             HostName = host;
             Port = port;
+            AppName = appName;
         }
+
+        /// <summary>Name used in messages, e.g. "FreeCAD".</summary>
+        public string AppName { get; }
 
         public string HostName { get; }
         public int Port { get; }
@@ -38,9 +40,9 @@ namespace Nodus.FreeCAD
         public int ReadTimeoutMs { get; set; } = 120000;
         public bool IsOpen { get { lock (_lock) return _tcp != null && _tcp.Connected; } }
 
-        /// <summary>Port from env NODUS_FREECAD_PORT, otherwise <see cref="DefaultPort"/>.</summary>
-        public static int PortFromEnvironment() =>
-            int.TryParse(Environment.GetEnvironmentVariable("NODUS_FREECAD_PORT"), out var p) && p > 0 ? p : DefaultPort;
+        /// <summary>Port from the environment variable, otherwise <paramref name="fallback"/>.</summary>
+        public static int PortFromEnvironment(string variable, int fallback) =>
+            int.TryParse(Environment.GetEnvironmentVariable(variable), out var p) && p > 0 ? p : fallback;
 
         private void Open()
         {
@@ -50,13 +52,13 @@ namespace Nodus.FreeCAD
             if (!ar.AsyncWaitHandle.WaitOne(ConnectTimeoutMs))
             {
                 tcp.Close();
-                throw new IOException($"FreeCAD bridge not reachable on {HostName}:{Port} (timeout). Start FreeCAD with the NodusBridge addon.");
+                throw new IOException($"{AppName} bridge not reachable on {HostName}:{Port} (timeout). Start {AppName} with the Nodus bridge addon.");
             }
             try { tcp.EndConnect(ar); }
             catch (SocketException ex)
             {
                 tcp.Close();
-                throw new IOException($"FreeCAD bridge not reachable on {HostName}:{Port} ({ex.SocketErrorCode}). Start FreeCAD with the NodusBridge addon.", ex);
+                throw new IOException($"{AppName} bridge not reachable on {HostName}:{Port} ({ex.SocketErrorCode}). Start {AppName} with the Nodus bridge addon.", ex);
             }
             tcp.ReceiveTimeout = ReadTimeoutMs;
             var st = tcp.GetStream();
@@ -73,7 +75,7 @@ namespace Nodus.FreeCAD
 
         public void Dispose() { lock (_lock) Close(); }
 
-        /// <summary>Sends a command and returns its result. Throws <see cref="FreeCadException"/> for errors inside FreeCAD, IOException when not connected.</summary>
+        /// <summary>Sends a command and returns its result. Throws <see cref="BridgeException"/> for errors inside the host, IOException when not connected.</summary>
         public JsonNode Call(string cmd, JsonObject args = null)
         {
             lock (_lock)
@@ -87,9 +89,9 @@ namespace Nodus.FreeCAD
                         var req = new JsonObject { ["id"] = id, ["cmd"] = cmd, ["args"] = args ?? new JsonObject() };
                         _writer.WriteLine(req.ToJsonString());
                         var line = _reader.ReadLine();
-                        if (line == null) throw new IOException("FreeCAD closed the connection.");
-                        var resp = JsonNode.Parse(line) as JsonObject ?? throw new IOException("Invalid answer from FreeCAD.");
-                        if (resp["ok"]?.GetValue<bool>() != true) throw new FreeCadException((string)resp["error"] ?? "FreeCAD error");
+                        if (line == null) throw new IOException($"{AppName} closed the connection.");
+                        var resp = JsonNode.Parse(line) as JsonObject ?? throw new IOException($"Invalid answer from {AppName}.");
+                        if (resp["ok"]?.GetValue<bool>() != true) throw new BridgeException((string)resp["error"] ?? AppName + " error");
                         return resp["result"];
                     }
                     catch (IOException) when (attempt == 0) { Close(); }   // stale connection (FreeCAD restarted): retry once

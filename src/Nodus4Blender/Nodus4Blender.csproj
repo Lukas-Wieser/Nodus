@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Nodus4Blender: gemeinsamer Editor + Blender-Nodes. Startprojekt fuer Blender (Bridge-Addon in blender/nodus_bridge). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>Nodus4Blender</RootNamespace>
+    <AssemblyName>Nodus4Blender</AssemblyName>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationManifest>..\Nodus.Editor\app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\Nodus.Editor\Assets\nodus.ico</ApplicationIcon>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nodus.Editor\Nodus.Editor.csproj" />
+    <ProjectReference Include="..\Nodus.Blender\Nodus.Blender.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Addon zusaetzlich als Dateien neben der exe (manuell: Ordner nach %APPDATA%\Blender Foundation\Blender\VERSION\scripts\addons kopieren) -->
+    <None Include="..\..\blender\nodus_bridge\*.py" Link="Blender\nodus_bridge\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

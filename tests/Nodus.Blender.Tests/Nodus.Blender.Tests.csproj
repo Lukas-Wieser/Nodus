@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Integrationstests gegen ein echtes Blender (blender -b, ohne GUI). Gesucht wird ueber NODUS_BLENDER_EXE,
+    /usr/bin/blender. Ohne Blender laufen nur die Offline-Tests.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Nodus.Core\Nodus.Core.csproj" />
+    <ProjectReference Include="..\..\src\Nodus.Nodes.Standard\Nodus.Nodes.Standard.csproj" />
+    <ProjectReference Include="..\..\src\Nodus.Blender\Nodus.Blender.csproj" />
+    <ProjectReference Include="..\..\src\Nodus.FreeCAD\Nodus.FreeCAD.csproj" />
+  </ItemGroup>
+</Project>

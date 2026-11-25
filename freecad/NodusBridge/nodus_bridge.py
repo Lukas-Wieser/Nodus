@@ -72,6 +72,7 @@ def info(o):
     r = {"doc": o.Document.Name, "name": o.Name, "label": o.Label, "type": o.TypeId}
     if hasattr(o, "IfcType"):
         r["ifc"] = o.IfcType
+        r["kind"] = o.IfcType
     return r
 
 
