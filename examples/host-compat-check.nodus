@@ -1,0 +1,1511 @@
+{
+  "format": "nodus-graph",
+  "version": 1,
+  "meta": {},
+  "nodes": [
+    {
+      "id": "7e69f6d3-efd7-48f7-b5a2-8c89f6026490",
+      "type": "tekla.model.beam",
+      "x": 300,
+      "y": 0,
+      "label": "Beam A",
+      "inputs": [
+        {
+          "name": "Start",
+          "data": {
+            "{0}": [
+              {
+                "t": "pt",
+                "v": "0;0;0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "End",
+          "data": {
+            "{0}": [
+              {
+                "t": "pt",
+                "v": "6000;0;0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "HEA300"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "3"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "CHECK_A"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "5ae8437a-933c-430d-9fe7-983f6487ed2b",
+      "type": "tekla.model.beam",
+      "x": 300,
+      "y": 260,
+      "label": "Beam B",
+      "inputs": [
+        {
+          "name": "Start",
+          "data": {
+            "{0}": [
+              {
+                "t": "pt",
+                "v": "0;2000;0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "End",
+          "data": {
+            "{0}": [
+              {
+                "t": "pt",
+                "v": "6000;2000;0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "HEA300"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "3"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "CHECK_B"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "LEFT"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "BEHIND"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "415fcfcf-13e8-4a40-9722-805bc6000f31",
+      "type": "tekla.model.beam",
+      "x": 300,
+      "y": 520,
+      "label": "Beam C",
+      "inputs": [
+        {
+          "name": "Start",
+          "data": {
+            "{0}": [
+              {
+                "t": "pt",
+                "v": "0;4000;0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "End",
+          "data": {
+            "{0}": [
+              {
+                "t": "pt",
+                "v": "6000;4000;0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "HEA300"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "3"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "CHECK_C"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "RIGHT"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "FRONT"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "2fc7727f-8bd8-489d-9976-21745680dbca",
+      "type": "tekla.model.beam",
+      "x": 300,
+      "y": 780,
+      "label": "Beam D",
+      "inputs": [
+        {
+          "name": "Start",
+          "data": {
+            "{0}": [
+              {
+                "t": "pt",
+                "v": "0;6000;0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "End",
+          "data": {
+            "{0}": [
+              {
+                "t": "pt",
+                "v": "6000;6000;0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "HEA300"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "3"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "CHECK_D"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "FRONT"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "a65c7e28-7412-40eb-b6be-f799bb7de281",
+      "type": "tekla.model.beam",
+      "x": 300,
+      "y": 1040,
+      "label": "Beam E",
+      "inputs": [
+        {
+          "name": "Start",
+          "data": {
+            "{0}": [
+              {
+                "t": "pt",
+                "v": "0;8000;0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "End",
+          "data": {
+            "{0}": [
+              {
+                "t": "pt",
+                "v": "6000;8000;0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "HEA300"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "3"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "CHECK_E"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "100"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "50"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "3af30919-0422-4bfe-8fb3-859f02bf84b4",
+      "type": "tekla.model.beam",
+      "x": 300,
+      "y": 1300,
+      "label": "Beam F",
+      "inputs": [
+        {
+          "name": "Start",
+          "data": {
+            "{0}": [
+              {
+                "t": "pt",
+                "v": "0;10000;0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "End",
+          "data": {
+            "{0}": [
+              {
+                "t": "pt",
+                "v": "6000;10000;0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "HEA300"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "3"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "CHECK_F"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "90"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "a17c70f6-44ef-4510-9ea0-4c92a6117ba6",
+      "type": "tekla.model.column",
+      "x": 300,
+      "y": 1560,
+      "inputs": [
+        {
+          "name": "Base",
+          "data": {
+            "{0}": [
+              {
+                "t": "pt",
+                "v": "1000;14000;0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Height",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "3000"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "UPE200"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "3"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "CHECK_G"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "f1620c2e-02f5-4f1a-acba-dc2237df4375",
+      "type": "tekla.model.polybeam",
+      "x": 300,
+      "y": 1820,
+      "inputs": [
+        {
+          "name": "Points",
+          "data": {
+            "{0}": [
+              {
+                "t": "pt",
+                "v": "0;16000;0"
+              },
+              {
+                "t": "pt",
+                "v": "4000;16000;0"
+              },
+              {
+                "t": "pt",
+                "v": "4000;19000;0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Chamfer Radius",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "HEA300"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "3"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "CHECK_H"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "c1109856-e7fc-4e5e-bdf1-1e4b08bc4e6a",
+      "type": "tekla.model.contourplate",
+      "x": 300,
+      "y": 2080,
+      "inputs": [
+        {
+          "name": "Outline",
+          "data": {
+            "{0}": [
+              {
+                "t": "pt",
+                "v": "0;21000;0"
+              },
+              {
+                "t": "pt",
+                "v": "1000;21000;0"
+              },
+              {
+                "t": "pt",
+                "v": "1000;21500;0"
+              },
+              {
+                "t": "pt",
+                "v": "0;21500;0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Chamfer",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "50"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "PL20"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "3"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "CHECK_I"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "f217a0e1-8a52-4d16-a98a-0b9e32df5fb9",
+      "type": "core.input.textbox",
+      "x": -200,
+      "y": 0,
+      "inputs": [
+        {
+          "name": "Input",
+          "data": {}
+        }
+      ],
+      "state": {
+        "text": "Expected bounding boxes (mm). Every beam: HEA300 from x 0 to 6000, its y relative to its own start (A y=0, B y=2000, ... F y=10000).\nA TOP/MIDDLE/MIDDLE: y -150..150, z -145..145\nB LEFT/BEHIND: y 0..300, z -290..0\nC RIGHT/FRONT: y -300..0, z 0..290\nD FRONT: web horizontal, y -145..145, z -150..150\nE offsets plane 100, depth 50: y -50..250, z -95..195\nF rotation offset 90: y -145..145, z -150..150\nG Column UPE200 at (1000,14000), H 3000, Rotation TOP: x 900..1100, y 13960..14040, z 0..3000; web on the -Y side\nH Poly Beam HEA300: x 0..4150, y 15850..19000, z -145..145, mitred corner\nI Contour Plate PL20, chamfer 50: x 0..1000, y 21000..21500, z -10..10; volume 9.9e6 mm3",
+        "multiline": "0",
+        "w": "220",
+        "h": "120"
+      }
+    }
+  ],
+  "wires": []
+}

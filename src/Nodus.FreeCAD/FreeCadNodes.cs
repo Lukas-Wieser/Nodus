@@ -6,14 +6,35 @@ namespace Nodus.FreeCAD
     // FreeCAD nodes. The logic is shared with the other bridge hosts (Nodus.Bridge/BridgeNodes.cs);
     // here only ids, names and descriptions. Ids are stored in .nodus files: keep them stable.
 
-    [Node("freecad.bim.beam", "Beam", "FreeCAD", "BIM", Description = "Creates/updates a BIM beam (Arch Structure with profile) between two points.", Keywords = "part steel profile member structure create arch")]
+    // Beam, Column, Poly Beam, Plate and the position pickers have the same ports and give the same part as the
+    // Tekla nodes (Nodus.Core.Hosting.HostNodes): a .nodus file from any host gives the same result here.
+
+    [Node("freecad.bim.beam", "Beam", "FreeCAD", "BIM", Description = "Creates/updates a beam between two points (same inputs and placement as in every Nodus host).", Keywords = "part steel profile member create")]
     public sealed class FcBeamNode : BridgeBeamNode<FcObject, FreeCadBinding> { }
 
-    [Node("freecad.bim.column", "Column", "FreeCAD", "BIM", Description = "Creates/updates a BIM column from a base point and height.", Keywords = "part steel post vertical structure create arch")]
+    [Node("freecad.bim.column", "Column", "FreeCAD", "BIM", Description = "Creates/updates a column from a base point and height.", Keywords = "part steel post vertical create")]
     public sealed class FcColumnNode : BridgeColumnNode<FcObject, FreeCadBinding> { }
 
-    [Node("freecad.bim.plate", "Plate", "FreeCAD", "BIM", Description = "Creates/updates a BIM plate (Arch Structure) from a closed outline and a thickness.", Keywords = "contour plate slab sheet structure create arch")]
+    [Node("freecad.bim.polybeam", "Poly Beam", "FreeCAD", "BIM", Description = "Creates/updates a polybeam through points (mitred corners, optional arcs).", Keywords = "part bent polyline create")]
+    public sealed class FcPolyBeamNode : BridgePolyBeamNode<FcObject, FreeCadBinding> { }
+
+    [Node("freecad.bim.plate", "Contour Plate", "FreeCAD", "BIM", Description = "Creates/updates a plate from a closed outline; thickness from the profile (PL20).", Keywords = "part plate sheet polygon slab create")]
     public sealed class FcPlateNode : BridgePlateNode<FcObject, FreeCadBinding> { }
+
+    [Node("freecad.preset.plane", "Position Plane", "FreeCAD", "Position", Description = "On plane position of a part: Left, Middle, Right. Connect to 'Position Plane'.", Keywords = "position plane left middle right on plane")]
+    public sealed class FcPlanePreset : BridgePlanePreset { }
+
+    [Node("freecad.preset.rotation", "Rotation", "FreeCAD", "Position", Description = "Rotation of a part: Front, Top, Back, Below. Connect to 'Rotation'.", Keywords = "position rotation front top back below")]
+    public sealed class FcRotationPreset : BridgeRotationPreset { }
+
+    [Node("freecad.preset.depth", "Position Depth", "FreeCAD", "Position", Description = "At depth position of a part: Middle, Front, Behind. Connect to 'Position Depth'.", Keywords = "position depth middle front behind at depth")]
+    public sealed class FcDepthPreset : BridgeDepthPreset { }
+
+    [Node("freecad.preset.class", "Class", "FreeCAD", "Position", Description = "Part class (colour of the part). Connect to 'Class'.", Keywords = "class color colour number")]
+    public sealed class FcClassPreset : BridgeClassPreset { }
+
+    [Node("freecad.preset.position", "Part Position", "FreeCAD", "Position", Description = "Plane, rotation and depth with offsets in one node. The outputs go to the matching inputs of Beam, Column, Poly Beam.", Keywords = "position plane rotation depth offset placement")]
+    public sealed class FcPartPositionNode : BridgePartPositionNode { }
 
     [Node("freecad.part.box", "Box", "FreeCAD", "Part", Description = "Creates/updates a box; the plane is its corner and orientation.", Keywords = "cuboid block solid primitive")]
     public sealed class FcBoxNode : BridgeBoxNode<FcObject, FreeCadBinding> { }

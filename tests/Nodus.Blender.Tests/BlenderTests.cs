@@ -105,6 +105,7 @@ namespace Nodus.Blender.Tests
         private static JsonObject Details(BlObject o) => (JsonObject)((JsonArray)Call("details", new JsonObject { ["names"] = new JsonArray(o.Name) }))[0];
         private static double[] BBox(BlObject o) => ((JsonArray)Details(o)["bbox"]).Select(v => v.GetValue<double>()).ToArray();
         private static int Count(string type) => ((JsonArray)Call("list", new JsonObject { ["type"] = type })).Count;
+        private static object GetProp(BlObject o, string p) => (string)((JsonObject)Call("props.get", new JsonObject { ["name"] = o.Name, ["props"] = new JsonArray(p) }))[p];
         private static string Errors(Node n) => string.Join(" | ", n.Messages.Select(m => m.ToString()));
 
         [Fact]
@@ -126,7 +127,7 @@ namespace Nodus.Blender.Tests
             Assert.Equal(190, bb[5] - bb[2], 1);
             var d = Details(o);
             Assert.Equal("HEA200", (string)d["profile"]);
-            Assert.Equal("S355", (string)d["material"]);
+            Assert.Equal("S355JR", (string)d["material"]);
             // HEA200: area 53.8 cm² (with root radii); without radii (b*h - (b-tw)*(h-2tf)) = 200*190 - 193.5*170 = 5105 mm²
             Assert.Equal(5105.0 * 6000, d["volume"].GetValue<double>(), tolerance: 500.0);
 
@@ -170,7 +171,7 @@ namespace Nodus.Blender.Tests
             Assert.Equal(width, bb[4] - bb[1], tolerance: width * 0.01);
             Assert.Equal(height, bb[5] - bb[2], tolerance: height * 0.01);
             var d = Details(o);
-            Assert.Equal(profile, (string)d["profile"]);
+            Assert.Equal(tableName, (string)d["profile"]);
             Assert.Equal(area * 2000, d["volume"].GetValue<double>(), tolerance: area * 2000 * 0.01);
         }
 
@@ -210,9 +211,9 @@ namespace Nodus.Blender.Tests
             if (!Available()) return;
             var g = new NodeGraph();
             var p = g.Add(new BlPlateNode());
-            Set(p, "Points", new object[] { new Point3(0, 0, 0), new Point3(1000, 0, 0), new Point3(1000, 500, 0), new Point3(0, 500, 0) });
-            Set(p, "Thickness", 20.0);
-            Set(p, "Color", "#3366CC");
+            Set(p, "Outline", new object[] { new Point3(0, 0, 0), new Point3(1000, 0, 0), new Point3(1000, 500, 0), new Point3(0, 500, 0) });
+            Set(p, "Profile", "PL20"); Set(p, "Position Depth", "FRONT");
+            Set(p, "Class", "4");
             var box = g.Add(new BlBoxNode());
             Set(box, "Plane", new Plane3(new Point3(100, 100, -10), Vector3.XAxis, Vector3.YAxis));
             Set(box, "X", 100.0); Set(box, "Y", 100.0); Set(box, "Z", 100.0);
@@ -234,7 +235,7 @@ namespace Nodus.Blender.Tests
             if (!Available()) return;
             var g = new NodeGraph();
             var b = g.Add(new BlBeamNode());
-            Set(b, "Start", new Point3(0, 0, 0)); Set(b, "End", new Point3(3000, 0, 0)); Set(b, "Label", "B1");
+            Set(b, "Start", new Point3(0, 0, 0)); Set(b, "End", new Point3(3000, 0, 0)); Set(b, "Name", "B1");
             var objs = g.Add(new BlObjectsNode());
             Set(objs, "Type", "Beam");
             var info = g.Add(new BlObjectInfoNode());
@@ -272,7 +273,7 @@ namespace Nodus.Blender.Tests
             if (!Available()) return;
             var g = new NodeGraph();
             var b = g.Add(new BlBeamNode());
-            Set(b, "Start", new Point3(0, 0, 0)); Set(b, "End", new Point3(2000, 0, 0)); Set(b, "Label", "Keep");
+            Set(b, "Start", new Point3(0, 0, 0)); Set(b, "End", new Point3(2000, 0, 0)); Set(b, "Name", "Keep");
             g.Solve();
             var g2 = GraphSerializer.Deserialize(GraphSerializer.Serialize(g)).Graph;
             var b2 = g2.Nodes.OfType<BlBeamNode>().Single();
@@ -289,6 +290,113 @@ namespace Nodus.Blender.Tests
             File.Delete(file);
         }
 
+        // ------------------------------------------------------------------ same file, same parts in every host
+
+        /// <summary>Graph saved with Tekla node ids (as Nodus4Tekla writes it), loaded here.</summary>
+        private static NodeGraph AsTeklaFile(NodeGraph g)
+        {
+            var json = GraphSerializer.Serialize(g)
+                .Replace("\"blender.struct.beam\"", "\"tekla.model.beam\"").Replace("\"blender.struct.column\"", "\"tekla.model.column\"")
+                .Replace("\"blender.struct.polybeam\"", "\"tekla.model.polybeam\"").Replace("\"blender.struct.plate\"", "\"tekla.model.contourplate\"");
+            Assert.Contains("tekla.model.", json);
+            Host.Current = new BlenderHost();
+            var res = GraphSerializer.Deserialize(json);
+            Assert.Empty(res.Warnings);
+            return res.Graph;
+        }
+
+        [Theory]
+        [InlineData("TOP", "MIDDLE", "MIDDLE", 0, 0, 0, -150, -145, 150, 145)]
+        [InlineData("TOP", "LEFT", "BEHIND", 0, 0, 0, 0, -290, 300, 0)]
+        [InlineData("TOP", "RIGHT", "FRONT", 0, 0, 0, -300, 0, 0, 290)]
+        [InlineData("FRONT", "MIDDLE", "MIDDLE", 0, 0, 0, -145, -150, 145, 150)]
+        [InlineData("TOP", "MIDDLE", "MIDDLE", 100, 0, 50, -50, -95, 250, 195)]
+        [InlineData("TOP", "MIDDLE", "MIDDLE", 0, 90, 0, -145, -150, 145, 150)]
+        public void TeklaFileBeamPositionGivesTheSamePart(string rotation, string plane, string depth, double planeOff, double rotOff, double depthOff,
+            double ymin, double zmin, double ymax, double zmax)
+        {
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var b = g.Add(new BlBeamNode());
+            Set(b, "Start", new Point3(0, 0, 0)); Set(b, "End", new Point3(6000, 0, 0)); Set(b, "Profile", "HEA300");
+            Set(b, "Rotation", rotation); Set(b, "Position Plane", plane); Set(b, "Position Depth", depth);
+            Set(b, "Plane Offset", planeOff); Set(b, "Rotation Offset", rotOff); Set(b, "Depth Offset", depthOff);
+            var t = AsTeklaFile(g);
+            t.Solve();
+            var beam = t.Nodes.Single();
+            Assert.IsType<BlBeamNode>(beam);
+            var o = (BlObject)beam.Outputs[0].Data.FirstItem;
+            Assert.True(o != null, Errors(beam));
+            var bb = BBox(o);
+            Assert.Equal(0, bb[0], 1); Assert.Equal(6000, bb[3], 1);
+            Assert.Equal(ymin, bb[1], 1); Assert.Equal(ymax, bb[4], 1);
+            Assert.Equal(zmin, bb[2], 1); Assert.Equal(zmax, bb[5], 1);
+            Assert.Equal("3", (string)GetProp(o, "Class"));
+        }
+
+        [Fact]
+        public void TeklaFileColumnPolyBeamAndPlateGiveTheSameParts()
+        {
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var c = g.Add(new BlColumnNode());
+            Set(c, "Base", new Point3(1000, 2000, 0)); Set(c, "Height", 3000.0); Set(c, "Profile", "UPE200"); Set(c, "Name", "COLUMN");
+            var pb = g.Add(new BlPolyBeamNode());
+            Set(pb, "Points", new object[] { new Point3(0, 0, 0), new Point3(4000, 0, 0), new Point3(4000, 3000, 0) });
+            Set(pb, "Profile", "R200x100");
+            var p = g.Add(new BlPlateNode());
+            Set(p, "Outline", new object[] { new Point3(0, 0, 0), new Point3(1000, 0, 0), new Point3(1000, 500, 0), new Point3(0, 500, 0) });
+            Set(p, "Chamfer", new object[] { 50.0 });
+            Set(p, "Profile", "PL20");
+            var t = AsTeklaFile(g);
+            t.Solve();
+            var nodes = t.Nodes.ToList();
+            var col = (BlObject)nodes[0].Outputs[0].Data.FirstItem;
+            var poly = (BlObject)nodes[1].Outputs[0].Data.FirstItem;
+            var plate = (BlObject)nodes[2].Outputs[0].Data.FirstItem;
+            Assert.True(col != null && poly != null && plate != null, Errors(nodes[0]) + Errors(nodes[1]) + Errors(nodes[2]));
+
+            // column: UPE200 (b 80, h 200), Rotation TOP -> section top (+y) towards -X, web on the left of the section (-x) towards -Y
+            var bb = BBox(col);
+            Assert.Equal(new[] { 900.0, 1960, 0, 1100, 2040, 3000 }, bb.Select(v => Math.Round(v, 1)).ToArray());
+            // poly beam: mitred corner, volume = section area x centre line length
+            bb = BBox(poly);
+            Assert.Equal(new[] { 0.0, -100, -50, 4100, 3000, 50 }, bb.Select(v => Math.Round(v, 1)).ToArray());
+            Assert.Equal(200.0 * 100 * 7000, Details(poly)["volume"].GetValue<double>(), 200.0 * 100 * 7000 * 1e-5);
+            // plate: 4 chamfers 50 x 50, centred on the outline (Position Depth MIDDLE)
+            bb = BBox(plate);
+            Assert.Equal(new[] { 0.0, 0, -10, 1000, 500, 10 }, bb.Select(v => Math.Round(v, 1)).ToArray());
+            Assert.Equal((1000.0 * 500 - 4 * 0.5 * 50 * 50) * 20, Details(plate)["volume"].GetValue<double>(), 100.0);
+        }
+
+        [Fact]
+        public void TeklaCheckFileGivesTheExpectedParts()
+        {
+            if (!Available()) return;
+            Host.Current = new BlenderHost();
+            var file = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "examples", "host-compat-check.nodus"));
+            var res = GraphSerializer.Deserialize(File.ReadAllText(file));
+            Assert.Empty(res.Warnings);
+            var g = res.Graph;
+            g.Solve();
+            var expected = new[]
+            {
+                new double[] { 0, -150, -145, 6000, 150, 145 }, new double[] { 0, 2000, -290, 6000, 2300, 0 },
+                new double[] { 0, 3700, 0, 6000, 4000, 290 }, new double[] { 0, 5855, -150, 6000, 6145, 150 },
+                new double[] { 0, 7950, -95, 6000, 8250, 195 }, new double[] { 0, 9855, -150, 6000, 10145, 150 },
+                new double[] { 900, 13960, 0, 1100, 14040, 3000 }, new double[] { 0, 15850, -145, 4150, 19000, 145 },
+                new double[] { 0, 21000, -10, 1000, 21500, 10 },
+            };
+            var parts = g.Nodes.Where(n => n.Inputs.Any(i => i.Name == "Profile")).ToList();
+            Assert.Equal(expected.Length, parts.Count);
+            for (int i = 0; i < parts.Count; i++)
+            {
+                var o = (BlObject)parts[i].Outputs[0].Data.FirstItem;
+                Assert.True(o != null, parts[i].DisplayName + ": " + Errors(parts[i]));
+                Assert.Equal(expected[i], BBox(o).Select(v => Math.Round(v, 1)).ToArray());
+            }
+        }
+
         [Fact]
         public void BadProfileIsReportedOnTheNode()
         {
@@ -297,7 +405,7 @@ namespace Nodus.Blender.Tests
             var b = g.Add(new BlBeamNode());
             Set(b, "Start", new Point3(0, 0, 0)); Set(b, "End", new Point3(1000, 0, 0)); Set(b, "Profile", "XYZ999");
             g.Solve();
-            Assert.Contains(b.Messages, m => m.Level == MessageLevel.Error && m.Text.Contains("Unknown profile"));
+            Assert.True(b.Messages.Any(m => m.Level == MessageLevel.Error && m.Text.Contains("Unknown profile")), Errors(b));
         }
     }
 
@@ -313,6 +421,43 @@ namespace Nodus.Blender.Tests
             Assert.False(h.IncludeInRunAll(new BlDeleteNode()));
             Assert.False(h.IsModelWriter(new BlObjectsNode()));
             Assert.False(h.IsModelWriter(new Nodus.FreeCAD.FcBeamNode()));   // other host's nodes
+        }
+
+        [Fact]
+        public void HostNodesHaveTheSamePortsInEveryHost()
+        {
+            // FreeCAD and Blender always; Tekla when Nodus.Tekla.dll is built (net48, loaded for its port definitions only)
+            var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+            var tekla = Directory.Exists(Path.Combine(root, "src", "Nodus.Tekla", "bin"))
+                ? Directory.GetFiles(Path.Combine(root, "src", "Nodus.Tekla", "bin"), "Nodus.Tekla.dll", SearchOption.AllDirectories).FirstOrDefault() : null;
+            var nuget = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages");
+            if (tekla != null && Directory.Exists(nuget))
+            {
+                var deps = Directory.GetFiles(nuget, "Tekla.*.dll", SearchOption.AllDirectories);
+                AppDomain.CurrentDomain.AssemblyResolve += (s, e) =>
+                {
+                    var f = deps.FirstOrDefault(d => Path.GetFileNameWithoutExtension(d) == new System.Reflection.AssemblyName(e.Name).Name);
+                    return f == null ? null : System.Reflection.Assembly.LoadFrom(f);
+                };
+                try { NodeRegistry.Register(System.Reflection.Assembly.LoadFrom(tekla)); } catch { tekla = null; }
+            }
+            NodeRegistry.Register(typeof(Nodus.FreeCAD.FcBeamNode).Assembly);
+            foreach (var id in new[] { "blender.struct.beam", "blender.struct.column", "blender.struct.polybeam", "blender.struct.plate",
+                                       "blender.preset.plane", "blender.preset.rotation", "blender.preset.depth", "blender.preset.position", "blender.preset.class" })
+            {
+                var others = HostNodes.Equivalents(id).Where(e => e != id && NodeRegistry.Find(e) != null).ToList();
+                Assert.Contains(others, e => e.StartsWith("freecad."));
+                if (tekla != null) Assert.Contains(others, e => e.StartsWith("tekla."));
+                var mine = NodeRegistry.Create(id);
+                foreach (var o in others.Select(NodeRegistry.Create))
+                {
+                    string Sig(Node n) => string.Join(" | ", n.Inputs.Select(i => $"{i.Name}={i.DefaultValue}{(i.Optional ? "?" : "")}")) + " -> " + string.Join(",", n.Outputs.Select(x => x.Name));
+                    Assert.Equal(Sig(o), Sig(mine));
+                    if (o is Nodus.Core.Nodes.ValuePickerNode vo && mine is Nodus.Core.Nodes.ValuePickerNode vm)
+                        Assert.Equal(string.Join(";", vo.Items), string.Join(";", vm.Items));
+                }
+            }
+            Assert.True(true, tekla == null ? "Tekla nodes not built: compared FreeCAD and Blender only" : "compared with " + tekla);
         }
 
         [Fact]

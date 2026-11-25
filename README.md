@@ -109,6 +109,24 @@ Tests: `dotnet test tests/Nodus.Blender.Tests` startet `blender -b` (Pfad über 
 Tests: `dotnet test tests/Nodus.FreeCAD.Tests` startet `freecadcmd` mit der Bridge (Pfad über `NODUS_FREECADCMD`);
 ohne FreeCAD laufen nur die Offline-Tests.
 
+### Gleiche Datei, gleiches Ergebnis in allen Hosts
+
+Beam, Column, Poly Beam, Contour Plate und die Positions-Picker (Position Plane, Rotation, Position Depth, Part
+Position, Class) gibt es in Nodus4Tekla, Nodus4FreeCAD und Nodus4Blender mit identischen Ports (Reihenfolge, Namen,
+Defaults wie bei Tekla). Beim Laden wird eine Node-ID des anderen Hosts auf die eigene abgebildet
+(`Nodus.Core.Hosting.HostNodes`, z. B. `tekla.model.beam` ↔ `freecad.bim.beam` ↔ `blender.struct.beam`), daher liefert eine
+.nodus-Datei überall dieselben Bauteile.
+
+- Querschnitte: gemeinsame Tabelle `profiles.py`/`nodus_profiles.py` (auch R, PL, RHS, D, I parametrisch).
+- Lage nach den Tekla-Regeln, einmal implementiert in `member_frame`/`polybeam_rings`/`plate_solid` (Arbeitsebene = global XY):
+  Tiefenrichtung F = global Z senkrecht zur Achse (vertikale Stäbe: −X), Ebenenrichtung L = F × Achse (links).
+  Rotation TOP: Profil-Oberseite = F, FRONT = −L, BACK = +L, BELOW = −F. Plane LEFT/RIGHT und Depth FRONT/BEHIND
+  verschieben um die halbe Profilausdehnung, Plane/Depth Offset entlang +L/+F, Rotation Offset dreht um die Bezugslinie.
+- Platte: Dicke aus dem Profil (PL20), Fasen je Ecke, Normale +Z (sonst aus der Punktreihenfolge).
+- Class → Farbe nach der Tekla-Standardklassenfarbe; Name, Class, Prefixe und Finish als Eigenschaften am Objekt.
+- Prüfdatei: `examples/host-compat-check.nodus` (erwartete Bounding-Boxen im Textfeld). In FreeCAD und Blender per Test geprüft;
+  in Tekla noch abzugleichen (Vorzeichen der Offsets, Lage von U-/L-Profilen, PL-Ausrichtung).
+
 ### Linux (FreeCAD und Blender)
 
 Unter Linux laufen Nodus4FreeCAD und Nodus4Blender mit dem Avalonia-Editor (Ziel `net8.0`). Gleiche Graphen (`*.nodus`),

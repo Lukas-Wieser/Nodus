@@ -94,27 +94,6 @@ def plane_placement(pl):
     return placement(pl["o"], pl["x"], pl["y"])
 
 
-def axis_frame(a, b, rotation_deg=0.0):
-    """Local frame of a member from a to b: Z along the member, Y 'up' (web vertical)."""
-    a, b = V(a), V(b)
-    d = b - a
-    if d.Length < 1e-9:
-        raise ValueError("Start and end point are equal")
-    z = App.Vector(d).normalize()
-    up = App.Vector(0, 0, 1)
-    if abs(z.dot(up)) > 0.999999:          # vertical member: web in global XZ plane
-        x = App.Vector(1, 0, 0)
-        y = z.cross(x).normalize()
-        x = y.cross(z).normalize()
-    else:
-        y = (up - z * up.dot(z)).normalize()
-        x = y.cross(z).normalize()
-    pl = placement(L(a), L(x), L(y))
-    if rotation_deg:
-        pl = pl.multiply(App.Placement(App.Vector(), App.Rotation(App.Vector(0, 0, 1), rotation_deg)))
-    return pl, d.Length
-
-
 # ---------------------------------------------------------------- profiles
 
 _presets = None
@@ -138,35 +117,16 @@ def _num(s):
 
 
 def parse_profile(text):
-    """Profile list for Arch.makeProfile: catalogue name (HEA200, IPE300, ...) or parametric:
-    R200x100 / RECT200*100 (rectangle w x h), PL20*200 (plate t x w), RHS200x100x8, D60 / ROD60 (round bar),
-    CHS114.3x6 (tube)."""
-    import re
+    """Section for a profile name: [0, "Nodus", name, "NODUS", (outer, inner)] from the shared section table
+    (nodus_profiles.section, same loops as every other host), else the FreeCAD profile catalogue as fallback."""
     t = (text or "").strip()
-    key = t.replace(" ", "").upper()
-    sec = profiles.resolve(key)
-    if sec is not None:
-        return [0, "Nodus", sec.name, "NODUS", sec]      # own section table (nodus_profiles.py)
-    p = presets().get(key)
-    if p is not None:
-        return list(p)
-    m = re.match(r"^(R|RECT|RECTANGLE|FL|BL)(\d+(?:[.,]\d+)?)[X*](\d+(?:[.,]\d+)?)$", key)
-    if m:
-        return [0, "Custom", t, "R", _num(m.group(2)), _num(m.group(3))]
-    m = re.match(r"^PL(\d+(?:[.,]\d+)?)[X*](\d+(?:[.,]\d+)?)$", key)
-    if m:   # Tekla style PLt*w: width horizontal, thickness vertical
-        return [0, "Custom", t, "R", _num(m.group(2)), _num(m.group(1))]
-    m = re.match(r"^(RHS|SHS|RR)(\d+(?:[.,]\d+)?)[X*](\d+(?:[.,]\d+)?)[X*](\d+(?:[.,]\d+)?)$", key)
-    if m:
-        return [0, "Custom", t, "RH", _num(m.group(2)), _num(m.group(3)), _num(m.group(4))]
-    m = re.match(r"^(CHS|RO|PIPE)(\d+(?:[.,]\d+)?)[X*](\d+(?:[.,]\d+)?)$", key)
-    if m:
-        return [0, "Custom", t, "C", _num(m.group(2)), _num(m.group(3))]
-    m = re.match(r"^(D|ROD|RD)(\d+(?:[.,]\d+)?)$", key)
-    if m:
-        d = _num(m.group(2))
-        return [0, "Custom", t, "C", d, d / 2.0]
-    raise ValueError("Unknown profile '%s' (HEA200, IPE300, UPN200, L100x10, CFRHS100x5, CHS114.3x5, C200x70x20x2, ... or R200x100, PL20*200, RHS200x100x8, CHS114.3x6, D60)" % text)
+    try:
+        return [0, "Nodus", profiles.section_name(t), "NODUS", profiles.section(t, corner_segments=6)]
+    except ValueError:
+        p = presets().get(t.replace(" ", "").upper())
+        if p is not None:
+            return list(p)
+        raise
 
 
 # ---------------------------------------------------------------- object building
@@ -213,6 +173,10 @@ def _apply_common(d, o, a):
             o.ViewObject.ShapeColor = (c[0] / 255.0, c[1] / 255.0, c[2] / 255.0)
         except Exception:
             pass
+    for k, v in (a.get("props") or {}).items():
+        if k not in o.PropertiesList:
+            o.addProperty("App::PropertyString", k, "Nodus", "Part attribute from Nodus")
+        setattr(o, k, str(v))
 
 
 def _profile_name(base):
@@ -230,7 +194,7 @@ def _make_profile_base(d, prof):
     if prof[3] != "NODUS":
         return Arch.makeProfile(prof)
     import Part
-    outer, inner = profiles.loops(prof[4], corner_segments=6)
+    outer, inner = prof[4]
     def wire(loop):
         pts = [App.Vector(x, y, 0) for x, y in loop]
         clean = [p for i, p in enumerate(pts) if (p - pts[i - 1]).Length > 1e-9]
@@ -246,12 +210,25 @@ def _make_profile_base(d, prof):
     return o
 
 
+def _position(a):
+    return dict(rotation=a.get("rotation", "TOP"), rotation_offset=float(a.get("rotation_offset", 0.0)),
+                plane=a.get("plane", "MIDDLE"), plane_offset=float(a.get("plane_offset", 0.0)),
+                depth=a.get("depth", "MIDDLE"), depth_offset=float(a.get("depth_offset", 0.0)))
+
+
+def _outer_loop(prof, base):
+    """Outer loop (or bounding rectangle for catalogue profiles) for the placement rules."""
+    if prof[3] == "NODUS":
+        return prof[4][0]
+    bb = base.Shape.BoundBox
+    return [(bb.XMin, bb.YMin), (bb.XMax, bb.YMax)]
+
+
 def member(a, default_ifc):
-    """Beam/column: Arch Structure extruded from a profile along start->end."""
+    """Beam/column: Arch Structure extruded from a profile, placed by nodus_profiles.member_frame (same rules as Tekla)."""
     import Arch
     d = doc(a)
-    pl, length = axis_frame(a["start"], a["end"], float(a.get("rotation", 0.0)))
-    prof = parse_profile(a.get("profile", "HEA200"))
+    prof = parse_profile(a.get("profile", "HEA300"))
     o = find(d, a.get("name"))
     if o is not None and not (hasattr(o, "Base") and hasattr(o, "Height") and o.TypeId == "Part::FeaturePython"):
         _remove(d, o)
@@ -265,18 +242,21 @@ def member(a, default_ifc):
                 d.removeObject(base.Name)
             base = _make_profile_base(d, prof)
             o.Base = base
-        o.Height = length
     else:
         base = _make_profile_base(d, prof)
-        o = Arch.makeStructure(base, height=length)
+        o = Arch.makeStructure(base, height=1.0)
     base.Placement = App.Placement()
+    if prof[3] != "NODUS":
+        d.recompute()
+    origin, u, v, w, length = profiles.member_frame(tuple(a["start"]), tuple(a["end"]), _outer_loop(prof, base), **_position(a))
+    o.Height = length
     if App.GuiUp:
         try:
             base.ViewObject.Visibility = False
         except Exception:
             pass
     o.Normal = App.Vector(0, 0, 1)
-    o.Placement = pl
+    o.Placement = placement(list(origin), list(u), list(v))
     o.IfcType = a.get("ifcType") or default_ifc
     if "label" not in a or not a.get("label"):
         a = dict(a)
@@ -285,19 +265,53 @@ def member(a, default_ifc):
     return info(o)
 
 
+def _loft(rings):
+    import Part
+    wires = []
+    for r in rings:
+        pts = [App.Vector(*p) for p in r]
+        clean = [p for i, p in enumerate(pts) if (p - pts[i - 1]).Length > 1e-9]
+        wires.append(Part.makePolygon(clean + [clean[0]]))
+    return Part.makeLoft(wires, True, True)
+
+
+def polybeam(a):
+    """Poly beam: solid through mitred section rings (nodus_profiles.polybeam_rings)."""
+    d = doc(a)
+    prof = parse_profile(a.get("profile", "HEA300"))
+    if prof[3] != "NODUS":
+        raise ValueError("Poly Beam needs a profile of the Nodus section table or a parametric profile")
+    outer, inner = prof[4]
+    rings, inner_rings = profiles.polybeam_rings([tuple(p) for p in a["points"]], outer, inner, float(a.get("radius", 0.0)), **_position(a))
+    shape = _loft(rings)
+    if inner_rings:
+        shape = shape.cut(_loft(inner_rings))
+    o = find(d, a.get("name"))
+    if o is not None and o.TypeId != "Part::Feature":
+        _remove(d, o)
+        o = None
+    if o is None:
+        o = d.addObject("Part::Feature", "PolyBeam")
+    o.Shape = shape
+    if "NodusProfile" not in o.PropertiesList:
+        o.addProperty("App::PropertyString", "NodusProfile", "Nodus", "Section name (Nodus section table)")
+    o.NodusProfile = prof[2]
+    if not a.get("label"):
+        a = dict(a)
+        a["label"] = "PolyBeam %s" % prof[2]
+    _apply_common(d, o, a)
+    return info(o)
+
+
 def plate(a):
+    """Contour plate: outline with chamfers, thickness from the profile (PL20), placed by nodus_profiles.plate_solid."""
     import Arch
     import Part
     d = doc(a)
-    pts = [V(p) for p in a["points"]]
-    if len(pts) < 3:
-        raise ValueError("A plate needs at least 3 points")
-    if (pts[0] - pts[-1]).Length > 1e-9:
-        pts.append(pts[0])
-    face = Part.Face(Part.makePolygon(pts))
-    n = face.normalAt(0, 0)
-    if a.get("flip"):
-        n = n * -1
+    t = profiles.plate_thickness(a.get("profile", "PL20"))
+    base_pts, vec = profiles.plate_solid([tuple(p) for p in a["points"]], a.get("chamfers"), t, a.get("depth", "MIDDLE"), float(a.get("depth_offset", 0.0)))
+    pts = [App.Vector(*p) for p in base_pts]
+    face = Part.Face(Part.makePolygon(pts + [pts[0]]))
     o = find(d, a.get("name"))
     if o is not None and not (hasattr(o, "Base") and hasattr(o, "Height")):
         _remove(d, o)
@@ -305,24 +319,24 @@ def plate(a):
     if o is None:
         base = d.addObject("Part::Feature", "PlateOutline")
         base.Shape = face
-        o = Arch.makeStructure(base, height=float(a.get("thickness", 10.0)))
+        o = Arch.makeStructure(base, height=t)
     else:
         base = o.Base
         if base is None or base.TypeId != "Part::Feature":
             base = d.addObject("Part::Feature", "PlateOutline")
             o.Base = base
         base.Shape = face
-        o.Height = float(a.get("thickness", 10.0))
+        o.Height = t
     if App.GuiUp:
         try:
             base.ViewObject.Visibility = False
         except Exception:
             pass
-    o.Normal = n
+    o.Normal = App.Vector(*vec).normalize()
     o.IfcType = a.get("ifcType") or "Plate"
     if not a.get("label"):
         a = dict(a)
-        a["label"] = "Plate %g" % float(a.get("thickness", 10.0))
+        a["label"] = "Plate %s" % a.get("profile", "PL20")
     _apply_common(d, o, a)
     return info(o)
 
@@ -576,6 +590,7 @@ COMMANDS = {
     "beam": lambda a: member(a, "Beam"),
     "column": lambda a: member(a, "Column"),
     "member": lambda a: member(a, "Beam"),
+    "polybeam": polybeam,
     "plate": plate,
     "solid": solid,
     "boolean": boolean,

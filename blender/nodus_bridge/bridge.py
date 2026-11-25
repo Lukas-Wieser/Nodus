@@ -115,80 +115,9 @@ def matrix_plane(m):
     return {"o": L(m.to_translation()), "x": list(m.col[0].to_3d().normalized()), "y": list(m.col[1].to_3d().normalized())}
 
 
-def axis_frame(a, b, rotation_deg=0.0):
-    """Member frame: local Z along a->b, local Y 'up' (web vertical), like the FreeCAD bridge."""
-    a, b = V(a), V(b)
-    d = b - a
-    if d.length < 1e-12:
-        raise ValueError("Start and end point are equal")
-    z = d.normalized()
-    up = Vector((0, 0, 1))
-    if abs(z.dot(up)) > 0.999999:
-        x = Vector((1, 0, 0))
-        y = z.cross(x).normalized()
-        x = y.cross(z).normalized()
-    else:
-        y = (up - z * up.dot(z)).normalized()
-        x = y.cross(z).normalized()
-    m = frame(a, x, y)
-    if rotation_deg:
-        m = m @ Matrix.Rotation(math.radians(rotation_deg), 4, "Z")
-    return m, d.length
-
-
-# ---------------------------------------------------------------- profiles (mm, 2D loops in the XY plane)
-
-def _rect(w, h):
-    return [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
-
-
-def _circle(d, n=32):
-    r = d / 2.0
-    return [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n)) for i in range(n)]
-
-
-def _ishape(b, h, tw, tf):
-    return [(-b / 2, -h / 2), (b / 2, -h / 2), (b / 2, -h / 2 + tf), (tw / 2, -h / 2 + tf), (tw / 2, h / 2 - tf), (b / 2, h / 2 - tf),
-            (b / 2, h / 2), (-b / 2, h / 2), (-b / 2, h / 2 - tf), (-tw / 2, h / 2 - tf), (-tw / 2, -h / 2 + tf), (-b / 2, -h / 2 + tf)]
-
-
-def _num(s):
-    return float(s.replace(",", "."))
-
-
 def parse_profile(text):
-    """(outer loop, inner loop or None) in mm. Catalogue names from profiles.py (HEA200, IPE240, UPN200, UPE200, L100x10,
-    CFRHS100x5, HFRHS200x100x8, CHS114.3x5, C200x70x20x2, Z..., KU..., KL...) or parametric:
-    R200x100 / PL20*200 / RHS200x100x8 / CHS114.3x6 / D60 / I300x150x7x10 (h x b x tw x tf)."""
-    import re
-    t = (text or "").strip()
-    key = t.replace(" ", "").upper()
-    sec = profiles.resolve(key)
-    if sec is not None:
-        return profiles.loops(sec)
-    num = r"(\d+(?:[.,]\d+)?)"
-    m = re.match(r"^(R|RECT|FL|BL)" + num + "[X*]" + num + "$", key)
-    if m:
-        return _rect(_num(m.group(2)), _num(m.group(3))), None
-    m = re.match(r"^PL" + num + "[X*]" + num + "$", key)
-    if m:
-        return _rect(_num(m.group(2)), _num(m.group(1))), None
-    m = re.match(r"^(RHS|SHS|RR)" + num + "[X*]" + num + "[X*]" + num + "$", key)
-    if m:
-        w, h, s = _num(m.group(2)), _num(m.group(3)), _num(m.group(4))
-        return _rect(w, h), _rect(w - 2 * s, h - 2 * s)
-    m = re.match(r"^(CHS|RO|PIPE)" + num + "[X*]" + num + "$", key)
-    if m:
-        d, s = _num(m.group(2)), _num(m.group(3))
-        return _circle(d), _circle(d - 2 * s)
-    m = re.match(r"^(D|ROD|RD)" + num + "$", key)
-    if m:
-        return _circle(_num(m.group(2))), None
-    m = re.match(r"^I" + num + "[X*]" + num + "[X*]" + num + "[X*]" + num + "$", key)
-    if m:
-        h, b, tw, tf = (_num(m.group(i)) for i in range(1, 5))
-        return _ishape(b, h, tw, tf), None
-    raise ValueError("Unknown profile '%s' (HEA200, IPE300, UPN200, L100x10, CFRHS100x5, CHS114.3x5, C200x70x20x2, ... or R200x100, PL20*200, RHS200x100x8, CHS114.3x6, D60, I300x150x7x10)" % text)
+    """(outer loop, inner loop or None) in mm from the shared section table (profiles.section)."""
+    return profiles.section(text)
 
 
 # ---------------------------------------------------------------- mesh building
@@ -232,6 +161,36 @@ def polygon_prism_mesh(name, pts, vec):
     for i in range(n):
         j = (i + 1) % n
         bm.faces.new((base[i], base[j], top[j], top[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    return me
+
+
+def rings_mesh(name, outer_rings, inner_rings=None):
+    """Solid mesh through rings of world points (mm): outer surface, optional inner surface, end caps."""
+    bm = bmesh.new()
+    def verts(ring):
+        return [bm.verts.new(V(p)) for p in ring]
+    O = [verts(r) for r in outer_rings]
+    I = [verts(r) for r in inner_rings] if inner_rings else None
+    n = len(O[0])
+    for k in range(len(O) - 1):
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new((O[k][i], O[k][j], O[k + 1][j], O[k + 1][i]))
+            if I:
+                bm.faces.new((I[k][j], I[k][i], I[k + 1][i], I[k + 1][j]))
+    if I:
+        for k, rev in ((0, True), (len(O) - 1, False)):
+            for i in range(n):
+                j = (i + 1) % n
+                q = (O[k][j], O[k][i], I[k][i], I[k][j])
+                bm.faces.new(q if rev else tuple(reversed(q)))
+    else:
+        bm.faces.new(list(reversed(O[0])))
+        bm.faces.new(O[-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
@@ -312,43 +271,51 @@ def _apply_common(o, a):
         o[k] = v
 
 
-def member(a, kind):
-    m, length = axis_frame(a["start"], a["end"], float(a.get("rotation", 0.0)))
-    outer, inner = parse_profile(a.get("profile", "HEA200"))
-    me = prism_mesh(a.get("profile", "Member"), outer, inner, length)
+def _position(a):
+    return dict(rotation=a.get("rotation", "TOP"), rotation_offset=float(a.get("rotation_offset", 0.0)),
+                plane=a.get("plane", "MIDDLE"), plane_offset=float(a.get("plane_offset", 0.0)),
+                depth=a.get("depth", "MIDDLE"), depth_offset=float(a.get("depth_offset", 0.0)))
+
+
+def _auto_label(a, kind, text):
     a = dict(a)
     old = find(a.get("name"))
     if not a.get("label") and (old is None or old.name.startswith(kind + " ")):
-        a["label"] = "%s %s" % (kind, a.get("profile", ""))   # automatic name follows the profile
-    r = _upsert(a, kind, me, kind, m)
-    o = find(r["name"])
-    o["nodus_profile"] = a.get("profile", "")
+        a["label"] = "%s %s" % (kind, text)       # automatic name follows the profile
+    return a
+
+
+def member(a, kind):
+    """Beam/column: section from the shared table, placed by profiles.member_frame (same rules as Tekla)."""
+    prof = profiles.section_name(a.get("profile", "HEA300"))
+    outer, inner = parse_profile(prof)
+    o_mm, u, v, w, length = profiles.member_frame(tuple(a["start"]), tuple(a["end"]), outer, **_position(a))
+    m = frame(V(o_mm), u, v)
+    me = prism_mesh(prof, outer, inner, length * S)
+    r = _upsert(_auto_label(a, kind, prof), kind, me, kind, m)
+    find(r["name"])["nodus_profile"] = prof
+    return r
+
+
+def polybeam(a):
+    prof = profiles.section_name(a.get("profile", "HEA300"))
+    outer, inner = parse_profile(prof)
+    rings, inner_rings = profiles.polybeam_rings([tuple(p) for p in a["points"]], outer, inner, float(a.get("radius", 0.0)), **_position(a))
+    me = rings_mesh(prof, rings, inner_rings)
+    r = _upsert(_auto_label(a, "PolyBeam", prof), "PolyBeam", me, "PolyBeam")
+    find(r["name"])["nodus_profile"] = prof
     return r
 
 
 def plate(a):
-    pts = a["points"]
-    if len(pts) < 3:
-        raise ValueError("A plate needs at least 3 points")
-    if (V(pts[0]) - V(pts[-1])).length < 1e-12:
-        pts = pts[:-1]
-    p0, p1, p2 = V(pts[0]), V(pts[1]), V(pts[2])
-    n = Vector((0, 0, 0))
-    vs = [V(p) for p in pts]
-    for i in range(len(vs)):                       # Newell normal
-        c, d = vs[i], vs[(i + 1) % len(vs)]
-        n.x += (c.y - d.y) * (c.z + d.z)
-        n.y += (c.z - d.z) * (c.x + d.x)
-        n.z += (c.x - d.x) * (c.y + d.y)
-    n.normalize()
-    if a.get("flip"):
-        n = -n
-    t = float(a.get("thickness", 10.0))
-    me = polygon_prism_mesh("Plate", pts, [n.x * t, n.y * t, n.z * t])
-    a = dict(a)
-    if not a.get("label") and not a.get("name"):
-        a["label"] = "Plate %g" % t
-    return _upsert(a, "Plate", me, "Plate")
+    """Contour plate: outline with chamfers, thickness from the profile (PL20), placed by profiles.plate_solid."""
+    prof = a.get("profile", "PL20")
+    t = profiles.plate_thickness(prof)
+    base, vec = profiles.plate_solid([tuple(p) for p in a["points"]], a.get("chamfers"), t, a.get("depth", "MIDDLE"), float(a.get("depth_offset", 0.0)))
+    me = polygon_prism_mesh("Plate", base, vec)
+    r = _upsert(_auto_label(a, "Plate", prof), "Plate", me, "Plate")
+    find(r["name"])["nodus_profile"] = prof
+    return r
 
 
 def solid(a):
@@ -632,6 +599,7 @@ COMMANDS = {
     "doc.recompute": recompute,
     "beam": lambda a: member(a, "Beam"),
     "column": lambda a: member(a, "Column"),
+    "polybeam": polybeam,
     "plate": plate,
     "solid": solid,
     "boolean": boolean,

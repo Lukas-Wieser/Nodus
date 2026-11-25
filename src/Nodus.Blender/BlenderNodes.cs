@@ -5,14 +5,35 @@ namespace Nodus.Blender
 {
     // Blender nodes: same logic as the FreeCAD nodes (Nodus.Bridge/BridgeNodes.cs), only ids, names and descriptions differ.
 
-    [Node("blender.struct.beam", "Beam", "Blender", "Structure", Description = "Creates/updates a steel beam mesh (profile extruded between two points). Lengths in mm, Blender gets metres.", Keywords = "part steel profile member mesh create")]
+    // Beam, Column, Poly Beam, Plate and the position pickers have the same ports and give the same part as the
+    // Tekla nodes (Nodus.Core.Hosting.HostNodes): a .nodus file from any host gives the same result here.
+
+    [Node("blender.struct.beam", "Beam", "Blender", "Structure", Description = "Creates/updates a beam between two points (same inputs and placement as in every Nodus host).", Keywords = "part steel profile member create")]
     public sealed class BlBeamNode : BridgeBeamNode<BlObject, BlenderBinding> { }
 
-    [Node("blender.struct.column", "Column", "Blender", "Structure", Description = "Creates/updates a column mesh from a base point and height.", Keywords = "part steel post vertical mesh create")]
+    [Node("blender.struct.column", "Column", "Blender", "Structure", Description = "Creates/updates a column from a base point and height.", Keywords = "part steel post vertical create")]
     public sealed class BlColumnNode : BridgeColumnNode<BlObject, BlenderBinding> { }
 
-    [Node("blender.struct.plate", "Plate", "Blender", "Structure", Description = "Creates/updates a plate mesh from a closed outline and a thickness.", Keywords = "contour plate slab sheet mesh create")]
+    [Node("blender.struct.polybeam", "Poly Beam", "Blender", "Structure", Description = "Creates/updates a polybeam through points (mitred corners, optional arcs).", Keywords = "part bent polyline create")]
+    public sealed class BlPolyBeamNode : BridgePolyBeamNode<BlObject, BlenderBinding> { }
+
+    [Node("blender.struct.plate", "Contour Plate", "Blender", "Structure", Description = "Creates/updates a plate from a closed outline; thickness from the profile (PL20).", Keywords = "part plate sheet polygon slab create")]
     public sealed class BlPlateNode : BridgePlateNode<BlObject, BlenderBinding> { }
+
+    [Node("blender.preset.plane", "Position Plane", "Blender", "Position", Description = "On plane position of a part: Left, Middle, Right. Connect to 'Position Plane'.", Keywords = "position plane left middle right on plane")]
+    public sealed class BlPlanePreset : BridgePlanePreset { }
+
+    [Node("blender.preset.rotation", "Rotation", "Blender", "Position", Description = "Rotation of a part: Front, Top, Back, Below. Connect to 'Rotation'.", Keywords = "position rotation front top back below")]
+    public sealed class BlRotationPreset : BridgeRotationPreset { }
+
+    [Node("blender.preset.depth", "Position Depth", "Blender", "Position", Description = "At depth position of a part: Middle, Front, Behind. Connect to 'Position Depth'.", Keywords = "position depth middle front behind at depth")]
+    public sealed class BlDepthPreset : BridgeDepthPreset { }
+
+    [Node("blender.preset.class", "Class", "Blender", "Position", Description = "Part class (colour of the part). Connect to 'Class'.", Keywords = "class color colour number")]
+    public sealed class BlClassPreset : BridgeClassPreset { }
+
+    [Node("blender.preset.position", "Part Position", "Blender", "Position", Description = "Plane, rotation and depth with offsets in one node. The outputs go to the matching inputs of Beam, Column, Poly Beam.", Keywords = "position plane rotation depth offset placement")]
+    public sealed class BlPartPositionNode : BridgePartPositionNode { }
 
     [Node("blender.mesh.box", "Box", "Blender", "Mesh", Description = "Creates/updates a box mesh; the plane is its corner and orientation.", Keywords = "cuboid block cube primitive")]
     public sealed class BlBoxNode : BridgeBoxNode<BlObject, BlenderBinding> { }

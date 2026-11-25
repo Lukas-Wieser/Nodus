@@ -20,7 +20,17 @@ Names (case and spaces ignored, x or *):
   CFRHS100x100x5, CFRHS100x5 (square), HFRHS200x100x8, CHS114.3x5,
   C200x70x20x2 (lipped C: h x b x lip x t), Z200x70x20x2 (lipped Z), KU200x80x3 (cold-formed U: h x b x t),
   KL80x60x4 (cold-formed angle: a x b x t).
-Other parametric shapes (rectangles, plates, round bars, ...) are handled by the bridges.
+Other parametric shapes: R200x100 / FL / BL (rectangle b x h), PL20*200 (plate t x b), RHS200x100x8, CHS114.3x6,
+D60 (round bar), I300x150x7x10 (h x b x tw x tf); see section().
+
+Part placement (member_frame, polybeam_rings, plate_solid) follows the position rules of the Tekla nodes, so a .nodus
+file gives the same parts in every host. Work plane = global XY. For a member from start to end (x = unit axis):
+  depth direction F = global Z made perpendicular to x (vertical members: -X, or +X when pointing down),
+  plane direction L = F x x (left of the member, seen from above).
+  Rotation TOP: profile top (+y of the section) = F, FRONT: -L, BACK: +L, BELOW: -F.
+  Position Plane LEFT/RIGHT moves the section by half its extent to +L/-L, Position Depth FRONT/BEHIND to +F/-F;
+  Plane Offset adds along +L, Depth Offset along +F. Rotation Offset (degrees, right-handed about x) turns the
+  positioned section about the reference line.
 """
 
 import math
@@ -541,3 +551,245 @@ def area(s, with_radius=True):
     if s.shape == "CHS":
         return math.pi / 4 * (s.h ** 2 - (s.h - 2 * t) ** 2)
     raise ValueError("unknown shape " + s.shape)
+
+
+# ---------------------------------------------------------------- parametric names and part placement (shared by all hosts)
+
+def _rect(w, h):
+    return [(-w / 2.0, -h / 2.0), (w / 2.0, -h / 2.0), (w / 2.0, h / 2.0), (-w / 2.0, h / 2.0)]
+
+
+def _ishape(b, h, tw, tf):
+    return [(-b / 2, -h / 2), (b / 2, -h / 2), (b / 2, -h / 2 + tf), (tw / 2, -h / 2 + tf), (tw / 2, h / 2 - tf), (b / 2, h / 2 - tf),
+            (b / 2, h / 2), (-b / 2, h / 2), (-b / 2, h / 2 - tf), (-tw / 2, h / 2 - tf), (-tw / 2, -h / 2 + tf), (-b / 2, -h / 2 + tf)]
+
+
+def section(text, corner_segments=4):
+    """(outer, inner or None) loops in mm, centred on the bounding box, for a catalogue name or a parametric name."""
+    import re
+    sec = resolve(text)
+    if sec is not None:
+        return loops(sec, corner_segments)
+    key = (text or "").replace(" ", "").upper().replace(",", ".")
+    num = r"(\d+(?:\.\d+)?)"
+    m = re.match(r"^(R|RECT|FL|BL)" + num + "[X*]" + num + "$", key)
+    if m:
+        return _rect(float(m.group(2)), float(m.group(3))), None
+    m = re.match(r"^(PL|PLT)" + num + "[X*]" + num + "$", key)
+    if m:
+        return _rect(float(m.group(3)), float(m.group(2))), None
+    m = re.match(r"^(RHS|SHS|RR|P)" + num + "[X*]" + num + "[X*]" + num + "$", key)
+    if m:
+        w, h, t = float(m.group(2)), float(m.group(3)), float(m.group(4))
+        return _rect(w, h), _rect(w - 2 * t, h - 2 * t)
+    m = re.match(r"^(RO|PIPE|PD)" + num + "[X*]" + num + "$", key)
+    if m:
+        d, t = float(m.group(2)), float(m.group(3))
+        return _circle(d), _circle(d - 2 * t)
+    m = re.match(r"^(D|ROD|RD)" + num + "$", key)
+    if m:
+        return _circle(float(m.group(2))), None
+    m = re.match(r"^I" + num + "[X*]" + num + "[X*]" + num + "[X*]" + num + "$", key)
+    if m:
+        h, b, tw, tf = (float(m.group(i)) for i in range(1, 5))
+        return _ishape(b, h, tw, tf), None
+    raise ValueError("Unknown profile '%s' (HEA200, IPE300, UPN200, L100x10, CFRHS100x5, CHS114.3x5, C200x70x20x2, ... "
+                     "or R200x100, PL20*200, RHS200x100x8, D60, I300x150x7x10)" % text)
+
+
+def section_name(text):
+    """Table name for a catalogue profile (HEA200, L100X100X10, ...), else the text as given."""
+    sec = resolve(text)
+    return sec.name if sec is not None else (text or "").strip()
+
+
+def extents(outer):
+    xs = [p[0] for p in outer]
+    ys = [p[1] for p in outer]
+    return max(xs) - min(xs), max(ys) - min(ys)
+
+
+def plate_thickness(profile):
+    """PL20, PLT20, PL20*200 or 20 -> 20."""
+    import re
+    m = re.match(r"^(PLT|PL)?(\d+(?:\.\d+)?)", (profile or "").replace(" ", "").upper().replace(",", "."))
+    if not m:
+        raise ValueError("Plate profile '%s' not understood (e.g. PL20)" % profile)
+    return float(m.group(2))
+
+
+def _add(a, b): return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+def _sub(a, b): return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+def _mul(a, k): return (a[0] * k, a[1] * k, a[2] * k)
+def _dot(a, b): return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+def _cross(a, b): return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def _unit(a):
+    n = math.sqrt(_dot(a, a))
+    if n < 1e-12:
+        raise ValueError("zero length")
+    return _mul(a, 1.0 / n)
+
+
+def _rot(v, axis, deg):
+    """v rotated about the unit axis by deg (right-handed)."""
+    if not deg:
+        return v
+    t = math.radians(deg)
+    c, s = math.cos(t), math.sin(t)
+    return _add(_add(_mul(v, c), _mul(_cross(axis, v), s)), _mul(axis, _dot(axis, v) * (1 - c)))
+
+
+def work_axes(x):
+    """(F, L) depth and plane directions for a member with unit axis x (see module doc)."""
+    if abs(x[2]) < 1.0 - 1e-9:
+        f = _unit(_sub((0.0, 0.0, 1.0), _mul(x, x[2])))
+    else:
+        f = (-1.0, 0.0, 0.0) if x[2] > 0 else (1.0, 0.0, 0.0)
+    return f, _cross(f, x)
+
+
+def member_frame(start, end, outer, rotation="TOP", rotation_offset=0.0, plane="MIDDLE", plane_offset=0.0,
+                 depth="MIDDLE", depth_offset=0.0):
+    """(origin, u, v, w, length): a section point (x, y) lies at origin + x*u + y*v; w = unit axis start -> end.
+    All in mm and global coordinates."""
+    d = _sub(end, start)
+    length = math.sqrt(_dot(d, d))
+    if length < 1e-9:
+        raise ValueError("Start and end point are equal")
+    x = _mul(d, 1.0 / length)
+    f, l = work_axes(x)
+    rot = (rotation or "TOP").upper()
+    v = {"TOP": f, "FRONT": _mul(l, -1), "BACK": l, "BELOW": _mul(f, -1)}.get(rot)
+    if v is None:
+        raise ValueError("Rotation '%s' (FRONT, TOP, BACK, BELOW)" % rotation)
+    u = _cross(v, x)
+    w, h = extents(outer)
+    ext_f, ext_l = (h, w) if rot in ("TOP", "BELOW") else (w, h)
+    pl = (plane or "MIDDLE").upper()
+    off_l = {"MIDDLE": 0.0, "LEFT": ext_l / 2.0, "RIGHT": -ext_l / 2.0}.get(pl)
+    dp = (depth or "MIDDLE").upper()
+    off_f = {"MIDDLE": 0.0, "FRONT": ext_f / 2.0, "BEHIND": -ext_f / 2.0}.get(dp)
+    if off_l is None:
+        raise ValueError("Position Plane '%s' (LEFT, MIDDLE, RIGHT)" % plane)
+    if off_f is None:
+        raise ValueError("Position Depth '%s' (MIDDLE, FRONT, BEHIND)" % depth)
+    off = _add(_mul(l, off_l + float(plane_offset or 0.0)), _mul(f, off_f + float(depth_offset or 0.0)))
+    a = float(rotation_offset or 0.0)
+    off, u, v = _rot(off, x, a), _rot(u, x, a), _rot(v, x, a)
+    return _add(start, off), u, v, x, length
+
+
+def fillet_points(points, radius, segments=8):
+    """Polyline with arcs of the given radius at the inner points (tangent length limited to half the shorter segment)."""
+    pts = [tuple(float(c) for c in p) for p in points]
+    if radius <= 0 or len(pts) < 3:
+        return pts
+    out = [pts[0]]
+    for i in range(1, len(pts) - 1):
+        p, a, b = pts[i], pts[i - 1], pts[i + 1]
+        d1, d2 = _sub(p, a), _sub(b, p)
+        l1, l2 = math.sqrt(_dot(d1, d1)), math.sqrt(_dot(d2, d2))
+        d1, d2 = _mul(d1, 1 / l1), _mul(d2, 1 / l2)
+        turn = math.acos(max(-1.0, min(1.0, _dot(d1, d2))))
+        if turn < 1e-6 or turn > math.pi - 1e-6:
+            out.append(p)
+            continue
+        r = min(radius, 0.5 * min(l1, l2) / math.tan(turn / 2))
+        tl = r * math.tan(turn / 2)
+        t1, t2 = _sub(p, _mul(d1, tl)), _add(p, _mul(d2, tl))
+        n = _unit(_sub(d2, d1))                     # towards the arc centre
+        c = _add(t1, _mul(n, r))
+        r1 = _sub(t1, c)
+        axis = _unit(_cross(d1, d2))
+        for k in range(segments + 1):
+            out.append(_add(c, _rot(r1, axis, math.degrees(turn) * k / segments)))
+    out.append(pts[-1])
+    return out
+
+
+def polybeam_rings(points, outer, inner=None, radius=0.0, rotation="TOP", rotation_offset=0.0, plane="MIDDLE",
+                   plane_offset=0.0, depth="MIDDLE", depth_offset=0.0):
+    """Rings of section points (global mm) at every vertex of the polyline, mitred at the corners:
+    (outer_rings, inner_rings or None)."""
+    pts = [tuple(float(c) for c in p) for p in points]
+    clean = [pts[0]]
+    for p in pts[1:]:
+        if _dot(_sub(p, clean[-1]), _sub(p, clean[-1])) > 1e-12:
+            clean.append(p)
+    pts = fillet_points(clean, float(radius or 0.0))
+    if len(pts) < 2:
+        raise ValueError("At least 2 different points required")
+    frames = [member_frame(pts[i], pts[i + 1], outer, rotation, rotation_offset, plane, plane_offset, depth, depth_offset)
+              for i in range(len(pts) - 1)]
+
+    def ring(loop, k):
+        if loop is None:
+            return None
+        seg = frames[min(k, len(frames) - 1)] if k == 0 else frames[k - 1]
+        o, u, v, w, length = seg
+        base = o if k == 0 else _add(o, _mul(w, length))
+        res = []
+        for x, y in loop:
+            p = _add(base, _add(_mul(u, x), _mul(v, y)))
+            if 0 < k < len(pts) - 1:
+                n = _unit(_add(w, frames[k][3]))    # mitre plane: normal = mean direction
+                vertex = base
+                s = -_dot(_sub(p, vertex), n) / _dot(w, n)
+                p = _add(p, _mul(w, s))
+            res.append(p)
+        return res
+
+    outer_rings = [ring(outer, k) for k in range(len(pts))]
+    inner_rings = [ring(inner, k) for k in range(len(pts))] if inner else None
+    return outer_rings, inner_rings
+
+
+def chamfer_outline(points, chamfers):
+    """Corner points with straight chamfers (size per corner, the list repeats its last value)."""
+    pts = [tuple(float(c) for c in p) for p in points]
+    ch = [float(c) for c in (chamfers or [])]
+    if not ch or all(c <= 0 for c in ch):
+        return pts
+    out = []
+    n = len(pts)
+    for i, p in enumerate(pts):
+        c = ch[min(i, len(ch) - 1)]
+        if c <= 0:
+            out.append(p)
+            continue
+        a, b = pts[i - 1], pts[(i + 1) % n]
+        da, db = _sub(a, p), _sub(b, p)
+        la, lb = math.sqrt(_dot(da, da)), math.sqrt(_dot(db, db))
+        out.append(_add(p, _mul(da, min(c, la / 2) / la)))
+        out.append(_add(p, _mul(db, min(c, lb / 2) / lb)))
+    return out
+
+
+def plate_solid(points, chamfers, thickness, depth="MIDDLE", depth_offset=0.0):
+    """(base points, extrusion vector) in global mm. Plate normal: global +Z for horizontal plates, otherwise from the
+    point order (right hand). Depth FRONT = plate on the normal side of the outline, BEHIND = opposite, MIDDLE = centred."""
+    pts = [tuple(float(c) for c in p) for p in points]
+    if len(pts) > 3 and _dot(_sub(pts[0], pts[-1]), _sub(pts[0], pts[-1])) < 1e-12:
+        pts = pts[:-1]
+    if len(pts) < 3:
+        raise ValueError("A plate needs at least 3 points")
+    n = [0.0, 0.0, 0.0]
+    for i in range(len(pts)):                       # Newell normal
+        c, d = pts[i], pts[(i + 1) % len(pts)]
+        n[0] += (c[1] - d[1]) * (c[2] + d[2])
+        n[1] += (c[2] - d[2]) * (c[0] + d[0])
+        n[2] += (c[0] - d[0]) * (c[1] + d[1])
+    n = _unit(tuple(n))
+    if abs(n[2]) > 1e-6 and n[2] < 0:
+        n = _mul(n, -1)
+    t = float(thickness)
+    dp = (depth or "MIDDLE").upper()
+    shift = {"MIDDLE": -t / 2.0, "FRONT": 0.0, "BEHIND": -t}.get(dp)
+    if shift is None:
+        raise ValueError("Position Depth '%s' (MIDDLE, FRONT, BEHIND)" % depth)
+    shift += float(depth_offset or 0.0)
+    base = [_add(p, _mul(n, shift)) for p in chamfer_outline(pts, chamfers)]
+    return base, _mul(n, t)
+

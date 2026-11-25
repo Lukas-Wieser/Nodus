@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json.Nodes;
 using Nodus.Core.Geometry;
 using Nodus.Core.Graph;
+using Nodus.Core.Hosting;
 using static Nodus.Bridge.BridgeJson;
 
 namespace Nodus.Bridge
@@ -44,29 +45,65 @@ namespace Nodus.Bridge
         }
     }
 
-    // ------------------------------------------------------------------ members and plates
+    // ------------------------------------------------------------------ parts (same ports and result as the Tekla nodes)
 
-    public abstract class BridgeMemberNode<TObj, TB> : BridgeBakeNode<TObj, TB> where TObj : class where TB : IBridgeBinding<TObj>, new()
+    /// <summary>
+    /// Inputs of Beam, Column, Poly Beam and Contour Plate. Order, names and defaults are those of the Tekla nodes, so a
+    /// .nodus file gives the same parts in every host (see Nodus.Core.Hosting.HostNodes). Placement rules (Plane, Rotation,
+    /// Depth and offsets) are implemented once in the shared section table (profiles.py, member_frame / plate_outline).
+    /// </summary>
+    internal static class PartInputs
     {
-        protected virtual string DefaultProfile => "HEA200";
-        protected virtual string DefaultMaterial => "S355";
-
-        protected void DefineMemberInputs()
+        public static void Define(Node n, Func<Type, string, string, string, Access, object, bool, InputPort> add, string profile, bool position = true)
         {
-            AddInput<string>("Profile", "Pr", "Catalogue profile (HEA200, HEB300, IPE240, ...) or parametric: R200x100, PL20*200, RHS200x100x8, CHS114.3x6, D60", Access.Item, DefaultProfile);
-            AddInput<double>("Rotation", "Rot", "Rotation of the profile around the member axis in degrees", Access.Item, 0.0, optional: true);
-            CommonInputs.Define(this, AddInput, DefaultMaterial);
+            add(typeof(string), "Profile", "Pr", "Profile, e.g. HEA300, PL20*200", Access.Item, profile, false);
+            add(typeof(string), "Material", "Mat", "Material grade", Access.Item, "S355JR", false);
+            add(typeof(string), "Class", "Cl", "Class (color)", Access.Item, "3", true);
+            add(typeof(string), "Name", "N", "Part name", Access.Item, null, true);
+            add(typeof(string), "Part Prefix", "PP", "Part numbering prefix", Access.Item, null, true);
+            add(typeof(string), "Assembly Prefix", "AP", "Assembly numbering prefix", Access.Item, null, true);
+            add(typeof(string), "Finish", "F", "Finish", Access.Item, null, true);
+            if (position)
+            {
+                add(typeof(PartPlane), "Position Plane", "PlP", "LEFT, MIDDLE, RIGHT", Access.Item, "MIDDLE", true);
+                add(typeof(double), "Plane Offset", "PlO", "Offset of the plane position", Access.Item, 0.0, true);
+                add(typeof(PartRotation), "Rotation", "Rot", "FRONT, TOP, BACK, BELOW", Access.Item, "TOP", true);
+                add(typeof(double), "Rotation Offset", "RotO", "Additional rotation in degrees", Access.Item, 0.0, true);
+                add(typeof(PartDepth), "Position Depth", "DeP", "MIDDLE, FRONT, BEHIND", Access.Item, "MIDDLE", true);
+                add(typeof(double), "Depth Offset", "DeO", "Offset of the depth position", Access.Item, 0.0, true);
+            }
         }
 
-        protected JsonObject MemberArgs(SolveAccess da, Point3 a, Point3 b)
+        public static void Apply(SolveAccess da, JsonObject a, bool position = true)
         {
-            var o = new JsonObject { ["start"] = J(a), ["end"] = J(b), ["profile"] = da.Get<string>("Profile"), ["rotation"] = da.GetOrDefault("Rotation", 0.0) };
-            CommonInputs.Apply(da, o);
-            return o;
+            a["profile"] = da.Get<string>("Profile");
+            var mat = da.Get<string>("Material");
+            if (!string.IsNullOrWhiteSpace(mat)) a["material"] = mat;
+            var props = new JsonObject();
+            if (da.TryGet<string>("Class", out var c) && !string.IsNullOrWhiteSpace(c))
+            {
+                props["Class"] = c;
+                var rgb = HostNodes.ClassColor(c);
+                if (rgb != null) a["color"] = new JsonArray(rgb[0], rgb[1], rgb[2]);
+            }
+            if (da.TryGet<string>("Name", out var n) && !string.IsNullOrWhiteSpace(n)) { props["PartName"] = n; a["label"] = n; }
+            if (da.TryGet<string>("Part Prefix", out var pp) && !string.IsNullOrWhiteSpace(pp)) props["PartPrefix"] = pp;
+            if (da.TryGet<string>("Assembly Prefix", out var ap) && !string.IsNullOrWhiteSpace(ap)) props["AssemblyPrefix"] = ap;
+            if (da.TryGet<string>("Finish", out var f) && !string.IsNullOrWhiteSpace(f)) props["Finish"] = f;
+            if (props.Count > 0) a["props"] = props;
+            if (position)
+            {
+                a["plane"] = (da.TryGet<PartPlane>("Position Plane", out var pl) ? pl : PartPlane.MIDDLE).ToString();
+                a["plane_offset"] = da.GetOrDefault("Plane Offset", 0.0);
+                a["rotation"] = (da.TryGet<PartRotation>("Rotation", out var r) ? r : PartRotation.TOP).ToString();
+                a["rotation_offset"] = da.GetOrDefault("Rotation Offset", 0.0);
+            }
+            a["depth"] = (da.TryGet<PartDepth>("Position Depth", out var d) ? d : PartDepth.MIDDLE).ToString();
+            a["depth_offset"] = da.GetOrDefault("Depth Offset", 0.0);
         }
     }
 
-    public abstract class BridgeBeamNode<TObj, TB> : BridgeMemberNode<TObj, TB> where TObj : class where TB : IBridgeBinding<TObj>, new()
+    public abstract class BridgeBeamNode<TObj, TB> : BridgeBakeNode<TObj, TB> where TObj : class where TB : IBridgeBinding<TObj>, new()
     {
         protected override string Command => "beam";
         protected override string OutputName => "Beam";
@@ -74,22 +111,26 @@ namespace Nodus.Bridge
         {
             AddInput<Point3>("Start", "S", "Start point");
             AddInput<Point3>("End", "E", "End point");
-            DefineMemberInputs();
+            PartInputs.Define(this, AddInput, "HEA300");
         }
         protected override object PreviewOf(SolveAccess da) => da.TryGet<Point3>(0, out var a) && da.TryGet<Point3>(1, out var b) ? new Line3(a, b) : null;
-        protected override JsonObject BuildArgs(SolveAccess da) => MemberArgs(da, da.Get<Point3>(0), da.Get<Point3>(1));
+        protected override JsonObject BuildArgs(SolveAccess da)
+        {
+            var o = new JsonObject { ["start"] = J(da.Get<Point3>(0)), ["end"] = J(da.Get<Point3>(1)) };
+            PartInputs.Apply(da, o);
+            return o;
+        }
     }
 
-    public abstract class BridgeColumnNode<TObj, TB> : BridgeMemberNode<TObj, TB> where TObj : class where TB : IBridgeBinding<TObj>, new()
+    public abstract class BridgeColumnNode<TObj, TB> : BridgeBakeNode<TObj, TB> where TObj : class where TB : IBridgeBinding<TObj>, new()
     {
         protected override string Command => "column";
         protected override string OutputName => "Column";
-        protected override string DefaultProfile => "HEB300";
         protected override void DefineInputs()
         {
             AddInput<Point3>("Base", "B", "Base point");
             AddInput<double>("Height", "H", "Column height (along global Z)", Access.Item, 3000.0);
-            DefineMemberInputs();
+            PartInputs.Define(this, AddInput, "HEB300");
         }
         protected override object PreviewOf(SolveAccess da) =>
             da.TryGet<Point3>(0, out var p) ? new Line3(p, new Point3(p.X, p.Y, p.Z + da.GetOrDefault(1, 3000.0))) : null;
@@ -98,7 +139,30 @@ namespace Nodus.Bridge
             var p = da.Get<Point3>(0);
             var h = da.Get<double>(1);
             if (Math.Abs(h) < 1e-9) throw new SkipIterationException("Height is 0.");
-            return MemberArgs(da, p, new Point3(p.X, p.Y, p.Z + h));
+            var o = new JsonObject { ["start"] = J(p), ["end"] = J(new Point3(p.X, p.Y, p.Z + h)) };
+            PartInputs.Apply(da, o);
+            return o;
+        }
+    }
+
+    public abstract class BridgePolyBeamNode<TObj, TB> : BridgeBakeNode<TObj, TB> where TObj : class where TB : IBridgeBinding<TObj>, new()
+    {
+        protected override string Command => "polybeam";
+        protected override string OutputName => "PolyBeam";
+        protected override void DefineInputs()
+        {
+            AddInput<Point3>("Points", "P", "Polybeam points", Access.List);
+            AddInput<double>("Chamfer Radius", "R", "Arc radius at the inner points (0 = none)", Access.Item, 0.0, optional: true);
+            PartInputs.Define(this, AddInput, "HEA300");
+        }
+        protected override object PreviewOf(SolveAccess da) { var p = da.GetList<Point3>(0); return p.Count > 1 ? new Polyline3(p) : null; }
+        protected override JsonObject BuildArgs(SolveAccess da)
+        {
+            var pts = da.GetList<Point3>(0);
+            if (pts.Count < 2) throw new SkipIterationException("At least 2 points required.");
+            var o = new JsonObject { ["points"] = J(pts), ["radius"] = da.GetOrDefault(1, 0.0) };
+            PartInputs.Apply(da, o);
+            return o;
         }
     }
 
@@ -108,10 +172,11 @@ namespace Nodus.Bridge
         protected override string OutputName => "Plate";
         protected override void DefineInputs()
         {
-            AddInput<Point3>("Points", "P", "Outline points (planar, at least 3)", Access.List);
-            AddInput<double>("Thickness", "T", "Plate thickness", Access.Item, 20.0);
-            AddInput<bool>("Flip", "F", "Extrude to the other side", Access.Item, false, optional: true);
-            CommonInputs.Define(this, AddInput, "S355");
+            AddInput<Point3>("Outline", "P", "Corner points (or polyline vertices)", Access.List);
+            AddInput<double>("Chamfer", "C", "Chamfer size per corner (list repeats, 0 = none)", Access.List, 0.0, optional: true);
+            PartInputs.Define(this, AddInput, "PL20", position: false);
+            AddInput<PartDepth>("Position Depth", "DeP", "MIDDLE, FRONT, BEHIND", Access.Item, "MIDDLE", true);
+            AddInput<double>("Depth Offset", "DeO", "Offset of the depth position", Access.Item, 0.0, true);
         }
         protected override object PreviewOf(SolveAccess da)
         {
@@ -121,10 +186,68 @@ namespace Nodus.Bridge
         protected override JsonObject BuildArgs(SolveAccess da)
         {
             var pts = da.GetList<Point3>(0);
+            if (pts.Count > 3 && pts[0].EpsilonEquals(pts[pts.Count - 1])) pts.RemoveAt(pts.Count - 1);
             if (pts.Count < 3) throw new SkipIterationException("At least 3 points required.");
-            var a = new JsonObject { ["points"] = J(pts), ["thickness"] = da.Get<double>(1), ["flip"] = da.GetOrDefault(2, false) };
-            CommonInputs.Apply(da, a);
+            var a = new JsonObject { ["points"] = J(pts), ["chamfers"] = new JsonArray(da.GetList<double>(1).Select(c => (JsonNode)c).ToArray()) };
+            PartInputs.Apply(da, a, position: false);
             return a;
+        }
+    }
+
+    // ------------------------------------------------------------------ position pickers (same as the Tekla presets)
+
+    public abstract class BridgePresetNode : Nodus.Core.Nodes.ValuePickerNode
+    {
+        public override bool FixedItems => true;
+        protected void FromEnum<T>(string defaultValue) where T : struct
+        {
+            var names = Enum.GetNames(typeof(T));
+            SetItems(names.Select(n => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(n.ToLowerInvariant()) + "=" + n).ToArray());
+            SelectedIndex = Math.Max(0, Array.IndexOf(names, defaultValue));
+        }
+    }
+
+    public abstract class BridgePlanePreset : BridgePresetNode { protected BridgePlanePreset() => FromEnum<PartPlane>("MIDDLE"); }
+    public abstract class BridgeRotationPreset : BridgePresetNode { protected BridgeRotationPreset() => FromEnum<PartRotation>("TOP"); }
+    public abstract class BridgeDepthPreset : BridgePresetNode { protected BridgeDepthPreset() => FromEnum<PartDepth>("MIDDLE"); }
+
+    public abstract class BridgeClassPreset : BridgePresetNode
+    {
+        protected BridgeClassPreset()
+        {
+            SetItems("1 Grey=1", "2 Red=2", "3 Green=3", "4 Blue=4", "5 Cyan=5", "6 Yellow=6", "7 Magenta=7",
+                     "8 Brown=8", "9 Dark green=9", "10 Dark blue=10", "11 Forest green=11", "12 Orange=12", "13 Light grey=13", "14 Dark grey=14",
+                     "99 Invisible=99");
+            SelectedIndex = 2;
+        }
+    }
+
+    public abstract class BridgePartPositionNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<PartPlane>("Plane", "Pl", "LEFT, MIDDLE, RIGHT", Access.Item, "MIDDLE", true);
+            AddInput<double>("Plane Offset", "PlO", "Offset of the plane position", Access.Item, 0.0, true);
+            AddInput<PartRotation>("Rotation", "Rot", "FRONT, TOP, BACK, BELOW", Access.Item, "TOP", true);
+            AddInput<double>("Rotation Offset", "RotO", "Additional rotation in degrees", Access.Item, 0.0, true);
+            AddInput<PartDepth>("Depth", "De", "MIDDLE, FRONT, BEHIND", Access.Item, "MIDDLE", true);
+            AddInput<double>("Depth Offset", "DeO", "Offset of the depth position", Access.Item, 0.0, true);
+            AddOutput<PartPlane>("Position Plane", "PlP", "To 'Position Plane'");
+            AddOutput<double>("Plane Offset", "PlO", "To 'Plane Offset'");
+            AddOutput<PartRotation>("Rotation", "Rot", "To 'Rotation'");
+            AddOutput<double>("Rotation Offset", "RotO", "To 'Rotation Offset'");
+            AddOutput<PartDepth>("Position Depth", "DeP", "To 'Position Depth'");
+            AddOutput<double>("Depth Offset", "DeO", "To 'Depth Offset'");
+        }
+
+        protected override void Solve(SolveAccess da)
+        {
+            da.Set(0, da.Get<PartPlane>(0));
+            da.Set(1, da.GetOrDefault(1, 0.0));
+            da.Set(2, da.Get<PartRotation>(2));
+            da.Set(3, da.GetOrDefault(3, 0.0));
+            da.Set(4, da.Get<PartDepth>(4));
+            da.Set(5, da.GetOrDefault(5, 0.0));
         }
     }
 

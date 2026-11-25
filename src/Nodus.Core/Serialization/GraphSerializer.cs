@@ -285,6 +285,7 @@ namespace Nodus.Core.Serialization
                 var type = (string)jn["type"];
                 Node node;
                 if (type != null && LegacyIds.TryGetValue(type, out var renamed)) type = renamed;
+                type = Nodus.Core.Hosting.HostNodes.Resolve(type);     // same node of another host program
                 try { node = NodeRegistry.Create(type); }
                 catch (Exception ex)
                 {
