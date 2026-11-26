@@ -89,8 +89,8 @@ namespace Nodus.Blender
         {
             var c = BlenderContext.Connection;
             var ok = c.IsConnected;
-            detail = ok ? new BlenderBinding().Describe(c.LastPing) : c.LastError;
-            return ok;
+            detail = ok ? c.VersionProblem ?? new BlenderBinding().Describe(c.LastPing) : c.LastError;
+            return ok && c.VersionProblem == null;
         }
 
         public override string Diagnostics()
@@ -171,11 +171,17 @@ namespace Nodus.Blender
             return HostProgram.Find("NODUS_BLENDER_EXE", cands, "blender");
         }
 
+        /// <summary>Updates installed copies of the addon (start of Nodus4Blender).</summary>
+        public static List<string> UpdateInstalled() =>
+            HostProgram.UpdateInstalled(typeof(BlenderInstaller).Assembly, "nodus_bridge/",
+                AddonFolders().Select(f => Path.Combine(f, "nodus_bridge")).Where(d => File.Exists(Path.Combine(d, "bridge.py"))));
+
+        /// <summary>Starts Blender with the bridge and an empty scene (no default cube, camera or light).</summary>
         public static string StartBlender()
         {
             var exe = FindBlender();
             if (exe == null) return "Blender not found. Set NODUS_BLENDER_EXE to the Blender program (blender.exe or /usr/bin/blender).";
-            return HostProgram.Start(exe, "--addons nodus_bridge");
+            return HostProgram.Start(exe, "--addons nodus_bridge --python-expr \"import nodus_bridge.bridge as b; b.empty_scene()\"");
         }
     }
 }

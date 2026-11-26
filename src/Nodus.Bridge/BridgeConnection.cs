@@ -45,9 +45,25 @@ namespace Nodus.Bridge
             }
         }
 
+        /// <summary>Bridge addon version this Nodus needs (python: VERSION in nodus_bridge.py / bridge.py). Raise it with every protocol change.</summary>
+        public const string RequiredBridgeVersion = "0.2.0";
+
+        /// <summary>Error text when the connected addon is older than <see cref="RequiredBridgeVersion"/>, else null.</summary>
+        public string VersionProblem
+        {
+            get
+            {
+                var v = (string)LastPing?["bridge"];
+                if (v == null || !Version.TryParse(v, out var have) || have >= Version.Parse(RequiredBridgeVersion)) return null;
+                return $"The Nodus bridge addon in {AppName} is outdated ({v}, needs {RequiredBridgeVersion}). " +
+                       $"Use Solution > {AppName}: install bridge addon, then restart {AppName}.";
+            }
+        }
+
         public void EnsureConnected()
         {
             if (!IsConnected) throw new InvalidOperationException($"No connection to {AppName}. {StartHint} {LastError}");
+            if (VersionProblem is string vp) throw new InvalidOperationException(vp);
         }
 
         public JsonNode Call(string cmd, JsonObject args = null)
