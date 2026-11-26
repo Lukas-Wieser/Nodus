@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Nodus: eine Anwendung fuer alle Host-Programme (Tekla Structures, FreeCAD, Blender), Editor = Avalonia.
+    net48  = Windows-Build mit Tekla (die Tekla Open API gibt es nur fuer .NET Framework) + FreeCAD + Blender
+    net8.0 = Linux / macOS / Windows ohne Tekla. Unter Linux wird nur net8.0 gebaut.
+    Der Host wird beim Start gewaehlt (Startfenster, Solution > Host program, oder Argument: Nodus -\-host blender).
+  -->
+  <PropertyGroup>
+    <TargetFrameworks Condition="'$(OS)' == 'Windows_NT'">net48;net8.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(OS)' != 'Windows_NT'">net8.0</TargetFrameworks>
+    <RootNamespace>NodusApp</RootNamespace>
+    <AssemblyName>Nodus</AssemblyName>
+    <ApplicationIcon>..\Nodus.Editor\Assets\nodus.ico</ApplicationIcon>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net48'">
+    <OutputType>WinExe</OutputType>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationManifest>..\Nodus.Editor\app.manifest</ApplicationManifest>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0'">
+    <OutputType Condition="'$(OS)' == 'Windows_NT'">WinExe</OutputType>
+    <OutputType Condition="'$(OS)' != 'Windows_NT'">Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nodus.Editor.Avalonia\Nodus.Editor.Avalonia.csproj" />
+    <ProjectReference Include="..\Nodus.FreeCAD\Nodus.FreeCAD.csproj" />
+    <ProjectReference Include="..\Nodus.Blender\Nodus.Blender.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <!-- Tekla-Bibliothek: Nodus.Tekla.dll wird mitkopiert, die Tekla-DLLs selbst nicht (TeklaAssemblyResolver) -->
+    <ProjectReference Include="..\Nodus.Tekla\Nodus.Tekla.csproj" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>TeklaBinDir</_Parameter1>
+      <_Parameter2>$(TeklaBinDir)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'net48'">
+    <Compile Remove="TeklaAssemblyResolver.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Addons zusaetzlich als Dateien neben der exe (manuelle Installation) -->
+    <None Include="..\..\freecad\NodusBridge\*.py" Link="FreeCAD\NodusBridge\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\blender\nodus_bridge\*.py" Link="Blender\nodus_bridge\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

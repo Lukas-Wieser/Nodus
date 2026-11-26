@@ -1,4 +1,4 @@
-# Nodus bridge – Blender addon that lets Nodus4Blender control this Blender over a local socket (127.0.0.1).
+# Nodus bridge – Blender addon that lets Nodus control this Blender over a local socket (127.0.0.1).
 # Install: Edit > Preferences > Add-ons > Install... (zip of this folder) or copy the folder into
 # <Blender config>/scripts/addons and enable "Nodus Bridge". The bridge starts when the addon is enabled.
 
@@ -8,7 +8,7 @@ bl_info = {
     "version": (0, 2, 0),
     "blender": (3, 6, 0),
     "location": "Starts automatically; View3D > Sidebar > Nodus",
-    "description": "Connects Nodus4Blender (visual programming) to Blender over 127.0.0.1",
+    "description": "Connects Nodus (visual programming) to Blender over 127.0.0.1",
     "category": "Interface",
 }
 

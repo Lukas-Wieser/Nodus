@@ -1,5 +1,5 @@
 # Nodus bridge for FreeCAD
-# A small JSON-over-TCP server that lets Nodus4FreeCAD create, change, query and delete objects
+# A small JSON-over-TCP server that lets Nodus create, change, query and delete objects
 # in the running FreeCAD. One request per line: {"id":1,"cmd":"beam","args":{...}}
 # answer per line: {"id":1,"ok":true,"result":...} or {"id":1,"ok":false,"error":"..."}.
 #

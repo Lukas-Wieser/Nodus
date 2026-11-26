@@ -10,7 +10,7 @@ using Nodus.Core.Hosting;
 
 namespace Nodus.FreeCAD
 {
-    /// <summary>Host adapter of Nodus4FreeCAD.</summary>
+    /// <summary>Host adapter of Nodus.</summary>
     public sealed class FreeCadHost : HostAdapterBase
     {
         public override string Name => "FreeCAD";
@@ -84,7 +84,7 @@ namespace Nodus.FreeCAD
             return dir + $" ({n} files)";
         }
 
-        /// <summary>Updates installed copies of the addon (start of Nodus4FreeCAD).</summary>
+        /// <summary>Updates installed copies of the addon (start of Nodus).</summary>
         public static List<string> UpdateInstalled() =>
             HostProgram.UpdateInstalled(typeof(BridgeInstaller).Assembly, "NodusBridge/",
                 ModFolders().Select(f => Path.Combine(f, "NodusBridge")).Where(d => File.Exists(Path.Combine(d, "nodus_bridge.py"))));

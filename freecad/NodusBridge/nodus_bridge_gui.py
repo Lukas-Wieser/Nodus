@@ -10,7 +10,7 @@ def _params():
 
 class _StartBridge:
     def GetResources(self):
-        return {"MenuText": "Start Nodus bridge", "ToolTip": "Lets Nodus4FreeCAD control this FreeCAD (127.0.0.1)"}
+        return {"MenuText": "Start Nodus bridge", "ToolTip": "Lets Nodus control this FreeCAD (127.0.0.1)"}
 
     def Activated(self):
         import nodus_bridge
@@ -23,7 +23,7 @@ class _StartBridge:
 
 class _StopBridge:
     def GetResources(self):
-        return {"MenuText": "Stop Nodus bridge", "ToolTip": "Stops the connection to Nodus4FreeCAD"}
+        return {"MenuText": "Stop Nodus bridge", "ToolTip": "Stops the connection to Nodus"}
 
     def Activated(self):
         import nodus_bridge

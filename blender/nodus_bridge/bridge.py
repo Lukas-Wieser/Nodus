@@ -1,5 +1,5 @@
 # Nodus bridge for Blender
-# JSON-over-TCP server that lets Nodus4Blender create, change, query and delete objects in the running Blender.
+# JSON-over-TCP server that lets Nodus create, change, query and delete objects in the running Blender.
 # One request per line: {"id":1,"cmd":"beam","args":{...}} -> {"id":1,"ok":true,"result":...} / {"ok":false,"error":"..."}
 #
 # GUI: the socket runs in threads, commands run on Blender's main thread (bpy.app.timers).

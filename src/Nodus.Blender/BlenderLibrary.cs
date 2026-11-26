@@ -78,7 +78,7 @@ namespace Nodus.Blender
         public string Describe(JsonNode p) => $"Blender {(string)p?["blender"]}, bridge {(string)p?["bridge"]}{((bool?)p?["gui"] == false ? " (background)" : "")}";
     }
 
-    /// <summary>Host adapter of Nodus4Blender.</summary>
+    /// <summary>Host adapter of Nodus.</summary>
     public sealed class BlenderHost : HostAdapterBase
     {
         public override string Name => "Blender";
@@ -171,7 +171,7 @@ namespace Nodus.Blender
             return HostProgram.Find("NODUS_BLENDER_EXE", cands, "blender");
         }
 
-        /// <summary>Updates installed copies of the addon (start of Nodus4Blender).</summary>
+        /// <summary>Updates installed copies of the addon (start of Nodus).</summary>
         public static List<string> UpdateInstalled() =>
             HostProgram.UpdateInstalled(typeof(BlenderInstaller).Assembly, "nodus_bridge/",
                 AddonFolders().Select(f => Path.Combine(f, "nodus_bridge")).Where(d => File.Exists(Path.Combine(d, "bridge.py"))));

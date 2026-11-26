@@ -9,7 +9,7 @@
   <!--
     Tekla Open API: Standard = direkte Referenz auf die DLLs der lokalen Tekla-Installation ($(TeklaBinDir)),
     damit die Anwendung exakt die Version des laufenden Tekla verwendet. Private=false: nichts wird kopiert,
-    zur Laufzeit laedt Nodus4Tekla/TeklaAssemblyResolver.cs die DLLs aus der Installation.
+    zur Laufzeit laedt src/Nodus/TeklaAssemblyResolver.cs die DLLs aus der Installation.
     Ohne Installation (z.B. Build-Server) wird nur zum Kompilieren gegen das NuGet-Paket gebaut.
   -->
   <PropertyGroup>
