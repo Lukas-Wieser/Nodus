@@ -60,6 +60,15 @@ namespace Nodus.Core.Serialization
         public static object Read(JsonNode node)
         {
             if (node == null) return null;
+            // bare values (older .gh imports wrote e.g. "LEFT" instead of {"t":"str","v":"LEFT"})
+            if (node is JsonValue jv)
+            {
+                if (jv.TryGetValue<string>(out var str)) return str;
+                if (jv.TryGetValue<bool>(out var bo)) return bo;
+                if (jv.TryGetValue<int>(out var iv)) return iv;
+                if (jv.TryGetValue<double>(out var dv)) return dv;
+                return jv.ToJsonString();
+            }
             var tag = (string)node["t"];
             var v = (string)node["v"];
             Handler h;

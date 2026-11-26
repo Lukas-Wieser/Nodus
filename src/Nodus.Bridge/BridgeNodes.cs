@@ -251,6 +251,130 @@ namespace Nodus.Bridge
         }
     }
 
+    // ------------------------------------------------------------------ bundled attributes / position (same as the Tekla nodes)
+
+    /// <summary>Bundled part attributes (host neutral counterpart of the Tekla 'Part Attributes' value).</summary>
+    public sealed class BridgePartAttributes
+    {
+        public string Name, Profile, Material, Finish, Class;
+        public int Phase;
+        public List<string> UserAttributes = new List<string>();
+        public override string ToString() => $"Part Attributes ({Name ?? "-"}, {Profile ?? "-"}, {Material ?? "-"}, Class {Class ?? "-"})";
+    }
+
+    /// <summary>Bundled part position (plane, rotation, depth and offsets).</summary>
+    public sealed class BridgePartPositionValue
+    {
+        public PartPlane Plane = PartPlane.MIDDLE;
+        public PartRotation Rotation = PartRotation.TOP;
+        public PartDepth Depth = PartDepth.MIDDLE;
+        public double PlaneOffset, RotationOffset, DepthOffset;
+        public override string ToString() => $"Position ({Plane} {PlaneOffset:0.#}, {Rotation} {RotationOffset:0.#}°, {Depth} {DepthOffset:0.#})";
+    }
+
+    public abstract class BridgePartAttributesNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<string>("Name", "N", "Part name", Access.Item, null, optional: true);
+            AddInput<string>("Profile", "Pr", "Profile", Access.Item, null, optional: true);
+            AddInput<string>("Material", "Mat", "Material", Access.Item, null, optional: true);
+            AddInput<string>("Finish", "F", "Finish", Access.Item, null, optional: true);
+            AddInput<string>("Class", "Cl", "Class", Access.Item, null, optional: true);
+            AddInput<int>("Phase", "Ph", "Phase number (0 = do not change)", Access.Item, 0, optional: true);
+            AddInput<string>("User Attributes", "UDA", "NAME=VALUE per item", Access.List, null, optional: true);
+            AddOutput<BridgePartAttributes>("Attributes", "A", "Part attributes");
+        }
+
+        protected override void Solve(SolveAccess da)
+        {
+            var a = new BridgePartAttributes();
+            if (da.TryGet<string>(0, out var n)) a.Name = n;
+            if (da.TryGet<string>(1, out var p)) a.Profile = p;
+            if (da.TryGet<string>(2, out var m)) a.Material = m;
+            if (da.TryGet<string>(3, out var f)) a.Finish = f;
+            if (da.TryGet<string>(4, out var c)) a.Class = c;
+            a.Phase = da.GetOrDefault(5, 0);
+            foreach (var u in da.GetList<string>(6)) if (!string.IsNullOrWhiteSpace(u)) a.UserAttributes.Add(u);
+            da.Set(0, a);
+        }
+    }
+
+    public abstract class BridgePositionSettingsNode : Node
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<PartPlane>("Plane", "Pl", "LEFT, MIDDLE, RIGHT", Access.Item, "MIDDLE", true);
+            AddInput<double>("Plane Offset", "PlO", "Offset in mm", Access.Item, 0.0, true);
+            AddInput<PartRotation>("Rotation", "Rot", "FRONT, TOP, BACK, BELOW", Access.Item, "TOP", true);
+            AddInput<double>("Rotation Offset", "RotO", "Additional rotation in degrees", Access.Item, 0.0, true);
+            AddInput<PartDepth>("Depth", "De", "MIDDLE, FRONT, BEHIND", Access.Item, "MIDDLE", true);
+            AddInput<double>("Depth Offset", "DeO", "Offset in mm", Access.Item, 0.0, true);
+            AddOutput<BridgePartPositionValue>("Position", "P", "Position settings");
+        }
+
+        protected override void Solve(SolveAccess da)
+        {
+            var p = new BridgePartPositionValue();
+            if (da.TryGet<PartPlane>(0, out var pl)) p.Plane = pl;
+            p.PlaneOffset = da.GetOrDefault(1, 0.0);
+            if (da.TryGet<PartRotation>(2, out var r)) p.Rotation = r;
+            p.RotationOffset = da.GetOrDefault(3, 0.0);
+            if (da.TryGet<PartDepth>(4, out var d)) p.Depth = d;
+            p.DepthOffset = da.GetOrDefault(5, 0.0);
+            da.Set(0, p);
+        }
+    }
+
+    /// <summary>Beam along a line with bundled attributes and position (same ports and result as the Tekla node).</summary>
+    public abstract class BridgeBeamFromLineNode<TObj, TB> : BridgeBakeNode<TObj, TB> where TObj : class where TB : IBridgeBinding<TObj>, new()
+    {
+        protected override string Command => "beam";
+        protected override string OutputName => "Beam";
+        protected override void DefineInputs()
+        {
+            AddInput<Line3>("Line", "L", "Beam axis (start → end)");
+            AddInput<string>("Profile", "Pr", "Profile (overrides the attributes)", Access.Item, null, optional: true);
+            AddInput<BridgePartAttributes>("Attributes", "A", "From 'Part Attributes'", Access.Item, null, optional: true);
+            AddInput<BridgePartPositionValue>("Position", "P", "From 'Position Settings'", Access.Item, null, optional: true);
+        }
+        protected override object PreviewOf(SolveAccess da) => da.TryGet<Line3>(0, out var l) ? l : null;
+        protected override JsonObject BuildArgs(SolveAccess da)
+        {
+            var l = da.Get<Line3>(0);
+            da.TryGet<BridgePartAttributes>(2, out var a);
+            var profile = da.TryGet<string>(1, out var pr) && !string.IsNullOrEmpty(pr) ? pr : a?.Profile;
+            var o = new JsonObject
+            {
+                ["start"] = J(l.Start), ["end"] = J(l.End),
+                ["profile"] = string.IsNullOrEmpty(profile) ? "HEA300" : profile,
+                ["material"] = string.IsNullOrEmpty(a?.Material) ? "S355JR" : a.Material,
+            };
+            var props = new JsonObject();
+            if (!string.IsNullOrWhiteSpace(a?.Class))
+            {
+                props["Class"] = a.Class;
+                var rgb = HostNodes.ClassColor(a.Class);
+                if (rgb != null) o["color"] = new JsonArray(rgb[0], rgb[1], rgb[2]);
+            }
+            if (!string.IsNullOrWhiteSpace(a?.Name)) { props["PartName"] = a.Name; o["label"] = a.Name; }
+            if (!string.IsNullOrWhiteSpace(a?.Finish)) props["Finish"] = a.Finish;
+            if (a != null && a.Phase > 0) props["Phase"] = a.Phase.ToString(CultureInfo.InvariantCulture);
+            if (a != null)
+                foreach (var u in a.UserAttributes)
+                {
+                    var i = u.IndexOf('=');
+                    if (i > 0) props[u.Substring(0, i).Trim()] = u.Substring(i + 1).Trim();
+                }
+            if (props.Count > 0) o["props"] = props;
+            var p = da.TryGet<BridgePartPositionValue>(3, out var pv) && pv != null ? pv : new BridgePartPositionValue();
+            o["plane"] = p.Plane.ToString(); o["plane_offset"] = p.PlaneOffset;
+            o["rotation"] = p.Rotation.ToString(); o["rotation_offset"] = p.RotationOffset;
+            o["depth"] = p.Depth.ToString(); o["depth_offset"] = p.DepthOffset;
+            return o;
+        }
+    }
+
     // ------------------------------------------------------------------ solids
 
     public abstract class BridgeSolidNode<TObj, TB> : BridgeBakeNode<TObj, TB> where TObj : class where TB : IBridgeBinding<TObj>, new()

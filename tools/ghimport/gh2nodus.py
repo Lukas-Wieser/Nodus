@@ -348,7 +348,7 @@ def tekla_position_switch(ctx, o, n):
     for k, table, v in ((0, SWITCH_PLANE, sw[0]), (4, SWITCH_DEPTH, sw[1])):
         p = o['inputs'][k] if k < len(o['inputs']) else None
         if p is not None and not p['sources'] and not pdata_json(p.get('pdata')) and v in table:
-            ctx.set_data(n, k, {'{0}': [table[v]]})
+            ctx.set_data(n, k, {'{0}': [{'t': 'str', 'v': table[v]}]})
 
 
 def placeholder(ctx, o, reason='no counterpart'):

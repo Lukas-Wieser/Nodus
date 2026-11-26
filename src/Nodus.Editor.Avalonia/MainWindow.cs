@@ -32,7 +32,7 @@ namespace Nodus.Editor.Avalonia
         public NodeRibbon Ribbon => _ribbon;
         private PreviewView _preview;
         private Grid _side;
-        private string _file;
+        private string _file, _suggestedName;
 
         public MainWindow()
         {
@@ -120,6 +120,8 @@ namespace Nodus.Editor.Avalonia
             file.Items.Add(M("_Save", () => _ = Save(false), "Ctrl+S"));
             file.Items.Add(M("Save _As…", () => _ = Save(true), "Ctrl+Shift+S"));
             file.Items.Add(new Separator());
+            file.Items.Add(M("_Import .gh file…", () => _ = ImportGh(), "Ctrl+I"));
+            file.Items.Add(new Separator());
             file.Items.Add(M("E_xit", Close));
             menu.Items.Add(file);
 
@@ -138,7 +140,8 @@ namespace Nodus.Editor.Avalonia
             edit.Items.Add(M("_Delete", _canvas.DeleteSelection, "Delete"));
             edit.Items.Add(M("Select _all", () => _canvas.SetSelection(_canvas.Graph.Nodes.ToArray()), "Ctrl+A"));
             edit.Items.Add(new Separator());
-            edit.Items.Add(M("Create _custom node from selection…", () => _ = ComponentEditing.CreateFromSelection(this, _canvas), "Ctrl+G"));
+            edit.Items.Add(M("_Group selection…", _canvas.GroupSelection, "Ctrl+G"));
+            edit.Items.Add(M("Create _custom node from selection…", () => _ = ComponentEditing.CreateFromSelection(this, _canvas), "Ctrl+Shift+G"));
             edit.Items.Add(M("_Edit custom node…", () => { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _ = ComponentEditing.Edit(this, _canvas, cn); }));
             edit.Items.Add(M("Unpack custom node", () => { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _canvas.Unpack(cn); }));
             edit.Items.Add(M("Export custom node…", () => { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _ = ComponentEditing.Export(this, cn.Definition); }));
@@ -159,6 +162,21 @@ namespace Nodus.Editor.Avalonia
             view.Items.Add(showRibbon);
             view.Items.Add(M("_Search nodes", () => { _ribbon.IsVisible = true; _ribbon.FocusSearch(); }, "Ctrl+F"));
             view.Items.Add(M("3D: _fit", () => _preview.Surface.Fit()));
+            view.Items.Add(new Separator());
+            var modes = M("_Colour mode");
+            var modeItems = new List<(MenuItem, string)>();
+            foreach (var (text, mode) in new[] { ("_Dark", "dark"), ("_Light", "light"), ("_Custom colours…", "user") })
+            {
+                var mi = M(text, () => _ = SetColorMode(mode));
+                mi.ToggleType = MenuItemToggleType.Radio;
+                mi.GroupName = "colormode";
+                modes.Items.Add(mi);
+                modeItems.Add((mi, mode));
+            }
+            void SyncModes() { foreach (var (mi, mode) in modeItems) mi.IsChecked = ColorSettings.Mode == mode; }
+            SyncModes();
+            ColorSettings.Changed += SyncModes;
+            view.Items.Add(modes);
             menu.Items.Add(view);
 
             var hostName = Host.Current.Name;
@@ -209,7 +227,7 @@ namespace Nodus.Editor.Avalonia
                 "Right click on node: rename, enable, duplicate, delete, node commands\n" +
                 "Middle/right drag: pan, wheel: zoom, F: zoom to fit\n" +
                 "Double click on header: rename, on slider: exact values, on panel: edit text, on script / custom node: open its editor\n" +
-                "Ctrl+G: custom node from selection, 3D preview: left drag rotate, right drag pan, wheel zoom\n" +
+                "Ctrl+G: group selection, Ctrl+Shift+G: custom node from selection, 3D preview: left drag rotate, right drag pan, wheel zoom\n" +
                 "Ctrl+Z / Ctrl+Y: undo / redo, F5: recompute, Ctrl+S: save")));
             menu.Items.Add(help);
             return menu;
@@ -224,7 +242,8 @@ namespace Nodus.Editor.Avalonia
             else if (ctrl && e.Key == Key.N) { _ = New(); e.Handled = true; }
             else if (ctrl && e.Key == Key.Space) { ShowAddNode(_canvas.ScreenCenterWorld); e.Handled = true; }
             else if (e.Key == Key.F5) { _canvas.Recompute(); e.Handled = true; }
-            else if (ctrl && e.Key == Key.G) { _ = ComponentEditing.CreateFromSelection(this, _canvas); e.Handled = true; }
+            else if (ctrl && e.Key == Key.G && (e.KeyModifiers & KeyModifiers.Shift) != 0) { _ = ComponentEditing.CreateFromSelection(this, _canvas); e.Handled = true; }
+            else if (ctrl && e.Key == Key.G) { _canvas.GroupSelection(); e.Handled = true; }
         }
 
         private void SetAutoSolve(bool on)
@@ -354,7 +373,89 @@ namespace Nodus.Editor.Avalonia
         {
             try
             {
-                var res = GraphSerializer.Load(path);
+                if (await ShowGraph(GraphSerializer.Load(path), askModelWriters)) { _file = path; _suggestedName = null; UpdateTitle(); }
+            }
+            catch (Exception ex) { await Info("Open failed", ex.Message); }
+        }
+
+        /// <summary>Dark, light or own canvas / node colours (dialog); stored in user-settings.json.</summary>
+        private async Task SetColorMode(string mode)
+        {
+            if (mode != "user") { ColorSettings.Set(mode); RefreshColors(); return; }
+            var canvas = new TextBox { Text = ColorSettings.UserCanvas, Width = 120 };
+            var node = new TextBox { Text = ColorSettings.UserNode, Width = 120 };
+            Border Swatch(TextBox box)
+            {
+                var sw = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(3), BorderBrush = EditorTheme.NodeBorder, BorderThickness = new Thickness(1) };
+                void Upd() => sw.Background = EditorTheme.TryColor(box.Text, out var c) ? new SolidColorBrush(c) : null;
+                box.TextChanged += (s, e) => Upd();
+                Upd();
+                return sw;
+            }
+            var presets = new WrapPanel { Width = 340 };
+            foreach (var (c, n) in new[] { ("#2A3B4C", "#34495E"), ("#1E2A1E", "#2E3B2E"), ("#3B2A2A", "#4A3535"), ("#F2EFE6", "#FFFFFF"), ("#DCE6F0", "#F5F8FB"), ("#303030", "#E0E0E0") })
+            {
+                var b = new Button { Width = 50, Height = 26, Margin = new Thickness(0, 0, 6, 6), Padding = new Thickness(0),
+                    Content = new Border { Background = EditorTheme.B(c), Child = new Border { Background = EditorTheme.B(n), Width = 20, Height = 12, CornerRadius = new CornerRadius(2) } } };
+                b.Click += (s, e) => { canvas.Text = c; node.Text = n; };
+                presets.Children.Add(b);
+            }
+            StackPanel Row(string label, TextBox box) => new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { new TextBlock { Text = label, Width = 110, VerticalAlignment = VerticalAlignment.Center }, box, Swatch(box) } };
+            var content = new StackPanel { Spacing = 8, Children = {
+                new TextBlock { Text = "Colours as #RRGGBB. The menus switch to light when the canvas colour is light." },
+                Row("Canvas", canvas), Row("Node body", node), new TextBlock { Text = "Presets", Margin = new Thickness(0, 6, 0, 0) }, presets } };
+            if (await Dialogs.Dialog(this, "Nodus – custom colours", content, new[] { "OK", "Cancel" }) != 0) return;
+            if (!EditorTheme.TryColor(canvas.Text, out _) || !EditorTheme.TryColor(node.Text, out _)) { await Info("Nodus", "Colours not understood – use #RRGGBB."); return; }
+            ColorSettings.Set("user", canvas.Text.Trim(), node.Text.Trim());
+            RefreshColors();
+        }
+
+        private void RefreshColors()
+        {
+            _canvas.InvalidateVisual();
+            _preview.InvalidateVisual();
+            _preview.Surface.InvalidateVisual();
+        }
+
+        private static readonly FilePickerFileType GhType = new FilePickerFileType(".gh definition") { Patterns = new[] { "*.gh" } };
+
+        /// <summary>Converts a .gh definition (see tools/ghimport) and opens the result as a new, unsaved graph.</summary>
+        private async Task ImportGh()
+        {
+            if (!await ConfirmDiscard()) return;
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Import .gh file", FileTypeFilter = new[] { GhType, FilePickerFileTypes.All } });
+            var path = files.FirstOrDefault()?.TryGetLocalPath();
+            if (path != null) await ImportGhFile(path);
+        }
+
+        /// <summary>Converts <paramref name="path"/> (.gh) and shows it as a new graph; <paramref name="ask"/> = false: no questions (tests).</summary>
+        public async Task ImportGhFile(string path, bool ask = true)
+        {
+            Nodus.GhImport.ConvertResult r;
+            try { r = await Task.Run(() => Nodus.GhImport.Converter.ConvertFile(path)); }
+            catch (Exception ex) { await Info("Import failed", ex.Message); return; }
+            try
+            {
+                if (!await ShowGraph(GraphSerializer.Deserialize(r.Json), askModelWriters: ask, showWarnings: ask)) return;
+                _file = null;
+                _suggestedName = Path.GetFileNameWithoutExtension(path) + ".nodus";
+                _canvas.IsDirty = true;
+                UpdateTitle();
+                var report = Path.ChangeExtension(path, null) + ".import-report.md";
+                if (ask && await Ask("Nodus – import",
+                        $"Imported {Path.GetFileName(path)}\n\nObjects read: {r.Objects}\nTop-level nodes: {r.Nodes}, wires: {r.Wires}, groups: {r.Groups}\n" +
+                        $"Custom nodes: {r.ClusterDefinitions} definitions, {r.ClusterInstances} instances\nPlaceholders: {r.Placeholders}, problems: {r.Problems}\n\n" +
+                        $"Save the import report next to the .gh file?\n({Path.GetFileName(report)})"))
+                    File.WriteAllText(report, r.Report, new System.Text.UTF8Encoding(false));
+                _status.Text = $"Imported {Path.GetFileName(path)} – save it as .nodus (Ctrl+S).";
+            }
+            catch (Exception ex) { await Info("Import failed", ex.Message); }
+        }
+
+        /// <summary>Shows a loaded graph (script and model-writer questions, warnings). False when nothing was loaded.</summary>
+        private async Task<bool> ShowGraph(LoadResult res, bool askModelWriters, bool showWarnings = true)
+        {
+            {
                 var scripts = FindScripts(res.Graph);
                 if (scripts.Count > 0 && askModelWriters &&
                     !await Ask("Nodus – scripts in file", $"This file contains {scripts.Count} C# script node(s).\n\nScripts run with full rights on this computer and can change files and the {Host.Current.Name} model. " +
@@ -370,11 +471,10 @@ namespace Nodus.Editor.Avalonia
                     if (!run) _status.Text = $"Automatic solving is off – nothing was created in {Host.Current.Name}. F5 = solve now.";
                 }
                 _canvas.LoadGraph(res.Graph);
-                _file = path;
-                UpdateTitle();
-                if (res.Warnings.Count > 0) await Info("Loaded with warnings", string.Join("\n", res.Warnings));
+                if (!showWarnings) foreach (var w in res.Warnings.Distinct()) Console.Error.WriteLine("warning: " + w);
+                else if (res.Warnings.Count > 0) await Info("Loaded with warnings", string.Join("\n", res.Warnings.Distinct().Take(40)) + (res.Warnings.Distinct().Count() > 40 ? "\n…" : ""));
+                return true;
             }
-            catch (Exception ex) { await Info("Open failed", ex.Message); }
         }
 
         private static List<ScriptNode> FindScripts(NodeGraph g)
@@ -403,7 +503,7 @@ namespace Nodus.Editor.Avalonia
             var path = _file;
             if (path == null || saveAs)
             {
-                var f = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = "Save", DefaultExtension = "nodus", FileTypeChoices = new[] { NodusType }, SuggestedFileName = _file == null ? "graph.nodus" : Path.GetFileName(_file) });
+                var f = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = "Save", DefaultExtension = "nodus", FileTypeChoices = new[] { NodusType }, SuggestedFileName = _file == null ? (_suggestedName ?? "graph.nodus") : Path.GetFileName(_file) });
                 path = f?.TryGetLocalPath();
                 if (path == null) return false;
             }

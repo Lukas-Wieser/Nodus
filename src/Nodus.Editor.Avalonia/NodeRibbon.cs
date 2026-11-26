@@ -152,7 +152,7 @@ namespace Nodus.Editor.Avalonia
             return new Border { Child = g, BorderBrush = EditorTheme.NodeBorder, BorderThickness = new Thickness(0, 0, 1, 0), Padding = new Thickness(2, 0, 6, 0) };
         }
 
-        private static readonly IBrush Hover = EditorTheme.B("#3A4452");
+        private static IBrush Hover => EditorTheme.Hover;
 
         private Control NodeButton(NodeInfo n)
         {
@@ -258,7 +258,7 @@ namespace Nodus.Editor.Avalonia
             try { node = NodeRegistry.Create(info.Id); } catch { }
             var root = new StackPanel { MaxWidth = 420, Margin = new Thickness(2), Spacing = 1 };
             var title = new StackPanel { Orientation = Orientation.Horizontal };
-            title.Children.Add(new Border { Background = EditorTheme.B("#2C323A"), CornerRadius = new CornerRadius(4), Padding = new Thickness(4), Margin = new Thickness(0, 0, 8, 0), Child = NodeIcons.Create(info, new SolidColorBrush(EditorTheme.Mix(EditorTheme.Accent(info?.Category), Colors.White, 0.4)), 22) });
+            title.Children.Add(new Border { Background = EditorTheme.NodeBody, CornerRadius = new CornerRadius(4), Padding = new Thickness(4), Margin = new Thickness(0, 0, 8, 0), Child = NodeIcons.Create(info, new SolidColorBrush(EditorTheme.Mix(EditorTheme.Accent(info?.Category), Colors.White, 0.4)), 22) });
             title.Children.Add(new TextBlock { Text = info?.Name, FontWeight = FontWeight.Bold, FontSize = 13, VerticalAlignment = VerticalAlignment.Center });
             root.Children.Add(title);
             root.Children.Add(new TextBlock { Text = $"{info?.Category} › {info?.Subcategory}", Foreground = Brushes.Gray, FontSize = 11, Margin = new Thickness(0, 0, 0, 4) });
