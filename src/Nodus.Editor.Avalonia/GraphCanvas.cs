@@ -224,6 +224,26 @@ namespace Nodus.Editor.Avalonia
             public Rect Bounds, Header, Widget;
             public readonly List<(InputPort Port, Point Pos)> Ins = new List<(InputPort, Point)>();
             public readonly List<(OutputPort Port, Point Pos)> Outs = new List<(OutputPort, Point)>();
+            /// <summary>Unscaled layout (drawn under a scale transform about the node origin); this layout is the scaled one.</summary>
+            public NodeLayout Local;
+        }
+
+        /// <summary>Size of the node UI (1 = 100 %), from View > Node size; node positions are not scaled.</summary>
+        public static double NodeScale => UiSettings.NodeScale;
+
+        private static Rect ScaleRect(Rect r, Point o, double k) => new Rect(o.X + (r.X - o.X) * k, o.Y + (r.Y - o.Y) * k, r.Width * k, r.Height * k);
+        private static Point ScalePt(Point p, Point o, double k) => new Point(o.X + (p.X - o.X) * k, o.Y + (p.Y - o.Y) * k);
+
+        private NodeLayout LayoutOf(Node n)
+        {
+            var l = LocalLayoutOf(n);
+            var k = NodeScale;
+            var o = new Point(n.X, n.Y);
+            var g = new NodeLayout { Node = n, Level = l.Level, Local = l,
+                Bounds = ScaleRect(l.Bounds, o, k), Header = ScaleRect(l.Header, o, k), Widget = l.Widget == default ? default : ScaleRect(l.Widget, o, k) };
+            foreach (var i in l.Ins) g.Ins.Add((i.Port, ScalePt(i.Pos, o, k)));
+            foreach (var x in l.Outs) g.Outs.Add((x.Port, ScalePt(x.Pos, o, k)));
+            return g;
         }
 
         private static readonly Typeface Face = new Typeface("Inter");
@@ -254,7 +274,7 @@ namespace Nodus.Editor.Avalonia
 
         private static string CollapsedTitle(Node n) => n is RemoteNodeBase rn ? rn.Key : n.DisplayName;
 
-        private NodeLayout LayoutOf(Node n)
+        private NodeLayout LocalLayoutOf(Node n)
         {
             var l = new NodeLayout { Node = n, Level = Math.Max(0, Math.Min(2, n.Collapse)) };
             if (l.Level > 0)
@@ -376,7 +396,15 @@ namespace Nodus.Editor.Avalonia
             Bezier(ctx, pen, PortPos(layouts, src), PortPos(layouts, dst));
         }
 
-        private void DrawNode(DrawingContext ctx, NodeLayout l)
+        private void DrawNode(DrawingContext ctx, NodeLayout scaled)
+        {
+            var n = scaled.Node;
+            var k = NodeScale;
+            using (ctx.PushTransform(Matrix.CreateTranslation(-n.X, -n.Y) * Matrix.CreateScale(k, k) * Matrix.CreateTranslation(n.X, n.Y)))
+                DrawNodeLocal(ctx, scaled.Local);
+        }
+
+        private void DrawNodeLocal(DrawingContext ctx, NodeLayout l)
         {
             var n = l.Node;
             var state = n.State;
@@ -733,8 +761,8 @@ namespace Nodus.Editor.Avalonia
                 case Drag.Resize:
                 {
                     var rl = LayoutOf(_resizeNode);
-                    _resizeNode.BoxWidth = Math.Max(80, Math.Round(world.X - rl.Bounds.X - 8 + 8));
-                    _resizeNode.BoxHeight = Math.Max(40, Math.Round(world.Y - rl.Widget.Y + 4));
+                    _resizeNode.BoxWidth = Math.Max(80, Math.Round((world.X - rl.Bounds.X) / NodeScale));
+                    _resizeNode.BoxHeight = Math.Max(40, Math.Round((world.Y - rl.Widget.Y) / NodeScale + 4));
                     IsDirty = true;
                     InvalidateVisual();
                     break;
@@ -1251,7 +1279,7 @@ namespace Nodus.Editor.Avalonia
             var box = new TextBox
             {
                 Text = text ?? "", AcceptsReturn = multiline, TextWrapping = TextWrapping.Wrap,
-                Width = Math.Max(60, world.Width * Zoom), Height = Math.Max(22, world.Height * Zoom), FontSize = Math.Max(9, 11 * Zoom),
+                Width = Math.Max(60, world.Width * Zoom), Height = Math.Max(22, world.Height * Zoom), FontSize = Math.Max(9, 11 * Zoom * NodeScale),
                 Padding = new Thickness(3, 1), MinHeight = 0,
             };
             ToolTip.SetTip(box, multiline ? "Ctrl+Enter or click outside = apply, Esc = cancel" : "Enter = apply, Esc = cancel");

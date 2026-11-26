@@ -37,7 +37,7 @@ namespace Nodus.Bridge
         {
             get
             {
-                if ((DateTime.UtcNow - _checked).TotalSeconds < 1) return _connected;
+                if ((DateTime.UtcNow - _checked).TotalSeconds < (_connected ? 1 : 2.5)) return _connected;   // failed connects (up to ConnectTimeoutMs) less often
                 _connected = Client.TryPing(out var info, out var err);
                 LastPing = info; LastError = err;
                 _checked = DateTime.UtcNow;

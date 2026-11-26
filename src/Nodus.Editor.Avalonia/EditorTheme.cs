@@ -35,6 +35,8 @@ namespace Nodus.Editor.Avalonia
         public static readonly IBrush WidgetFill = B("#3D8BFD");
         public static readonly SolidColorBrush Panel = M("#25272B");
         public static readonly SolidColorBrush Hover = M("#3A4452");
+        /// <summary>Background of the node buttons in the ribbon (own colour in custom mode, else the canvas colour).</summary>
+        public static readonly SolidColorBrush RibbonBack = M("#1E1F22");
         public static readonly IBrush SelectionBox = new SolidColorBrush(Color.Parse("#403D8BFD"));
 
         /// <summary>True when the chrome is light (light mode, or custom mode with a light canvas).</summary>
@@ -42,7 +44,7 @@ namespace Nodus.Editor.Avalonia
         public const string DarkCanvas = "#1E1F22", DarkNode = "#2B2D31", LightCanvas = "#D4D4D4", LightNode = "#E8E8E8";
 
         /// <summary>Colour mode: "dark", "light" or "user" (own canvas and node colours).</summary>
-        public static void ApplyMode(string mode, string userCanvas = null, string userNode = null)
+        public static void ApplyMode(string mode, string userCanvas = null, string userNode = null, string userRibbon = null)
         {
             Color canvas, node;
             if (mode == "user" && TryColor(userCanvas, out canvas) && TryColor(userNode, out node)) Light = Luma(canvas) > 0.55;
@@ -54,6 +56,7 @@ namespace Nodus.Editor.Avalonia
             }
             void S(SolidColorBrush b, string dark, string lite) => b.Color = Color.Parse(Light ? lite : dark);
             Background.Color = canvas;
+            RibbonBack.Color = mode == "user" && TryColor(userRibbon, out var rb) ? rb : canvas;
             GridMinor.Color = Mix(canvas, Light ? Colors.Black : Colors.White, 0.03);
             GridMajor.Color = Mix(canvas, Light ? Colors.Black : Colors.White, 0.07);
             NodeBody.Color = node;
@@ -192,6 +195,8 @@ namespace Nodus.Editor.Avalonia
         public static string Mode { get; private set; } = "dark";
         public static string UserCanvas { get; private set; } = "#2A3B4C";
         public static string UserNode { get; private set; } = EditorTheme.DarkNode;
+        /// <summary>Ribbon background in custom mode; empty = canvas colour.</summary>
+        public static string UserRibbon { get; private set; } = "";
         public static event Action Changed;
 
         private static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nodus", "user-settings.json");
@@ -206,22 +211,24 @@ namespace Nodus.Editor.Avalonia
                     else if (j["LightMode"] is JsonValue lm && lm.TryGetValue<bool>(out var lb) && lb) Mode = "light";
                     if (j["UserCanvasColor"] is JsonValue c && c.TryGetValue<string>(out var cs)) UserCanvas = cs;
                     if (j["UserNodeColor"] is JsonValue n && n.TryGetValue<string>(out var ns)) UserNode = ns;
+                    if (j["UserRibbonColor"] is JsonValue r && r.TryGetValue<string>(out var rs)) UserRibbon = rs;
                 }
             }
             catch { }
             Apply();
         }
 
-        public static void Set(string mode, string canvas = null, string node = null)
+        public static void Set(string mode, string canvas = null, string node = null, string ribbon = null)
         {
             Mode = mode;
             if (canvas != null) UserCanvas = canvas;
             if (node != null) UserNode = node;
+            if (ribbon != null) UserRibbon = ribbon;
             Apply();
             try
             {
                 var j = (File.Exists(FilePath) ? JsonNode.Parse(File.ReadAllText(FilePath)) as JsonObject : null) ?? new JsonObject();
-                j["ColorMode"] = Mode; j["UserCanvasColor"] = UserCanvas; j["UserNodeColor"] = UserNode;
+                j["ColorMode"] = Mode; j["UserCanvasColor"] = UserCanvas; j["UserNodeColor"] = UserNode; j["UserRibbonColor"] = UserRibbon;
                 j.Remove("LightMode");
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
                 File.WriteAllText(FilePath, j.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
@@ -232,8 +239,53 @@ namespace Nodus.Editor.Avalonia
 
         private static void Apply()
         {
-            EditorTheme.ApplyMode(Mode, UserCanvas, UserNode);
+            EditorTheme.ApplyMode(Mode, UserCanvas, UserNode, UserRibbon);
             if (Application.Current != null) Application.Current.RequestedThemeVariant = EditorTheme.Light ? ThemeVariant.Light : ThemeVariant.Dark;
+        }
+    }
+
+    /// <summary>Sizes of the editor UI in Nodus/user-settings.json: NodeScale (node size, 1 = 100 %), RibbonFontSize, RibbonIconSize.</summary>
+    public static class UiSettings
+    {
+        public const double DefaultNodeScale = 1.15, DefaultRibbonFont = 12.5, DefaultRibbonIcon = 18;
+        public static double NodeScale { get; private set; } = DefaultNodeScale;
+        public static double RibbonFontSize { get; private set; } = DefaultRibbonFont;
+        public static double RibbonIconSize { get; private set; } = DefaultRibbonIcon;
+        public static event Action Changed;
+
+        private static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nodus", "user-settings.json");
+
+        static UiSettings()
+        {
+            try
+            {
+                if (File.Exists(FilePath) && JsonNode.Parse(File.ReadAllText(FilePath)) is JsonObject j)
+                {
+                    NodeScale = Read(j, "NodeScale", NodeScale, 0.6, 2.5);
+                    RibbonFontSize = Read(j, "RibbonFontSize", RibbonFontSize, 8, 24);
+                    RibbonIconSize = Read(j, "RibbonIconSize", RibbonIconSize, 10, 48);
+                }
+            }
+            catch { }
+        }
+
+        private static double Read(JsonObject j, string key, double def, double min, double max) =>
+            j[key] is JsonValue v && v.TryGetValue<double>(out var d) && d >= min && d <= max ? d : def;
+
+        public static void Set(double nodeScale, double ribbonFont, double ribbonIcon)
+        {
+            NodeScale = Math.Max(0.6, Math.Min(2.5, nodeScale));
+            RibbonFontSize = Math.Max(8, Math.Min(24, ribbonFont));
+            RibbonIconSize = Math.Max(10, Math.Min(48, ribbonIcon));
+            try
+            {
+                var j = (File.Exists(FilePath) ? JsonNode.Parse(File.ReadAllText(FilePath)) as JsonObject : null) ?? new JsonObject();
+                j["NodeScale"] = NodeScale; j["RibbonFontSize"] = RibbonFontSize; j["RibbonIconSize"] = RibbonIconSize;
+                Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+                File.WriteAllText(FilePath, j.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            }
+            catch { }
+            Changed?.Invoke();
         }
     }
 }

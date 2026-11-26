@@ -38,6 +38,14 @@ namespace Nodus.Editor.Avalonia
         /// <summary>Node buttons currently shown (for tests).</summary>
         public IEnumerable<NodeInfo> ShownNodes => _groups.GetLogicalDescendants().OfType<Border>().Select(b => b.Tag).OfType<NodeInfo>();
 
+        private ScrollViewer _scroller;
+        private static double FontSz => UiSettings.RibbonFontSize;
+        private static double IconSz => UiSettings.RibbonIconSize;
+        private static double ButtonH => Math.Ceiling(Math.Max(IconSz + 6, FontSz * 1.8));
+        private static double CaptionSz => Math.Max(8, FontSz * 0.85);
+        private static double GroupH => 3 * (ButtonH + 2);
+        private static double ScrollerHeight => GroupH + CaptionSz * 1.5 + 10;
+
         public NodeRibbon(GraphCanvas canvas)
         {
             _canvas = canvas;
@@ -51,9 +59,9 @@ namespace Nodus.Editor.Avalonia
             top.Children.Add(_search);
             top.Children.Add(_tabs);
 
-            var scroller = new ScrollViewer
+            var scroller = _scroller = new ScrollViewer
             {
-                Content = _groups, Height = 96,
+                Content = _groups, Height = ScrollerHeight,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
             };
             scroller.AddHandler(PointerWheelChangedEvent, (s, e) =>
@@ -65,7 +73,7 @@ namespace Nodus.Editor.Avalonia
             var root = new DockPanel();
             DockPanel.SetDock(top, Dock.Top);
             root.Children.Add(top);
-            root.Children.Add(new Border { Background = EditorTheme.Background, Child = scroller, BorderBrush = EditorTheme.NodeBorder, BorderThickness = new Thickness(0, 1, 0, 0) });
+            root.Children.Add(new Border { Background = EditorTheme.RibbonBack, Child = scroller, BorderBrush = EditorTheme.NodeBorder, BorderThickness = new Thickness(0, 1, 0, 0) });
             Child = root;
 
             _search.TextChanged += (s, e) => ShowGroups();
@@ -75,6 +83,7 @@ namespace Nodus.Editor.Avalonia
                 else if (e.Key == Key.Enter && ShownNodes.FirstOrDefault() is NodeInfo first) { _canvas.AddNode(first, _canvas.ScreenCenterWorld); _canvas.Focus(); }
             };
             BuildTabs();
+            UiSettings.Changed += () => { _scroller.Height = ScrollerHeight; BuildTabs(); };
 
             // custom nodes can appear/disappear at any time
             EventHandler onChanged = (s, e) => Dispatcher.UIThread.Post(BuildTabs);
@@ -97,7 +106,7 @@ namespace Nodus.Editor.Avalonia
                 content.Children.Add(new TextBlock { Text = cat, Foreground = EditorTheme.Text });
                 var b = new ToggleButton
                 {
-                    Content = content, Tag = cat, Padding = new Thickness(10, 3), Margin = new Thickness(0, 0, 2, 0), FontSize = 12,
+                    Content = content, Tag = cat, Padding = new Thickness(10, 3), Margin = new Thickness(0, 0, 2, 0), FontSize = FontSz,
                     Background = Brushes.Transparent, BorderThickness = new Thickness(0, 0, 0, 2), BorderBrush = Brushes.Transparent,
                     CornerRadius = new CornerRadius(4, 4, 0, 0), Cursor = new Cursor(StandardCursorType.Hand),
                 };
@@ -115,7 +124,7 @@ namespace Nodus.Editor.Avalonia
             {
                 var on = (string)b.Tag == category && string.IsNullOrWhiteSpace(_search.Text);
                 b.IsChecked = on;
-                b.Background = on ? EditorTheme.Background : Brushes.Transparent;
+                b.Background = on ? EditorTheme.RibbonBack : Brushes.Transparent;
                 b.BorderBrush = on ? new SolidColorBrush(EditorTheme.Accent((string)b.Tag)) : Brushes.Transparent;
             }
             ShowGroups();
@@ -142,10 +151,10 @@ namespace Nodus.Editor.Avalonia
 
         private Control Group(string caption, IEnumerable<NodeInfo> nodes)
         {
-            var buttons = new WrapPanel { Orientation = Orientation.Vertical, Height = 66 };
+            var buttons = new WrapPanel { Orientation = Orientation.Vertical, Height = GroupH };
             foreach (var n in nodes) buttons.Children.Add(NodeButton(n));
             var g = new DockPanel { Margin = new Thickness(2, 0) };
-            var cap = new TextBlock { Text = caption, Foreground = EditorTheme.TextDim, FontSize = 10, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 1, 0, 0) };
+            var cap = new TextBlock { Text = caption, Foreground = EditorTheme.TextDim, FontSize = CaptionSz, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 1, 0, 0) };
             DockPanel.SetDock(cap, Dock.Bottom);
             g.Children.Add(cap);
             g.Children.Add(buttons);
@@ -157,13 +166,13 @@ namespace Nodus.Editor.Avalonia
         private Control NodeButton(NodeInfo n)
         {
             var content = new StackPanel { Orientation = Orientation.Horizontal };
-            var icon = NodeIcons.Create(n, new SolidColorBrush(EditorTheme.Mix(EditorTheme.Accent(n.Category), Colors.White, 0.3)), 16);
+            var icon = NodeIcons.Create(n, new SolidColorBrush(EditorTheme.Mix(EditorTheme.Accent(n.Category), Colors.White, 0.3)), IconSz);
             icon.VerticalAlignment = VerticalAlignment.Center;
             content.Children.Add(icon);
-            content.Children.Add(new TextBlock { Text = n.Name, Foreground = EditorTheme.Text, FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3, 0, 0, 0) });
+            content.Children.Add(new TextBlock { Text = n.Name, Foreground = EditorTheme.Text, FontSize = FontSz, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(3, 0, 0, 0) });
             var b = new Border
             {
-                Child = content, Height = 22, Padding = new Thickness(4, 0, 8, 0), Margin = new Thickness(1), CornerRadius = new CornerRadius(3),
+                Child = content, Height = ButtonH, Padding = new Thickness(4, 0, 8, 0), Margin = new Thickness(1), CornerRadius = new CornerRadius(3),
                 Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand), Tag = n,
             };
             b.PointerEntered += (s, e) => b.Background = Hover;
