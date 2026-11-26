@@ -479,7 +479,7 @@ def conv_component(ctx, o):
     t = o['type']
     ins, outs = o['inputs'], o['outputs']
     stats['mapped'] += 1
-    if t in SPEC:
+    if t in SPEC and not (t in CHAIN_OPS and len(ins) > 2):
         if t in APPROX: approx[t] += 1
         type_, im, om = SPEC[t]
         n = generic(ctx, o, type_, im, om)

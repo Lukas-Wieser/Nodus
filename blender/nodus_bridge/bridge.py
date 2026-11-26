@@ -754,6 +754,8 @@ class Server(object):
                     break
                 f.write((json.dumps(dispatch(line)) + "\n").encode("utf-8"))
                 f.flush()
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            pass    # Nodus closed or switched the connection (normal, e.g. Nodus closed or host switched)
         except Exception:
             _log("Nodus bridge: connection error\n" + traceback.format_exc())
         finally:

@@ -40,7 +40,9 @@ namespace Nodus.Core.Hosting
     /// <summary>A menu command of the host. <see cref="Execute"/> returns a message for the user (null = none).</summary>
     public sealed class HostCommand
     {
-        public HostCommand(string name, Func<string> execute, string description = null) { Name = name; Execute = execute; Description = description; }
+        public HostCommand(string name, Func<string> execute, string description = null, bool briefMessage = false) { Name = name; Execute = execute; Description = description; BriefMessage = briefMessage; }
+        /// <summary>The message is only a confirmation (e.g. "Started …"): the editor closes it after a few seconds.</summary>
+        public bool BriefMessage { get; }
         /// <summary>Menu text; '_' marks the access key.</summary>
         public string Name { get; }
         public string Description { get; }

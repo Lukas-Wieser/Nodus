@@ -61,8 +61,8 @@ namespace Nodus.Editor.Avalonia
             // 3D preview above the inspector in a side column (left or right, resizable); each can float in its own window
             _preview = new PreviewView(_canvas);
             var insp = new ScrollViewer { Content = _inspector, Background = EditorTheme.Panel };
-            _dock = new SideDock(_canvas, AvaloniaEditor.ReadSetting("sidePanel") == "left", ("3D preview", _preview), ("Info", insp));
-            _dock.LayoutChanged += () => AvaloniaEditor.WriteSetting("sidePanel", _dock.SideLeft ? "left" : "right");
+            _dock = new SideDock(_canvas, AvaloniaEditor.ReadSetting("panelLayout"), AvaloniaEditor.ReadSetting("sidePanel") == "left", ("3D preview", _preview), ("Info", insp));
+            _dock.LayoutChanged += () => AvaloniaEditor.WriteSetting("panelLayout", _dock.Serialize());
             dock.Children.Add(_dock);
             Content = dock;
             KeyDown += (s, e) =>
@@ -152,7 +152,7 @@ namespace Nodus.Editor.Avalonia
             view.Items.Add(show3d);
             view.Items.Add(M("3D preview in own _window", () => _dock.FloatPane(_dock.Panes[0])));
             view.Items.Add(M("_Info panel in own window", () => _dock.FloatPane(_dock.Panes[1])));
-            view.Items.Add(M("Side panel _left / right", () => _dock.SetSideLeft(!_dock.SideLeft)));
+            view.Items.Add(M("_Reset panel layout", () => _dock.ResetLayout()));
             var showRibbon = M("Node _ribbon", () => { _ribbon.IsVisible = !_ribbon.IsVisible; });
             showRibbon.ToggleType = MenuItemToggleType.CheckBox;
             showRibbon.IsChecked = true;
@@ -195,7 +195,7 @@ namespace Nodus.Editor.Avalonia
                 foreach (var hc in (Host.Current as HostAdapterBase)?.Commands ?? Enumerable.Empty<HostCommand>())
                 {
                     var cmd = hc;
-                    var mi = M(cmd.Name, () => { var msg = cmd.Execute(); UpdateHostStatus(); if (!string.IsNullOrEmpty(msg)) _ = Info(Host.Current.AppName, msg); });
+                    var mi = M(cmd.Name, () => { var msg = cmd.Execute(); UpdateHostStatus(); if (!string.IsNullOrEmpty(msg)) _ = Dialogs.Info(this, Host.Current.AppName, msg, cmd.BriefMessage && msg.StartsWith("Started") ? 3000 : 0); });
                     if (cmd.Description != null) ToolTip.SetTip(mi, cmd.Description);
                     solve.Items.Add(mi);
                 }

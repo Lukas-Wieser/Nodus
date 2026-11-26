@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -9,8 +10,9 @@ using Avalonia.Media;
 namespace Nodus.Editor.Avalonia
 {
     /// <summary>
-    /// Main area: canvas plus a side column with panes (3D preview, inspector). The column can sit left or right and be
-    /// resized; each pane can float in its own window (movable, e.g. to a second screen) and be docked again.
+    /// Main area: canvas plus panes (3D preview, inspector). Every pane is docked on its own: in a column left or right of
+    /// the canvas (any order, e.g. far right with another pane next to it, or one pane each side), stacked with another pane
+    /// in one column, or floating in its own window (movable, e.g. to a second screen). Columns and rows can be resized.
     /// </summary>
     public sealed class SideDock : Grid
     {
@@ -21,29 +23,46 @@ namespace Nodus.Editor.Avalonia
             internal DockPanel Root;
             internal Window Float;
             internal Button FloatButton;
+            internal double Width = 380, Weight = 1;
+            internal int LastColumn = -1;
+            internal bool LastLeft;
             public bool IsFloating => Float != null;
         }
 
         private readonly Control _canvas;
-        private readonly Grid _side = new Grid();
-        private readonly GridSplitter _split = new GridSplitter { Width = 5, Background = EditorTheme.WidgetBack, ResizeDirection = GridResizeDirection.Columns };
         private readonly List<Pane> _panes = new List<Pane>();
-        private GridLength _sideWidth = new GridLength(380);
+        // docked columns in screen order; the first _canvasAt columns are left of the canvas
+        private readonly List<List<Pane>> _cols = new List<List<Pane>>();
+        private int _canvasAt;
+        private readonly List<(ColumnDefinition Def, List<Pane> Col, Grid Box)> _built = new List<(ColumnDefinition, List<Pane>, Grid)>();
         private bool _hidden;
 
         public IReadOnlyList<Pane> Panes => _panes;
-        public bool SideLeft { get; private set; }
-        public bool SideVisible => !_hidden && _panes.Any(p => !p.IsFloating);
+        public bool SideVisible => !_hidden && _cols.Count > 0;
         public event Action LayoutChanged;
 
-        public SideDock(Control canvas, bool sideLeft, params (string Title, Control Content)[] panes)
+        public SideDock(Control canvas, string layout, bool defaultLeft, params (string Title, Control Content)[] panes)
         {
             _canvas = canvas;
-            SideLeft = sideLeft;
             foreach (var (title, content) in panes) _panes.Add(MakePane(title, content));
-            Children.Add(_canvas);
-            Children.Add(_split);
-            Children.Add(_side);
+            if (!TryLoad(layout)) DefaultLayout(defaultLeft);
+            Relayout(false);
+        }
+
+        /// <summary>All panes stacked in one column on the right (or left).</summary>
+        private void DefaultLayout(bool left)
+        {
+            _cols.Clear();
+            _cols.Add(_panes.ToList());
+            _panes[0].Weight = 3; if (_panes.Count > 1) _panes[1].Weight = 2;
+            _canvasAt = left ? 1 : 0;
+        }
+
+        public void ResetLayout()
+        {
+            foreach (var p in _panes.Where(p => p.IsFloating).ToList()) TakeBack(p);
+            DefaultLayout(false);
+            _hidden = false;
             Relayout();
         }
 
@@ -53,33 +72,106 @@ namespace Nodus.Editor.Avalonia
             var bar = new DockPanel { Background = EditorTheme.WidgetBack, Height = 22 };
             Button B(string text, string tip, Action a)
             {
-                var b = new Button { Content = text, FontSize = 11, Padding = new Thickness(6, 0), Height = 20, MinHeight = 0, Background = Brushes.Transparent, VerticalAlignment = VerticalAlignment.Center };
+                var b = new Button { Content = text, FontSize = 11, Padding = new Thickness(5, 0), Height = 20, MinHeight = 0, Background = Brushes.Transparent, VerticalAlignment = VerticalAlignment.Center };
                 ToolTip.SetTip(b, tip);
                 b.Click += (s, e) => a();
                 DockPanel.SetDock(b, Dock.Right);
                 bar.Children.Add(b);
                 return b;
             }
+            var menu = B("▾", "Dock position", () => { });
+            menu.Click += (s, e) => DockMenu(p, menu);
             p.FloatButton = B("⧉", "Float in its own window / dock again", () => { if (p.IsFloating) DockPane(p); else FloatPane(p); });
-            B("⇄", "Move the side panel to the other side", () => SetSideLeft(!SideLeft));
+            B("▶", "Move to the right", () => Move(p, +1));
+            B("◀", "Move to the left", () => Move(p, -1));
             bar.Children.Add(new TextBlock { Text = title, FontSize = 11, Foreground = EditorTheme.TextDim, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) });
             DockPanel.SetDock(bar, Dock.Top);
             p.Root = new DockPanel { Children = { bar, content } };
             return p;
         }
 
-        public void SetSideLeft(bool left)
+        private void DockMenu(Pane p, Control at)
         {
-            if (left == SideLeft) return;
-            RememberWidth();
-            SideLeft = left;
+            var items = new List<MenuItem>();
+            MenuItem I(string text, Action a) { var m = new MenuItem { Header = text }; m.Click += (s, e) => a(); items.Add(m); return m; }
+            I("Far left", () => PlaceColumn(p, 0, true));
+            I("Left, next to the canvas", () => PlaceColumn(p, _canvasAt, true));
+            I("Right, next to the canvas", () => PlaceColumn(p, _canvasAt, false));
+            I("Far right", () => PlaceColumn(p, int.MaxValue, false));
+            foreach (var o in _panes.Where(o => o != p && !o.IsFloating))
+                I("Together with " + o.Title, () => Stack(p, o));
+            I(p.IsFloating ? "Dock again" : "Own window", () => { if (p.IsFloating) DockPane(p); else FloatPane(p); });
+            var cm = new ContextMenu { ItemsSource = items };
+            cm.Open(at);
+        }
+
+        private int ColumnOf(Pane p) => _cols.FindIndex(c => c.Contains(p));
+
+        /// <summary>Takes the pane out of its column (and drops the column when it gets empty).</summary>
+        private void Remove(Pane p)
+        {
+            int ci = ColumnOf(p);
+            if (ci < 0) return;
+            p.LastColumn = ci; p.LastLeft = ci < _canvasAt;
+            _cols[ci].Remove(p);
+            if (_cols[ci].Count == 0)
+            {
+                _cols.RemoveAt(ci);
+                if (ci < _canvasAt) _canvasAt--;
+            }
+        }
+
+        /// <summary>Puts the pane in a column of its own at <paramref name="index"/> (screen order, clamped to the side).</summary>
+        private void PlaceColumn(Pane p, int index, bool left)
+        {
+            if (p.IsFloating) TakeBack(p); else { RememberSizes(); Remove(p); }
+            index = left ? Math.Max(0, Math.Min(index, _canvasAt)) : Math.Max(_canvasAt, Math.Min(index, _cols.Count));
+            _cols.Insert(index, new List<Pane> { p });
+            if (left) _canvasAt++;
+            _hidden = false;
+            Relayout();
+        }
+
+        private void Stack(Pane p, Pane with)
+        {
+            if (p.IsFloating) TakeBack(p); else { RememberSizes(); Remove(p); }
+            int ci = ColumnOf(with);
+            if (ci < 0) { _cols.Add(new List<Pane> { p }); }
+            else _cols[ci].Add(p);
+            _hidden = false;
+            Relayout();
+        }
+
+        /// <summary>One step left (-1) or right (+1): out of a shared column, past the neighbour column or across the canvas.</summary>
+        public void Move(Pane p, int dir)
+        {
+            if (p.IsFloating) { DockPane(p); return; }
+            RememberSizes();
+            int ci = ColumnOf(p);
+            bool left = ci < _canvasAt;
+            if (_cols[ci].Count > 1)
+            {
+                _cols[ci].Remove(p);
+                int at = dir < 0 ? ci : ci + 1;
+                _cols.Insert(at, new List<Pane> { p });
+                if (left) _canvasAt++;
+            }
+            else if (dir < 0 && ci == _canvasAt) _canvasAt++;               // first right column jumps over the canvas
+            else if (dir > 0 && ci == _canvasAt - 1) _canvasAt--;           // last left column jumps over the canvas
+            else
+            {
+                int j = ci + dir;
+                if (j < 0 || j >= _cols.Count) return;
+                (_cols[ci], _cols[j]) = (_cols[j], _cols[ci]);
+            }
+            _hidden = false;
             Relayout();
         }
 
         public void ToggleSide()
         {
-            if (!_panes.Any(p => !p.IsFloating)) { foreach (var p in _panes.ToList()) DockPane(p); _hidden = false; return; }
-            RememberWidth();
+            if (_cols.Count == 0) { foreach (var p in _panes.ToList()) DockPane(p); _hidden = false; return; }
+            RememberSizes();
             _hidden = !_hidden;
             Relayout();
         }
@@ -87,8 +179,9 @@ namespace Nodus.Editor.Avalonia
         public void FloatPane(Pane p)
         {
             if (p.IsFloating) { p.Float.Activate(); return; }
-            RememberWidth();
+            RememberSizes();
             var size = p.Root.Bounds.Size;
+            Remove(p);
             Detach(p.Root);
             var w = new Window
             {
@@ -103,6 +196,7 @@ namespace Nodus.Editor.Avalonia
                 p.Float = null;
                 w.Content = null;
                 p.FloatButton.Content = "⧉";
+                Reinsert(p);
                 Relayout();
             };
             if (VisualRoot is Window owner) w.Show(owner); else w.Show();
@@ -112,13 +206,31 @@ namespace Nodus.Editor.Avalonia
         public void DockPane(Pane p)
         {
             if (!p.IsFloating) return;
+            TakeBack(p);
+            Reinsert(p);
+            _hidden = false;
+            Relayout();
+        }
+
+        /// <summary>Closes the floating window of the pane (the pane is then in no column).</summary>
+        private void TakeBack(Pane p)
+        {
+            if (!p.IsFloating) return;
             var w = p.Float;
             p.Float = null;
             w.Content = null;
             w.Close();
             p.FloatButton.Content = "⧉";
-            _hidden = false;
-            Relayout();
+        }
+
+        /// <summary>Back to the place the pane had before it floated.</summary>
+        private void Reinsert(Pane p)
+        {
+            bool left = p.LastColumn >= 0 && p.LastLeft;
+            int at = p.LastColumn < 0 ? _cols.Count : p.LastColumn;
+            at = left ? Math.Min(at, _canvasAt) : Math.Max(_canvasAt, Math.Min(at, _cols.Count));
+            _cols.Insert(at, new List<Pane> { p });
+            if (left) _canvasAt++;
         }
 
         private static void Detach(Control c)
@@ -131,46 +243,122 @@ namespace Nodus.Editor.Avalonia
             }
         }
 
-        private void RememberWidth()
+        /// <summary>Takes the current column widths and row heights over into the panes.</summary>
+        private void RememberSizes()
         {
-            if (!SideVisible) return;
-            var col = ColumnDefinitions.Count == 3 ? ColumnDefinitions[SideLeft ? 0 : 2] : null;
-            if (col != null && col.ActualWidth > 0) _sideWidth = new GridLength(col.ActualWidth);
+            if (_hidden) return;
+            foreach (var (def, col, box) in _built)
+            {
+                if (def.ActualWidth > 0) foreach (var p in col) p.Width = def.ActualWidth;
+                if (col.Count > 1 && col.All(p => p.Root.Bounds.Height > 0))
+                    foreach (var p in col) p.Weight = Math.Max(0.1, p.Root.Bounds.Height);
+            }
         }
 
-        private void Relayout()
+        private GridSplitter Splitter(bool rows)
         {
-            // side column: the docked panes, one above the other with a splitter between
+            var s = rows
+                ? new GridSplitter { Height = 5, Background = EditorTheme.WidgetBack, ResizeDirection = GridResizeDirection.Rows }
+                : new GridSplitter { Width = 5, Background = EditorTheme.WidgetBack, ResizeDirection = GridResizeDirection.Columns };
+            s.DragCompleted += (o, e) => { RememberSizes(); LayoutChanged?.Invoke(); };
+            return s;
+        }
+
+        private void Relayout(bool notify = true)
+        {
             foreach (var p in _panes.Where(p => !p.IsFloating)) Detach(p.Root);
-            _side.Children.Clear();
-            _side.RowDefinitions.Clear();
-            var docked = _panes.Where(p => !p.IsFloating).ToList();
-            for (int i = 0; i < docked.Count; i++)
+            Children.Clear();
+            ColumnDefinitions.Clear();
+            _built.Clear();
+
+            void AddColumn(List<Pane> col)
             {
-                if (i > 0)
+                var box = new Grid();
+                for (int i = 0; i < col.Count; i++)
                 {
-                    _side.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-                    var hs = new GridSplitter { Height = 5, Background = EditorTheme.WidgetBack, ResizeDirection = GridResizeDirection.Rows };
-                    SetRow(hs, _side.RowDefinitions.Count - 1);
-                    _side.Children.Add(hs);
+                    if (i > 0)
+                    {
+                        box.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+                        var hs = Splitter(true);
+                        SetRow(hs, box.RowDefinitions.Count - 1);
+                        box.Children.Add(hs);
+                    }
+                    box.RowDefinitions.Add(new RowDefinition(new GridLength(col[i].Weight, GridUnitType.Star)) { MinHeight = 60 });
+                    SetRow(col[i].Root, box.RowDefinitions.Count - 1);
+                    box.Children.Add(col[i].Root);
                 }
-                _side.RowDefinitions.Add(new RowDefinition(new GridLength(i == 0 ? 3 : 2, GridUnitType.Star)) { MinHeight = 60 });
-                SetRow(docked[i].Root, _side.RowDefinitions.Count - 1);
-                _side.Children.Add(docked[i].Root);
+                var def = new ColumnDefinition(new GridLength(col[0].Width)) { MinWidth = 160 };
+                ColumnDefinitions.Add(def);
+                SetColumn(box, ColumnDefinitions.Count - 1);
+                Children.Add(box);
+                _built.Add((def, col, box));
+            }
+            void AddSplitter()
+            {
+                ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+                var s = Splitter(false);
+                SetColumn(s, ColumnDefinitions.Count - 1);
+                Children.Add(s);
             }
 
-            ColumnDefinitions.Clear();
-            bool show = SideVisible;
-            var canvasCol = new ColumnDefinition(1, GridUnitType.Star) { MinWidth = 200 };
-            var splitCol = new ColumnDefinition(GridLength.Auto);
-            var sideCol = new ColumnDefinition(show ? _sideWidth : new GridLength(0)) { MinWidth = show ? 160 : 0 };
-            if (SideLeft) { ColumnDefinitions.Add(sideCol); ColumnDefinitions.Add(splitCol); ColumnDefinitions.Add(canvasCol); }
-            else { ColumnDefinitions.Add(canvasCol); ColumnDefinitions.Add(splitCol); ColumnDefinitions.Add(sideCol); }
-            SetColumn(_canvas, SideLeft ? 2 : 0);
-            SetColumn(_split, 1);
-            SetColumn(_side, SideLeft ? 0 : 2);
-            _side.IsVisible = _split.IsVisible = show;
-            LayoutChanged?.Invoke();
+            bool show = !_hidden;
+            for (int i = 0; show && i < _canvasAt; i++) { AddColumn(_cols[i]); AddSplitter(); }
+            ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star) { MinWidth = 200 });
+            SetColumn(_canvas, ColumnDefinitions.Count - 1);
+            Children.Add(_canvas);
+            for (int i = _canvasAt; show && i < _cols.Count; i++) { AddSplitter(); AddColumn(_cols[i]); }
+            if (notify) LayoutChanged?.Invoke();
+        }
+
+        // ------------------------------------------------------------------ saving
+
+        /// <summary>Layout as text: "canvasIndex;col;col;…", col = "width:title*weight/title*weight"; hidden panes start with "!".</summary>
+        public string Serialize()
+        {
+            RememberSizes();
+            var ci = CultureInfo.InvariantCulture;
+            var parts = new List<string> { (_hidden ? "!" : "") + _canvasAt.ToString(ci) };
+            foreach (var col in _cols)
+                parts.Add(Math.Round(col[0].Width).ToString(ci) + ":" + string.Join("/", col.Select(p => p.Title + "*" + Math.Round(p.Weight, 2).ToString(ci))));
+            return string.Join(";", parts);
+        }
+
+        private bool TryLoad(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return false;
+            try
+            {
+                var ci = CultureInfo.InvariantCulture;
+                var parts = s.Split(';');
+                bool hidden = parts[0].StartsWith("!");
+                int canvasAt = int.Parse(parts[0].TrimStart('!'), ci);
+                var cols = new List<List<Pane>>();
+                var seen = new HashSet<Pane>();
+                foreach (var part in parts.Skip(1))
+                {
+                    int c = part.IndexOf(':');
+                    double w = double.Parse(part.Substring(0, c), ci);
+                    var col = new List<Pane>();
+                    foreach (var item in part.Substring(c + 1).Split('/'))
+                    {
+                        int k = item.LastIndexOf('*');
+                        var p = _panes.FirstOrDefault(x => x.Title == item.Substring(0, k));
+                        if (p == null || !seen.Add(p)) continue;
+                        p.Width = Math.Max(160, w);
+                        p.Weight = Math.Max(0.1, double.Parse(item.Substring(k + 1), ci));
+                        col.Add(p);
+                    }
+                    if (col.Count > 0) cols.Add(col);
+                    else if (cols.Count < canvasAt) canvasAt--;
+                }
+                foreach (var p in _panes.Where(p => !seen.Contains(p))) cols.Add(new List<Pane> { p });   // new pane: right
+                _cols.Clear();
+                _cols.AddRange(cols);
+                _canvasAt = Math.Max(0, Math.Min(canvasAt, _cols.Count));
+                _hidden = hidden;
+                return true;
+            }
+            catch (Exception) { _cols.Clear(); return false; }
         }
     }
 }

@@ -43,7 +43,7 @@ namespace Nodus.FreeCAD
         public override IEnumerable<HostCommand> Commands => new[]
         {
             new HostCommand("FreeCAD: _install bridge addon", BridgeInstaller.Install, "Copies the NodusBridge addon into the FreeCAD Mod folder; it starts automatically with FreeCAD."),
-            new HostCommand("FreeCAD: _start FreeCAD", BridgeInstaller.StartFreeCad, "Starts FreeCAD (the bridge starts with it)."),
+            new HostCommand("FreeCAD: _start FreeCAD", BridgeInstaller.StartFreeCad, "Starts FreeCAD (the bridge starts with it) with an empty document.", briefMessage: true),
             new HostCommand("FreeCAD: identical members as _links on/off", () => Nodus.Bridge.BridgeSettings.ToggleShare("FreeCAD", "App::Link to one hidden master"),
                 "On (default): beams/columns with the same section, length and attributes link to one shared master – much faster for big models."),
         };
@@ -125,7 +125,9 @@ namespace Nodus.FreeCAD
         {
             var exe = FindFreeCad();
             if (exe == null) return "FreeCAD not found. Set NODUS_FREECAD_EXE to the FreeCAD program (freecad.exe, /usr/bin/freecad or the AppImage).";
-            return HostProgram.Start(exe);
+            Environment.SetEnvironmentVariable("NODUS_NEW_DOCUMENT", "1");   // the addon opens an empty document (child inherits it)
+            try { return HostProgram.Start(exe); }
+            finally { Environment.SetEnvironmentVariable("NODUS_NEW_DOCUMENT", null); }
         }
     }
 }

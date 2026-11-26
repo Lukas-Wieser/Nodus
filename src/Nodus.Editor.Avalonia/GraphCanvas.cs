@@ -23,7 +23,7 @@ namespace Nodus.Editor.Avalonia
     /// </summary>
     public sealed class GraphCanvas : Control
     {
-        private const double RowH = 18, PortR = 4.5, MinW = 130, WidgetH = 22;
+        private const double RowH = 18, PortR = 4.5, MinW = 130, WidgetH = 22, PanelMinH = 28;
 
         public NodeGraph Graph { get; private set; } = new NodeGraph();
         public HashSet<Node> Selection { get; } = new HashSet<Node>();
@@ -272,7 +272,7 @@ namespace Nodus.Editor.Avalonia
             switch (n)
             {
                 case SliderNode _: case ToggleNode _: case ButtonNode _: case ValuePickerNode _: case BooleanParamNode _: return WidgetH + 4;
-                case PanelNode p: return Math.Max(22, p.BoxHeight);
+                case PanelNode p: return Math.Max(PanelMinH, p.BoxHeight);
                 case ParamNode pn when !(pn is DataParamNode):
                 {
                     var lines = Math.Max(1, Math.Min(8, ParamText(pn).Split('\n').Length));
@@ -321,7 +321,19 @@ namespace Nodus.Editor.Avalonia
             double inW = n.Inputs.Count == 0 ? 0 : n.Inputs.Max(p => Txt(p.Name, 11, null).Width);
             double outW = n.Outputs.Count == 0 ? 0 : n.Outputs.Max(p => Txt(p.Name, 11, null).Width);
             w = Math.Max(w, inW + outW + 40);
-            if (n is PanelNode pn) w = Math.Max(w, pn.BoxWidth + 16);
+            if (n is PanelNode pn)
+            {
+                // text box: no port rows, the box sits right under the header with the ports at its sides
+                w = Math.Max(Math.Max(MinW, Txt(n.DisplayName, HeaderFont, null, FontWeight.SemiBold).Width + 24 + IconW + 4 + MarkW(n)), pn.BoxWidth + 16);
+                double bh = WidgetHeight(n);
+                l.Bounds = new Rect(n.X, n.Y, w, HeaderH + bh + 6);
+                l.Header = new Rect(n.X, n.Y, w, HeaderH);
+                l.Widget = new Rect(n.X + 8, n.Y + HeaderH + 4, w - 16, bh - 2);
+                var my = n.Y + HeaderH + 4 + Math.Min(bh / 2, RowH);
+                foreach (var i in n.Inputs) l.Ins.Add((i, new Point(n.X, my)));
+                foreach (var o in n.Outputs) l.Outs.Add((o, new Point(n.X + w, my)));
+                return l;
+            }
             int rows = Math.Max(n.Inputs.Count, n.Outputs.Count);
             double wh = WidgetHeight(n);
             double h = HeaderH + Math.Max(1, rows) * RowH + 6 + wh;
@@ -489,14 +501,14 @@ namespace Nodus.Editor.Avalonia
             {
                 var fill = p.IsMissing ? EditorTheme.PortMissing : EditorTheme.PortIn;
                 ctx.DrawEllipse(fill, new Pen(EditorTheme.Background, 1), pos, PortR, PortR);
-                if (!detail) continue;
+                if (!detail || n is PanelNode) continue;
                 var label = p.Name + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •") + (p.Modifier != PortModifier.None ? " ⁕" : "");
                 ctx.DrawText(Txt(label, 11, p.Optional && !p.IsConnected ? EditorTheme.BodyTextDim : EditorTheme.BodyText), new Point(pos.X + 8, pos.Y - 7.5));
             }
             foreach (var (p, pos) in l.Outs)
             {
                 ctx.DrawEllipse(EditorTheme.PortOut, new Pen(EditorTheme.Background, 1), pos, PortR, PortR);
-                if (!detail) continue;
+                if (!detail || n is PanelNode) continue;
                 var t = Txt(p.Name, 11, EditorTheme.BodyText);
                 ctx.DrawText(t, new Point(pos.X - 8 - t.Width, pos.Y - 7.5));
             }
@@ -611,7 +623,7 @@ namespace Nodus.Editor.Avalonia
                 {
                     var text = p.Inputs.Count > 0 && p.Inputs[0].IsConnected ? p.DisplayText : p.Text;
                     using (ctx.PushClip(r))
-                        ctx.DrawText(BoxText(text ?? "", r.Width - 8, r.Height - 4, EditorTheme.Text), new Point(r.X + 4, r.Y + 2));
+                        ctx.DrawText(BoxText(text ?? "", r.Width - 8, Math.Max(16, r.Height - 3), EditorTheme.Text), new Point(r.X + 4, r.Y + 3));
                     break;
                 }
             }
@@ -700,7 +712,7 @@ namespace Nodus.Editor.Avalonia
             }
 
             var n = hit.Node;
-            if (n is PanelNode pnr && hit.Widget.Width > 0 && Dist(world, hit.Widget.BottomRight) < Math.Max(10, 10 / Zoom))
+            if (n is PanelNode pnr && OnGrip(hit, world))
             {
                 Snapshot();
                 _drag = Drag.Resize; _resizeNode = pnr;
@@ -796,11 +808,23 @@ namespace Nodus.Editor.Avalonia
             Changed();
         }
 
+        /// <summary>True when <paramref name="world"/> is on the resize grip of a text box.</summary>
+        private bool OnGrip(NodeLayout l, Point world) =>
+            l != null && l.Node is PanelNode && l.Level == 0 && l.Widget.Width > 0 && Dist(world, l.Widget.BottomRight) < Math.Max(10, 10 / Zoom);
+
+        private bool _gripCursor;
+
         protected override void OnPointerMoved(PointerEventArgs e)
         {
             base.OnPointerMoved(e);
             var screen = e.GetPosition(this);
             var world = ToWorld(screen);
+            var grip = _drag == Drag.Resize || (_drag == Drag.None && OnGrip(HitNode(world), world));
+            if (grip != _gripCursor)
+            {
+                _gripCursor = grip;
+                Cursor = grip ? new Cursor(StandardCursorType.BottomRightCorner) : Cursor.Default;
+            }
             switch (_drag)
             {
                 case Drag.Pan:
@@ -838,7 +862,7 @@ namespace Nodus.Editor.Avalonia
                 {
                     var rl = LayoutOf(_resizeNode);
                     _resizeNode.BoxWidth = Math.Max(80, Math.Round((world.X - rl.Bounds.X) / NodeScale));
-                    _resizeNode.BoxHeight = Math.Max(22, Math.Round((world.Y - rl.Widget.Y) / NodeScale + 4));
+                    _resizeNode.BoxHeight = Math.Max(PanelMinH, Math.Round((world.Y - rl.Widget.Y) / NodeScale + 2));
                     IsDirty = true;
                     InvalidateVisual();
                     break;

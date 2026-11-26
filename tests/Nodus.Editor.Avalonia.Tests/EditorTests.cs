@@ -317,5 +317,31 @@ namespace Nodus.Editor.Avalonia.Tests
             global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             Shot(win.CaptureRenderedFrame(), "ribbon.png");
         }
-    }
+    
+        [AvaloniaFact]
+        public async System.Threading.Tasks.Task BriefInfoClosesByItself()
+        {
+            var owner = new global::Avalonia.Controls.Window();
+            owner.Show();
+            var t = Dialogs.Info(owner, "x", "Started", 100);
+            await System.Threading.Tasks.Task.WhenAny(t, System.Threading.Tasks.Task.Delay(3000));
+            Assert.True(t.IsCompleted);
+            owner.Close();
+        }
+
+        [AvaloniaFact]
+        public void PanesDockIndependently()
+        {
+            var d = new SideDock(new global::Avalonia.Controls.Border(), null, false, ("A", new global::Avalonia.Controls.Border()), ("B", new global::Avalonia.Controls.Border()));
+            Assert.Equal("0;380:A*3/B*2", d.Serialize());
+            d.Move(d.Panes[1], -1);                  // B out of the shared column, left of A
+            Assert.StartsWith("0;380:B*", d.Serialize());
+            d.Move(d.Panes[1], -1);                  // across the canvas
+            Assert.StartsWith("1;380:B*", d.Serialize());
+            d.Move(d.Panes[0], +1);                  // A is already far right: no change
+            Assert.StartsWith("1;380:B*", d.Serialize());
+            var d2 = new SideDock(new global::Avalonia.Controls.Border(), d.Serialize(), false, ("A", new global::Avalonia.Controls.Border()), ("B", new global::Avalonia.Controls.Border()));
+            Assert.Equal(d.Serialize(), d2.Serialize());
+        }
+}
 }

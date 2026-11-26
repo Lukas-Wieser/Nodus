@@ -673,7 +673,7 @@ namespace Nodus.GhImport
             var ins = o.Inputs;
             var outs = o.Outputs;
             _stats.Add("mapped");
-            if (Spec.TryGetValue(t, out var spec))
+            if (Spec.TryGetValue(t, out var spec) && !(ChainOps.ContainsKey(t) && ins.Count > 2))
             {
                 if (Approx.Contains(t)) _approx.Add(t);
                 var gn = Generic(ctx, o, spec.type, spec.ins, spec.outs);
