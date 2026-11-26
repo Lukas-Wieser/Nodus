@@ -23,7 +23,7 @@ namespace Nodus.Editor.Avalonia
     /// </summary>
     public sealed class GraphCanvas : Control
     {
-        private const double HeaderH = 22, RowH = 18, PortR = 4.5, MinW = 130, WidgetH = 22;
+        private const double RowH = 18, PortR = 4.5, MinW = 130, WidgetH = 22;
 
         public NodeGraph Graph { get; private set; } = new NodeGraph();
         public HashSet<Node> Selection { get; } = new HashSet<Node>();
@@ -208,7 +208,7 @@ namespace Nodus.Editor.Avalonia
         {
             if (Graph.Nodes.Count == 0 || Bounds.Width <= 0) { _view = Matrix.CreateTranslation(40, 40); InvalidateVisual(); return; }
             var r = Graph.Nodes.Select(LayoutOf).Select(l => l.Bounds).Aggregate((a, b) => a.Union(b)).Inflate(40);
-            var z = Math.Max(0.2, Math.Min(1.5, Math.Min(Bounds.Width / r.Width, Bounds.Height / r.Height)));
+            var z = Math.Max(0.02, Math.Min(1.5, Math.Min(Bounds.Width / r.Width, Bounds.Height / r.Height)));
             _view = Matrix.CreateTranslation(-r.X, -r.Y) * Matrix.CreateScale(z, z) *
                     Matrix.CreateTranslation((Bounds.Width - r.Width * z) / 2, (Bounds.Height - r.Height * z) / 2);
             InvalidateVisual();
@@ -247,17 +247,32 @@ namespace Nodus.Editor.Avalonia
         }
 
         private static readonly Typeface Face = new Typeface("Inter");
-        private static FormattedText Txt(string s, double size, IBrush b, FontWeight w = FontWeight.Normal) =>
-            new FormattedText(s ?? "", CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(Face.FontFamily, FontStyle.Normal, w), size, b);
+        private readonly Dictionary<(string, double, IBrush, FontWeight), FormattedText> _textCache = new Dictionary<(string, double, IBrush, FontWeight), FormattedText>();
 
-        private const double IconW = 16;
+        /// <summary>Text layout, cached per canvas (FormattedText is not shared between windows): building FormattedText for every label in every frame made dragging stutter on big graphs.</summary>
+        private FormattedText Txt(string s, double size, IBrush b, FontWeight w = FontWeight.Normal)
+        {
+            var key = (s ?? "", size, b, w);
+            if (_textCache.TryGetValue(key, out var t)) return t;
+            if (_textCache.Count > 20000) _textCache.Clear();
+            t = new FormattedText(key.Item1, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(Face.FontFamily, FontStyle.Normal, w), size, b);
+            _textCache[key] = t;
+            return t;
+        }
 
-        private static double WidgetHeight(Node n)
+        /// <summary>Header icon and title size (View > UI sizes), in node units before NodeScale.</summary>
+        private static double IconW => UiSettings.HeaderIconSize;
+        private static double HeaderFont => UiSettings.HeaderFontSize;
+        private static double HeaderH => Math.Ceiling(Math.Max(22, Math.Max(IconW, HeaderFont * 1.35) + 6));
+        /// <summary>Room for the "preview off" mark at the right end of the header.</summary>
+        private static double MarkW(Node n) => n.Preview ? 0 : 14;
+
+        private double WidgetHeight(Node n)
         {
             switch (n)
             {
                 case SliderNode _: case ToggleNode _: case ButtonNode _: case ValuePickerNode _: case BooleanParamNode _: return WidgetH + 4;
-                case PanelNode p: return Math.Max(40, p.BoxHeight);
+                case PanelNode p: return Math.Max(22, p.BoxHeight);
                 case ParamNode pn when !(pn is DataParamNode):
                 {
                     var lines = Math.Max(1, Math.Min(8, ParamText(pn).Split('\n').Length));
@@ -267,10 +282,25 @@ namespace Nodus.Editor.Avalonia
             return 0;
         }
 
-        /// <summary>Stored values of the input of a Params node, one per line.</summary>
+        private readonly Dictionary<(string, double, double, IBrush), FormattedText> _boxCache = new Dictionary<(string, double, double, IBrush), FormattedText>();
+
+        /// <summary>Wrapped text of a text box / param box, cached (long panel texts were laid out in every frame).</summary>
+        private FormattedText BoxText(string text, double w, double h, IBrush b)
+        {
+            var key = (text, Math.Round(w), Math.Round(h), b);
+            if (_boxCache.TryGetValue(key, out var t)) return t;
+            if (_boxCache.Count > 2000) _boxCache.Clear();
+            t = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Face, 11, b) { MaxTextWidth = Math.Max(1, key.Item2), MaxTextHeight = Math.Max(1, key.Item3) };
+            _boxCache[key] = t;
+            return t;
+        }
+
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Nodus.Core.Data.DataTree, string> _paramText = new System.Runtime.CompilerServices.ConditionalWeakTable<Nodus.Core.Data.DataTree, string>();
+
+        /// <summary>Stored values of the input of a Params node, one per line (cached per data tree).</summary>
         private static string ParamText(Node n) =>
             n.Inputs.Count == 0 || n.Inputs[0].PersistentData == null ? "" :
-            string.Join("\n", n.Inputs[0].PersistentData.AllData().Select(o => o == null ? "" : DisplayFormatter.Format(o)));
+            _paramText.GetValue(n.Inputs[0].PersistentData, d => string.Join("\n", d.AllData().Select(o => o == null ? "" : DisplayFormatter.Format(o))));
 
         private static string CollapsedTitle(Node n) => n is RemoteNodeBase rn ? rn.Key : n.DisplayName;
 
@@ -279,7 +309,7 @@ namespace Nodus.Editor.Avalonia
             var l = new NodeLayout { Node = n, Level = Math.Max(0, Math.Min(2, n.Collapse)) };
             if (l.Level > 0)
             {
-                double cw = l.Level == 2 ? 30 : Math.Min(170, Txt(CollapsedTitle(n), 11, null, FontWeight.SemiBold).Width) + IconW + 20;
+                double cw = (l.Level == 2 ? IconW + 14 : Math.Min(170, Txt(CollapsedTitle(n), HeaderFont - 1, null, FontWeight.SemiBold).Width) + IconW + 20) + MarkW(n);
                 l.Bounds = l.Header = new Rect(n.X, n.Y, cw, HeaderH);
                 var pin = new Point(n.X, n.Y + HeaderH / 2);
                 var pout = new Point(n.X + cw, n.Y + HeaderH / 2);
@@ -287,7 +317,7 @@ namespace Nodus.Editor.Avalonia
                 foreach (var o in n.Outputs) l.Outs.Add((o, pout));
                 return l;
             }
-            double w = Math.Max(MinW, Txt(n.DisplayName, 12, null, FontWeight.SemiBold).Width + 24 + IconW + 4);
+            double w = Math.Max(MinW, Txt(n.DisplayName, HeaderFont, null, FontWeight.SemiBold).Width + 24 + IconW + 4 + MarkW(n));
             double inW = n.Inputs.Count == 0 ? 0 : n.Inputs.Max(p => Txt(p.Name, 11, null).Width);
             double outW = n.Outputs.Count == 0 ? 0 : n.Outputs.Max(p => Txt(p.Name, 11, null).Width);
             w = Math.Max(w, inW + outW + 40);
@@ -310,11 +340,20 @@ namespace Nodus.Editor.Avalonia
             ctx.FillRectangle(EditorTheme.Background, new Rect(Bounds.Size));
             DrawGrid(ctx);
             var layouts = Graph.Nodes.ToDictionary(n => n, LayoutOf);
+            _frameLayouts = layouts;
+            // only what is on screen (big graphs: most nodes and wires are outside while working zoomed in)
+            var vis = new Rect(ToWorld(new Point(0, 0)), ToWorld(new Point(Bounds.Width, Bounds.Height))).Normalize().Inflate(20 / Math.Max(Zoom, 0.02));
             using (ctx.PushTransform(_view))
             {
                 foreach (var g in Graph.Groups.ToList()) DrawGroup(ctx, g, layouts);
-                foreach (var w in Graph.Wires.ToList()) DrawWire(ctx, layouts, w.Source, w.Target);
-                foreach (var l in layouts.Values) DrawNode(ctx, l);
+                foreach (var w in Graph.Wires.ToList())
+                {
+                    if (!layouts.TryGetValue(w.Source.Owner, out var ls) || !layouts.TryGetValue(w.Target.Owner, out var lt)) continue;
+                    var a = ls.Bounds.TopRight; var b = lt.Bounds.TopLeft;
+                    var wr = new Rect(a, b).Normalize().Inflate(new Thickness(Math.Abs(b.X - a.X) * 0.5 + 60, 0, Math.Abs(b.X - a.X) * 0.5 + 60, Math.Max(ls.Bounds.Height, lt.Bounds.Height)));
+                    if (wr.Intersects(vis)) DrawWire(ctx, layouts, w.Source, w.Target);
+                }
+                foreach (var l in layouts.Values) if (l.Bounds.Inflate(30).Intersects(vis)) DrawNode(ctx, l);
                 if (_drag == Drag.Wire && _wireFrom != null)
                 {
                     var from = PortPos(layouts, _wireFrom);
@@ -414,26 +453,37 @@ namespace Nodus.Editor.Avalonia
             if (Zoom < 0.5) bw = Math.Min(bw * 1.6 / Math.Max(Zoom, 0.1), Selection.Contains(n) ? 10 : 3);
             ctx.DrawRectangle(n.Enabled ? EditorTheme.NodeBody : EditorTheme.Disabled, new Pen(border, bw), l.Bounds, 5, 5);
             var head = !n.Enabled ? EditorTheme.Disabled : string.IsNullOrEmpty(n.Color) ? EditorTheme.Header(n.Info?.Category) : EditorTheme.B(n.Color);
-            using (ctx.PushClip(new RoundedRect(l.Bounds, 5)))
-                ctx.FillRectangle(head, l.Header);
+            // header: rounded top corners without a clip (clips are expensive per node)
+            ctx.DrawRectangle(head, null, l.Header, 5, 5);
+            if (l.Level == 0) ctx.FillRectangle(head, new Rect(l.Header.X, l.Header.Y + 5, l.Header.Width, l.Header.Height - 5));
+            if (Zoom * NodeScale < 0.08) return;    // far away: only the shape
             var headText = EditorTheme.TextOn(head);
             bool titles = Zoom >= 0.15, detail = Zoom >= 0.3;
             if (titles || l.Level == 2)
-                NodeIcons.Draw(ctx, n.Info, headText, new Rect(l.Header.X + (l.Level == 2 ? 7 : 5), l.Header.Y + 3, IconW, IconW));
-            if (!n.Preview && titles) ctx.DrawText(Txt("◌", 10, headText), new Point(l.Header.Right - 13, l.Header.Y + 4));
+                NodeIcons.Draw(ctx, n.Info, headText, new Rect(l.Header.X + (l.Level == 2 ? 7 : 5), l.Header.Y + (HeaderH - IconW) / 2, IconW, IconW));
+            if (!n.Preview && (titles || l.Level == 2)) DrawPreviewOff(ctx, headText, new Point(l.Header.Right - 10, l.Header.Y + HeaderH / 2));
 
             if (l.Level > 0)
             {
                 if (l.Level == 1 && titles)
-                    using (ctx.PushClip(l.Header.Deflate(new Thickness(IconW + 8, 0, 6, 0))))
-                        ctx.DrawText(Txt(CollapsedTitle(n), 11, headText, FontWeight.SemiBold), new Point(l.Header.X + IconW + 9, l.Header.Y + 4));
+                {
+                    var ct = Txt(CollapsedTitle(n), HeaderFont - 1, headText, FontWeight.SemiBold);
+                    var at = new Point(l.Header.X + IconW + 9, l.Header.Y + (HeaderH - ct.Height) / 2);
+                    if (at.X + ct.Width <= l.Header.Right - 6 - MarkW(n)) ctx.DrawText(ct, at);
+                    else using (ctx.PushClip(l.Header.Deflate(new Thickness(IconW + 8, 0, 6 + MarkW(n), 0)))) ctx.DrawText(ct, at);
+                }
                 DrawMergedDot(ctx, l.Ins.Select(x => (Port)x.Port).ToList(), l.Ins.FirstOrDefault().Pos);
                 DrawMergedDot(ctx, l.Outs.Select(x => (Port)x.Port).ToList(), l.Outs.FirstOrDefault().Pos);
                 DrawMessage(ctx, n, l, detail);
                 return;
             }
             if (titles)
-                ctx.DrawText(Txt(n.DisplayName, 12, headText, FontWeight.SemiBold), new Point(l.Header.X + IconW + 9, l.Header.Y + 3));
+            {
+                var ht = Txt(n.DisplayName, HeaderFont, headText, FontWeight.SemiBold);
+                var at = new Point(l.Header.X + IconW + 9, l.Header.Y + (HeaderH - ht.Height) / 2);
+                if (at.X + ht.Width <= l.Header.Right - 4 - MarkW(n)) ctx.DrawText(ht, at);
+                else using (ctx.PushClip(l.Header.Deflate(new Thickness(0, 0, 4 + MarkW(n), 0)))) ctx.DrawText(ht, at);
+            }
 
             foreach (var (p, pos) in l.Ins)
             {
@@ -456,17 +506,40 @@ namespace Nodus.Editor.Avalonia
                 else ctx.DrawRectangle(EditorTheme.WidgetBack, null, l.Widget, 3, 3);
                 if (n is PanelNode && detail)
                 {
-                    // resize grip
-                    var g = new Pen(EditorTheme.TextDim, 1);
+                    // resize grip (drag to change the size of the box)
                     var br = l.Widget.BottomRight;
-                    ctx.DrawLine(g, new Point(br.X - 9, br.Y - 2), new Point(br.X - 2, br.Y - 9));
-                    ctx.DrawLine(g, new Point(br.X - 5, br.Y - 2), new Point(br.X - 2, br.Y - 5));
+                    var tri = new StreamGeometry();
+                    using (var g = tri.Open())
+                    {
+                        g.BeginFigure(new Point(br.X - 1, br.Y - 11), true);
+                        g.LineTo(new Point(br.X - 1, br.Y - 1));
+                        g.LineTo(new Point(br.X - 11, br.Y - 1));
+                        g.EndFigure(true);
+                    }
+                    ctx.DrawGeometry(EditorTheme.BodyTextDim, null, tri);
                 }
             }
             DrawMessage(ctx, n, l, detail);
         }
 
-        private static void DrawMessage(DrawingContext ctx, Node n, NodeLayout l, bool detail)
+        /// <summary>"Preview off" mark: a small crossed-out eye.</summary>
+        private static void DrawPreviewOff(DrawingContext ctx, IBrush brush, Point c)
+        {
+            var pen = new Pen(brush, 1.2);
+            var eye = new StreamGeometry();
+            using (var g = eye.Open())
+            {
+                g.BeginFigure(new Point(c.X - 5.5, c.Y), false);
+                g.QuadraticBezierTo(new Point(c.X, c.Y - 6), new Point(c.X + 5.5, c.Y));
+                g.QuadraticBezierTo(new Point(c.X, c.Y + 6), new Point(c.X - 5.5, c.Y));
+                g.EndFigure(true);
+            }
+            ctx.DrawGeometry(null, pen, eye);
+            ctx.DrawEllipse(brush, null, c, 1.6, 1.6);
+            ctx.DrawLine(pen, new Point(c.X - 5, c.Y + 5), new Point(c.X + 5, c.Y - 5));
+        }
+
+        private void DrawMessage(DrawingContext ctx, Node n, NodeLayout l, bool detail)
         {
             if (!detail) return;
             var msg = n.Messages.FirstOrDefault(m => m.Level == MessageLevel.Error) ?? n.Messages.FirstOrDefault(m => m.Level == MessageLevel.Warning);
@@ -478,7 +551,7 @@ namespace Nodus.Editor.Avalonia
         }
 
         /// <summary>Merged dot of a collapsed node: a ring when it stands for several ports.</summary>
-        private static void DrawMergedDot(DrawingContext ctx, List<Port> ports, Point pos)
+        private void DrawMergedDot(DrawingContext ctx, List<Port> ports, Point pos)
         {
             if (ports.Count == 0) return;
             IBrush c = ports[0] is InputPort ? EditorTheme.PortIn : EditorTheme.PortOut;
@@ -486,7 +559,7 @@ namespace Nodus.Editor.Avalonia
             else ctx.DrawEllipse(EditorTheme.NodeBody, new Pen(c, 2.5), pos, PortR + 1, PortR + 1);
         }
 
-        private static void DrawWidget(DrawingContext ctx, Node n, Rect r)
+        private void DrawWidget(DrawingContext ctx, Node n, Rect r)
         {
             ctx.DrawRectangle(EditorTheme.WidgetBack, null, r, 3, 3);
             switch (n)
@@ -528,18 +601,17 @@ namespace Nodus.Editor.Avalonia
                 {
                     var wired = pn.Inputs[0].IsConnected;
                     var txt = ParamText(pn);
+                    var dim = wired || txt.Length == 0;
                     if (txt.Length == 0) txt = wired ? "(wired)" : "(no value – click to type)";
                     using (ctx.PushClip(r))
-                        ctx.DrawText(new FormattedText(txt, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Face, 11, wired || ParamText(pn).Length == 0 ? EditorTheme.TextDim : EditorTheme.Text)
-                        { MaxTextWidth = r.Width - 8, MaxTextHeight = r.Height - 4 }, new Point(r.X + 4, r.Y + 3));
+                        ctx.DrawText(BoxText(txt, r.Width - 8, r.Height - 4, dim ? EditorTheme.TextDim : EditorTheme.Text), new Point(r.X + 4, r.Y + 3));
                     break;
                 }
                 case PanelNode p:
                 {
                     var text = p.Inputs.Count > 0 && p.Inputs[0].IsConnected ? p.DisplayText : p.Text;
                     using (ctx.PushClip(r))
-                        ctx.DrawText(new FormattedText(text ?? "", CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Face, 11, EditorTheme.Text)
-                        { MaxTextWidth = r.Width - 8, MaxTextHeight = r.Height - 4 }, new Point(r.X + 4, r.Y + 2));
+                        ctx.DrawText(BoxText(text ?? "", r.Width - 8, r.Height - 4, EditorTheme.Text), new Point(r.X + 4, r.Y + 2));
                     break;
                 }
             }
@@ -553,10 +625,14 @@ namespace Nodus.Editor.Avalonia
         private Port HitPort(Point world) => HitPorts(world).FirstOrDefault();
 
         /// <summary>Ports at a point: one port, or all ports of a merged dot of a collapsed node.</summary>
+        /// <summary>Layouts of the last frame (reused for hit tests while dragging a wire).</summary>
+        private Dictionary<Node, NodeLayout> _frameLayouts;
+
         private List<Port> HitPorts(Point world)
         {
             var tol = Math.Max(7, 9 / Zoom);
-            foreach (var l in Graph.Nodes.Reverse().Select(LayoutOf))
+            var cached = _drag == Drag.Wire && _frameLayouts != null && _frameLayouts.Count == Graph.Nodes.Count ? _frameLayouts : null;
+            foreach (var l in Graph.Nodes.Reverse().Select(n => cached != null && cached.TryGetValue(n, out var c) ? c : LayoutOf(n)))
             {
                 var ins = l.Ins.Where(x => Dist(x.Pos, world) < tol).Select(x => (Port)x.Port).ToList();
                 if (ins.Count > 0) return l.Level > 0 ? l.Ins.Select(x => (Port)x.Port).ToList() : new List<Port> { ins[0] };
@@ -762,7 +838,7 @@ namespace Nodus.Editor.Avalonia
                 {
                     var rl = LayoutOf(_resizeNode);
                     _resizeNode.BoxWidth = Math.Max(80, Math.Round((world.X - rl.Bounds.X) / NodeScale));
-                    _resizeNode.BoxHeight = Math.Max(40, Math.Round((world.Y - rl.Widget.Y) / NodeScale + 4));
+                    _resizeNode.BoxHeight = Math.Max(22, Math.Round((world.Y - rl.Widget.Y) / NodeScale + 4));
                     IsDirty = true;
                     InvalidateVisual();
                     break;
@@ -844,7 +920,7 @@ namespace Nodus.Editor.Avalonia
             var p = e.GetPosition(this);
             var f = e.Delta.Y > 0 ? 1.15 : 1 / 1.15;
             var z = Zoom * f;
-            if (z < 0.1 || z > 4) return;
+            if (z < 0.02 || z > 4) return;
             _view = _view * Matrix.CreateTranslation(-p.X, -p.Y) * Matrix.CreateScale(f, f) * Matrix.CreateTranslation(p.X, p.Y);
             InvalidateVisual();
         }
@@ -982,7 +1058,7 @@ namespace Nodus.Editor.Avalonia
 
         private const double GroupPad = 14;
         /// <summary>Group titles grow when zoomed out, so they stay readable.</summary>
-        private double GroupScale => Zoom < 1 ? Math.Min(1 / Math.Max(Zoom, 0.05), 8) : 1;
+        private double GroupScale => Zoom < 1 ? Math.Min(Math.Pow(1 / Math.Max(Zoom, 0.02), 0.75), 20) : 1;
         private double GroupTitleH => 22 * GroupScale;
 
         private IEnumerable<Node> MembersOf(NodeGroup g) => Graph.Nodes.Where(n => g.Members.Contains(n.Id));

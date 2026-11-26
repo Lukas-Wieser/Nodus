@@ -68,7 +68,7 @@ namespace Nodus.Editor.Avalonia
             S(TextDim, "#9AA0A6", "#59626C");
             S(Wire, "#9AA0A6", "#6E7984");
             S(Disabled, "#5F6368", "#B8BCC2");
-            S(WidgetBack, "#1A1B1E", "#F7F7F7");
+            S(WidgetBack, "#1A1B1E", "#D5D9DE");
             S(Panel, "#25272B", "#EDEDED");
             S(Hover, "#3A4452", "#C9D6E6");
         }
@@ -247,7 +247,10 @@ namespace Nodus.Editor.Avalonia
     /// <summary>Sizes of the editor UI in Nodus/user-settings.json: NodeScale (node size, 1 = 100 %), RibbonFontSize, RibbonIconSize.</summary>
     public static class UiSettings
     {
-        public const double DefaultNodeScale = 1.15, DefaultRibbonFont = 12.5, DefaultRibbonIcon = 18;
+        public const double DefaultNodeScale = 1.15, DefaultRibbonFont = 12.5, DefaultRibbonIcon = 18, DefaultHeaderFont = 12, DefaultHeaderIcon = 16;
+        /// <summary>Node header title (pt) and icon (px) before NodeScale.</summary>
+        public static double HeaderFontSize { get; private set; } = DefaultHeaderFont;
+        public static double HeaderIconSize { get; private set; } = DefaultHeaderIcon;
         public static double NodeScale { get; private set; } = DefaultNodeScale;
         public static double RibbonFontSize { get; private set; } = DefaultRibbonFont;
         public static double RibbonIconSize { get; private set; } = DefaultRibbonIcon;
@@ -264,6 +267,8 @@ namespace Nodus.Editor.Avalonia
                     NodeScale = Read(j, "NodeScale", NodeScale, 0.6, 2.5);
                     RibbonFontSize = Read(j, "RibbonFontSize", RibbonFontSize, 8, 24);
                     RibbonIconSize = Read(j, "RibbonIconSize", RibbonIconSize, 10, 48);
+                    HeaderFontSize = Read(j, "HeaderFontSize", HeaderFontSize, 8, 24);
+                    HeaderIconSize = Read(j, "HeaderIconSize", HeaderIconSize, 10, 40);
                 }
             }
             catch { }
@@ -272,8 +277,10 @@ namespace Nodus.Editor.Avalonia
         private static double Read(JsonObject j, string key, double def, double min, double max) =>
             j[key] is JsonValue v && v.TryGetValue<double>(out var d) && d >= min && d <= max ? d : def;
 
-        public static void Set(double nodeScale, double ribbonFont, double ribbonIcon)
+        public static void Set(double nodeScale, double ribbonFont, double ribbonIcon, double headerFont, double headerIcon)
         {
+            HeaderFontSize = Math.Max(8, Math.Min(24, headerFont));
+            HeaderIconSize = Math.Max(10, Math.Min(40, headerIcon));
             NodeScale = Math.Max(0.6, Math.Min(2.5, nodeScale));
             RibbonFontSize = Math.Max(8, Math.Min(24, ribbonFont));
             RibbonIconSize = Math.Max(10, Math.Min(48, ribbonIcon));
@@ -281,6 +288,7 @@ namespace Nodus.Editor.Avalonia
             {
                 var j = (File.Exists(FilePath) ? JsonNode.Parse(File.ReadAllText(FilePath)) as JsonObject : null) ?? new JsonObject();
                 j["NodeScale"] = NodeScale; j["RibbonFontSize"] = RibbonFontSize; j["RibbonIconSize"] = RibbonIconSize;
+                j["HeaderFontSize"] = HeaderFontSize; j["HeaderIconSize"] = HeaderIconSize;
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
                 File.WriteAllText(FilePath, j.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
             }

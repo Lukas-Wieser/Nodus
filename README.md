@@ -102,6 +102,11 @@ Pfade (`location`, `data.name`) und Custom Properties, Material mit Farbe (`#RRG
 | Kantprofile C, Z (mit Lippe), U, L | gängige Händlermaße | `C200x70x20x2`, `Z200x70x20x2`, `KU200x80x3`, `KL80x60x4` |
 | Kaltprofile CFU, CFC (= KC), CFS (Sigma), CFO (Omega), CFL | nur parametrisch | `CFU200x80x3`, `CFC60*40*15*3` (h×b×Abkantung×t), `CFS180*60*20*2`, `CFO140*120*4` (h×b×t, Fußflansch b/4; oder `CFO140*120*30*4`), `CFL80x60x4` |
 
+**Performance:** Gleiche Träger/Stützen (Profil, Länge, Attribute) teilen sich eine Geometrie: in FreeCAD als App::Link auf
+einen versteckten Master (Gruppe „Nodus shared parts“), in Blender als gemeinsame Mesh-Daten. Abschaltbar unter
+*Solution → FreeCAD/Blender: identical members …*. Python-Code sieht in FreeCAD dann Links (`o.getLinkedObject(True)`).
+Eigenschaften werden nur geschrieben, wenn sie sich ändern (sonst rechnet FreeCAD alles neu).
+
 Kantprofile, Formrohre und Rundrohre gehen auch mit beliebigen Maßen (gleiche Schreibweise). Formrohre werden mit
 Eckradien nach Norm modelliert (CF: ro = 2t/2,5t/3t, HF: ro = 1,5t), Walzprofile und Kantprofile mit scharfen Kanten.
 UPN mit parallelen Flanschen (mittlere Flanschdicke). Namen, die nicht in der Tabelle stehen, sucht FreeCAD weiter in
@@ -148,7 +153,8 @@ direkter Bearbeitung (Doppelklick), Werte von Param-Nodes per Klick setzen, *Edi
 *Store current data as value* am Eingang, *Wires* (normal/blass/versteckt) am Eingang; beim Rauszoomen werden Texte
 ausgeblendet und Gruppentitel vergrößert. *View → UI sizes* stellt Node-Größe (Standard 115 %) sowie Text- und Symbolgröße
 des Ribbons ein, *Custom colours* hat eine eigene Ribbon-Farbe. Das Startfenster zur Programmwahl erscheint bei jedem
-Start (`--host` überspringt es). Noch nicht im Avalonia-Editor: Einstellungsdialog für Komponentenordner
+Start (`--host` überspringt es). 3D-Vorschau und Info-Panel lassen sich in eigene Fenster abdocken (⧉) und links oder rechts
+andocken (⇄); Header-Schrift und -Symbole sind unter *UI sizes* separat einstellbar, Farben auch per Palette. Noch nicht im Avalonia-Editor: Einstellungsdialog für Komponentenordner
 (werden aus `user-settings.json` gelesen).
 
 ```bash

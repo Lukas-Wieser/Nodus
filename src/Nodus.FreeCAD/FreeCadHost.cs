@@ -44,6 +44,8 @@ namespace Nodus.FreeCAD
         {
             new HostCommand("FreeCAD: _install bridge addon", BridgeInstaller.Install, "Copies the NodusBridge addon into the FreeCAD Mod folder; it starts automatically with FreeCAD."),
             new HostCommand("FreeCAD: _start FreeCAD", BridgeInstaller.StartFreeCad, "Starts FreeCAD (the bridge starts with it)."),
+            new HostCommand("FreeCAD: identical members as _links on/off", () => Nodus.Bridge.BridgeSettings.ToggleShare("FreeCAD", "App::Link to one hidden master"),
+                "On (default): beams/columns with the same section, length and attributes link to one shared master – much faster for big models."),
         };
     }
 

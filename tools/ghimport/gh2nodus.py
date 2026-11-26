@@ -205,6 +205,8 @@ class Ctx:
         return g
 
 
+CHAIN_OPS = {'Subtraction': ('std.math.subtract', '-'), 'Multiplication': ('std.math.multiply', '×'), 'Division': ('std.math.divide', '÷')}
+
 # ---------------------------------------------------------------- mapping table
 # name: (type, gh input -> nodus input (None = drop), gh output -> nodus output, extra data, kwargs)
 I = lambda n: list(range(n))
@@ -508,10 +510,13 @@ def conv_component(ctx, o):
         ctx.set_data(n, 0, {'{0}': [None]})
         ctx.output(o, outs[0], n, 0)
         return
-    if t == 'Addition':
+    if t == 'Addition' or (t in CHAIN_OPS and len(ins) > 2):
+        # GH's operators take any number of inputs: chain binary nodes left to right ((A op B) op C) ...
+        nid, sym = ('std.math.add', '+') if t == 'Addition' else CHAIN_OPS[t]
+        sfx = nid.rsplit('.', 1)[1][:3]
         prev = None
         for k in range(1, len(ins)):
-            n = ctx.node(o, 'std.math.add', suffix=f'add{k}', label=o['nick'] if k == len(ins) - 1 else '+', dx=(k - 1) * 170)
+            n = ctx.node(o, nid, suffix=f'{sfx}{k}', label=o['nick'] if k == len(ins) - 1 else sym, dx=(k - 1) * 170)
             if prev is None:
                 ctx.connect_param(ins[0], [(n, 0)])
             else:

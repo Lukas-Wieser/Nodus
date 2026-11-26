@@ -20,7 +20,7 @@ import FreeCAD as App
 
 import nodus_profiles as profiles
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -70,12 +70,49 @@ def find(d, name):
     return d.getObject(name)
 
 
+def _target(o):
+    """The object itself, or for an App::Link (identical parts shared, see member) the linked master."""
+    if o is not None and o.TypeId == "App::Link":
+        t = o.getLinkedObject(True)
+        return t if t is not None else o
+    return o
+
+
+def _shape(o):
+    """Shape in global coordinates, also for links."""
+    if o.TypeId == "App::Link":
+        import Part
+        return Part.getShape(o)
+    return getattr(o, "Shape", None)
+
+
 def info(o):
     r = {"doc": o.Document.Name, "name": o.Name, "label": o.Label, "type": o.TypeId}
-    if hasattr(o, "IfcType"):
-        r["ifc"] = o.IfcType
-        r["kind"] = o.IfcType
+    t = _target(o)
+    if hasattr(t, "IfcType"):
+        r["ifc"] = t.IfcType
+        r["kind"] = t.IfcType
     return r
+
+
+def _set(o, prop, value):
+    """Assigns only when the value differs: every assignment marks the object touched and costs a recompute."""
+    try:
+        old = getattr(o, prop)
+        if isinstance(value, App.Placement):
+            if old.isSame(value, 1e-7):
+                return
+        elif isinstance(value, App.Vector):
+            if (old - value).Length < 1e-9:
+                return
+        elif isinstance(value, float) or hasattr(old, "Value"):
+            if abs(float(getattr(old, "Value", old)) - float(value)) < 1e-9:
+                return
+        elif old == value:
+            return
+    except Exception:
+        pass
+    setattr(o, prop, value)
 
 
 def placement(origin, xaxis, yaxis):
@@ -131,14 +168,26 @@ def parse_profile(text):
 
 # ---------------------------------------------------------------- object building
 
+_materials = {}
+
+
 def material(d, name):
     if not name:
         return None
+    k = (d.Name, name)
+    m = _materials.get(k)
+    try:
+        if m is not None and d.getObject(m.Name) is m and m.Label == name:
+            return m
+    except Exception:
+        pass
     for o in d.Objects:
         if o.Label == name and o.TypeId.startswith("App::MaterialObject"):
+            _materials[k] = o
             return o
     import Arch
     m = Arch.makeMaterial(name)
+    _materials[k] = m
     return m
 
 
@@ -157,26 +206,26 @@ def _remove(d, o):
 
 def _apply_common(d, o, a):
     if a.get("label"):
-        o.Label = a["label"]
+        _set(o, "Label", a["label"])
     if a.get("material") and hasattr(o, "Material"):
         m = material(d, a["material"])
-        if m is not None:
+        if m is not None and o.Material != m:
             o.Material = m
     if a.get("ifcType") and hasattr(o, "IfcType"):
         try:
-            o.IfcType = a["ifcType"]
+            _set(o, "IfcType", a["ifcType"])
         except Exception:
             pass
     if a.get("color") and App.GuiUp:
         try:
             c = a["color"]
-            o.ViewObject.ShapeColor = (c[0] / 255.0, c[1] / 255.0, c[2] / 255.0)
+            _set(o.ViewObject, "ShapeColor", (c[0] / 255.0, c[1] / 255.0, c[2] / 255.0))
         except Exception:
             pass
     for k, v in (a.get("props") or {}).items():
         if k not in o.PropertiesList:
             o.addProperty("App::PropertyString", k, "Nodus", "Part attribute from Nodus")
-        setattr(o, k, str(v))
+        _set(o, k, str(v))
 
 
 def _profile_name(base):
@@ -224,15 +273,99 @@ def _outer_loop(prof, base):
     return [(bb.XMin, bb.YMin), (bb.XMax, bb.YMax)]
 
 
+MASTERS = "Nodus shared parts"
+
+
+def _masters(d):
+    g = d.getObject("NodusShared")
+    if g is None:
+        g = d.addObject("App::DocumentObjectGroup", "NodusShared")
+        g.Label = MASTERS
+        if App.GuiUp:
+            try:
+                g.ViewObject.Visibility = False
+            except Exception:
+                pass
+    return g
+
+
+def _share_key(prof, length, ifc, a):
+    return json.dumps([prof[2], round(length, 4), ifc, a.get("material") or "", a.get("color") or "",
+                       sorted((a.get("props") or {}).items())], sort_keys=True, default=str)
+
+
+def _master(d, prof, length, ifc, a):
+    """Hidden Arch structure for one combination of section, length and attributes; identical members link to it
+    (App::Link: one shape for all, so creating and recomputing many equal beams costs almost nothing)."""
+    key = _share_key(prof, length, ifc, a)
+    g = _masters(d)
+    for m in g.Group:
+        if getattr(m, "NodusShareKey", None) == key:
+            return m
+    import Arch
+    base = _make_profile_base(d, prof)
+    if prof[3] != "NODUS":
+        d.recompute()
+    m = Arch.makeStructure(base, height=length)
+    m.Normal = App.Vector(0, 0, 1)
+    m.addProperty("App::PropertyString", "NodusShareKey", "Nodus", "Shared part key")
+    m.NodusShareKey = key
+    m.IfcType = ifc
+    a2 = dict(a)
+    a2["label"] = "%s %s %.0f (shared)" % (ifc, prof[2], length)
+    _apply_common(d, m, a2)
+    g.addObject(m)
+    if App.GuiUp:
+        for x in (m, base):
+            try:
+                x.ViewObject.Visibility = False
+            except Exception:
+                pass
+    return m
+
+
+def cleanup_masters(d):
+    """Removes shared masters no link uses any more."""
+    g = d.getObject("NodusShared")
+    if g is None:
+        return
+    for m in list(g.Group):
+        if not any(x.TypeId == "App::Link" for x in m.InList):
+            g.removeObject(m)
+            _remove(d, m)
+
+
 def member(a, default_ifc):
-    """Beam/column: Arch Structure extruded from a profile, placed by nodus_profiles.member_frame (same rules as Tekla)."""
+    """Beam/column: Arch Structure extruded from a profile, placed by nodus_profiles.member_frame (same rules as Tekla).
+    With "share" (default) identical members are App::Links to one hidden master structure."""
     import Arch
     d = doc(a)
     prof = parse_profile(a.get("profile", "HEA300"))
+    ifc = a.get("ifcType") or default_ifc
+    share = a.get("share", True)
     o = find(d, a.get("name"))
-    if o is not None and not (hasattr(o, "Base") and hasattr(o, "Height") and o.TypeId == "Part::FeaturePython"):
+    is_link = o is not None and o.TypeId == "App::Link"
+    if o is not None and (is_link != bool(share) or not (is_link or (hasattr(o, "Base") and hasattr(o, "Height") and o.TypeId == "Part::FeaturePython"))):
         _remove(d, o)
         o = None
+    label = a.get("label") or "%s %s" % (ifc, prof[2])
+    if share:
+        outer = prof[4][0] if prof[3] == "NODUS" else None
+        if outer is None:
+            # catalogue profile: bounding box of the profile shape for the placement rules
+            tmp = _make_profile_base(d, prof)
+            d.recompute()
+            outer = _outer_loop(prof, tmp)
+            d.removeObject(tmp.Name)
+        origin, u, v, w, length = profiles.member_frame(tuple(a["start"]), tuple(a["end"]), outer, **_position(a))
+        m = _master(d, prof, length, ifc, a)
+        if o is None:
+            o = d.addObject("App::Link", "Member")
+        if o.LinkedObject != m:
+            o.LinkedObject = m
+        _set(o, "Placement", placement(list(origin), list(u), list(v)))
+        _set(o, "Label", label)
+        return info(o)
     if o is not None:
         base = o.Base
         same = _profile_name(base) == prof[2] and (prof[3] == "NODUS" or list(getattr(getattr(base, "Proxy", None), "Profile", None) or [])[2:] == prof[2:])
@@ -245,22 +378,21 @@ def member(a, default_ifc):
     else:
         base = _make_profile_base(d, prof)
         o = Arch.makeStructure(base, height=1.0)
-    base.Placement = App.Placement()
+    _set(base, "Placement", App.Placement())
     if prof[3] != "NODUS":
         d.recompute()
     origin, u, v, w, length = profiles.member_frame(tuple(a["start"]), tuple(a["end"]), _outer_loop(prof, base), **_position(a))
-    o.Height = length
+    _set(o, "Height", length)
     if App.GuiUp:
         try:
             base.ViewObject.Visibility = False
         except Exception:
             pass
-    o.Normal = App.Vector(0, 0, 1)
-    o.Placement = placement(list(origin), list(u), list(v))
-    o.IfcType = a.get("ifcType") or default_ifc
-    if "label" not in a or not a.get("label"):
-        a = dict(a)
-        a["label"] = "%s %s" % (o.IfcType, prof[2])
+    _set(o, "Normal", App.Vector(0, 0, 1))
+    _set(o, "Placement", placement(list(origin), list(u), list(v)))
+    _set(o, "IfcType", ifc)
+    a = dict(a)
+    a["label"] = label
     _apply_common(d, o, a)
     return info(o)
 
@@ -446,8 +578,10 @@ def list_objects(a):
     lab = (a.get("label") or "").strip()
     res = []
     for o in d.Objects:
+        if o.Name == "NodusShared" or "NodusShareKey" in o.PropertiesList or (o.Name.startswith("Profile") and any("NodusShareKey" in x.PropertiesList for x in o.InList)):
+            continue                                  # hidden masters of shared members
         if t:
-            ifc = getattr(o, "IfcType", "") or ""
+            ifc = getattr(_target(o), "IfcType", "") or ""
             if not (fnmatch.fnmatch(o.TypeId.lower(), t.lower()) or ifc.lower() == t.lower() or fnmatch.fnmatch(ifc.lower(), t.lower())):
                 continue
         if lab and not fnmatch.fnmatch(o.Label.lower(), lab.lower()):
@@ -469,7 +603,8 @@ def object_details(a):
             continue
         r = info(o)
         r["placement"] = to_json(o.Placement)["$pl"] if hasattr(o, "Placement") else None
-        shp = getattr(o, "Shape", None)
+        shp = _shape(o)
+        t = _target(o)
         if shp is not None and not shp.isNull():
             bb = shp.BoundBox
             r["bbox"] = [bb.XMin, bb.YMin, bb.ZMin, bb.XMax, bb.YMax, bb.ZMax]
@@ -477,12 +612,14 @@ def object_details(a):
             r["area"] = shp.Area
             r["length"] = shp.Length
             r["valid"] = shp.isValid()
-        if hasattr(o, "Height"):
-            r["height"] = to_json(o.Height)
-        if hasattr(o, "Material") and o.Material is not None:
-            r["material"] = o.Material.Label
-        if hasattr(o, "Base") and _profile_name(o.Base):
-            r["profile"] = _profile_name(o.Base)
+        if hasattr(t, "Height"):
+            r["height"] = to_json(t.Height)
+        if hasattr(t, "Material") and t.Material is not None:
+            r["material"] = t.Material.Label
+        if hasattr(t, "Base") and _profile_name(t.Base):
+            r["profile"] = _profile_name(t.Base)
+        if t is not o:
+            r["shared"] = t.Name
         res.append(r)
     return res
 
@@ -493,8 +630,15 @@ def get_props(a):
     o = find(d, a["name"])
     if o is None:
         raise ValueError("Object '%s' not found" % a["name"])
-    names = a.get("props") or o.PropertiesList
-    return {n: to_json(getattr(o, n)) if n in o.PropertiesList else None for n in names}
+    t = _target(o)
+    names = a.get("props") or (o.PropertiesList + [n for n in t.PropertiesList if n not in o.PropertiesList and n != "NodusShareKey"])
+    def val(n):
+        if n in o.PropertiesList:
+            return to_json(getattr(o, n))
+        if t is not o and n in t.PropertiesList:      # shared member: attribute of the master
+            return to_json(getattr(t, n))
+        return None
+    return {n: val(n) for n in names}
 
 
 def set_prop(a):
@@ -503,6 +647,10 @@ def set_prop(a):
     if o is None:
         raise ValueError("Object '%s' not found" % a["name"])
     p = a["prop"]
+    t = _target(o)
+    if p not in o.PropertiesList and t is not o and p in t.PropertiesList:
+        # shared member (link): give the link its own value instead of changing every member of the master
+        o.addProperty("App::PropertyString", p, "Nodus", "Own value of this member")
     if p not in o.PropertiesList:
         if a.get("create"):
             o.addProperty("App::PropertyString", p, "Nodus", "Added by Nodus")
@@ -555,6 +703,7 @@ def recompute(a):
     d = doc(a, create=False) if App.ActiveDocument or a.get("doc") else None
     if d is None:
         return 0
+    cleanup_masters(d)
     n = d.recompute()
     if App.GuiUp and a.get("fit"):
         try:
@@ -686,13 +835,20 @@ class Server(object):
         return box["r"]
 
     def _pump(self):
+        # Nodus sends the next request right after each answer: wait a moment for it instead of returning to the
+        # 15 ms timer (that latency per object made big graphs slow); give the GUI a turn at least every 0.3 s.
+        import time
+        t0 = time.time()
         try:
+            line, box, ev = self.jobs.get_nowait()
             while True:
-                line, box, ev = self.jobs.get_nowait()
                 try:
                     box["r"] = handle(line)
                 finally:
                     ev.set()
+                if time.time() - t0 > 0.3:
+                    break
+                line, box, ev = self.jobs.get(timeout=0.004)
         except queue.Empty:
             pass
 

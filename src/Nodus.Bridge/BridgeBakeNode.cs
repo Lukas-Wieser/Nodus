@@ -130,6 +130,7 @@ namespace Nodus.Bridge
             try { args = BuildArgs(da); }
             catch { Tracker.Record(prev); throw; }
             if (!string.IsNullOrEmpty(prev)) args["name"] = prev;
+            if (!args.ContainsKey("share")) args["share"] = BridgeSettings.ShareIdentical;
             TObj obj;
             try { obj = ParseObject(Connection.Call(Command, args)); }
             catch (BridgeException ex)

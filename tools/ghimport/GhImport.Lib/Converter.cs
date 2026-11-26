@@ -24,6 +24,11 @@ namespace Nodus.GhImport
     /// </summary>
     public sealed class Converter
     {
+        private static readonly Dictionary<string, (string Id, string Sym)> ChainOps = new Dictionary<string, (string, string)>
+        {
+            ["Subtraction"] = ("std.math.subtract", "-"), ["Multiplication"] = ("std.math.multiply", "×"), ["Division"] = ("std.math.divide", "÷"),
+        };
+
         private const double SX = 2.2, SY = 1.8;
         private static readonly Guid NS = new Guid("5f1e7c53-0b7e-4a39-9a43-6a0c4e1d2b11");
 
@@ -708,12 +713,15 @@ namespace Nodus.GhImport
                 ctx.Output(o, outs[0], n, 0);
                 return;
             }
-            if (t == "Addition")
+            if (t == "Addition" || (ChainOps.ContainsKey(t) && ins.Count > 2))
             {
+                // GH's operators take any number of inputs: chain binary nodes left to right ((A op B) op C) ...
+                var (id, sym) = t == "Addition" ? ("std.math.add", "+") : ChainOps[t];
+                var sfx = id.Substring(id.LastIndexOf('.') + 1, 3);
                 string prev = null;
                 for (int k = 1; k < ins.Count; k++)
                 {
-                    var n = ctx.Node(o, "std.math.add", "add" + k, k == ins.Count - 1 ? o.Nick : "+", (k - 1) * 170);
+                    var n = ctx.Node(o, id, sfx + k, k == ins.Count - 1 ? o.Nick : sym, (k - 1) * 170);
                     if (prev == null) ctx.ConnectParam(ins[0], n, 0);
                     else ctx.Wire(prev, 0, n, 0);
                     ctx.ConnectParam(ins[k], n, 1);
