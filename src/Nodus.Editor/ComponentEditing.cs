@@ -368,7 +368,7 @@ namespace Nodus.Editor
 
         private static bool WritesTekla(NodeGraph g, int depth = 0) =>
             g.Nodes.Any(n => n is ComponentNode cn ? cn.InnerGraph != null && depth < 20 && WritesTekla(cn.InnerGraph, depth + 1)
-                : n.Info != null && n.Info.Id.StartsWith("tekla.", StringComparison.Ordinal) && n.Inputs.Any(i => i.Name == "Run"));
+                : Nodus.Core.Hosting.Host.Current.IsModelWriter(n));
 
         private void SaveAndClose()
         {

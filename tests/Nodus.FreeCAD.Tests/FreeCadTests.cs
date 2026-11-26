@@ -1,0 +1,478 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Text.Json.Nodes;
+using Nodus.Core.Data;
+using Nodus.Core.Geometry;
+using Nodus.Core.Graph;
+using Nodus.Core.Hosting;
+using Nodus.Core.Serialization;
+using Nodus.FreeCAD;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Nodus.FreeCAD.Tests
+{
+    /// <summary>Starts freecadcmd with the bridge once for all tests (console mode, own port, new document per test).</summary>
+    public sealed class FreeCadFixture : IDisposable
+    {
+        public Process Proc { get; }
+        public string Exe { get; }
+        public string Skip { get; }
+        public string Log => Path.Combine(Path.GetTempPath(), "nodus-freecad-test.log");
+
+        public FreeCadFixture()
+        {
+            NodeRegistry.Register(typeof(Node).Assembly);
+            NodeRegistry.Register(typeof(Nodus.Nodes.Standard.AddNode).Assembly);
+            NodeRegistry.Register(typeof(FreeCadLibrary).Assembly);
+
+            Exe = new[] { Environment.GetEnvironmentVariable("NODUS_FREECADCMD"), "/opt/fc/squashfs-root/usr/bin/freecadcmd", "/usr/bin/freecadcmd", "/usr/bin/FreeCADCmd" }
+                .FirstOrDefault(p => !string.IsNullOrEmpty(p) && File.Exists(p));
+            if (Exe == null) { Skip = "freecadcmd not found (set NODUS_FREECADCMD)"; return; }
+
+            var port = FreePort();
+            var bridgeDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "freecad", "NodusBridge"));
+            var script = Path.Combine(Path.GetTempPath(), $"nodus-serve-{port}.py");
+            File.WriteAllText(script, $"import sys\nsys.path.insert(0, r'{bridgeDir}')\nimport nodus_bridge\nnodus_bridge.Server({port}, gui=False).serve_forever()\n");
+            var psi = new ProcessStartInfo(Exe, script) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+            Proc = Process.Start(psi);
+            var log = new StreamWriter(Log) { AutoFlush = true };
+            Proc.OutputDataReceived += (s, e) => { if (e.Data != null) lock (log) log.WriteLine(e.Data); };
+            Proc.ErrorDataReceived += (s, e) => { if (e.Data != null) lock (log) log.WriteLine(e.Data); };
+            Proc.BeginOutputReadLine(); Proc.BeginErrorReadLine();
+
+            FreeCadContext.Client = new Nodus.Bridge.BridgeClient("127.0.0.1", port);
+            var sw = Stopwatch.StartNew();
+            while (sw.Elapsed < TimeSpan.FromSeconds(60))
+            {
+                if (FreeCadContext.Client.TryPing(out _, out _)) return;
+                if (Proc.HasExited) break;
+                System.Threading.Thread.Sleep(300);
+            }
+            Skip = "FreeCAD bridge did not start, see " + Log;
+        }
+
+        private static int FreePort()
+        {
+            var l = new TcpListener(IPAddress.Loopback, 0);
+            l.Start();
+            var p = ((IPEndPoint)l.LocalEndpoint).Port;
+            l.Stop();
+            return p;
+        }
+
+        public void Dispose()
+        {
+            try { FreeCadContext.Client.Close(); } catch { }
+            try { if (Proc != null && !Proc.HasExited) Proc.Kill(); } catch { }
+        }
+    }
+
+    [CollectionDefinition("FreeCAD")]
+    public sealed class FreeCadCollection : ICollectionFixture<FreeCadFixture> { }
+
+    [Collection("FreeCAD")]
+    public class FreeCadIntegrationTests
+    {
+        private readonly FreeCadFixture _fc;
+        private readonly ITestOutputHelper _out;
+
+        public FreeCadIntegrationTests(FreeCadFixture fc, ITestOutputHelper output)
+        {
+            _fc = fc; _out = output;
+            if (_fc.Skip == null) FreeCadContext.Call("doc.new", new JsonObject { ["name"] = "Test" });
+        }
+
+        private bool Available()
+        {
+            if (_fc.Skip == null) return true;
+            _out.WriteLine("SKIPPED: " + _fc.Skip);
+            return false;
+        }
+
+        private static void Set(Node n, string input, object value) =>
+            n.Inputs.First(i => i.Name == input).PersistentData = value is System.Collections.IEnumerable e && !(value is string)
+                ? DataTree.FromList(e.Cast<object>()) : DataTree.FromItem(value);
+
+        private static JsonObject Details(FcObject o) => (JsonObject)((JsonArray)FreeCadContext.Call("details", new JsonObject { ["names"] = new JsonArray(o.Key) }))[0];
+        private static double[] BBox(FcObject o) => ((JsonArray)Details(o)["bbox"]).Select(v => v.GetValue<double>()).ToArray();
+        private static int Count(string type) => ((JsonArray)FreeCadContext.Call("list", new JsonObject { ["type"] = type })).Count;
+        private static object GetProp(FcObject o, string p) => (string)((JsonObject)FreeCadContext.Call("props.get", new JsonObject { ["name"] = o.Key, ["props"] = new JsonArray(p) }))[p];
+        private static string Errors(Node n) => string.Join(" | ", n.Messages.Select(m => m.ToString()));
+
+        [Fact]
+        public void BeamIsCreatedThenUpdatedInPlace()
+        {
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var b = g.Add(new FcBeamNode());
+            Set(b, "Start", new Point3(0, 0, 0));
+            Set(b, "End", new Point3(6000, 0, 0));
+            Set(b, "Profile", "HEA200");
+            g.Solve();
+            var o = (FcObject)b.Outputs[0].Data.FirstItem;
+            Assert.True(o != null, Errors(b));
+            Assert.Equal("Beam", o.IfcType);
+            var bb = BBox(o);
+            Assert.Equal(6000, bb[3] - bb[0], 3);
+            Assert.Equal(200, bb[4] - bb[1], 3);   // HEA200: width 200 horizontal
+            Assert.Equal(190, bb[5] - bb[2], 3);   // height 190 vertical (web upright)
+            Assert.Equal("HEA200", (string)Details(o)["profile"]);
+            Assert.Equal("S355JR", (string)Details(o)["material"]);
+
+            Set(b, "End", new Point3(0, 4000, 0));
+            Set(b, "Profile", "IPE300");
+            b.Expire();
+            g.Solve();
+            var o2 = (FcObject)b.Outputs[0].Data.FirstItem;
+            Assert.Equal(o.Name, o2.Name);                 // same FreeCAD object
+            Assert.Equal(1, Count("Beam"));
+            bb = BBox(o2);
+            Assert.Equal(4000, bb[4] - bb[1], 3);
+            Assert.Equal(150, bb[3] - bb[0], 3);           // IPE300 width 150, now along X
+            Assert.Equal(300, bb[5] - bb[2], 3);
+        }
+
+        [Theory]
+        [InlineData("UPN200", "UPN200", 75, 200, 3229.5)]
+        [InlineData("UPE200", "UPE200", 80, 200, 2828.0)]
+        [InlineData("L100x10", "L100X100X10", 100, 100, 1900.0)]
+        [InlineData("L100x65x8", "L100X65X8", 65, 100, 1256.0)]
+        [InlineData("CFRHS100x5", "CFRHS100X100X5", 100, 100, 1829.6)]
+        [InlineData("HFRHS200x100x8", "HFRHS200X100X8", 100, 200, 4468.9)]
+        [InlineData("CHS114.3x5", "CHS114.3X5", 114.3, 114.3, 1712.0)]
+        [InlineData("C200x70x20x2", "C200X70X20X2", 70, 200, 744.0)]
+        [InlineData("Z200x70x20x2", "Z200X70X20X2", 138, 200, 744.0)]
+        [InlineData("KU200x80x3", "KU200X80X3", 80, 200, 1062.0)]
+        [InlineData("KL80x60x4", "KL80X60X4", 60, 80, 544.0)]
+        public void SectionTableProfilesAreBuilt(string profile, string tableName, double width, double height, double area)
+        {
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var b = g.Add(new FcBeamNode());
+            Set(b, "Start", new Point3(0, 0, 0));
+            Set(b, "End", new Point3(2000, 0, 0));
+            Set(b, "Profile", profile);
+            g.Solve();
+            var o = (FcObject)b.Outputs[0].Data.FirstItem;
+            Assert.True(o != null, Errors(b));
+            var bb = BBox(o);
+            Assert.Equal(width, bb[4] - bb[1], tolerance: width * 0.01);
+            Assert.Equal(height, bb[5] - bb[2], tolerance: height * 0.01);
+            var d = Details(o);
+            Assert.Equal(tableName, (string)d["profile"]);
+            Assert.Equal(area * 2000, d["volume"].GetValue<double>(), tolerance: area * 2000 * 0.01);
+        }
+
+        [Fact]
+        public void IterationsCreateSeveralObjectsAndStaleOnesAreDeleted()
+        {
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var c = g.Add(new FcColumnNode());
+            Set(c, "Base", new object[] { new Point3(0, 0, 0), new Point3(5000, 0, 0), new Point3(10000, 0, 0) });
+            Set(c, "Height", 3500.0);
+            g.Solve();
+            Assert.Equal(3, c.Outputs[0].Data.AllData().Count());
+            Assert.Equal(3, Count("Column"));
+            var bb = BBox((FcObject)c.Outputs[0].Data.AllData().Last());
+            Assert.Equal(3500, bb[5] - bb[2], 3);
+            Assert.Equal(10000, (bb[0] + bb[3]) / 2, 3);
+
+            Set(c, "Base", new object[] { new Point3(0, 0, 0), new Point3(5000, 0, 0) });
+            c.Expire();
+            g.Solve();
+            Assert.Equal(2, Count("Column"));
+
+            // Run off: objects stay untouched
+            Set(c, "Run", false);
+            Set(c, "Base", new object[] { new Point3(0, 0, 0) });
+            c.Expire();
+            g.Solve();
+            Assert.Equal(2, Count("Column"));
+
+            // node deleted from the graph: its objects go too
+            g.Remove(c);
+            Assert.Equal(0, Count("Column"));
+        }
+
+        [Fact]
+        public void PlateBoxAndBooleanCut()
+        {
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var p = g.Add(new FcPlateNode());
+            Set(p, "Outline", new object[] { new Point3(0, 0, 0), new Point3(1000, 0, 0), new Point3(1000, 500, 0), new Point3(0, 500, 0) });
+            Set(p, "Profile", "PL20"); Set(p, "Position Depth", "FRONT");
+            var box = g.Add(new FcBoxNode());
+            Set(box, "Plane", new Plane3(new Point3(100, 100, -10), Vector3.XAxis, Vector3.YAxis));
+            Set(box, "X", 100.0); Set(box, "Y", 100.0); Set(box, "Z", 100.0);
+            var cut = g.Add(new FcBooleanNode());
+            Assert.True(g.Connect(p.Outputs[0], cut.Inputs[0]));
+            Assert.True(g.Connect(box.Outputs[0], cut.Inputs[1]));
+            g.Solve();
+            var plate = (FcObject)p.Outputs[0].Data.FirstItem;
+            Assert.True(plate != null, Errors(p));
+            Assert.Equal(1000.0 * 500 * 20, Details(plate)["volume"].GetValue<double>(), 0);
+            var res = (FcObject)cut.Outputs[0].Data.FirstItem;
+            Assert.True(res != null, Errors(cut));
+            FreeCadContext.Call("doc.recompute");
+            Assert.Equal(1000.0 * 500 * 20 - 100 * 100 * 20, Details(res)["volume"].GetValue<double>(), 0);
+        }
+
+        [Fact]
+        public void QueryNodesReadAndWrite()
+        {
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var b = g.Add(new FcBeamNode());
+            Set(b, "Start", new Point3(0, 0, 0)); Set(b, "End", new Point3(3000, 0, 0)); Set(b, "Name", "B1");
+            var objs = g.Add(new FcObjectsNode());
+            Set(objs, "Type", "Beam");
+            var info = g.Add(new FcObjectInfoNode());
+            g.Connect(objs.Outputs[0], info.Inputs[0]);
+            var set = g.Add(new FcSetPropertyNode());
+            g.Connect(b.Outputs[0], set.Inputs[0]);
+            Set(set, "Property", "Phase"); Set(set, "Value", "Montage 1"); Set(set, "Create", true);
+            var get = g.Add(new FcGetPropertyNode());
+            g.Connect(set.Outputs[0], get.Inputs[0]);
+            Set(get, "Property", "Phase");
+            var py = g.Add(new FcPythonNode());
+            Set(py, "Code", "result = [o.Label for o in doc.Objects if getattr(o, 'IfcType', '') == x]");
+            Set(py, "x", "Beam");
+            g.Solve();
+            Assert.True(b.Outputs[0].Data.FirstItem != null, Errors(b));
+            // Objects runs before or after the beam depending on order: re-solve to read the final state
+            objs.Expire(); g.Solve();
+            Assert.Equal("B1", info.Outputs[1].Data.FirstItem);
+            Assert.Equal("Beam", info.Outputs[3].Data.FirstItem);
+            Assert.Equal(new Point3(3000, 50, 0).X, ((Point3)info.Outputs[6].Data.FirstItem).X, 3);
+            Assert.Equal("Montage 1", get.Outputs[0].Data.FirstItem);
+            Assert.Equal(new object[] { "B1" }, py.Outputs[0].Data.AllData().ToArray());
+
+            var doc = g.Add(new FcDocumentNode());
+            g.Solve();
+            Assert.Equal(true, doc.Outputs[0].Data.FirstItem);
+            Assert.StartsWith("FreeCAD 1.", (string)doc.Outputs[4].Data.FirstItem);
+        }
+
+        [Fact]
+        public void SavedGraphKeepsTrackOfItsObjects()
+        {
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var b = g.Add(new FcBeamNode());
+            Set(b, "Start", new Point3(0, 0, 0)); Set(b, "End", new Point3(2000, 0, 0));
+            g.Solve();
+            var name = ((FcObject)b.Outputs[0].Data.FirstItem).Name;
+            var json = GraphSerializer.Serialize(g);
+
+            var g2 = GraphSerializer.Deserialize(json).Graph;
+            var b2 = g2.Nodes.OfType<FcBeamNode>().Single();
+            Set(b2, "End", new Point3(2500, 0, 0));
+            g2.Solve();
+            Assert.Equal(name, ((FcObject)b2.Outputs[0].Data.FirstItem).Name);
+            Assert.Equal(1, Count("Beam"));
+
+            // FcObject values survive in persistent data
+            var info = g2.Add(new FcObjectInfoNode());
+            info.Inputs[0].PersistentData = DataTree.FromItem(b2.Outputs[0].Data.FirstItem);
+            var g3 = GraphSerializer.Deserialize(GraphSerializer.Serialize(g2)).Graph;
+            var info3 = g3.Nodes.OfType<FcObjectInfoNode>().Single();
+            Assert.IsType<FcObject>(info3.Inputs[0].PersistentData.FirstItem);
+        }
+
+        // ------------------------------------------------------------------ same file, same parts in every host
+
+        /// <summary>Graph saved with Tekla node ids (as Nodus4Tekla writes it), loaded here.</summary>
+        private static NodeGraph AsTeklaFile(NodeGraph g)
+        {
+            var json = GraphSerializer.Serialize(g)
+                .Replace("\"freecad.bim.beam\"", "\"tekla.model.beam\"").Replace("\"freecad.bim.column\"", "\"tekla.model.column\"")
+                .Replace("\"freecad.bim.polybeam\"", "\"tekla.model.polybeam\"").Replace("\"freecad.bim.plate\"", "\"tekla.model.contourplate\"");
+            Assert.Contains("tekla.model.", json);
+            Host.Current = new FreeCadHost();
+            var res = GraphSerializer.Deserialize(json);
+            Assert.Empty(res.Warnings);
+            return res.Graph;
+        }
+
+        [Theory]
+        [InlineData("TOP", "MIDDLE", "MIDDLE", 0, 0, 0, -150, -145, 150, 145)]
+        [InlineData("TOP", "LEFT", "BEHIND", 0, 0, 0, 0, -290, 300, 0)]
+        [InlineData("TOP", "RIGHT", "FRONT", 0, 0, 0, -300, 0, 0, 290)]
+        [InlineData("FRONT", "MIDDLE", "MIDDLE", 0, 0, 0, -145, -150, 145, 150)]
+        [InlineData("TOP", "MIDDLE", "MIDDLE", 100, 0, 50, -50, -95, 250, 195)]
+        [InlineData("TOP", "MIDDLE", "MIDDLE", 0, 90, 0, -145, -150, 145, 150)]
+        public void TeklaFileBeamPositionGivesTheSamePart(string rotation, string plane, string depth, double planeOff, double rotOff, double depthOff,
+            double ymin, double zmin, double ymax, double zmax)
+        {
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var b = g.Add(new FcBeamNode());
+            Set(b, "Start", new Point3(0, 0, 0)); Set(b, "End", new Point3(6000, 0, 0)); Set(b, "Profile", "HEA300");
+            Set(b, "Rotation", rotation); Set(b, "Position Plane", plane); Set(b, "Position Depth", depth);
+            Set(b, "Plane Offset", planeOff); Set(b, "Rotation Offset", rotOff); Set(b, "Depth Offset", depthOff);
+            var t = AsTeklaFile(g);
+            t.Solve();
+            var beam = t.Nodes.Single();
+            Assert.IsType<FcBeamNode>(beam);
+            var o = (FcObject)beam.Outputs[0].Data.FirstItem;
+            Assert.True(o != null, Errors(beam));
+            var bb = BBox(o);
+            Assert.Equal(0, bb[0], 1); Assert.Equal(6000, bb[3], 1);
+            Assert.Equal(ymin, bb[1], 1); Assert.Equal(ymax, bb[4], 1);
+            Assert.Equal(zmin, bb[2], 1); Assert.Equal(zmax, bb[5], 1);
+            Assert.Equal("3", (string)GetProp(o, "Class"));
+        }
+
+        [Fact]
+        public void TeklaFileColumnPolyBeamAndPlateGiveTheSameParts()
+        {
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var c = g.Add(new FcColumnNode());
+            Set(c, "Base", new Point3(1000, 2000, 0)); Set(c, "Height", 3000.0); Set(c, "Profile", "UPE200"); Set(c, "Name", "COLUMN");
+            var pb = g.Add(new FcPolyBeamNode());
+            Set(pb, "Points", new object[] { new Point3(0, 0, 0), new Point3(4000, 0, 0), new Point3(4000, 3000, 0) });
+            Set(pb, "Profile", "R200x100");
+            var p = g.Add(new FcPlateNode());
+            Set(p, "Outline", new object[] { new Point3(0, 0, 0), new Point3(1000, 0, 0), new Point3(1000, 500, 0), new Point3(0, 500, 0) });
+            Set(p, "Chamfer", new object[] { 50.0 });
+            Set(p, "Profile", "PL20");
+            var t = AsTeklaFile(g);
+            t.Solve();
+            var nodes = t.Nodes.ToList();
+            var col = (FcObject)nodes[0].Outputs[0].Data.FirstItem;
+            var poly = (FcObject)nodes[1].Outputs[0].Data.FirstItem;
+            var plate = (FcObject)nodes[2].Outputs[0].Data.FirstItem;
+            Assert.True(col != null && poly != null && plate != null, Errors(nodes[0]) + Errors(nodes[1]) + Errors(nodes[2]));
+
+            // column: UPE200 (b 80, h 200), Rotation TOP -> section top (+y) towards -X, web on the left of the section (-x) towards -Y
+            var bb = BBox(col);
+            Assert.Equal(new[] { 900.0, 1960, 0, 1100, 2040, 3000 }, bb.Select(v => Math.Round(v, 1)).ToArray());
+            // poly beam: mitred corner, volume = section area x centre line length
+            bb = BBox(poly);
+            Assert.Equal(new[] { 0.0, -100, -50, 4100, 3000, 50 }, bb.Select(v => Math.Round(v, 1)).ToArray());
+            Assert.Equal(200.0 * 100 * 7000, Details(poly)["volume"].GetValue<double>(), 200.0 * 100 * 7000 * 1e-5);
+            // plate: 4 chamfers 50 x 50, centred on the outline (Position Depth MIDDLE)
+            bb = BBox(plate);
+            Assert.Equal(new[] { 0.0, 0, -10, 1000, 500, 10 }, bb.Select(v => Math.Round(v, 1)).ToArray());
+            Assert.Equal((1000.0 * 500 - 4 * 0.5 * 50 * 50) * 20, Details(plate)["volume"].GetValue<double>(), 100.0);
+        }
+
+        [Fact]
+        public void TeklaCheckFileGivesTheExpectedParts()
+        {
+            if (!Available()) return;
+            Host.Current = new FreeCadHost();
+            var file = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "examples", "host-compat-check.nodus"));
+            var res = GraphSerializer.Deserialize(File.ReadAllText(file));
+            Assert.Empty(res.Warnings);
+            var g = res.Graph;
+            g.Solve();
+            var expected = new[]
+            {
+                new double[] { 0, -150, -145, 6000, 150, 145 }, new double[] { 0, 2000, -290, 6000, 2300, 0 },
+                new double[] { 0, 3700, 0, 6000, 4000, 290 }, new double[] { 0, 5855, -150, 6000, 6145, 150 },
+                new double[] { 0, 7950, -95, 6000, 8250, 195 }, new double[] { 0, 9855, -150, 6000, 10145, 150 },
+                new double[] { 900, 13960, 0, 1100, 14040, 3000 }, new double[] { 0, 15850, -145, 4150, 19000, 145 },
+                new double[] { 0, 21000, -10, 1000, 21500, 10 },
+            };
+            var parts = g.Nodes.Where(n => n.Inputs.Any(i => i.Name == "Profile")).ToList();
+            Assert.Equal(expected.Length, parts.Count);
+            for (int i = 0; i < parts.Count; i++)
+            {
+                var o = (FcObject)parts[i].Outputs[0].Data.FirstItem;
+                Assert.True(o != null, parts[i].DisplayName + ": " + Errors(parts[i]));
+                Assert.Equal(expected[i], BBox(o).Select(v => Math.Round(v, 1)).ToArray());
+            }
+        }
+
+        [Fact]
+        public void BadProfileIsReportedOnTheNode()
+        {
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var b = g.Add(new FcBeamNode());
+            Set(b, "Start", new Point3(0, 0, 0)); Set(b, "End", new Point3(1000, 0, 0)); Set(b, "Profile", "XYZ999");
+            g.Solve();
+            Assert.True(b.Messages.Any(m => m.Level == MessageLevel.Error && m.Text.Contains("Unknown profile")), Errors(b));
+        }
+    }
+
+    [Collection("FreeCAD")]   // changes the shared client: not in parallel with the integration tests
+    public class OfflineTests
+    {
+        public OfflineTests()
+        {
+            NodeRegistry.Register(typeof(Node).Assembly);
+            NodeRegistry.Register(typeof(FreeCadLibrary).Assembly);
+        }
+
+        [Fact]
+        public void SectionTableIsTheSameForFreeCadAndBlender()
+        {
+            var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+            var fc = File.ReadAllText(Path.Combine(root, "freecad", "NodusBridge", "nodus_profiles.py"));
+            var bl = File.ReadAllText(Path.Combine(root, "blender", "nodus_bridge", "profiles.py"));
+            Assert.True(fc == bl, "freecad/NodusBridge/nodus_profiles.py and blender/nodus_bridge/profiles.py differ: copy the changed one over the other");
+        }
+
+        [Fact]
+        public void HostAdapterClassifiesWriters()
+        {
+            var h = new FreeCadHost();
+            Assert.True(h.IsModelWriter(new FcBeamNode()));
+            Assert.True(h.IncludeInRunAll(new FcBeamNode()));
+            Assert.True(h.IsModelWriter(new FcDeleteNode()));
+            Assert.False(h.IncludeInRunAll(new FcDeleteNode()));
+            Assert.False(h.IsModelWriter(new FcObjectsNode()));
+            Assert.False(new NoHostAdapter().IsModelWriter(new FcBeamNode()));
+        }
+
+        [Fact]
+        public void BridgeAddonIsEmbeddedAndInstallable()
+        {
+            var dir = Path.Combine(Path.GetTempPath(), "nodus-mod-" + Guid.NewGuid().ToString("N"));
+            BridgeInstaller.InstallTo(dir);
+            var files = Directory.GetFiles(Path.Combine(dir, "NodusBridge")).Select(Path.GetFileName).OrderBy(x => x).ToArray();
+            Assert.Equal(new[] { "Init.py", "InitGui.py", "nodus_bridge.py", "nodus_bridge_gui.py", "nodus_profiles.py" }.OrderBy(x => x).ToArray(), files);
+            Directory.Delete(dir, true);
+        }
+
+        [Fact]
+        public void ObjectReferencesParseAndFormat()
+        {
+            var o = FcObject.Parse("Doc#Structure001");
+            Assert.Equal("Doc", o.Doc);
+            Assert.Equal("Structure001", o.Name);
+            Assert.Equal("Doc#Structure001", o.Key);
+            Assert.True(ValueConverter.TryConvert("Doc#Box", typeof(FcObject), out var c));
+            Assert.Equal("Box", ((FcObject)c).Name);
+        }
+
+        [Fact]
+        public void NotConnectedGivesAClearError()
+        {
+            var g = new NodeGraph();
+            var saved = FreeCadContext.Client;
+            try
+            {
+                // unused port: nothing listens
+                FreeCadContext.Client = new Nodus.Bridge.BridgeClient("127.0.0.1", 1) { ConnectTimeoutMs = 300 };
+                var b = g.Add(new FcBeamNode());
+                b.Inputs[0].PersistentData = DataTree.FromItem(new Point3(0, 0, 0));
+                b.Inputs[1].PersistentData = DataTree.FromItem(new Point3(1, 0, 0));
+                g.Solve();
+                Assert.Contains(b.Messages, m => m.Text.Contains("Not connected to FreeCAD"));
+                Assert.NotNull(b.PreviewGeometry.FirstOrDefault());   // preview still works offline
+            }
+            finally { FreeCadContext.Client = saved; }
+        }
+    }
+}

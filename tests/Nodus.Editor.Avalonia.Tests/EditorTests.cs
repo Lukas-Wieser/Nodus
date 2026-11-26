@@ -1,0 +1,281 @@
+using Avalonia.VisualTree;
+using System.IO;
+using System.Linq;
+using Avalonia;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Themes.Fluent;
+using Nodus.Core.Graph;
+using Nodus.Core.Nodes;
+using Nodus.Core.Serialization;
+using Nodus.Editor.Avalonia;
+using Xunit;
+
+[assembly: AvaloniaTestApplication(typeof(Nodus.Editor.Avalonia.Tests.TestApp))]
+
+namespace Nodus.Editor.Avalonia.Tests
+{
+    public sealed class TestApp : Application
+    {
+        public override void Initialize() => AvaloniaEditor.AddStyles(this);
+
+        public static AppBuilder BuildAvaloniaApp()
+        {
+            NodeRegistry.Register(typeof(Nodus.Blender.BlenderHost).Assembly);
+            AvaloniaEditor.LoadLibraries();
+            return AppBuilder.Configure<TestApp>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+        }
+    }
+
+    public class EditorTests
+    {
+        private static NodeGraph Portal(string hostPrefix)
+        {
+            var json = File.ReadAllText("portal-frame.nodus").Replace("tekla.model.beam", hostPrefix + "beam").Replace("tekla.model.column", hostPrefix + "column");
+            return GraphSerializer.Deserialize(json).Graph;
+        }
+
+        [AvaloniaFact]
+        public void Window_opens_solves_and_renders_the_graph()
+        {
+            var win = new MainWindow();
+            win.Show();
+            var canvas = win.GetVisualDescendants().OfType<GraphCanvas>().Single();
+            var g = Portal("blender.struct.");
+            foreach (var n in g.Nodes.Where(n => n.Inputs.Any(i => i.Name == "Run"))) n.Inputs.First(i => i.Name == "Run").PersistentData = Nodus.Core.Data.DataTree.FromItem(false);
+            canvas.LoadGraph(g);
+            var report = canvas.SolveNow();
+            Assert.Equal(12, g.Nodes.Count);
+            Assert.Equal(0, report.Errors);
+            var panel = g.Nodes.OfType<PanelNode>().Single();
+            Assert.Contains("24000", panel.DisplayText);
+
+            var frame = win.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            Assert.True(frame.PixelSize.Width > 600);
+        }
+
+        [AvaloniaFact]
+        public void Add_connect_and_delete_with_the_canvas_api()
+        {
+            var win = new MainWindow();
+            win.Show();
+            var canvas = win.GetVisualDescendants().OfType<GraphCanvas>().Single();
+            var slider = canvas.AddNode(NodeRegistry.All.First(i => i.Id == "core.input.slider"), new Point(0, 0));
+            var add = canvas.AddNode(NodeRegistry.All.First(i => i.Id == "std.math.add"), new Point(200, 0));
+            Assert.NotNull(slider); Assert.NotNull(add);
+            canvas.Graph.Connect(slider.Outputs[0], add.Inputs[0]);
+            add.Inputs[1].SetPersistentValue(2.0);
+            ((SliderNode)slider).Value = 5;
+            canvas.SolveNow();
+            Assert.Equal(7.0, add.Outputs[0].Data.FirstItem);
+            Assert.True(canvas.IsDirty);
+
+            canvas.SetSelection(add);
+            canvas.Duplicate();
+            Assert.Equal(3, canvas.Graph.Nodes.Count);
+            canvas.DeleteSelection();
+            Assert.Equal(2, canvas.Graph.Nodes.Count);
+        }
+
+        private static (MainWindow win, GraphCanvas canvas) Open()
+        {
+            var win = new MainWindow();
+            win.Show();
+            return (win, win.GetVisualDescendants().OfType<GraphCanvas>().Single());
+        }
+
+        private static Node Add(GraphCanvas c, string id, double x = 0, double y = 0) => c.AddNode(NodeRegistry.All.First(i => i.Id == id), new Point(x, y));
+
+        [AvaloniaFact]
+        public void Undo_and_redo_restore_the_graph()
+        {
+            var (win, canvas) = Open();
+            Assert.False(canvas.CanUndo);
+            var s = (SliderNode)Add(canvas, "core.input.slider");
+            var add = Add(canvas, "std.math.add", 200);
+            Assert.Equal(2, canvas.Graph.Nodes.Count);
+            canvas.Snapshot();
+            canvas.Graph.Connect(s.Outputs[0], add.Inputs[0]);
+            canvas.MarkChanged();
+            Assert.Single(canvas.Graph.Wires);
+
+            canvas.Undo();                                   // wire gone
+            Assert.Empty(canvas.Graph.Wires);
+            Assert.Equal(2, canvas.Graph.Nodes.Count);
+            canvas.Undo();                                   // second node gone
+            Assert.Single(canvas.Graph.Nodes);
+            canvas.Redo(); canvas.Redo();
+            Assert.Equal(2, canvas.Graph.Nodes.Count);
+            Assert.Single(canvas.Graph.Wires);
+
+            canvas.SetSelection(canvas.Graph.Nodes.ToArray());
+            win.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+            Assert.Empty(canvas.Graph.Nodes);
+            win.KeyPressQwerty(PhysicalKey.Z, RawInputModifiers.Control);
+            Assert.Equal(2, canvas.Graph.Nodes.Count);
+            Assert.Equal(2, canvas.Selection.Count);         // selection survives undo
+        }
+
+        [AvaloniaFact]
+        public void Script_editor_checks_applies_and_is_one_undo_step()
+        {
+            var (win, canvas) = Open();
+            var sn = (Nodus.Scripting.ScriptNode)Add(canvas, "script.csharp");
+            sn.Inputs[0].SetPersistentValue(2.0);
+            sn.Inputs[1].SetPersistentValue(3.0);
+            canvas.SolveNow();
+            Assert.Equal(5.0, sn.Outputs[0].Data.FirstItem);
+
+            var ed = canvas.EditScript(sn);
+            Assert.True(ed.Check());
+            ed.Code = "result = a * b + c;";
+            Assert.False(ed.Check());                         // c is unknown
+            ed.Code = "result = a * b;";
+            Assert.True(ed.Apply(close: true));
+            canvas.SolveNow();
+            Assert.Equal(6.0, sn.Outputs[0].Data.FirstItem);
+
+            canvas.Undo();
+            var restored = canvas.Graph.Nodes.OfType<Nodus.Scripting.ScriptNode>().Single();
+            Assert.Contains("a + b", restored.Code);
+        }
+
+        [AvaloniaFact]
+        public void Script_editor_renders()
+        {
+            var (win, canvas) = Open();
+            var sn = (Nodus.Scripting.ScriptNode)Add(canvas, "script.csharp");
+            var ed = canvas.EditScript(sn);
+            var frame = ed.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            Shot(frame, "script-editor.png");
+            ed.Close();
+        }
+
+        [AvaloniaFact]
+        public void Custom_node_from_selection_edit_and_unpack()
+        {
+            var (win, canvas) = Open();
+            var a = (SliderNode)Add(canvas, "core.input.slider");
+            a.Value = 4;
+            var add = Add(canvas, "std.math.add", 250);
+            var mul = Add(canvas, "std.math.multiply", 500);
+            canvas.Graph.Connect(a.Outputs[0], add.Inputs[0]);
+            add.Inputs[1].SetPersistentValue(1.0);
+            canvas.Graph.Connect(add.Outputs[0], mul.Inputs[0]);
+            mul.Inputs[1].SetPersistentValue(10.0);
+            canvas.SolveNow();
+            Assert.Equal(50.0, mul.Outputs[0].Data.FirstItem);
+
+            // the inner part (add) becomes a custom node
+            var def = ComponentLibrary.FromSelection(canvas.Graph, new[] { add }, "Plus one", out var srcs, out var dsts);
+            def.Id = ComponentDefinition.MakeId(def.Name);
+            ComponentLibrary.Register(def);
+            canvas.Snapshot();
+            var inst = ComponentLibrary.ReplaceSelection(canvas.Graph, new[] { add }, def, srcs, dsts);
+            canvas.MarkChanged();
+            canvas.SolveNow();
+            Assert.Equal(50.0, mul.Outputs[0].Data.FirstItem);
+            Assert.Contains(canvas.Graph.Nodes, n => n is ComponentNode);
+
+            // edit the content in the custom node editor: +1 becomes +2
+            var ed = new ComponentEditorWindow(def, inst);
+            ed.Show();
+            var inner = ed.Canvas.Graph.Nodes.Single(n => n.Info?.Id == "std.math.add");
+            inner.Inputs[1].SetPersistentValue(2.0);
+            Shot(ed.CaptureRenderedFrame(), "component-editor.png");
+            var saveLib = ed.GetVisualDescendants().OfType<global::Avalonia.Controls.CheckBox>().First(c => (c.Content as string) == "Save in library");
+            saveLib.IsChecked = false;                       // do not write into the user's library
+            var t = ed.SaveAndClose();
+            Assert.True(t.IsCompleted && t.Result);
+            canvas.Snapshot();
+            ComponentLibrary.UpdateInstances(canvas.Graph, def);
+            canvas.MarkChanged();
+            canvas.SolveNow();
+            Assert.Equal(60.0, mul.Outputs[0].Data.FirstItem);
+
+            // unpack: the content is back in the main graph and the result is unchanged
+            canvas.Unpack(canvas.Graph.Nodes.OfType<ComponentNode>().Single());
+            canvas.SolveNow();
+            Assert.DoesNotContain(canvas.Graph.Nodes, n => n is ComponentNode);
+            Assert.Equal(60.0, mul.Outputs[0].Data.FirstItem);
+            ComponentLibrary.Remove(def.Id);
+        }
+
+        [AvaloniaFact]
+        public void Preview_shows_points_and_lines()
+        {
+            var (win, canvas) = Open();
+            canvas.LoadGraph(Portal("blender.struct."));
+            foreach (var n in canvas.Graph.Nodes.Where(n => n.Inputs.Any(i => i.Name == "Run"))) n.Inputs.First(i => i.Name == "Run").PersistentData = Nodus.Core.Data.DataTree.FromItem(false);
+            canvas.SolveNow();
+            var view = win.GetVisualDescendants().OfType<PreviewView>().Single();
+            view.Collect(true);
+            Assert.True(view.Surface.ItemCount >= 10, "items: " + view.Surface.ItemCount);   // 5 foot points + 5 head points
+            for (int i = 0; i < 50 && view.Surface.Frames == 0; i++) { System.Threading.Thread.Sleep(20); global::Avalonia.Threading.Dispatcher.UIThread.RunJobs(); }
+            Assert.True(view.Surface.Frames > 0);
+            Shot(win.CaptureRenderedFrame(), "main-window.png");
+        }
+
+        private static void Shot(global::Avalonia.Media.Imaging.Bitmap frame, string name)
+        {
+            var dir = System.Environment.GetEnvironmentVariable("NODUS_SCREENSHOTS");
+            if (!string.IsNullOrEmpty(dir) && frame != null) frame.Save(Path.Combine(dir, name));
+        }
+
+        [AvaloniaFact]
+        public void Keyboard_select_all_and_delete()
+        {
+            var win = new MainWindow();
+            win.Show();
+            var canvas = win.GetVisualDescendants().OfType<GraphCanvas>().Single();
+            canvas.LoadGraph(Portal("blender.struct."));
+            canvas.Focus();
+            win.KeyPressQwerty(PhysicalKey.A, RawInputModifiers.Control);
+            Assert.Equal(12, canvas.Selection.Count);
+            win.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+            Assert.Empty(canvas.Graph.Nodes);
+        }
+            [AvaloniaFact]
+        public void Node_icons_are_read_from_the_wpf_table()
+        {
+            Assert.True(NodeIcons.Map.Count > 200, "icons: " + NodeIcons.Map.Count);
+            Assert.Empty(NodeIcons.InvalidIcons());
+        }
+
+        [AvaloniaFact]
+        public void Ribbon_shows_categories_and_adds_nodes()
+        {
+            var win = new MainWindow();
+            win.Show();
+            var canvas = win.GetVisualDescendants().OfType<GraphCanvas>().Single();
+            var ribbon = win.Ribbon;
+            Assert.Contains("Math", ribbon.TabNames);
+            ribbon.Select("Math");
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Contains(ribbon.ShownNodes, n => n.Category == "Math");
+            Assert.DoesNotContain(ribbon.ShownNodes, n => n.Category != "Math");
+
+            // click on the first node button
+            var info = ribbon.ShownNodes.First();
+            var button = ribbon.GetVisualDescendants().OfType<global::Avalonia.Controls.Border>().First(b => b.Tag == info);
+            var p = button.TranslatePoint(new global::Avalonia.Point(button.Bounds.Width / 2, button.Bounds.Height / 2), win).Value;
+            win.MouseDown(p, MouseButton.Left);
+            win.MouseUp(p, MouseButton.Left);
+            Assert.Single(canvas.Graph.Nodes);
+            Assert.Equal(info.Id, canvas.Graph.Nodes[0].Info.Id);
+
+            // search across categories
+            win.GetVisualDescendants().OfType<global::Avalonia.Controls.TextBox>().First(t => t.Watermark?.ToString()?.StartsWith("Search") == true).Text = "slider";
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Contains(ribbon.ShownNodes, n => n.Name.IndexOf("Slider", System.StringComparison.OrdinalIgnoreCase) >= 0);
+            Shot(win.CaptureRenderedFrame(), "ribbon-search.png");
+            win.GetVisualDescendants().OfType<global::Avalonia.Controls.TextBox>().First(t => t.Watermark?.ToString()?.StartsWith("Search") == true).Text = "";
+            ribbon.Select("Math");
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Shot(win.CaptureRenderedFrame(), "ribbon.png");
+        }
+    }
+}

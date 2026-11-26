@@ -279,7 +279,7 @@ namespace Nodus.Editor
 
             if (_scene.Count == 0)
             {
-                var ft = new FormattedText("No geometry – points, lines, polylines and Tekla parts appear here.", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 11, Theme.TextDim, 1.0);
+                var ft = new FormattedText("No geometry – points, lines, polylines and model parts appear here.", System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 11, Theme.TextDim, 1.0);
                 dc.DrawText(ft, new Point(12, 12));
             }
         }

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- netstandard2.0: keine FreeCAD-DLLs noetig, die Verbindung laeuft ueber TCP/JSON zur NodusBridge in FreeCAD -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>Nodus.FreeCAD</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nodus.Core\Nodus.Core.csproj" />
+    <ProjectReference Include="..\Nodus.Bridge\Nodus.Bridge.csproj" />
+  </ItemGroup>
+  <!-- FreeCAD-Addon (Python) eingebettet: "Install FreeCAD bridge" schreibt es nach %APPDATA%\FreeCAD\Mod\NodusBridge -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\freecad\NodusBridge\*.py" LogicalName="NodusBridge/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

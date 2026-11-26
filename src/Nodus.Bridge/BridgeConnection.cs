@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text.Json.Nodes;
+using Nodus.Core.Geometry;
+
+namespace Nodus.Bridge
+{
+    /// <summary>A host connection with cached connection state (many nodes ask during one solution).</summary>
+    public sealed class BridgeConnection
+    {
+        private readonly Func<BridgeClient> _factory;
+        private BridgeClient _client;
+        private DateTime _checked = DateTime.MinValue;
+        private bool _connected;
+
+        public BridgeConnection(string appName, Func<BridgeClient> factory, string startHint)
+        {
+            AppName = appName; _factory = factory; StartHint = startHint;
+        }
+
+        public string AppName { get; }
+        /// <summary>What the user has to do when there is no connection.</summary>
+        public string StartHint { get; }
+
+        public BridgeClient Client
+        {
+            get => _client ?? (_client = _factory());
+            set { _client?.Dispose(); _client = value; _checked = DateTime.MinValue; }
+        }
+
+        public JsonNode LastPing { get; private set; }
+        public string LastError { get; private set; }
+
+        public bool IsConnected
+        {
+            get
+            {
+                if ((DateTime.UtcNow - _checked).TotalSeconds < 1) return _connected;
+                _connected = Client.TryPing(out var info, out var err);
+                LastPing = info; LastError = err;
+                _checked = DateTime.UtcNow;
+                return _connected;
+            }
+        }
+
+        public void EnsureConnected()
+        {
+            if (!IsConnected) throw new InvalidOperationException($"No connection to {AppName}. {StartHint} {LastError}");
+        }
+
+        public JsonNode Call(string cmd, JsonObject args = null)
+        {
+            try { return Client.Call(cmd, args); }
+            catch (System.IO.IOException) { _checked = DateTime.MinValue; throw; }
+        }
+    }
+
+    /// <summary>Conversions between Nodus values and the bridge JSON (shared by all Python bridges).</summary>
+    public static class BridgeJson
+    {
+        public static JsonArray J(Point3 p) => new JsonArray(p.X, p.Y, p.Z);
+        public static JsonArray J(Vector3 v) => new JsonArray(v.X, v.Y, v.Z);
+        public static JsonObject J(Plane3 p) => new JsonObject { ["o"] = J(p.Origin), ["x"] = J(p.XAxis), ["y"] = J(p.YAxis) };
+        public static JsonArray J(IEnumerable<Point3> pts) => new JsonArray(pts.Select(p => (JsonNode)J(p)).ToArray());
+
+        public static Point3 P(JsonNode n) => n is JsonArray a && a.Count >= 3 ? new Point3(D(a[0]), D(a[1]), D(a[2])) : Point3.Origin;
+        public static Vector3 Vec(JsonNode n) => n is JsonArray a && a.Count >= 3 ? new Vector3(D(a[0]), D(a[1]), D(a[2])) : new Vector3(0, 0, 0);
+        public static Plane3 Pl(JsonNode n) => n is JsonObject o ? new Plane3(P(o["o"]), Vec(o["x"]), Vec(o["y"])) : null;
+        public static double D(JsonNode n) => n == null ? 0 : n.GetValue<double>();
+
+        /// <summary>Nodus value to bridge JSON; <paramref name="obj"/> converts host object references (null = not one).</summary>
+        public static JsonNode ToJson(object v, Func<object, JsonNode> obj = null)
+        {
+            var o = obj?.Invoke(v);
+            if (o != null) return o;
+            switch (v)
+            {
+                case null: return null;
+                case bool b: return b;
+                case int i: return i;
+                case long l: return l;
+                case double d: return d;
+                case float f: return f;
+                case string s: return s;
+                case Point3 p: return new JsonObject { ["$v"] = J(p) };
+                case Vector3 vec: return new JsonObject { ["$v"] = J(vec) };
+                case Plane3 pl: return new JsonObject { ["$pl"] = J(pl) };
+                case System.Collections.IEnumerable e: return new JsonArray(e.Cast<object>().Select(x => ToJson(x, obj)).ToArray());
+            }
+            return Convert.ToString(v, CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Bridge JSON to Nodus values; {"$obj": ...} is passed to <paramref name="obj"/>.</summary>
+        public static object FromJson(JsonNode n, Func<JsonObject, object> obj)
+        {
+            switch (n)
+            {
+                case null: return null;
+                case JsonObject o when o["$v"] != null: return P(o["$v"]);
+                case JsonObject o when o["$pl"] != null: return Pl(o["$pl"]);
+                case JsonObject o when o["$obj"] != null: return obj(o);
+                case JsonArray a: return a.Select(x => FromJson(x, obj)).ToList();
+                case JsonObject o: return o.ToJsonString();
+                case JsonValue v:
+                    if (v.TryGetValue<bool>(out var b)) return b;
+                    if (v.TryGetValue<long>(out var l)) return l >= int.MinValue && l <= int.MaxValue ? (object)(int)l : (double)l;
+                    if (v.TryGetValue<double>(out var d)) return d;
+                    if (v.TryGetValue<string>(out var s)) return s;
+                    return v.ToJsonString();
+            }
+            return n.ToJsonString();
+        }
+    }
+}

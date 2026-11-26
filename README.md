@@ -13,7 +13,19 @@ Nodus.sln
 ├─ src/Nodus.Core            netstandard2.0  Graph, Solver, DataTree/DataPath, Konvertierung, Geometrie, JSON-Format, Input-Nodes
 ├─ src/Nodus.Nodes.Standard  netstandard2.0  Math, Logic, Lists, Sets, Trees, Text, Geometry (ohne Tekla-Abhängigkeit)
 ├─ src/Nodus.Tekla           net48           Tekla-Nodes (Model + Drawing), Objekt-Tracking, Typkonvertierung
-├─ src/Nodus.Editor          net48 WinExe    WPF-Editor (Code-only, kein XAML), lädt Tekla-DLLs zur Laufzeit
+├─ src/Nodus.Editor          net48 Library   gemeinsamer WPF-Editor (Code-only, kein XAML), host-neutral
+├─ src/Nodus4Tekla           net48 WinExe    Nodus4Tekla.exe: Editor + Nodus.Tekla, lädt Tekla-DLLs zur Laufzeit
+├─ src/Nodus.Bridge          netstandard2.0  gemeinsame Basis für Python-Bridge-Hosts: TCP/JSON-Client, Objekt-Tracking, alle Node-Logik
+├─ src/Nodus.FreeCAD         netstandard2.0  FreeCAD-Nodes (nur IDs/Namen, Logik aus Nodus.Bridge)
+├─ src/Nodus.Editor.Avalonia net8.0          Plattformübergreifender Editor (Avalonia, Linux/Windows/macOS)
+├─ src/Nodus4FreeCAD         net48 + net8.0  Nodus4FreeCAD: WPF-Editor (net48) bzw. Avalonia-Editor (net8.0) + Nodus.FreeCAD
+├─ src/Nodus.Blender         netstandard2.0  Blender-Nodes (nur IDs/Namen, Logik aus Nodus.Bridge)
+├─ src/Nodus4Blender         net48 + net8.0  Nodus4Blender: WPF-Editor (net48) bzw. Avalonia-Editor (net8.0) + Nodus.Blender
+├─ freecad/NodusBridge       Python          FreeCAD-Addon: Socket-Server in FreeCAD (127.0.0.1:47800)
+├─ blender/nodus_bridge       Python          Blender-Addon: Socket-Server in Blender (127.0.0.1:47801)
+├─ tests/Nodus.FreeCAD.Tests net8.0          Integrationstests gegen echtes FreeCAD (freecadcmd)
+├─ tests/Nodus.Blender.Tests net8.0          Integrationstests gegen echtes Blender (blender -b)
+├─ tests/Nodus.Editor.Avalonia.Tests net8.0 UI-Tests des Avalonia-Editors ohne Bildschirm (Avalonia.Headless)
 ├─ tests/Nodus.Core.Tests    net8.0          xUnit-Tests für Kern + Standard-Nodes (laufen ohne Tekla)
 ├─ examples/portal-frame.nodus               Beispiel: Stützenreihe + Riegel
 ├─ examples/beam-pick-point.nodus            Vorlage: Träger ab gepicktem Punkt, Richtung + Länge per Slider
@@ -26,6 +38,121 @@ Nodus.sln
 Der Kern kennt Tekla nicht. Tekla ist nur eine Node-Bibliothek, die beim Start per Reflection geladen wird
 (`NodeRegistry.LoadFrom`). Weitere Bibliotheken: DLL mit `[Node]`-Klassen in den Ordner `plugins/` legen.
 
+## Hosts: Nodus4Tekla und Nodus4FreeCAD
+
+Core, Editor, Standard-Nodes und Skripte sind gemeinsam. Alles Host-spezifische läuft über
+`Nodus.Core.Hosting.IHostAdapter` (Verbindungsstatus, Diagnose, welche Nodes das Modell ändern, Zusatzbefehle im
+Menü *Solution*). Jede Variante ist ein kleiner Launcher, der seinen Adapter setzt und `Nodus.Editor.Program.Run` aufruft:
+
+| Variante | Launcher | Node-Bibliothek | Verbindung |
+|---|---|---|---|
+| Nodus4Tekla | `src/Nodus4Tekla` | `Nodus.Tekla` (`tekla.*`) | Tekla Open API (Remoting) |
+| Nodus4FreeCAD | `src/Nodus4FreeCAD` | `Nodus.FreeCAD` (`freecad.*`) | NodusBridge-Addon, TCP/JSON auf 127.0.0.1:47800 |
+| Nodus4Blender | `src/Nodus4Blender` | `Nodus.Blender` (`blender.*`) | nodus_bridge-Addon, TCP/JSON auf 127.0.0.1:47801 |
+
+Ein weiterer Host = neue Node-Bibliothek + Adapter + Launcher, ohne Änderungen an Editor oder Core.
+
+FreeCAD und Blender teilen sich zusätzlich `Nodus.Bridge`: Die Node-Klassen (Beam, Column, Plate, Box, …, Object Info,
+Python) existieren dort einmal generisch; jeder Host deklariert nur `[Node("<host>.…")] class X : BridgeBeamNode<Obj, Binding> { }`.
+Beide Python-Bridges sprechen dasselbe Protokoll (Befehle `beam`, `column`, `plate`, `solid`, `boolean`, `list`, `details`, …;
+Längen immer in mm). Ein neuer Python-fähiger Host braucht also nur ein Bridge-Addon und eine Binding-Klasse.
+
+### FreeCAD einrichten
+
+1. `Nodus4FreeCAD.exe` starten, Menü *Solution → FreeCAD: install bridge addon* (kopiert `freecad/NodusBridge` nach
+   `%APPDATA%\FreeCAD\Mod` bzw. `...\FreeCAD\v1-1\Mod`). Alternativ den Ordner `FreeCAD\NodusBridge` neben der exe manuell kopieren.
+2. FreeCAD (1.0+) neu starten. Die Bridge startet automatisch (Report-Ansicht: „Nodus bridge … listening on 127.0.0.1:47800").
+   Befehle `Nodus_StartBridge`/`Nodus_StopBridge` über *Werkzeuge → Anpassen*; Autostart/Port über die Parameter
+   `BaseApp/Preferences/Mod/NodusBridge` (`Autostart`, `Port`).
+3. Statusleiste in Nodus zeigt „FreeCAD: connected". Port ändern: Umgebungsvariable `NODUS_FREECAD_PORT` (beide Seiten).
+
+FreeCAD-Nodes (Kategorie *FreeCAD*): Beam, Column, Plate (BIM/Arch-Structure mit Profil aus dem FreeCAD-Katalog wie
+HEA200/IPE300 oder parametrisch `R200x100`, `PL20*200`, `RHS200x100x8`, `CHS114.3x6`, `D60`), Box, Cylinder, Sphere,
+Extrude, Polyline, Boolean, Objects, Selected Objects, Object Info, Get/Set Property, Delete Objects, FreeCAD Python,
+Document, Recompute, Save Document. Erzeugte Objekte werden wie bei Tekla verfolgt: neu lösen aktualisiert dieselben
+Objekte, überzählige werden gelöscht, `Run = false` lässt sie unverändert.
+
+### Blender einrichten
+
+1. `Nodus4Blender.exe` starten, *Solution → Blender: install bridge addon* (kopiert `blender/nodus_bridge` nach
+   `%APPDATA%\Blender Foundation\Blender\<Version>\scripts\addons`; Blender muss vorher einmal gestartet worden sein).
+2. In Blender *Edit → Preferences → Add-ons*, „Nodus Bridge" einmal aktivieren, oder *Solution → Blender: start Blender with bridge*
+   (`blender --addons nodus_bridge`). Panel in der 3D-Ansicht: Sidebar → *Nodus* (Start/Stop). Port in den Addon-Einstellungen
+   bzw. `NODUS_BLENDER_PORT`.
+3. Einheiten: Nodus rechnet in mm, Blender in m (Faktor 0.001, `NODUS_BLENDER_SCALE`). Alles, was über die Bridge zurückkommt, ist in mm.
+
+Blender-Nodes (Kategorie *Blender*): dieselben wie bei FreeCAD; Träger/Stützen/Platten sind Meshes (Profile: I/H-Katalog
+HEA/HEB/HEM/IPE oder parametrisch, zusätzlich `I300x150x7x10`), Boolean mit exaktem Solver, Get/Set Property auch für
+Pfade (`location`, `data.name`) und Custom Properties, Material mit Farbe (`#RRGGBB`).
+
+**Profile (FreeCAD und Blender):** eigene Querschnittstabelle `blender/nodus_bridge/profiles.py` (identische Kopie
+`freecad/NodusBridge/nodus_profiles.py`, ein Test prüft die Gleichheit), von Hand nach den Normen erstellt und mit
+öffentlichen Herstellertabellen abgeglichen, Quellen im Dateikopf:
+
+| Reihe | Norm | Schreibweise |
+|---|---|---|
+| HEA, HEB, HEM, IPE | EN 10365 | `HEA200`, `HE 200 A`, `IPE300` |
+| UPN, UPE | EN 10365 | `UPN200` (`U200`), `UPE200` |
+| L gleich-/ungleichschenklig | EN 10056-1 | `L100x10`, `L100x65x8` |
+| Formrohr kaltgefertigt | EN 10219-2 | `CFRHS100x5`, `CFRHS200x100x8` |
+| Formrohr warmgefertigt | EN 10210-2 | `HFRHS100x5`, `HFRHS200x100x8` |
+| Rundrohr | EN 10210-2 / 10219-2 | `CHS114.3x5` |
+| Kantprofile C, Z (mit Lippe), U, L | gängige Händlermaße | `C200x70x20x2`, `Z200x70x20x2`, `KU200x80x3`, `KL80x60x4` |
+
+Kantprofile, Formrohre und Rundrohre gehen auch mit beliebigen Maßen (gleiche Schreibweise). Formrohre werden mit
+Eckradien nach Norm modelliert (CF: ro = 2t/2,5t/3t, HF: ro = 1,5t), Walzprofile und Kantprofile mit scharfen Kanten.
+UPN mit parallelen Flanschen (mittlere Flanschdicke). Namen, die nicht in der Tabelle stehen, sucht FreeCAD weiter in
+seinem eigenen Katalog.
+
+Tests: `dotnet test tests/Nodus.Blender.Tests` startet `blender -b` (Pfad über `NODUS_BLENDER_EXE`).
+
+Tests: `dotnet test tests/Nodus.FreeCAD.Tests` startet `freecadcmd` mit der Bridge (Pfad über `NODUS_FREECADCMD`);
+ohne FreeCAD laufen nur die Offline-Tests.
+
+### Gleiche Datei, gleiches Ergebnis in allen Hosts
+
+Beam, Column, Poly Beam, Contour Plate und die Positions-Picker (Position Plane, Rotation, Position Depth, Part
+Position, Class) gibt es in Nodus4Tekla, Nodus4FreeCAD und Nodus4Blender mit identischen Ports (Reihenfolge, Namen,
+Defaults wie bei Tekla). Beim Laden wird eine Node-ID des anderen Hosts auf die eigene abgebildet
+(`Nodus.Core.Hosting.HostNodes`, z. B. `tekla.model.beam` ↔ `freecad.bim.beam` ↔ `blender.struct.beam`), daher liefert eine
+.nodus-Datei überall dieselben Bauteile.
+
+- Querschnitte: gemeinsame Tabelle `profiles.py`/`nodus_profiles.py` (auch R, PL, RHS, D, I parametrisch).
+- Lage nach den Tekla-Regeln, einmal implementiert in `member_frame`/`polybeam_rings`/`plate_solid` (Arbeitsebene = global XY):
+  Tiefenrichtung F = global Z senkrecht zur Achse (vertikale Stäbe: −X), Ebenenrichtung L = F × Achse (links).
+  Rotation TOP: Profil-Oberseite = F, FRONT = −L, BACK = +L, BELOW = −F. Plane LEFT/RIGHT und Depth FRONT/BEHIND
+  verschieben um die halbe Profilausdehnung, Plane/Depth Offset entlang +L/+F, Rotation Offset dreht um die Bezugslinie.
+- Platte: Dicke aus dem Profil (PL20), Fasen je Ecke, Normale +Z (sonst aus der Punktreihenfolge).
+- Class → Farbe nach der Tekla-Standardklassenfarbe; Name, Class, Prefixe und Finish als Eigenschaften am Objekt.
+- Prüfdatei: `examples/host-compat-check.nodus` (erwartete Bounding-Boxen im Textfeld). In FreeCAD und Blender per Test geprüft;
+  in Tekla noch abzugleichen (Vorzeichen der Offsets, Lage von U-/L-Profilen, PL-Ausrichtung).
+
+### Linux (FreeCAD und Blender)
+
+Unter Linux laufen Nodus4FreeCAD und Nodus4Blender mit dem Avalonia-Editor (Ziel `net8.0`). Gleiche Graphen (`*.nodus`),
+gleiche Nodes und Bridges wie unter Windows; der Editor bietet Canvas (Pan/Zoom, Verbinden, Slider/Toggle/Button/Panel/Picker),
+Node-Suche, Inspector (Eingänge/Ausgänge/Meldungen), Kontextmenüs für Ports und Nodes, Run on/off, Host-Befehle und Diagnose.
+Außerdem: Undo/Redo (Strg+Z/Strg+Y), C#-Script-Editor (Syntax-Highlighting mit AvaloniaEdit, MIT; Ein-/Ausgänge,
+Compile-Prüfung), eigene Komponenten (aus Auswahl erstellen Strg+G, bearbeiten mit Live-Vorschau, entpacken, exportieren;
+Bibliothek `~/.config/Nodus/Components`), die 3D-Drahtgittervorschau (Ansichten, Orbit/Pan/Zoom) und das Node-Ribbon
+(Tabs pro Kategorie, gleiche Icons wie unter Windows, Klick/Ziehen, Suche mit Strg+F, Rechtsklick auf eigene Nodes).
+Noch nicht im Linux-Editor: Gruppen, Einstellungsdialoge (Komponentenordner werden aus `user-settings.json` gelesen).
+Nodus4Tekla bleibt WPF/net48 und unverändert.
+
+```bash
+dotnet build src/Nodus4FreeCAD -c Release   # unter Linux nur net8.0
+dotnet build src/Nodus4Blender -c Release
+src/Nodus4FreeCAD/bin/Release/net8.0/Nodus4FreeCAD examples/my-graph.nodus
+src/Nodus4Blender/bin/Release/net8.0/Nodus4Blender
+```
+
+- Bridge installieren: *Solution → FreeCAD: install bridge addon* (→ `~/.local/share/FreeCAD/Mod/NodusBridge`) bzw.
+  *Blender: install bridge addon* (→ `~/.config/blender/<Version>/scripts/addons/nodus_bridge`).
+- Programm wird gesucht über `NODUS_FREECAD_EXE` / `NODUS_BLENDER_EXE`, `/usr/bin`, `/usr/local/bin`, Snap, Flatpak, `PATH`
+  und AppImages in `~/Applications` bzw. `~/Downloads`.
+- Unter Windows startet die net8.0-Variante ebenfalls (`bin/Release/net8.0/Nodus4FreeCAD.exe`), Standard bleibt dort net48/WPF.
+- Prüfung ohne Bildschirm: `xvfb-run Nodus4FreeCAD --screenshot out.png graph.nodus` lädt, löst und speichert ein Bild des Fensters.
+
 ## Build
 
 Voraussetzungen: .NET SDK 8 (baut auch die net48-Projekte), Windows zum Ausführen des Editors, Tekla Structures für die Tekla-Nodes.
@@ -33,7 +160,9 @@ Voraussetzungen: .NET SDK 8 (baut auch die net48-Projekte), Windows zum Ausführ
 ```powershell
 dotnet build Nodus.sln -c Release
 dotnet test  tests/Nodus.Core.Tests
-src\Nodus.Editor\bin\Release\net48\Nodus.exe examples\portal-frame.nodus
+src\Nodus4Tekla\bin\Release\net48\Nodus4Tekla.exe examples\portal-frame.nodus
+src\Nodus4FreeCAD\bin\Release\net48\Nodus4FreeCAD.exe
+src\Nodus4Blender\bin\Release\net48\Nodus4Blender.exe
 ```
 
 **Tekla-Version:** In `Directory.Build.props` ist `TeklaVersion` (Standard `2026.0.3`) gesetzt. An die installierte
@@ -135,7 +264,7 @@ Geometrie-Node: *Geometry › Structures › Stair Tower Layout*; Vorlage neu er
 - **Check (F5)** kompiliert und zeigt Fehler mit Zeilennummer (Doppelklick springt hin); *OK* (Ctrl+Enter) übernimmt.
 - **Sicherheit:** Scripts laufen mit vollen Rechten. Beim Öffnen einer Datei mit Scripts fragt Nodus nach; bei „Nein“ bleiben sie blockiert (Rechtsklick → *Allow this script to run*).
 - **Treppenturm bearbeiten:** Ctrl+Doppelklick bzw. Rechtsklick auf *Stair Tower Layout* → *Open as editable C# script…* ersetzt den Node durch einen Script-Node mit gleichem Code, gleichen Ports, Werten und Drähten.
-- Selbsttest ohne Oberfläche: `Nodus.exe --selftest <Berichtsdatei>`.
+- Selbsttest ohne Oberfläche: `Nodus4Tekla.exe --selftest <Berichtsdatei>` (ebenso Nodus4FreeCAD.exe).
 
 ## Eigene Komponenten (ohne Code)
 

@@ -237,7 +237,7 @@ namespace Nodus.Editor
             {
                 var inner = ex is System.Reflection.TargetInvocationException tie && tie.InnerException != null ? tie.InnerException : ex;
                 MessageBox.Show(Window.GetWindow(this),
-                    $"'{info.Name}' could not be created:\n{inner.Message}\n\n{TeklaAssemblyResolver.Diagnostics()}",
+                    $"'{info.Name}' could not be created:\n{inner.Message}\n\n{Nodus.Core.Hosting.Host.Current.Diagnostics()}",
                     "Nodus", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return null;
             }
@@ -1301,7 +1301,7 @@ namespace Nodus.Editor
         /// </summary>
         public (int changed, int wired) SetTeklaRun(bool run)
         {
-            var nodes = Graph.Nodes.Where(n => n.Info != null && n.Info.Id.StartsWith("tekla.", StringComparison.Ordinal) && n.Info.Id != "tekla.model.delete")
+            var nodes = Graph.Nodes.Where(n => Nodus.Core.Hosting.Host.Current.IncludeInRunAll(n))
                 .Select(n => (n, ip: n.Inputs.FirstOrDefault(i => i.Name == "Run"))).Where(x => x.ip != null).ToList();
             int changed = 0, wired = 0;
             if (nodes.Count == 0) return (0, 0);

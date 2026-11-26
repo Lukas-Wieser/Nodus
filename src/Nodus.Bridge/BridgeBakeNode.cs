@@ -1,0 +1,193 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json.Nodes;
+using Nodus.Core.Graph;
+
+namespace Nodus.Bridge
+{
+    /// <summary>Remembers which host objects (keys such as "Doc#Name") a node created, per iteration (same idea as the Tekla tracker).</summary>
+    public sealed class BridgeObjectTracker
+    {
+        private readonly List<string> _ids = new List<string>();
+        private List<string> _current = new List<string>();
+        private int _cursor;
+
+        public IReadOnlyList<string> Ids => _ids;
+        public void Begin() { _cursor = 0; _current = new List<string>(); }
+        public string Previous => _cursor < _ids.Count ? _ids[_cursor] : null;
+        public void Record(string id) { _current.Add(id); _cursor++; }
+
+        public List<string> End()
+        {
+            var stale = _ids.Skip(_cursor).Where(g => !string.IsNullOrEmpty(g) && !_current.Contains(g)).ToList();
+            _ids.Clear();
+            _ids.AddRange(_current);
+            return stale;
+        }
+
+        public void Cancel() { _cursor = 0; _current = new List<string>(); }
+        public void Clear() { _ids.Clear(); _current.Clear(); _cursor = 0; }
+        public string Serialize() => string.Join(";", _ids);
+
+        public void Deserialize(string s)
+        {
+            _ids.Clear();
+            if (string.IsNullOrWhiteSpace(s)) return;
+            _ids.AddRange(s.Split(';'));
+        }
+    }
+
+    /// <summary>
+    /// Everything a generic bridge node needs to know about one host: its connection and its object references.
+    /// One small class per host (FreeCAD, Blender); the node classes are shared.
+    /// </summary>
+    public interface IBridgeBinding<TObj> where TObj : class
+    {
+        BridgeConnection Connection { get; }
+        /// <summary>Object from a bridge answer ({"doc","name",...} or {"$obj": {...}}).</summary>
+        TObj Parse(JsonNode n);
+        TObj FromKey(string key);
+        string KeyOf(TObj obj);
+        string LabelOf(TObj obj);
+        /// <summary>Starting code of the Python node.</summary>
+        string PythonTemplate { get; }
+        /// <summary>Version text from a ping answer.</summary>
+        string Describe(JsonNode ping);
+    }
+
+    /// <summary>
+    /// Base class for nodes that create host objects which follow the graph: on the next solution the same objects
+    /// are updated (by key) instead of created again, surplus objects are deleted. A trailing "Run" input disables changes.
+    /// The bridge command gets the previous key as "name" and answers with the object; "delete" takes {"names": [...]},
+    /// "doc.recompute" refreshes the host after a solution.
+    /// </summary>
+    public abstract class BridgeBakeNode<TObj, TB> : Node, INodeCommands, Nodus.Core.Nodes.IPreviewSource
+        where TObj : class where TB : IBridgeBinding<TObj>, new()
+    {
+        protected static readonly TB Binding = new TB();
+        protected BridgeConnection Connection => Binding.Connection;
+        protected TObj ParseObject(JsonNode answer) => Binding.Parse(answer);
+        protected TObj ObjectFromKey(string key) => Binding.FromKey(key);
+        protected string KeyOf(TObj obj) => Binding.KeyOf(obj);
+
+        protected readonly BridgeObjectTracker Tracker = new BridgeObjectTracker();
+        private int _runIndex;
+        private bool _ranAny, _changed;
+        private readonly List<object> _preview = new List<object>();
+
+        public bool DeleteOnRemove { get; set; } = true;
+        public IEnumerable<object> PreviewGeometry => _preview;
+
+        protected virtual string OutputName => "Object";
+
+        /// <summary>Bridge command, e.g. "beam", "plate", "solid".</summary>
+        protected abstract string Command { get; }
+        protected abstract void DefineInputs();
+
+        /// <summary>Arguments for the bridge command of this iteration; "name" (object to update) is added by the base class.</summary>
+        protected abstract JsonObject BuildArgs(SolveAccess da);
+
+        protected virtual object PreviewOf(SolveAccess da) => null;
+
+        protected sealed override void DefinePorts()
+        {
+            DefineInputs();
+            _runIndex = Inputs.Count;
+            AddInput<bool>("Run", "Run", "Create/update objects in FreeCAD (false = keep existing objects unchanged)", Access.Item, true);
+            AddOutput<TObj>(OutputName, "O", Connection.AppName + " objects");
+        }
+
+        protected override void BeforeSolve()
+        {
+            _preview.Clear();
+            Tracker.Begin();
+            _ranAny = _changed = false;
+        }
+
+        protected override void Solve(SolveAccess da)
+        {
+            try { var pg = PreviewOf(da); if (pg != null) _preview.Add(pg); } catch { /* preview only */ }
+            var prev = Tracker.Previous;
+            if (!da.GetOrDefault(_runIndex, true))
+            {
+                Tracker.Record(prev);
+                if (!string.IsNullOrEmpty(prev)) da.Set(0, ObjectFromKey(prev));
+                return;
+            }
+            if (!Connection.IsConnected)
+            {
+                Tracker.Record(prev);
+                throw new InvalidOperationException($"Not connected to {Connection.AppName}. " + Connection.LastError);
+            }
+            _ranAny = true;
+            JsonObject args;
+            try { args = BuildArgs(da); }
+            catch { Tracker.Record(prev); throw; }
+            if (!string.IsNullOrEmpty(prev)) args["name"] = prev;
+            TObj obj;
+            try { obj = ParseObject(Connection.Call(Command, args)); }
+            catch (BridgeException ex)
+            {
+                Tracker.Record(prev);
+                da.Error(Connection.AppName + ": " + ex.Message);
+                return;
+            }
+            _changed = true;
+            Tracker.Record(KeyOf(obj));
+            da.Set(0, obj);
+        }
+
+        protected override void AfterSolve()
+        {
+            if (!_ranAny) { Tracker.Cancel(); return; }
+            var stale = Tracker.End();
+            try
+            {
+                if (stale.Count > 0) { Delete(stale); _changed = true; }
+                if (_changed) Connection.Call("doc.recompute");
+            }
+            catch (Exception) { /* reported by the next solution */ }
+        }
+
+        private void Delete(IEnumerable<string> keys) =>
+            Connection.Call("delete", new JsonObject { ["names"] = new JsonArray(keys.Select(k => (JsonNode)k).ToArray()) });
+
+        public void DeleteCreatedObjects()
+        {
+            if (!Connection.IsConnected) return;
+            if (Tracker.Ids.Count > 0) Delete(Tracker.Ids.Where(i => !string.IsNullOrEmpty(i)));
+            Tracker.Clear();
+            Connection.Call("doc.recompute");
+        }
+
+        public void ReleaseObjects() => Tracker.Clear();
+        public override void OnDuplicated() => Tracker.Clear();
+
+        public IEnumerable<NodeCommand> GetCommands()
+        {
+            var app = Connection.AppName;
+            yield return new NodeCommand($"Delete created {app} objects ({Tracker.Ids.Count})", DeleteCreatedObjects, $"Deletes all objects this node created in {app}.");
+            yield return new NodeCommand($"Release {app} objects", ReleaseObjects, "Objects stay but are no longer updated by this node.");
+            yield return new NodeCommand(DeleteOnRemove ? "Keep objects when node is deleted" : "Delete objects when node is deleted", () => DeleteOnRemove = !DeleteOnRemove);
+        }
+
+        public override void OnRemoved(NodeGraph graph)
+        {
+            if (!DeleteOnRemove) return;
+            try { DeleteCreatedObjects(); } catch { /* host not available */ }
+        }
+
+        public override void WriteState(IDictionary<string, string> state)
+        {
+            state["objects"] = Tracker.Serialize();
+            state["deleteOnRemove"] = DeleteOnRemove ? "1" : "0";
+        }
+
+        public override void ReadState(IReadOnlyDictionary<string, string> state)
+        {
+            if (state.TryGetValue("objects", out var s)) Tracker.Deserialize(s);
+            if (state.TryGetValue("deleteOnRemove", out var d)) DeleteOnRemove = d == "1";
+        }
+    }
+}

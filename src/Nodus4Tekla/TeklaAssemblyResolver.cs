@@ -5,7 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.Json.Nodes;
 
-namespace Nodus.Editor
+namespace Nodus4Tekla
 {
     /// <summary>
     /// Loads Tekla Open API assemblies from the local Tekla Structures installation at runtime,
