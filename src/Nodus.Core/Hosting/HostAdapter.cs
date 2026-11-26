@@ -15,7 +15,7 @@ namespace Nodus.Core.Hosting
         /// <summary>Short name shown in menus and the status bar, e.g. "Tekla" or "FreeCAD".</summary>
         string Name { get; }
 
-        /// <summary>Program name, e.g. "Nodus4Tekla" (window title).</summary>
+        /// <summary>Program name, e.g. "Nodus" (window title).</summary>
         string AppName { get; }
 
         /// <summary>Id prefix of the host's nodes, e.g. "tekla.".</summary>
@@ -51,7 +51,7 @@ namespace Nodus.Core.Hosting
     public abstract class HostAdapterBase : IHostAdapter
     {
         public abstract string Name { get; }
-        public virtual string AppName => "Nodus4" + Name;
+        public virtual string AppName => "Nodus (" + Name + ")";
         public abstract string NodeIdPrefix { get; }
         public abstract bool CheckConnection(out string detail);
         public virtual string Diagnostics() => "";

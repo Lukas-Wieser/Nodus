@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Gemeinsamer Editor (Bibliothek). Gestartet wird ueber die Host-Launcher:
-    src/Nodus4Tekla (Nodus4Tekla.exe) und src/Nodus4FreeCAD (Nodus4FreeCAD.exe).
+    WPF-Editor (Bibliothek, net48). Wird von keinem Launcher mehr genutzt: die App src/Nodus
+    verwendet fuer alle Hosts den Avalonia-Editor (Nodus.Editor.Avalonia).
   -->
   <PropertyGroup>
     <OutputType>Library</OutputType>

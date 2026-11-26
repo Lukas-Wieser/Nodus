@@ -1,0 +1,78 @@
+using System;
+using System.Collections.Generic;
+using Nodus.Blender;
+using Nodus.Core.Hosting;
+using Nodus.Editor.Avalonia;
+using Nodus.FreeCAD;
+
+namespace NodusApp
+{
+    /// <summary>Nodus: one application for Tekla Structures (Windows), FreeCAD and Blender.</summary>
+    public static class Program
+    {
+        [STAThread]
+        public static int Main(string[] args) => AvaloniaEditor.Run(args, Hosts());
+
+        public static List<HostOption> Hosts()
+        {
+            var list = new List<HostOption>();
+#if NETFRAMEWORK
+            list.Add(TeklaHost.Option());
+#endif
+            list.Add(new HostOption
+            {
+                Id = "freecad", Title = "FreeCAD", Libraries = new[] { "Nodus.FreeCAD.dll" },
+                Description = "BIM beams, columns and plates, Part solids – via the NodusBridge addon (installed and updated by Nodus).",
+                Create = () => { try { BridgeInstaller.UpdateInstalled(); } catch { } return new FreeCadHost(); },
+            });
+            list.Add(new HostOption
+            {
+                Id = "blender", Title = "Blender", Libraries = new[] { "Nodus.Blender.dll" },
+                Description = "Steel parts and meshes in Blender – via the Nodus Bridge addon (installed and updated by Nodus).",
+                Create = () => { try { BlenderInstaller.UpdateInstalled(); } catch { } return new BlenderHost(); },
+            });
+#if !NETFRAMEWORK
+            if (System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows))
+                list.Insert(0, new HostOption
+            {
+                Id = "tekla", Title = "Tekla Structures", Libraries = new[] { "Nodus.Tekla.dll" },
+                Unavailable = "Only in the Windows build of Nodus (Tekla's API needs the .NET Framework).",
+            });
+#endif
+            return list;
+        }
+    }
+
+#if NETFRAMEWORK
+    /// <summary>Host adapter for Tekla Structures. Tekla types are only touched after the resolver is installed.</summary>
+    public sealed class TeklaHost : HostAdapterBase
+    {
+        public override string Name => "Tekla";
+        public override string NodeIdPrefix => "tekla.";
+        protected override IEnumerable<string> RunExcluded => new[] { "tekla.model.delete" };
+
+        public override bool CheckConnection(out string detail)
+        {
+            var ok = Nodus.Tekla.TeklaContext.IsConnected;
+            detail = ok ? null : Nodus.Tekla.TeklaContext.LastError;
+            return ok;
+        }
+
+        public override string Diagnostics() => TeklaAssemblyResolver.Diagnostics();
+
+        private static bool _installed;
+
+        public static HostOption Option()
+        {
+            if (!_installed) { TeklaAssemblyResolver.Install(AppDomain.CurrentDomain.BaseDirectory); _installed = true; }
+            return new HostOption
+            {
+                Id = "tekla", Title = "Tekla Structures", Libraries = new[] { "Nodus.Tekla.dll" },
+                Description = "Parts, bolts, welds, components and drawings in the open Tekla model.",
+                Unavailable = TeklaAssemblyResolver.SearchDirectories.Count == 0 ? "Tekla Structures not found (set NODUS_TEKLA_BIN)." : null,
+                Create = () => new TeklaHost(),
+            };
+        }
+    }
+#endif
+}

@@ -228,7 +228,7 @@ namespace Nodus.Editor
             ["tekla.model.beamfromline"] = "s:M2,12 L14,4 M2,10 L12,3 M4,13 L14,6",
             ["tekla.part.attributes"] = "s:M3,3 H13 V13 H3 Z M5,6 H11 M5,9 H11 M5,12 H9",
             ["tekla.part.positionsettings"] = "s:M8,2 V14 M2,8 H14 M5,5 L11,11",
-            // FreeCAD (Nodus4FreeCAD)
+            // FreeCAD (Nodus)
             ["freecad.bim.beam"] = "sf:M1,5 H15 M1,11 H15 M1,5 V11 M15,5 V11|M1,7.5 H15 V8.5 H1 Z",
             ["freecad.bim.column"] = "sf:M5,1 V15 M11,1 V15 M5,1 H11 M5,15 H11|M7.5,1 H8.5 V15 H7.5 Z",
             ["freecad.bim.plate"] = "sf:M2,12 L4,3 H12 L14,9 L9,14 Z|M2,12 L4,3 H12 L14,9 L9,14 Z",
@@ -248,7 +248,7 @@ namespace Nodus.Editor
             ["freecad.doc.info"] = "s:" + Page,
             ["freecad.doc.recompute"] = "s:M13,8 A5,5 0 1 1 8,3 M8,3 L10.5,1 M8,3 L10.5,5",
             ["freecad.doc.save"] = "s:M2,2 H12 L14,4 V14 H2 Z M5,2 V6 H11 V2 M5,14 V10 H11 V14",
-            // Blender (Nodus4Blender)
+            // Blender (Nodus)
             ["blender.struct.beam"] = "sf:M1,5 H15 M1,11 H15 M1,5 V11 M15,5 V11|M1,7.5 H15 V8.5 H1 Z",
             ["blender.struct.column"] = "sf:M5,1 V15 M11,1 V15 M5,1 H11 M5,15 H11|M7.5,1 H8.5 V15 H7.5 Z",
             ["blender.struct.plate"] = "sf:M2,12 L4,3 H12 L14,9 L9,14 Z|M2,12 L4,3 H12 L14,9 L9,14 Z",

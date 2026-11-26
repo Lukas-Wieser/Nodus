@@ -292,7 +292,7 @@ namespace Nodus.Blender.Tests
 
         // ------------------------------------------------------------------ same file, same parts in every host
 
-        /// <summary>Graph saved with Tekla node ids (as Nodus4Tekla writes it), loaded here.</summary>
+        /// <summary>Graph saved with Tekla node ids (as Nodus writes it), loaded here.</summary>
         private static NodeGraph AsTeklaFile(NodeGraph g)
         {
             var json = GraphSerializer.Serialize(g)

@@ -183,6 +183,22 @@ namespace Nodus.Editor.Avalonia
                     solve.Items.Add(mi);
                 }
             }
+            if (AvaloniaEditor.Hosts != null)
+            {
+                solve.Items.Add(new Separator());
+                var hostMenu = M("_Host program");
+                foreach (var h in AvaloniaEditor.Hosts)
+                {
+                    var opt = h;
+                    var mi = M(h.Title + (h.Unavailable != null ? " (not available)" : ""), () => _ = SwitchHost(opt));
+                    mi.ToggleType = MenuItemToggleType.Radio;
+                    mi.IsChecked = AvaloniaEditor.ActiveHost == h;
+                    mi.IsEnabled = h.Unavailable == null;
+                    if (h.Unavailable != null) ToolTip.SetTip(mi, h.Unavailable);
+                    hostMenu.Items.Add(mi);
+                }
+                solve.Items.Add(hostMenu);
+            }
             menu.Items.Add(solve);
 
             var help = M("_Help");
@@ -251,6 +267,16 @@ namespace Nodus.Editor.Avalonia
             Title = $"{Host.Current.AppName} – {(_file == null ? "untitled" : Path.GetFileName(_file))}{(_canvas.IsDirty ? " *" : "")}";
 
         // ------------------------------------------------------------------ inspector
+
+        /// <summary>Restarts Nodus with another host program (node libraries are loaded per host).</summary>
+        private async System.Threading.Tasks.Task SwitchHost(HostOption opt)
+        {
+            if (opt == AvaloniaEditor.ActiveHost) return;
+            if (_canvas.IsDirty && !await Dialogs.Ask(this, "Nodus", $"Switch to {opt.Title}? Nodus restarts; unsaved changes are lost.", "Switch", "Cancel")) return;
+            AvaloniaEditor.Restart(opt.Id, _canvas.IsDirty ? null : _file);
+            _canvas.IsDirty = false;
+            Close();
+        }
 
         private void UpdateInspector()
         {

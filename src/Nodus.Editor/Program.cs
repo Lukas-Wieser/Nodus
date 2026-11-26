@@ -8,7 +8,7 @@ using Nodus.Core.Graph;
 namespace Nodus.Editor
 {
     /// <summary>
-    /// Shared editor start-up. The editor is host neutral: the launchers (Nodus4Tekla, Nodus4FreeCAD) set up their host
+    /// Shared editor start-up. The editor is host neutral: the launcher set up their host
     /// (assembly resolving, adapter) and call <see cref="Run"/> from their [STAThread] Main.
     /// </summary>
     public static class Program
@@ -24,7 +24,7 @@ namespace Nodus.Editor
             var plugins = Path.Combine(appDir, "plugins");
             NodeRegistry.LoadFrom(plugins, "*.dll");
 
-            // Nodus4*.exe --selftest <report file>: checks that scripts compile on this PC (no UI, no model changes)
+            // Nodus.exe --selftest <report file>: checks that scripts compile on this PC (no UI, no model changes)
             if (args.Length > 0 && args[0] == "--selftest") return SelfTest(args.Length > 1 ? args[1] : Path.Combine(Path.GetTempPath(), "nodus-selftest.txt"));
 
             var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
