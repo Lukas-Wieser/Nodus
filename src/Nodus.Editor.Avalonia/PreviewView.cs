@@ -145,7 +145,7 @@ namespace Nodus.Editor.Avalonia
         private Mode _mode;
         private bool _everFitted;
         private static readonly Color SelectedColor = Color.FromRgb(0xFF, 0xB0, 0x30);
-        private static readonly Color BackColor = Color.FromRgb(0x17, 0x1A, 0x1E);
+        private static Color BackColor => EditorTheme.Light ? Color.FromRgb(0xE9, 0xEC, 0xEF) : Color.FromRgb(0x17, 0x1A, 0x1E);
         private bool _rendering, _dirty;
         private WriteableBitmap _bmp;
         private int[] _buffer;
@@ -414,7 +414,7 @@ namespace Nodus.Editor.Avalonia
                         var grid = new List<double>();
                         for (double x = gx0; x <= gx1 + 1e-6; x += step) grid.AddRange(new[] { x, gy0, z0, x, gy1, z0 });
                         for (double y = gy0; y <= gy1 + 1e-6; y += step) grid.AddRange(new[] { gx0, y, z0, gx1, y, z0 });
-                        batches.Add(new Batch { Color = 0xFFFFFF, Alpha = 0x30 / 255.0, Seg = grid.ToArray() });
+                        batches.Add(new Batch { Color = EditorTheme.Light ? 0x000000 : 0xFFFFFF, Alpha = 0x30 / 255.0, Seg = grid.ToArray() });
                     }
                 }
                 // unselected first, selected on top

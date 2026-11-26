@@ -12,6 +12,15 @@ namespace Nodus.FreeCAD
     [Node("freecad.bim.beam", "Beam", "FreeCAD", "BIM", Description = "Creates/updates a beam between two points (same inputs and placement as in every Nodus host).", Keywords = "part steel profile member create")]
     public sealed class FcBeamNode : BridgeBeamNode<FcObject, FreeCadBinding> { }
 
+    [Node("freecad.bim.beamfromline", "Beam From Line", "FreeCAD", "BIM", Description = "Creates/updates a beam along a line, with bundled 'Part Attributes' and 'Position Settings'. Profile overrides the profile of the attributes.", Keywords = "part beam line curve attributes position create")]
+    public sealed class FcBeamFromLineNode : BridgeBeamFromLineNode<FcObject, FreeCadBinding> { }
+
+    [Node("freecad.part.attributes", "Part Attributes", "FreeCAD", "Position", Description = "Bundles name, profile, material, finish, class, phase and user attributes into one value for 'Beam From Line'.", Keywords = "attributes properties bundle name profile material class phase uda")]
+    public sealed class FcPartAttributesNode : BridgePartAttributesNode { }
+
+    [Node("freecad.part.positionsettings", "Position Settings", "FreeCAD", "Position", Description = "Bundles position plane, rotation, depth and offsets into one value for 'Beam From Line'.", Keywords = "position plane rotation depth offset bundle")]
+    public sealed class FcPositionSettingsNode : BridgePositionSettingsNode { }
+
     [Node("freecad.bim.column", "Column", "FreeCAD", "BIM", Description = "Creates/updates a column from a base point and height.", Keywords = "part steel post vertical create")]
     public sealed class FcColumnNode : BridgeColumnNode<FcObject, FreeCadBinding> { }
 

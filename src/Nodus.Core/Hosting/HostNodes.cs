@@ -32,6 +32,9 @@ namespace Nodus.Core.Hosting
             new[] { "tekla.preset.depth", "freecad.preset.depth", "blender.preset.depth" },
             new[] { "tekla.preset.position", "freecad.preset.position", "blender.preset.position" },
             new[] { "tekla.preset.class", "freecad.preset.class", "blender.preset.class" },
+            new[] { "tekla.model.beamfromline", "freecad.bim.beamfromline", "blender.struct.beamfromline" },
+            new[] { "tekla.part.attributes", "freecad.part.attributes", "blender.part.attributes" },
+            new[] { "tekla.part.positionsettings", "freecad.part.positionsettings", "blender.part.positionsettings" },
         };
 
         /// <summary>All ids that mean the same node as <paramref name="id"/> (including itself), or just the id.</summary>

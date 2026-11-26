@@ -1,49 +1,112 @@
 using System;
+using System.IO;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Avalonia;
 using Avalonia.Media;
+using Avalonia.Styling;
 
 namespace Nodus.Editor.Avalonia
 {
     /// <summary>Colours of the cross-platform editor (dark scheme, same category colours as the WPF editor).</summary>
     internal static class EditorTheme
     {
-        public static readonly IBrush Background = B("#1E1F22");
-        public static readonly IBrush GridMinor = B("#26282C");
-        public static readonly IBrush GridMajor = B("#2E3035");
-        public static readonly IBrush NodeBody = B("#2B2D31");
-        public static readonly IBrush NodeBorder = B("#45484F");
+        // Brushes are mutable: the colour mode (dark / light / custom) changes their colours at run time (UI thread).
+        public static readonly SolidColorBrush Background = M("#1E1F22");
+        public static readonly SolidColorBrush GridMinor = M("#26282C");
+        public static readonly SolidColorBrush GridMajor = M("#2E3035");
+        public static readonly SolidColorBrush NodeBody = M("#2B2D31");
+        public static readonly SolidColorBrush NodeBorder = M("#45484F");
         public static readonly IBrush Selected = B("#F0B232");
-        public static readonly IBrush Text = B("#E6E6E6");
-        public static readonly IBrush TextDim = B("#9AA0A6");
+        public static readonly SolidColorBrush Text = M("#E6E6E6");
+        public static readonly SolidColorBrush TextDim = M("#9AA0A6");
+        /// <summary>Text on the node body (follows the node colour in custom mode).</summary>
+        public static readonly SolidColorBrush BodyText = M("#E6E6E6");
+        public static readonly SolidColorBrush BodyTextDim = M("#9AA0A6");
         public static readonly IBrush PortIn = B("#8AB4F8");
         public static readonly IBrush PortOut = B("#81C995");
         public static readonly IBrush PortMissing = B("#F28B82");
-        public static readonly IBrush Wire = B("#9AA0A6");
+        public static readonly SolidColorBrush Wire = M("#9AA0A6");
         public static readonly IBrush WireActive = B("#F0B232");
         public static readonly IBrush Error = B("#E5534B");
         public static readonly IBrush Warning = B("#E3A008");
-        public static readonly IBrush Disabled = B("#5F6368");
-        public static readonly IBrush WidgetBack = B("#1A1B1E");
+        public static readonly SolidColorBrush Disabled = M("#5F6368");
+        public static readonly SolidColorBrush WidgetBack = M("#1A1B1E");
         public static readonly IBrush WidgetFill = B("#3D8BFD");
-        public static readonly IBrush Panel = B("#25272B");
+        public static readonly SolidColorBrush Panel = M("#25272B");
+        public static readonly SolidColorBrush Hover = M("#3A4452");
         public static readonly IBrush SelectionBox = new SolidColorBrush(Color.Parse("#403D8BFD"));
+
+        /// <summary>True when the chrome is light (light mode, or custom mode with a light canvas).</summary>
+        public static bool Light { get; private set; }
+        public const string DarkCanvas = "#1E1F22", DarkNode = "#2B2D31", LightCanvas = "#D4D4D4", LightNode = "#E8E8E8";
+
+        /// <summary>Colour mode: "dark", "light" or "user" (own canvas and node colours).</summary>
+        public static void ApplyMode(string mode, string userCanvas = null, string userNode = null)
+        {
+            Color canvas, node;
+            if (mode == "user" && TryColor(userCanvas, out canvas) && TryColor(userNode, out node)) Light = Luma(canvas) > 0.55;
+            else
+            {
+                Light = mode == "light";
+                canvas = Color.Parse(Light ? LightCanvas : DarkCanvas);
+                node = Color.Parse(Light ? LightNode : DarkNode);
+            }
+            void S(SolidColorBrush b, string dark, string lite) => b.Color = Color.Parse(Light ? lite : dark);
+            Background.Color = canvas;
+            GridMinor.Color = Mix(canvas, Light ? Colors.Black : Colors.White, 0.03);
+            GridMajor.Color = Mix(canvas, Light ? Colors.Black : Colors.White, 0.07);
+            NodeBody.Color = node;
+            bool lightNode = Luma(node) > 0.55;
+            BodyText.Color = Color.Parse(lightNode ? "#1B1D20" : "#E6E6E6");
+            BodyTextDim.Color = Color.Parse(lightNode ? "#4A525C" : "#9AA0A6");
+            S(NodeBorder, "#45484F", "#A4ACB5");
+            S(Text, "#E6E6E6", "#1B1D20");
+            S(TextDim, "#9AA0A6", "#59626C");
+            S(Wire, "#9AA0A6", "#6E7984");
+            S(Disabled, "#5F6368", "#B8BCC2");
+            S(WidgetBack, "#1A1B1E", "#F7F7F7");
+            S(Panel, "#25272B", "#EDEDED");
+            S(Hover, "#3A4452", "#C9D6E6");
+        }
+
+        public static double Luma(Color c) => (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255;
+
+        /// <summary>Readable text on a background colour.</summary>
+        public static IBrush TextOn(IBrush bg) =>
+            bg is ISolidColorBrush sc && Luma(sc.Color) > 0.55 ? B("#1B1D20") : B("#E6E6E6");
+
+        public static bool TryColor(string hex, out Color c)
+        {
+            c = Colors.Black;
+            return !string.IsNullOrWhiteSpace(hex) && Color.TryParse(hex.Trim(), out c);
+        }
+
+        private static SolidColorBrush M(string hex) => new SolidColorBrush(Color.Parse(hex));
 
         public static IBrush Header(string category)
         {
+            var dark = DarkHeader(category);
+            return Light ? new SolidColorBrush(Mix(Color.Parse("#E2E6EB"), Accent(category), 0.30)) : B(dark);
+        }
+
+        private static string DarkHeader(string category)
+        {
             switch (category ?? "")
             {
-                case "Params": return B("#4A5568");
-                case "Math": return B("#2F6F4E");
+                case "Params": return "#4A5568";
+                case "Math": return "#2F6F4E";
                 case "Logic":
-                case "Logic & Sets": return B("#6B4F2A");
-                case "Lists": return B("#5B3E7A");
-                case "Sets": return B("#5B3E7A");
-                case "Trees": return B("#7A3E5B");
-                case "Text": return B("#3E5B7A");
-                case "Geometry": return B("#2E6A73");
+                case "Logic & Sets": return "#6B4F2A";
+                case "Lists": return "#5B3E7A";
+                case "Sets": return "#5B3E7A";
+                case "Trees": return "#7A3E5B";
+                case "Text": return "#3E5B7A";
+                case "Geometry": return "#2E6A73";
             }
             if (category.StartsWith("Tekla", StringComparison.Ordinal) || category.StartsWith("FreeCAD", StringComparison.Ordinal) || category.StartsWith("Blender", StringComparison.Ordinal))
-                return B("#2E4F7A");
-            return B("#3C4043");
+                return "#2E4F7A";
+            return "#3C4043";
         }
 
         /// <summary>Category colour for the 3D preview (same as the WPF editor).</summary>
@@ -119,5 +182,58 @@ namespace Nodus.Editor.Avalonia
             Color.FromRgb((byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
 
         public static IBrush B(string hex) => new SolidColorBrush(Color.Parse(hex));
+    }
+
+    /// <summary>
+    /// Colour mode in Nodus/user-settings.json (same keys as the WPF editor: ColorMode, UserCanvasColor, UserNodeColor).
+    /// </summary>
+    public static class ColorSettings
+    {
+        public static string Mode { get; private set; } = "dark";
+        public static string UserCanvas { get; private set; } = "#2A3B4C";
+        public static string UserNode { get; private set; } = EditorTheme.DarkNode;
+        public static event Action Changed;
+
+        private static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nodus", "user-settings.json");
+
+        public static void Load()
+        {
+            try
+            {
+                if (File.Exists(FilePath) && JsonNode.Parse(File.ReadAllText(FilePath)) is JsonObject j)
+                {
+                    if (j["ColorMode"] is JsonValue m && m.TryGetValue<string>(out var ms)) Mode = ms;
+                    else if (j["LightMode"] is JsonValue lm && lm.TryGetValue<bool>(out var lb) && lb) Mode = "light";
+                    if (j["UserCanvasColor"] is JsonValue c && c.TryGetValue<string>(out var cs)) UserCanvas = cs;
+                    if (j["UserNodeColor"] is JsonValue n && n.TryGetValue<string>(out var ns)) UserNode = ns;
+                }
+            }
+            catch { }
+            Apply();
+        }
+
+        public static void Set(string mode, string canvas = null, string node = null)
+        {
+            Mode = mode;
+            if (canvas != null) UserCanvas = canvas;
+            if (node != null) UserNode = node;
+            Apply();
+            try
+            {
+                var j = (File.Exists(FilePath) ? JsonNode.Parse(File.ReadAllText(FilePath)) as JsonObject : null) ?? new JsonObject();
+                j["ColorMode"] = Mode; j["UserCanvasColor"] = UserCanvas; j["UserNodeColor"] = UserNode;
+                j.Remove("LightMode");
+                Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+                File.WriteAllText(FilePath, j.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            }
+            catch { }
+            Changed?.Invoke();
+        }
+
+        private static void Apply()
+        {
+            EditorTheme.ApplyMode(Mode, UserCanvas, UserNode);
+            if (Application.Current != null) Application.Current.RequestedThemeVariant = EditorTheme.Light ? ThemeVariant.Light : ThemeVariant.Dark;
+        }
     }
 }

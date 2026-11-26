@@ -11,6 +11,15 @@ namespace Nodus.Blender
     [Node("blender.struct.beam", "Beam", "Blender", "Structure", Description = "Creates/updates a beam between two points (same inputs and placement as in every Nodus host).", Keywords = "part steel profile member create")]
     public sealed class BlBeamNode : BridgeBeamNode<BlObject, BlenderBinding> { }
 
+    [Node("blender.struct.beamfromline", "Beam From Line", "Blender", "Structure", Description = "Creates/updates a beam along a line, with bundled 'Part Attributes' and 'Position Settings'. Profile overrides the profile of the attributes.", Keywords = "part beam line curve attributes position create")]
+    public sealed class BlBeamFromLineNode : BridgeBeamFromLineNode<BlObject, BlenderBinding> { }
+
+    [Node("blender.part.attributes", "Part Attributes", "Blender", "Position", Description = "Bundles name, profile, material, finish, class, phase and user attributes into one value for 'Beam From Line'.", Keywords = "attributes properties bundle name profile material class phase uda")]
+    public sealed class BlPartAttributesNode : BridgePartAttributesNode { }
+
+    [Node("blender.part.positionsettings", "Position Settings", "Blender", "Position", Description = "Bundles position plane, rotation, depth and offsets into one value for 'Beam From Line'.", Keywords = "position plane rotation depth offset bundle")]
+    public sealed class BlPositionSettingsNode : BridgePositionSettingsNode { }
+
     [Node("blender.struct.column", "Column", "Blender", "Structure", Description = "Creates/updates a column from a base point and height.", Keywords = "part steel post vertical create")]
     public sealed class BlColumnNode : BridgeColumnNode<BlObject, BlenderBinding> { }
 

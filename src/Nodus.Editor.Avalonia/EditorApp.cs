@@ -154,6 +154,7 @@ namespace Nodus.Editor.Avalonia
         {
             AvaloniaEditor.AddStyles(this);
             RequestedThemeVariant = ThemeVariant.Dark;
+            ColorSettings.Load();
         }
 
         public override void OnFrameworkInitializationCompleted()
@@ -184,14 +185,19 @@ namespace Nodus.Editor.Avalonia
             {
                 var win = new MainWindow();
                 desktop.MainWindow = win;
-                if (AvaloniaEditor.StartFile != null) win.Opened += (s, e) => win.OpenFile(AvaloniaEditor.StartFile, askModelWriters: AvaloniaEditor.ScreenshotFile == null);
+                if (AvaloniaEditor.StartFile != null)
+                {
+                    bool ask = AvaloniaEditor.ScreenshotFile == null;
+                    if (AvaloniaEditor.StartFile.EndsWith(".gh", StringComparison.OrdinalIgnoreCase)) win.Opened += (s, e) => _ = win.ImportGhFile(AvaloniaEditor.StartFile, ask);
+                    else win.Opened += (s, e) => _ = win.OpenFile(AvaloniaEditor.StartFile, askModelWriters: ask);
+                }
                 if (AvaloniaEditor.ScreenshotFile != null)
                     win.Opened += (s, e) => DispatcherTimer.RunOnce(() =>
                     {
                         try { win.SaveScreenshot(AvaloniaEditor.ScreenshotFile); Console.WriteLine("Screenshot: " + AvaloniaEditor.ScreenshotFile); }
                         catch (Exception ex) { Console.Error.WriteLine("Screenshot failed: " + ex); }
                         desktop.Shutdown();
-                    }, TimeSpan.FromMilliseconds(1500));
+                    }, TimeSpan.FromMilliseconds(int.TryParse(Environment.GetEnvironmentVariable("NODUS_SCREENSHOT_DELAY"), out var ms) ? ms : 1500));
                 return win;
             }
         }

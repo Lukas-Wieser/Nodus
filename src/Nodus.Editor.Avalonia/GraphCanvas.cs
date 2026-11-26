@@ -258,6 +258,7 @@ namespace Nodus.Editor.Avalonia
             var layouts = Graph.Nodes.ToDictionary(n => n, LayoutOf);
             using (ctx.PushTransform(_view))
             {
+                foreach (var g in Graph.Groups.ToList()) DrawGroup(ctx, g, layouts);
                 foreach (var w in Graph.Wires.ToList()) DrawWire(ctx, layouts, w.Source, w.Target);
                 foreach (var l in layouts.Values) DrawNode(ctx, l);
                 if (_drag == Drag.Wire && _wireFrom != null)
@@ -329,19 +330,19 @@ namespace Nodus.Editor.Avalonia
             var head = string.IsNullOrEmpty(n.Color) ? EditorTheme.Header(n.Info?.Category) : EditorTheme.B(n.Color);
             using (ctx.PushClip(new RoundedRect(l.Bounds, 5)))
                 ctx.FillRectangle(head, l.Header);
-            ctx.DrawText(Txt(n.DisplayName, 12, EditorTheme.Text, FontWeight.SemiBold), new Point(l.Header.X + 8, l.Header.Y + 3));
+            ctx.DrawText(Txt(n.DisplayName, 12, EditorTheme.TextOn(head), FontWeight.SemiBold), new Point(l.Header.X + 8, l.Header.Y + 3));
 
             foreach (var (p, pos) in l.Ins)
             {
                 var fill = p.IsMissing ? EditorTheme.PortMissing : EditorTheme.PortIn;
                 ctx.DrawEllipse(fill, new Pen(EditorTheme.Background, 1), pos, PortR, PortR);
                 var label = p.Name + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •");
-                ctx.DrawText(Txt(label, 11, p.Optional && !p.IsConnected ? EditorTheme.TextDim : EditorTheme.Text), new Point(pos.X + 8, pos.Y - 7.5));
+                ctx.DrawText(Txt(label, 11, p.Optional && !p.IsConnected ? EditorTheme.BodyTextDim : EditorTheme.BodyText), new Point(pos.X + 8, pos.Y - 7.5));
             }
             foreach (var (p, pos) in l.Outs)
             {
                 ctx.DrawEllipse(EditorTheme.PortOut, new Pen(EditorTheme.Background, 1), pos, PortR, PortR);
-                var t = Txt(p.Name, 11, EditorTheme.Text);
+                var t = Txt(p.Name, 11, EditorTheme.BodyText);
                 ctx.DrawText(t, new Point(pos.X - 8 - t.Width, pos.Y - 7.5));
             }
             if (l.Widget.Width > 0) DrawWidget(ctx, n, l.Widget);
@@ -444,6 +445,18 @@ namespace Nodus.Editor.Avalonia
             }
 
             var hit = HitNode(world);
+            var grpHit = hit == null ? HitGroupTitle(world) : null;
+            if (grpHit != null)
+            {
+                if (e.ClickCount == 2) { RenameGroup(grpHit); return; }
+                // drag the title = move the whole group
+                SetSelection(MembersOf(grpHit).ToArray());
+                _drag = Drag.Move;
+                _moveStart = Selection.ToDictionary(x => x, x => new Point(x.X, x.Y));
+                _movedSinceSnapshot = false;
+                e.Pointer.Capture(this);
+                return;
+            }
             if (hit == null)
             {
                 if (e.ClickCount == 2) { AddNodeRequested?.Invoke(world); return; }
@@ -754,16 +767,138 @@ namespace Nodus.Editor.Avalonia
             Changed();
         }
 
+        // ------------------------------------------------------------------ groups (named, coloured frames; purely visual)
+
+        public static readonly (string Name, string Hex)[] GroupColors =
+        {
+            ("Blue", "#5B8DEF"), ("Green", "#3FB68B"), ("Orange", "#E5793B"), ("Yellow", "#D9B23A"),
+            ("Purple", "#B07CE8"), ("Red", "#D9534F"), ("Teal", "#33B5C9"), ("Gray", "#8C99A6"),
+        };
+
+        private const double GroupPad = 14, GroupTitleH = 22;
+
+        private IEnumerable<Node> MembersOf(NodeGroup g) => Graph.Nodes.Where(n => g.Members.Contains(n.Id));
+
+        private Rect? GroupRect(NodeGroup g, IDictionary<Node, NodeLayout> layouts = null)
+        {
+            Rect? r = null;
+            foreach (var n in MembersOf(g))
+            {
+                var b = layouts != null && layouts.TryGetValue(n, out var l) ? l.Bounds : LayoutOf(n).Bounds;
+                r = r == null ? b : r.Value.Union(b);
+            }
+            if (r == null) return null;
+            var v = r.Value;
+            return new Rect(v.X - GroupPad, v.Y - GroupPad - GroupTitleH, v.Width + 2 * GroupPad, v.Height + 2 * GroupPad + GroupTitleH);
+        }
+
+        private static Color GroupColor(NodeGroup g) => EditorTheme.TryColor(g.Color, out var c) ? c : Color.Parse("#5B8DEF");
+
+        private void DrawGroup(DrawingContext ctx, NodeGroup g, IDictionary<Node, NodeLayout> layouts)
+        {
+            var r = GroupRect(g, layouts);
+            if (r == null) return;
+            var c = GroupColor(g);
+            ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(0x26, c.R, c.G, c.B)), new Pen(new SolidColorBrush(Color.FromArgb(0xB0, c.R, c.G, c.B)), 1.2), r.Value, 6, 6);
+            var title = new Rect(r.Value.X, r.Value.Y, r.Value.Width, GroupTitleH);
+            var bg = new SolidColorBrush(Color.FromArgb(0xD0, c.R, c.G, c.B));
+            using (ctx.PushClip(new RoundedRect(title, 6, 6, 0, 0)))
+            {
+                ctx.FillRectangle(bg, title);
+                ctx.DrawText(Txt(g.Name, 13, EditorTheme.TextOn(new SolidColorBrush(c)), FontWeight.SemiBold), new Point(title.X + 8, title.Y + 3));
+            }
+        }
+
+        private NodeGroup HitGroupTitle(Point world)
+        {
+            for (int i = Graph.Groups.Count - 1; i >= 0; i--)
+            {
+                var r = GroupRect(Graph.Groups[i]);
+                if (r != null && new Rect(r.Value.X, r.Value.Y, r.Value.Width, GroupTitleH).Contains(world)) return Graph.Groups[i];
+            }
+            return null;
+        }
+
+        /// <summary>Puts the selected nodes into a new group (asks for its name). A node belongs to one group.</summary>
+        public void GroupSelection() => GroupSelection(null);
+
+        /// <summary>Same, with the name given (no question).</summary>
+        public void GroupSelection(string name)
+        {
+            var sel = Selection.ToList();
+            if (sel.Count == 0) return;
+            void Make(string name)
+            {
+                Snapshot();
+                foreach (var g in Graph.Groups) foreach (var n in sel) g.Members.Remove(n.Id);
+                Graph.Groups.RemoveAll(g => g.Members.Count == 0);
+                var grp = new NodeGroup { Name = string.IsNullOrWhiteSpace(name) ? "Group" : name.Trim(), Color = GroupColors[Graph.Groups.Count % GroupColors.Length].Hex };
+                foreach (var n in sel) grp.Members.Add(n.Id);
+                Graph.Groups.Add(grp);
+                Changed(false);
+            }
+            if (name != null || EditTextRequested == null) Make(name ?? "Group"); else EditTextRequested("Name of the group", "Group", Make);
+        }
+
+        private void RenameGroup(NodeGroup g) =>
+            EditTextRequested?.Invoke("Name of the group", g.Name, s => { if (string.IsNullOrWhiteSpace(s)) return; Snapshot(); g.Name = s.Trim(); Changed(false); });
+
+        private void FillGroupMenu(NodeGroup g, ContextMenu menu)
+        {
+            MenuItem Item(string header, Action a)
+            {
+                var mi = new MenuItem { Header = header };
+                mi.Click += (s, e) => a();
+                return mi;
+            }
+            menu.Items.Add(Item("Rename…", () => RenameGroup(g)));
+            var colors = new MenuItem { Header = "Colour" };
+            foreach (var (name, hex) in GroupColors)
+            {
+                var h = hex;
+                var mi = Item((string.Equals(g.Color, hex, StringComparison.OrdinalIgnoreCase) ? "● " : "   ") + name, () => { Snapshot(); g.Color = h; Changed(false); });
+                mi.Icon = new Border { Width = 12, Height = 12, CornerRadius = new CornerRadius(2), Background = EditorTheme.B(hex) };
+                colors.Items.Add(mi);
+            }
+            colors.Items.Add(new Separator());
+            colors.Items.Add(Item("Custom (#RRGGBB)…", () => EditTextRequested?.Invoke("Group colour (#RRGGBB)", g.Color, txt =>
+            {
+                if (!EditorTheme.TryColor(txt, out _)) return;
+                Snapshot(); g.Color = txt.Trim(); Changed(false);
+            })));
+            menu.Items.Add(colors);
+            menu.Items.Add(new Separator());
+            menu.Items.Add(Item("Select nodes", () => SetSelection(MembersOf(g).ToArray())));
+            var add = Item("Add selected nodes", () =>
+            {
+                Snapshot();
+                foreach (var n in Selection) { foreach (var o in Graph.Groups) o.Members.Remove(n.Id); g.Members.Add(n.Id); }
+                Graph.Groups.RemoveAll(x => x.Members.Count == 0);
+                if (!Graph.Groups.Contains(g)) Graph.Groups.Add(g);
+                Changed(false);
+            });
+            add.IsEnabled = Selection.Any(n => !g.Members.Contains(n.Id));
+            menu.Items.Add(add);
+            menu.Items.Add(Item("Ungroup", () => { Snapshot(); Graph.Groups.Remove(g); Changed(false); }));
+        }
+
         private void ShowContextMenu(Point world)
         {
             var menu = new ContextMenu();
             var port = HitPort(world);
             var node = HitNode(world)?.Node;
+            var grpHit = port == null && node == null ? HitGroupTitle(world) : null;
             void Item(string header, Action a, bool enabled = true)
             {
                 var mi = new MenuItem { Header = header, IsEnabled = enabled };
                 mi.Click += (s, e) => a();
                 menu.Items.Add(mi);
+            }
+            if (grpHit != null)
+            {
+                FillGroupMenu(grpHit, menu);
+                menu.Open(this);
+                return;
             }
 
             if (port is InputPort ip)
@@ -790,6 +925,10 @@ namespace Nodus.Editor.Avalonia
                 Item(node.Enabled ? "Disable" : "Enable", () => { Snapshot(); node.Enabled = !node.Enabled; Changed(); });
                 Item("Duplicate", Duplicate);
                 Item("Delete", DeleteSelection);
+                menu.Items.Add(new Separator());
+                Item("Group selection…", GroupSelection);
+                var grpOf = Graph.GroupOf(node);
+                if (grpOf != null) Item($"Remove from group '{grpOf.Name}'", () => { Snapshot(); grpOf.Members.Remove(node.Id); Graph.Groups.RemoveAll(x => x.Members.Count == 0); Changed(false); });
                 if (node is ScriptNode sn)
                 {
                     menu.Items.Add(new Separator());

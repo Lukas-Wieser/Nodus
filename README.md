@@ -138,7 +138,10 @@ Außerdem: Undo/Redo (Strg+Z/Strg+Y), C#-Script-Editor (Syntax-Highlighting mit 
 Compile-Prüfung), eigene Komponenten (aus Auswahl erstellen Strg+G, bearbeiten mit Live-Vorschau, entpacken, exportieren;
 Bibliothek `~/.config/Nodus/Components`), die 3D-Drahtgittervorschau (Ansichten, Orbit/Pan/Zoom) und das Node-Ribbon
 (Tabs pro Kategorie, gleiche Icons wie unter Windows, Klick/Ziehen, Suche mit Strg+F, Rechtsklick auf eigene Nodes).
-Noch nicht im Linux-Editor: Gruppen, Einstellungsdialoge (Komponentenordner werden aus `user-settings.json` gelesen).
+Gruppen (Strg+G; Titel ziehen verschiebt die Gruppe, Doppelklick benennt um, Rechtsklick: Farbe/Auflösen), Farbmodus
+*View → Colour mode* (Dunkel, Hell, eigene Farben für Canvas und Nodes; gespeichert in `user-settings.json`) und
+*File → Import .gh file…* (Strg+I). Noch nicht im Avalonia-Editor: Einstellungsdialog für Komponentenordner
+(werden aus `user-settings.json` gelesen).
 
 ```bash
 dotnet build src/Nodus -c Release   # unter Linux nur net8.0
@@ -309,7 +312,11 @@ public sealed class OffsetPointsNode : Node
 `Get<T>` überspringt die Iteration mit Warnung, wenn ein Pflicht-Input fehlt. Für Tekla-Objekte mit Tracking von
 `TeklaBakeNode<T>` ableiten und nur `DefineInputs()` + `Build()` implementieren.
 
-## Import von .gh-Definitionen (Entwickler-Werkzeug)
+## Import von .gh-Definitionen
+
+In Nodus: *File → Import .gh file…* (Strg+I) – konvertiert die Datei und öffnet sie als neuen, ungespeicherten Graphen
+(Bericht optional neben der .gh-Datei). Ein .gh-Pfad als Startargument importiert ebenfalls. Die importierten Teile-Nodes
+(Beam From Line, Part Attributes, Position Settings) gibt es in allen Hosts, die Datei läuft also auch mit FreeCAD und Blender.
 
 **Windows ohne Python:** `tools/ghimport/GhImport.App/bin/Release/net48/gh2nodus.exe` starten (wird mit der Solution gebaut). Die Exe fragt nach der
 .gh-Datei, konvertiert sie, fragt nach dem Speicherort der .nodus-Datei und bietet an, den Import-Bericht daneben zu speichern.

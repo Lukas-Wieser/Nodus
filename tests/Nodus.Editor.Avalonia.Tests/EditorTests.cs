@@ -89,6 +89,25 @@ namespace Nodus.Editor.Avalonia.Tests
         private static Node Add(GraphCanvas c, string id, double x = 0, double y = 0) => c.AddNode(NodeRegistry.All.First(i => i.Id == id), new Point(x, y));
 
         [AvaloniaFact]
+        public void Group_selection_is_saved_and_undoable()
+        {
+            var (win, canvas) = Open();
+            var a = Add(canvas, "core.input.slider");
+            var b = Add(canvas, "std.math.add", 200);
+            canvas.SetSelection(a, b);
+            canvas.GroupSelection("Stützen");
+            var g = Assert.Single(canvas.Graph.Groups);
+            Assert.Equal("Stützen", g.Name);
+            Assert.True(g.Members.SetEquals(new[] { a.Id, b.Id }));
+            var copy = Nodus.Core.Serialization.GraphSerializer.Deserialize(Nodus.Core.Serialization.GraphSerializer.Serialize(canvas.Graph)).Graph;
+            Assert.Equal("Stützen", Assert.Single(copy.Groups).Name);
+            canvas.Undo();
+            Assert.Empty(canvas.Graph.Groups);
+            canvas.IsDirty = false;
+            win.Close();
+        }
+
+        [AvaloniaFact]
         public void Undo_and_redo_restore_the_graph()
         {
             var (win, canvas) = Open();

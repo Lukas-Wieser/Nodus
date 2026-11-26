@@ -301,6 +301,34 @@ namespace Nodus.FreeCAD.Tests
             return res.Graph;
         }
 
+        /// <summary>Beam From Line with Part Attributes / Position Settings as the .gh import writes it (Tekla ids, bare enum strings).</summary>
+        [Fact]
+        public void ImportedTeklaBeamFromLineGivesThePart()
+        {
+            if (!Available()) return;
+            const string json = @"{""format"":""nodus-graph"",""version"":1,""nodes"":[
+ {""id"":""00000000-0000-0000-0000-00000000000a"",""type"":""tekla.part.attributes"",""x"":0,""y"":0,""inputs"":[{""data"":{""{0}"":[{""t"":""str"",""v"":""Riegel""}]}},{""data"":{""{0}"":[{""t"":""str"",""v"":""HEA300""}]}},{""data"":{""{0}"":[{""t"":""str"",""v"":""S420GD""}]}},{},{""data"":{""{0}"":[{""t"":""str"",""v"":""2""}]}},{},{""data"":{""{0}"":[{""t"":""str"",""v"":""EXC=2""}]}}]},
+ {""id"":""00000000-0000-0000-0000-00000000000b"",""type"":""tekla.part.positionsettings"",""x"":0,""y"":200,""inputs"":[{""data"":{""{0}"":[""LEFT""]}},{},{},{},{""data"":{""{0}"":[""BEHIND""]}},{}]},
+ {""id"":""00000000-0000-0000-0000-00000000000c"",""type"":""tekla.model.beamfromline"",""x"":300,""y"":0,""inputs"":[{""data"":{""{0}"":[{""t"":""line"",""v"":""0;0;0;6000;0;0""}]}}]}],
+ ""wires"":[{""from"":""00000000-0000-0000-0000-00000000000a"",""output"":0,""to"":""00000000-0000-0000-0000-00000000000c"",""input"":2},{""from"":""00000000-0000-0000-0000-00000000000b"",""output"":0,""to"":""00000000-0000-0000-0000-00000000000c"",""input"":3}]}";
+            Host.Current = new FreeCadHost();
+            var res = GraphSerializer.Deserialize(json);
+            Assert.Empty(res.Warnings);
+            var g = res.Graph;
+            g.Solve();
+            var beam = g.Nodes.Single(n => n.Info.Id == "freecad.bim.beamfromline");
+            var o = (FcObject)beam.Outputs[0].Data.FirstItem;
+            Assert.True(o != null, Errors(beam));
+            var bb = BBox(o);
+            // same as Beam with Position Plane LEFT, Position Depth BEHIND (see TeklaFileBeamPositionGivesTheSamePart)
+            Assert.Equal(0, bb[0], 1); Assert.Equal(6000, bb[3], 1);
+            Assert.Equal(0, bb[1], 1); Assert.Equal(300, bb[4], 1);
+            Assert.Equal(-290, bb[2], 1); Assert.Equal(0, bb[5], 1);
+            Assert.Equal("2", (string)GetProp(o, "Class"));
+            Assert.Equal("Riegel", (string)GetProp(o, "PartName"));
+            Assert.Equal("2", (string)GetProp(o, "EXC"));
+        }
+
         [Theory]
         [InlineData("TOP", "MIDDLE", "MIDDLE", 0, 0, 0, -150, -145, 150, 145)]
         [InlineData("TOP", "LEFT", "BEHIND", 0, 0, 0, 0, -290, 300, 0)]

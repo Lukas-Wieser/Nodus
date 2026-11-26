@@ -489,7 +489,7 @@ namespace Nodus.GhImport
             {
                 var p = k < o.Inputs.Count ? o.Inputs[k] : null;
                 if (p != null && p.Sources.Count == 0 && PDataJson(p.PData) == null && table.TryGetValue(val, out var e))
-                    ctx.SetData(n, k, new J { ["{0}"] = new List<object> { e } });
+                    ctx.SetData(n, k, new J { ["{0}"] = new List<object> { new J { ["t"] = "str", ["v"] = e } } });
             }
         }
 

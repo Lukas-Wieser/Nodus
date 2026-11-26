@@ -25,6 +25,7 @@
     <ProjectReference Include="..\Nodus.Core\Nodus.Core.csproj" />
     <ProjectReference Include="..\Nodus.Nodes.Standard\Nodus.Nodes.Standard.csproj" />
     <ProjectReference Include="..\Nodus.Scripting\Nodus.Scripting.csproj" />
+    <ProjectReference Include="..\..\tools\ghimport\GhImport.Lib\GhImport.Lib.csproj" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="..\Nodus.Editor\Assets\nodus.png" LogicalName="Nodus.Editor.Avalonia.nodus.png" />
