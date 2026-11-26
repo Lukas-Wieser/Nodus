@@ -83,6 +83,7 @@ namespace Nodus.Editor.Avalonia
             _canvas.DirtyChanged += (s, e) => UpdateTitle();
             _canvas.AddNodeRequested += p => ShowAddNode(p);
             _canvas.EditTextRequested += (title, text, apply) => _ = EditText(title, text, apply);
+            _canvas.StatusMessage += m => _status.Text = m;
             _canvas.ComponentEditRequested += cn => _ = ComponentEditing.Edit(this, _canvas, cn);
             try
             {
@@ -140,6 +141,8 @@ namespace Nodus.Editor.Avalonia
             edit.Items.Add(M("_Delete", _canvas.DeleteSelection, "Delete"));
             edit.Items.Add(M("Select _all", () => _canvas.SetSelection(_canvas.Graph.Nodes.ToArray()), "Ctrl+A"));
             edit.Items.Add(new Separator());
+            edit.Items.Add(M("Enable / _disable selection", () => _canvas.SetEnabled(_canvas.Selection.ToList(), _canvas.Selection.Any(n => !n.Enabled)), "Ctrl+E"));
+            edit.Items.Add(M("_Preview on / off for selection", () => _canvas.SetPreview(_canvas.Selection.ToList(), _canvas.Selection.Any(n => !n.Preview)), "Ctrl+H"));
             edit.Items.Add(M("_Group selection…", _canvas.GroupSelection, "Ctrl+G"));
             edit.Items.Add(M("Create _custom node from selection…", () => _ = ComponentEditing.CreateFromSelection(this, _canvas), "Ctrl+Shift+G"));
             edit.Items.Add(M("_Edit custom node…", () => { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _ = ComponentEditing.Edit(this, _canvas, cn); }));
@@ -244,6 +247,7 @@ namespace Nodus.Editor.Avalonia
             else if (e.Key == Key.F5) { _canvas.Recompute(); e.Handled = true; }
             else if (ctrl && e.Key == Key.G && (e.KeyModifiers & KeyModifiers.Shift) != 0) { _ = ComponentEditing.CreateFromSelection(this, _canvas); e.Handled = true; }
             else if (ctrl && e.Key == Key.G) { _canvas.GroupSelection(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.I) { _ = ImportGh(); e.Handled = true; }
         }
 
         private void SetAutoSolve(bool on)

@@ -217,6 +217,7 @@ namespace Nodus.Core.Serialization
                 {
                     var ji = new JsonObject { ["name"] = i.Name };
                     if (i.Modifier != PortModifier.None) ji["modifier"] = i.Modifier.ToString();
+                    if (i.WireDisplay != WireDisplay.Normal) ji["wires"] = i.WireDisplay.ToString().ToLowerInvariant();
                     ji["data"] = ValueSerializer.WriteTree(i.PersistentData ?? new DataTree());
                     ins.Add(ji);
                 }
@@ -336,6 +337,7 @@ namespace Nodus.Core.Serialization
                         if (ji == null) continue;
                         var port = node.Inputs[i];
                         if (ji["modifier"] != null && Enum.TryParse<PortModifier>(((string)ji["modifier"]).Replace("Flatten", "Collapse").Replace("Graft", "Separate").Replace("Simplify", "Compact"), out var mod)) port.Modifier = mod;
+                        if (ji["wires"] != null && Enum.TryParse<WireDisplay>((string)ji["wires"], true, out var wd)) port.WireDisplay = wd;
                         if (ji["data"] is JsonObject data)
                         {
                             try { port.PersistentData = ValueSerializer.ReadTree(data); }

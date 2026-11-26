@@ -12,6 +12,10 @@ producer section tables:
   CHS   circular hollow sections, EN 10210-2 / EN 10219-2 (common outside diameters and wall thicknesses)
   C, Z, KU, KL  cold-formed (press-braked) sections: common sizes of purlin/rail producers and steel stockists;
         there is no European size standard, any other dimensions can be given parametrically (same name pattern).
+  CFU, CFC, CFS, CFO, CFL  cold-formed sections, parametric only (no table): U, lipped C (also KC), sigma, omega,
+        angle. Sigma web stiffener (Nodus model, no standard): outer web parts 0.2 h, sloped parts 0.1 h high,
+        stiffener depth e = 0.15 b (at least 2 t, at most b / 3). Omega: hat open to -y, b = hat width (outside),
+        foot flanges f = b / 4 unless given (CFO h x b x f x t).
 All dimensions in mm. I/U/L and cold-formed sections are modelled with straight edges (root, toe and bending radii
 ignored; UPN flanges parallel with the mean flange thickness tf). Hollow sections are modelled with their corner radii.
 
@@ -19,7 +23,8 @@ Names (case and spaces ignored, x or *):
   HEA200, HE 200 A, IPE300, UPN200, U200, UPE200, L100x10, L100x100x10, L100x65x8,
   CFRHS100x100x5, CFRHS100x5 (square), HFRHS200x100x8, CHS114.3x5,
   C200x70x20x2 (lipped C: h x b x lip x t), Z200x70x20x2 (lipped Z), KU200x80x3 (cold-formed U: h x b x t),
-  KL80x60x4 (cold-formed angle: a x b x t).
+  KL80x60x4 (cold-formed angle: a x b x t), CFU200x80x3, CFC60*40*15*3 (h x b x lip x t, KC60*40*15*3 alike),
+  CFS180*60*20*2 (sigma: h x b x lip x t), CFO140*120*4 (omega: h x b x t), CFL80x60x4.
 Other parametric shapes: R200x100 / FL / BL (rectangle b x h), PL20*200 (plate t x b), RHS200x100x8, CHS114.3x6,
 D60 (round bar), I300x150x7x10 (h x b x tw x tf); see section().
 
@@ -375,8 +380,18 @@ def hollow(kind, h, b, t):
 
 
 def cold(series, h, b, c, t):
-    n = ("%s%sX%sX%sX%s" % (series, _fmt(h), _fmt(b), _fmt(c), _fmt(t))) if series in ("C", "Z") else ("%s%sX%sX%s" % (series, _fmt(h), _fmt(b), _fmt(t)))
+    if series in ("C", "Z", "CFC", "CFS") or (series == "CFO" and c > 0 and abs(c - b / 4.0) > 1e-9):
+        n = "%s%sX%sX%sX%s" % (series, _fmt(h), _fmt(b), _fmt(c), _fmt(t))
+    else:
+        n = "%s%sX%sX%s" % (series, _fmt(h), _fmt(b), _fmt(t))
+    if series == "CFO" and c <= 0:
+        c = b / 4.0
     return Section(n, series, h, b, t, t, c, 0.0)
+
+
+# parametric cold-formed series: prefix -> number of values (CFO: 3 or 4)
+_COLD_PARAM = (("CFU", (3,)), ("CFC", (4,)), ("CFS", (4,)), ("CFO", (3, 4)), ("CFL", (3,)),
+               ("KU", (3,)), ("KL", (3,)), ("C", (4,)), ("Z", (4,)))
 
 
 def _build_more(table):
@@ -417,7 +432,9 @@ def _key(text):
     elif k.startswith(("CFRHS", "HFRHS")) and k.count("X") == 1:
         a, t = k[5:].split("X")
         k = "%s%sX%sX%s" % (k[:5], a, a, t)           # CFRHS100X5 -> CFRHS100X100X5
-    for p in ("CFRHS", "HFRHS", "CHS", "KU", "KL", "C", "Z", "L"):
+    elif k.startswith("KC") and k[2:3].isdigit():
+        k = "CFC" + k[2:]                             # KC60X40X15X3 -> CFC60X40X15X3
+    for p in ("CFRHS", "HFRHS", "CHS", "CFU", "CFC", "CFS", "CFO", "CFL", "KU", "KL", "C", "Z", "L"):
         if k.startswith(p):                           # normalise numbers: 2.0 -> 2
             try:
                 k = p + "X".join(_fmt(float(x)) for x in k[len(p):].split("X"))
@@ -440,8 +457,8 @@ def _nums(text):
 
 
 def resolve(text):
-    """Section for a catalogue name or a parametric cold-formed / hollow name (C, Z, KU, KL, CFRHS, HFRHS, CHS with
-    any dimensions), else None."""
+    """Section for a catalogue name or a parametric cold-formed / hollow name (C, Z, KU, KL, CFU, CFC, CFS, CFO, CFL,
+    CFRHS, HFRHS, CHS with any dimensions), else None."""
     s = lookup(text)
     if s is not None:
         return s
@@ -459,12 +476,18 @@ def resolve(text):
         if v and len(v) == 2 and 0 < 2 * v[1] < v[0]:
             return Section("CHS%sX%s" % (_fmt(v[0]), _fmt(v[1])), "CHS", v[0], v[0], v[1], v[1], 0.0, 0.0)
         return None
-    for series, count in (("KU", 3), ("KL", 3), ("C", 4), ("Z", 4)):
+    for series, counts in _COLD_PARAM:
         if k.startswith(series):
             v = _nums(k[len(series):])
-            if v and len(v) == count and v[-1] > 0:
-                return cold(series, v[0], v[1], v[2] if count == 4 else 0.0, v[-1])
-            return None
+            if not v or len(v) not in counts or min(v) <= 0:
+                return None
+            h, b, t = v[0], v[1], v[-1]
+            c = v[2] if len(v) == 4 else 0.0
+            if 2 * t >= h or t >= b or (len(v) == 4 and series != "CFO" and (c <= t or c > h / 2)):
+                return None
+            if series == "CFS" and (0.15 * b <= t or b <= 3 * t):
+                return None
+            return cold(series, h, b, c, t)
     return None
 
 
@@ -490,22 +513,69 @@ def _circle(d, n=48):
     return [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
+def _thick(line, t):
+    """Closed outline of an open centre line (x, y) drawn with thickness t (mitred corners, square ends)."""
+    def side(sign):
+        pts = []
+        n = len(line)
+        for i in range(n):
+            normals = []
+            for j in (i - 1, i):
+                if 0 <= j < n - 1:
+                    (ax, ay), (bx, by) = line[j], line[j + 1]
+                    ln = math.hypot(bx - ax, by - ay)
+                    normals.append((-(by - ay) / ln, (bx - ax) / ln))
+            if len(normals) == 1:
+                nx, ny = normals[0]
+                k = 1.0
+            else:
+                nx, ny = normals[0][0] + normals[1][0], normals[0][1] + normals[1][1]
+                ln = math.hypot(nx, ny)
+                nx, ny = nx / ln, ny / ln
+                k = 1.0 / (nx * normals[0][0] + ny * normals[0][1])
+            pts.append((line[i][0] + sign * nx * k * t / 2, line[i][1] + sign * ny * k * t / 2))
+        return pts
+    return side(1.0) + side(-1.0)[::-1]
+
+
+def _sigma_line(h, b, c, t):
+    x0, y0, e = -b / 2.0, -h / 2.0, min(max(0.15 * b, 2 * t), b / 3.0)
+    xl, xr, yb, yt = x0 + t / 2, x0 + b - t / 2, y0 + t / 2, y0 + h - t / 2
+    a, d = 0.2 * h, 0.1 * h
+    return [(xr, y0 + c), (xr, yb), (xl, yb), (xl, y0 + a), (xl + e, y0 + a + d), (xl + e, y0 + h - a - d),
+            (xl, y0 + h - a), (xl, yt), (xr, yt), (xr, y0 + h - c)]
+
+
+def _omega_line(h, b, f, t):
+    xo, yb, yt = b / 2.0 - t / 2, -h / 2.0 + t / 2, h / 2.0 - t / 2
+    return [(-(b / 2.0 + f), yb), (-xo, yb), (-xo, yt), (xo, yt), (xo, yb), (b / 2.0 + f, yb)]
+
+
+def _poly_area(pts):
+    return abs(sum(pts[i - 1][0] * pts[i][1] - pts[i][0] * pts[i - 1][1] for i in range(len(pts)))) / 2.0
+
+
 def loops(s, corner_segments=4):
     """(outer, inner or None): closed outlines (x, y) in mm, centred on the bounding box. Inner has the same point count
-    as outer. I: web along y. U, C, KU: web on the left (-x), flanges open to +x. L, KL: long leg along y on the left,
-    short leg along x at the bottom. Z: top flange to +x, bottom flange to -x."""
+    as outer. I: web along y. U, C, KU, CFU, CFC, CFS: web on the left (-x), flanges open to +x. L, KL, CFL: long leg
+    along y on the left, short leg along x at the bottom. Z: top flange to +x, bottom flange to -x. CFO: hat open to -y,
+    feet to -x and +x (width b + 2 f)."""
     h, b, tw, tf = s.h, s.b, s.tw, s.tf
     x0, y0 = -b / 2.0, -h / 2.0
+    if s.shape == "CFS":
+        return _thick(_sigma_line(h, b, s.r, tw), tw), None
+    if s.shape == "CFO":
+        return _thick(_omega_line(h, b, s.r, tw), tw), None
     if s.shape == "I":
         return [(-b / 2, -h / 2), (b / 2, -h / 2), (b / 2, -h / 2 + tf), (tw / 2, -h / 2 + tf), (tw / 2, h / 2 - tf), (b / 2, h / 2 - tf),
                 (b / 2, h / 2), (-b / 2, h / 2), (-b / 2, h / 2 - tf), (-tw / 2, h / 2 - tf), (-tw / 2, -h / 2 + tf), (-b / 2, -h / 2 + tf)], None
-    if s.shape in ("U", "KU"):
+    if s.shape in ("U", "KU", "CFU"):
         return [(x0, y0), (x0 + b, y0), (x0 + b, y0 + tf), (x0 + tw, y0 + tf), (x0 + tw, y0 + h - tf), (x0 + b, y0 + h - tf),
                 (x0 + b, y0 + h), (x0, y0 + h)], None
-    if s.shape in ("L", "KL"):
+    if s.shape in ("L", "KL", "CFL"):
         t = tw
         return [(x0, y0), (x0 + b, y0), (x0 + b, y0 + t), (x0 + t, y0 + t), (x0 + t, y0 + h), (x0, y0 + h)], None
-    if s.shape == "C":
+    if s.shape in ("C", "CFC"):
         t, c = tw, s.r
         return [(x0, y0), (x0 + b, y0), (x0 + b, y0 + c), (x0 + b - t, y0 + c), (x0 + b - t, y0 + t), (x0 + t, y0 + t),
                 (x0 + t, y0 + h - t), (x0 + b - t, y0 + h - t), (x0 + b - t, y0 + h - c), (x0 + b, y0 + h - c),
@@ -542,9 +612,11 @@ def area(s, with_radius=True):
     if s.shape == "L":
         a = (s.h + s.b - t) * t
         return a + (k * (s.r * s.r - 2 * s.r2 * s.r2) if with_radius else 0)
-    if s.shape in ("KU", "C", "Z"):
-        return (s.h + 2 * (s.b - t) + (2 * (s.r - t) if s.shape != "KU" else 0)) * t
-    if s.shape == "KL":
+    if s.shape in ("KU", "CFU", "C", "CFC", "Z"):
+        return (s.h + 2 * (s.b - t) + (2 * (s.r - t) if s.shape not in ("KU", "CFU") else 0)) * t
+    if s.shape in ("CFS", "CFO"):
+        return _poly_area(loops(s)[0])
+    if s.shape in ("KL", "CFL"):
         return (s.h + s.b - t) * t
     if s.shape in ("CF", "HF"):
         return 2 * t * (s.b + s.h - 2 * t) - (4 - math.pi) * (s.r * s.r - s.r2 * s.r2)

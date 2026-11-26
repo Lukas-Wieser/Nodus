@@ -86,6 +86,8 @@ namespace Nodus.Core.Graph
         public DataTree PersistentData { get; set; } = new DataTree();
 
         public PortModifier Modifier { get; set; }
+        /// <summary>How the editor draws the incoming wires (hidden wires show only while one end is selected).</summary>
+        public WireDisplay WireDisplay { get; set; }
 
         /// <summary>Connected upstream outputs, in connection order.</summary>
         public IReadOnlyList<OutputPort> Sources => _sources;
@@ -147,4 +149,7 @@ namespace Nodus.Core.Graph
         public override bool Equals(object obj) => obj is Wire w && Equals(w);
         public override int GetHashCode() => (Source, Target).GetHashCode();
     }
+
+    /// <summary>Display of the wires into an input.</summary>
+    public enum WireDisplay { Normal, Faint, Hidden }
 }

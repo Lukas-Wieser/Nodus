@@ -156,6 +156,12 @@ namespace Nodus.Blender.Tests
         [InlineData("Z200x70x20x2", "Z200X70X20X2", 138, 200, 744.0)]
         [InlineData("KU200x80x3", "KU200X80X3", 80, 200, 1062.0)]
         [InlineData("KL80x60x4", "KL80X60X4", 60, 80, 544.0)]
+        [InlineData("CFU200x80x3", "CFU200X80X3", 80, 200, 1062.0)]
+        [InlineData("CFC60*40*15*3", "CFC60X40X15X3", 40, 60, 474.0)]
+        [InlineData("KC60*40*15*3", "CFC60X40X15X3", 40, 60, 474.0)]
+        [InlineData("CFS180*60*20*2", "CFS180X60X20X2", 60, 180, 672.5)]
+        [InlineData("CFO140*120*4", "CFO140X120X4", 180, 140, 1808.0)]
+        [InlineData("CFL80x60x4", "CFL80X60X4", 60, 80, 544.0)]
         public void SectionTableProfilesAreBuilt(string profile, string tableName, double width, double height, double area)
         {
             if (!Available()) return;

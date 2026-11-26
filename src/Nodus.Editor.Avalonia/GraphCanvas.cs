@@ -4,9 +4,11 @@ using System.Globalization;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Nodus.Core.Data;
 using Nodus.Core.Graph;
 using Nodus.Core.Nodes;
@@ -37,16 +39,22 @@ namespace Nodus.Editor.Avalonia
         public event Action<Point> AddNodeRequested;
         /// <summary>Request to edit something with a text dialog: (title, current text, apply).</summary>
         public event Action<string, string, Action<string>> EditTextRequested;
+        /// <summary>Preview visibility of nodes changed (no solve needed).</summary>
+        public event EventHandler PreviewChanged;
+        /// <summary>Short message for the status bar.</summary>
+        public event Action<string> StatusMessage;
 
         private Matrix _view = Matrix.Identity;
         private readonly DispatcherTimer _solveTimer;
         private bool _dirty;
 
         // interaction
-        private enum Drag { None, Pan, Move, Wire, Box, Slider }
+        private enum Drag { None, Pan, Move, Wire, Box, Slider, Resize }
         private Drag _drag;
         private Point _dragStartScreen, _lastScreen, _boxStart;
         private Port _wireFrom;
+        private List<Port> _wireFromAll = new List<Port>();
+        private PanelNode _resizeNode;
         private Point _wireEnd;
         private SliderNode _sliderNode;
         private Dictionary<Node, Point> _moveStart;
@@ -211,6 +219,8 @@ namespace Nodus.Editor.Avalonia
         private sealed class NodeLayout
         {
             public Node Node;
+            /// <summary>0 full, 1 compact (icon and name), 2 icon only; collapsed nodes have one merged dot per side.</summary>
+            public int Level;
             public Rect Bounds, Header, Widget;
             public readonly List<(InputPort Port, Point Pos)> Ins = new List<(InputPort, Point)>();
             public readonly List<(OutputPort Port, Point Pos)> Outs = new List<(OutputPort, Point)>();
@@ -220,20 +230,44 @@ namespace Nodus.Editor.Avalonia
         private static FormattedText Txt(string s, double size, IBrush b, FontWeight w = FontWeight.Normal) =>
             new FormattedText(s ?? "", CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(Face.FontFamily, FontStyle.Normal, w), size, b);
 
+        private const double IconW = 16;
+
         private static double WidgetHeight(Node n)
         {
             switch (n)
             {
-                case SliderNode _: case ToggleNode _: case ButtonNode _: case ValuePickerNode _: return WidgetH + 4;
+                case SliderNode _: case ToggleNode _: case ButtonNode _: case ValuePickerNode _: case BooleanParamNode _: return WidgetH + 4;
                 case PanelNode p: return Math.Max(40, p.BoxHeight);
+                case ParamNode pn when !(pn is DataParamNode):
+                {
+                    var lines = Math.Max(1, Math.Min(8, ParamText(pn).Split('\n').Length));
+                    return lines * 14 + 10;
+                }
             }
             return 0;
         }
 
+        /// <summary>Stored values of the input of a Params node, one per line.</summary>
+        private static string ParamText(Node n) =>
+            n.Inputs.Count == 0 || n.Inputs[0].PersistentData == null ? "" :
+            string.Join("\n", n.Inputs[0].PersistentData.AllData().Select(o => o == null ? "" : DisplayFormatter.Format(o)));
+
+        private static string CollapsedTitle(Node n) => n is RemoteNodeBase rn ? rn.Key : n.DisplayName;
+
         private NodeLayout LayoutOf(Node n)
         {
-            var l = new NodeLayout { Node = n };
-            double w = Math.Max(MinW, Txt(n.DisplayName, 12, null, FontWeight.SemiBold).Width + 24);
+            var l = new NodeLayout { Node = n, Level = Math.Max(0, Math.Min(2, n.Collapse)) };
+            if (l.Level > 0)
+            {
+                double cw = l.Level == 2 ? 30 : Math.Min(170, Txt(CollapsedTitle(n), 11, null, FontWeight.SemiBold).Width) + IconW + 20;
+                l.Bounds = l.Header = new Rect(n.X, n.Y, cw, HeaderH);
+                var pin = new Point(n.X, n.Y + HeaderH / 2);
+                var pout = new Point(n.X + cw, n.Y + HeaderH / 2);
+                foreach (var i in n.Inputs) l.Ins.Add((i, pin));
+                foreach (var o in n.Outputs) l.Outs.Add((o, pout));
+                return l;
+            }
+            double w = Math.Max(MinW, Txt(n.DisplayName, 12, null, FontWeight.SemiBold).Width + 24 + IconW + 4);
             double inW = n.Inputs.Count == 0 ? 0 : n.Inputs.Max(p => Txt(p.Name, 11, null).Width);
             double outW = n.Outputs.Count == 0 ? 0 : n.Outputs.Max(p => Txt(p.Name, 11, null).Width);
             w = Math.Max(w, inW + outW + 40);
@@ -264,7 +298,9 @@ namespace Nodus.Editor.Avalonia
                 if (_drag == Drag.Wire && _wireFrom != null)
                 {
                     var from = PortPos(layouts, _wireFrom);
-                    var pen = new Pen(EditorTheme.WireActive, 2, DashStyle.Dash);
+                    var c = WireCompat(HitPorts(_wireEnd));
+                    IBrush wb = c == null ? EditorTheme.WireActive : c == Compatibility.Yes ? CompatYes : c == Compatibility.Maybe ? CompatMaybe : CompatNo;
+                    var pen = new Pen(wb, 2, DashStyle.Dash);
                     if (_wireFrom is OutputPort) Bezier(ctx, pen, from, _wireEnd); else Bezier(ctx, pen, _wireEnd, from);
                 }
                 if (_drag == Drag.Box)
@@ -311,12 +347,32 @@ namespace Nodus.Editor.Avalonia
             ctx.DrawGeometry(null, pen, g);
         }
 
+        private static readonly IBrush CompatYes = EditorTheme.B("#5CD67A"), CompatMaybe = EditorTheme.B("#F2C14E"), CompatNo = EditorTheme.B("#E05555");
+
+        /// <summary>Best compatibility between the dragged wire and the ports under the mouse (null = none).</summary>
+        private Compatibility? WireCompat(List<Port> under)
+        {
+            Compatibility? best = null;
+            foreach (var f in _wireFromAll)
+                foreach (var t in under)
+                {
+                    if ((t is InputPort) == (f is InputPort) || t.Owner == f.Owner) continue;
+                    var c = f is OutputPort ? PortCompatibility.Check(f.DataType, t.DataType) : PortCompatibility.Check(t.DataType, f.DataType);
+                    if (best == null || c < best) best = c;
+                }
+            return best;
+        }
+
         private void DrawWire(DrawingContext ctx, Dictionary<Node, NodeLayout> layouts, OutputPort src, InputPort dst)
         {
             if (!layouts.ContainsKey(src.Owner) || !layouts.ContainsKey(dst.Owner)) return;
             var sel = Selection.Contains(src.Owner) || Selection.Contains(dst.Owner);
+            if (dst.WireDisplay == WireDisplay.Hidden && !sel) return;     // hidden wires: only while one end is selected
             var many = src.Data != null && src.Data.BranchCount > 1;
-            var pen = new Pen(sel ? EditorTheme.WireActive : EditorTheme.Wire, many ? 3 : 1.6, many ? new DashStyle(new double[] { 4, 2 }, 0) : null);
+            IBrush brush = sel ? EditorTheme.WireActive : EditorTheme.Wire;
+            if (dst.WireDisplay == WireDisplay.Faint && !sel && brush is ISolidColorBrush sb)
+                brush = new SolidColorBrush(sb.Color, 0.3);
+            var pen = new Pen(brush, dst.WireDisplay == WireDisplay.Faint && !sel ? 1 : many ? 3 : 1.6, many ? new DashStyle(new double[] { 4, 2 }, 0) : null);
             Bezier(ctx, pen, PortPos(layouts, src), PortPos(layouts, dst));
         }
 
@@ -326,33 +382,80 @@ namespace Nodus.Editor.Avalonia
             var state = n.State;
             IBrush border = Selection.Contains(n) ? EditorTheme.Selected
                 : state == NodeState.Error ? EditorTheme.Error : state == NodeState.Warning ? EditorTheme.Warning : EditorTheme.NodeBorder;
-            ctx.DrawRectangle(n.Enabled ? EditorTheme.NodeBody : EditorTheme.Disabled, new Pen(border, Selection.Contains(n) ? 2 : 1.2), l.Bounds, 5, 5);
-            var head = string.IsNullOrEmpty(n.Color) ? EditorTheme.Header(n.Info?.Category) : EditorTheme.B(n.Color);
+            double bw = Selection.Contains(n) ? 2 : 1.2;
+            if (Zoom < 0.5) bw = Math.Min(bw * 1.6 / Math.Max(Zoom, 0.1), Selection.Contains(n) ? 10 : 3);
+            ctx.DrawRectangle(n.Enabled ? EditorTheme.NodeBody : EditorTheme.Disabled, new Pen(border, bw), l.Bounds, 5, 5);
+            var head = !n.Enabled ? EditorTheme.Disabled : string.IsNullOrEmpty(n.Color) ? EditorTheme.Header(n.Info?.Category) : EditorTheme.B(n.Color);
             using (ctx.PushClip(new RoundedRect(l.Bounds, 5)))
                 ctx.FillRectangle(head, l.Header);
-            ctx.DrawText(Txt(n.DisplayName, 12, EditorTheme.TextOn(head), FontWeight.SemiBold), new Point(l.Header.X + 8, l.Header.Y + 3));
+            var headText = EditorTheme.TextOn(head);
+            bool titles = Zoom >= 0.15, detail = Zoom >= 0.3;
+            if (titles || l.Level == 2)
+                NodeIcons.Draw(ctx, n.Info, headText, new Rect(l.Header.X + (l.Level == 2 ? 7 : 5), l.Header.Y + 3, IconW, IconW));
+            if (!n.Preview && titles) ctx.DrawText(Txt("◌", 10, headText), new Point(l.Header.Right - 13, l.Header.Y + 4));
+
+            if (l.Level > 0)
+            {
+                if (l.Level == 1 && titles)
+                    using (ctx.PushClip(l.Header.Deflate(new Thickness(IconW + 8, 0, 6, 0))))
+                        ctx.DrawText(Txt(CollapsedTitle(n), 11, headText, FontWeight.SemiBold), new Point(l.Header.X + IconW + 9, l.Header.Y + 4));
+                DrawMergedDot(ctx, l.Ins.Select(x => (Port)x.Port).ToList(), l.Ins.FirstOrDefault().Pos);
+                DrawMergedDot(ctx, l.Outs.Select(x => (Port)x.Port).ToList(), l.Outs.FirstOrDefault().Pos);
+                DrawMessage(ctx, n, l, detail);
+                return;
+            }
+            if (titles)
+                ctx.DrawText(Txt(n.DisplayName, 12, headText, FontWeight.SemiBold), new Point(l.Header.X + IconW + 9, l.Header.Y + 3));
 
             foreach (var (p, pos) in l.Ins)
             {
                 var fill = p.IsMissing ? EditorTheme.PortMissing : EditorTheme.PortIn;
                 ctx.DrawEllipse(fill, new Pen(EditorTheme.Background, 1), pos, PortR, PortR);
-                var label = p.Name + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •");
+                if (!detail) continue;
+                var label = p.Name + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •") + (p.Modifier != PortModifier.None ? " ⁕" : "");
                 ctx.DrawText(Txt(label, 11, p.Optional && !p.IsConnected ? EditorTheme.BodyTextDim : EditorTheme.BodyText), new Point(pos.X + 8, pos.Y - 7.5));
             }
             foreach (var (p, pos) in l.Outs)
             {
                 ctx.DrawEllipse(EditorTheme.PortOut, new Pen(EditorTheme.Background, 1), pos, PortR, PortR);
+                if (!detail) continue;
                 var t = Txt(p.Name, 11, EditorTheme.BodyText);
                 ctx.DrawText(t, new Point(pos.X - 8 - t.Width, pos.Y - 7.5));
             }
-            if (l.Widget.Width > 0) DrawWidget(ctx, n, l.Widget);
+            if (l.Widget.Width > 0)
+            {
+                if (detail) DrawWidget(ctx, n, l.Widget);
+                else ctx.DrawRectangle(EditorTheme.WidgetBack, null, l.Widget, 3, 3);
+                if (n is PanelNode && detail)
+                {
+                    // resize grip
+                    var g = new Pen(EditorTheme.TextDim, 1);
+                    var br = l.Widget.BottomRight;
+                    ctx.DrawLine(g, new Point(br.X - 9, br.Y - 2), new Point(br.X - 2, br.Y - 9));
+                    ctx.DrawLine(g, new Point(br.X - 5, br.Y - 2), new Point(br.X - 2, br.Y - 5));
+                }
+            }
+            DrawMessage(ctx, n, l, detail);
+        }
 
+        private static void DrawMessage(DrawingContext ctx, Node n, NodeLayout l, bool detail)
+        {
+            if (!detail) return;
             var msg = n.Messages.FirstOrDefault(m => m.Level == MessageLevel.Error) ?? n.Messages.FirstOrDefault(m => m.Level == MessageLevel.Warning);
             if (msg != null)
             {
                 var t = Txt(msg.Text.Length > 80 ? msg.Text.Substring(0, 77) + "…" : msg.Text, 10, msg.Level == MessageLevel.Error ? EditorTheme.Error : EditorTheme.Warning);
                 ctx.DrawText(t, new Point(l.Bounds.X, l.Bounds.Bottom + 3));
             }
+        }
+
+        /// <summary>Merged dot of a collapsed node: a ring when it stands for several ports.</summary>
+        private static void DrawMergedDot(DrawingContext ctx, List<Port> ports, Point pos)
+        {
+            if (ports.Count == 0) return;
+            IBrush c = ports[0] is InputPort ? EditorTheme.PortIn : EditorTheme.PortOut;
+            if (ports.Count == 1) ctx.DrawEllipse(c, new Pen(EditorTheme.Background, 1), pos, PortR, PortR);
+            else ctx.DrawEllipse(EditorTheme.NodeBody, new Pen(c, 2.5), pos, PortR + 1, PortR + 1);
         }
 
         private static void DrawWidget(DrawingContext ctx, Node n, Rect r)
@@ -385,6 +488,24 @@ namespace Nodus.Editor.Avalonia
                     ctx.DrawText(Txt(name + "  ▾", 11, EditorTheme.Text), new Point(r.X + 6, r.Y + 3));
                     break;
                 }
+                case BooleanParamNode bp:
+                {
+                    var v = bp.Inputs[0].PersistentData?.AllData().FirstOrDefault() is bool b && b;
+                    ctx.DrawRectangle(v ? EditorTheme.PortOut : EditorTheme.Disabled, null, r, 3, 3);
+                    var bt2 = Txt(bp.Inputs[0].IsConnected ? "(wired)" : v ? "True" : "False", 11, EditorTheme.Text);
+                    ctx.DrawText(bt2, new Point(r.Center.X - bt2.Width / 2, r.Y + 3));
+                    break;
+                }
+                case ParamNode pn:
+                {
+                    var wired = pn.Inputs[0].IsConnected;
+                    var txt = ParamText(pn);
+                    if (txt.Length == 0) txt = wired ? "(wired)" : "(no value – click to type)";
+                    using (ctx.PushClip(r))
+                        ctx.DrawText(new FormattedText(txt, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Face, 11, wired || ParamText(pn).Length == 0 ? EditorTheme.TextDim : EditorTheme.Text)
+                        { MaxTextWidth = r.Width - 8, MaxTextHeight = r.Height - 4 }, new Point(r.X + 4, r.Y + 3));
+                    break;
+                }
                 case PanelNode p:
                 {
                     var text = p.Inputs.Count > 0 && p.Inputs[0].IsConnected ? p.DisplayText : p.Text;
@@ -401,15 +522,20 @@ namespace Nodus.Editor.Avalonia
         private NodeLayout HitNode(Point world) =>
             Graph.Nodes.Reverse().Select(LayoutOf).FirstOrDefault(l => l.Bounds.Inflate(1).Contains(world));
 
-        private Port HitPort(Point world)
+        private Port HitPort(Point world) => HitPorts(world).FirstOrDefault();
+
+        /// <summary>Ports at a point: one port, or all ports of a merged dot of a collapsed node.</summary>
+        private List<Port> HitPorts(Point world)
         {
             var tol = Math.Max(7, 9 / Zoom);
             foreach (var l in Graph.Nodes.Reverse().Select(LayoutOf))
             {
-                foreach (var (p, pos) in l.Ins) if (Dist(pos, world) < tol) return p;
-                foreach (var (p, pos) in l.Outs) if (Dist(pos, world) < tol) return p;
+                var ins = l.Ins.Where(x => Dist(x.Pos, world) < tol).Select(x => (Port)x.Port).ToList();
+                if (ins.Count > 0) return l.Level > 0 ? l.Ins.Select(x => (Port)x.Port).ToList() : new List<Port> { ins[0] };
+                var outs = l.Outs.Where(x => Dist(x.Pos, world) < tol).Select(x => (Port)x.Port).ToList();
+                if (outs.Count > 0) return l.Level > 0 ? l.Outs.Select(x => (Port)x.Port).ToList() : new List<Port> { outs[0] };
             }
-            return null;
+            return new List<Port>();
         }
 
         private static double Dist(Point a, Point b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
@@ -419,6 +545,8 @@ namespace Nodus.Editor.Avalonia
         protected override void OnPointerPressed(PointerPressedEventArgs e)
         {
             base.OnPointerPressed(e);
+            if (e.Source is TextBox || (e.Source as global::Avalonia.Visual)?.FindAncestorOfType<TextBox>() != null) return;
+            CloseInlineEditor(true);
             Focus();
             var pt = e.GetCurrentPoint(this);
             var screen = pt.Position;
@@ -436,10 +564,11 @@ namespace Nodus.Editor.Avalonia
 
             if (!pt.Properties.IsLeftButtonPressed) return;
 
-            var port = HitPort(world);
+            var ports = HitPorts(world);
+            var port = ports.FirstOrDefault();
             if (port != null)
             {
-                _drag = Drag.Wire; _wireFrom = port; _wireEnd = world;
+                _drag = Drag.Wire; _wireFrom = port; _wireFromAll = ports; _wireEnd = world;
                 e.Pointer.Capture(this);
                 return;
             }
@@ -467,6 +596,13 @@ namespace Nodus.Editor.Avalonia
             }
 
             var n = hit.Node;
+            if (n is PanelNode pnr && hit.Widget.Width > 0 && Dist(world, hit.Widget.BottomRight) < Math.Max(10, 10 / Zoom))
+            {
+                Snapshot();
+                _drag = Drag.Resize; _resizeNode = pnr;
+                e.Pointer.Capture(this);
+                return;
+            }
             if (hit.Widget.Width > 0 && hit.Widget.Contains(world) && WidgetPress(n, hit.Widget, world, e.ClickCount)) { e.Pointer.Capture(this); return; }
 
             if (e.ClickCount == 2 && !hit.Header.Contains(world))
@@ -523,7 +659,16 @@ namespace Nodus.Editor.Avalonia
                     return true;
                 }
                 case PanelNode p when clicks == 2 && !(p.Inputs.Count > 0 && p.Inputs[0].IsConnected):
-                    EditTextRequested?.Invoke("Text", p.Text, txt => { Snapshot(); p.Text = txt; Changed(); });
+                    OpenInlineEditor(r, p.Text, true, txt => { if (txt == p.Text) return; Snapshot(); p.Text = txt; Changed(); });
+                    return true;
+                case BooleanParamNode bp when !bp.Inputs[0].IsConnected:
+                {
+                    var v = bp.Inputs[0].PersistentData?.AllData().FirstOrDefault() is bool b && b;
+                    Snapshot(); bp.Inputs[0].SetPersistentValue(!v); bp.Expire(); Changed();
+                    return true;
+                }
+                case ParamNode pn when !(pn is DataParamNode) && !pn.Inputs[0].IsConnected:
+                    OpenInlineEditor(r, ParamText(pn), true, txt => SetStoredValues(pn.Inputs[0], txt));
                     return true;
             }
             return false;
@@ -555,6 +700,7 @@ namespace Nodus.Editor.Avalonia
             switch (_drag)
             {
                 case Drag.Pan:
+                    CloseInlineEditor(true);
                     _view = _view * Matrix.CreateTranslation(screen.X - _lastScreen.X, screen.Y - _lastScreen.Y);
                     InvalidateVisual();
                     break;
@@ -584,6 +730,15 @@ namespace Nodus.Editor.Avalonia
                     var l = LayoutOf(_sliderNode);
                     SetSlider(_sliderNode, l.Widget, world);
                     break;
+                case Drag.Resize:
+                {
+                    var rl = LayoutOf(_resizeNode);
+                    _resizeNode.BoxWidth = Math.Max(80, Math.Round(world.X - rl.Bounds.X - 8 + 8));
+                    _resizeNode.BoxHeight = Math.Max(40, Math.Round(world.Y - rl.Widget.Y + 4));
+                    IsDirty = true;
+                    InvalidateVisual();
+                    break;
+                }
             }
             _lastScreen = screen;
         }
@@ -604,25 +759,42 @@ namespace Nodus.Editor.Avalonia
             {
                 case Drag.Wire:
                 {
-                    var target = HitPort(world);
-                    if (target != null && target.Owner != _wireFrom.Owner)
-                    {
-                        var (src, dst) = _wireFrom is OutputPort o && target is InputPort i ? (o, i)
-                                       : _wireFrom is InputPort i2 && target is OutputPort o2 ? (o2, i2) : (null, null);
-                        if (src != null)
+                    var pairs = new List<(OutputPort o, InputPort i, Compatibility c)>();
+                    foreach (var f in _wireFromAll)
+                        foreach (var t in HitPorts(world))
                         {
-                            bool add = (e.KeyModifiers & KeyModifiers.Shift) != 0;
-                            Snapshot();
-                            if ((e.KeyModifiers & KeyModifiers.Control) != 0) Graph.Disconnect(src, dst);
-                            else if (add) Graph.Connect(src, dst);
-                            else Graph.ConnectExclusive(src, dst);
-                            Changed();
+                            if (t.Owner == f.Owner) continue;
+                            if (f is OutputPort fo && t is InputPort ti) pairs.Add((fo, ti, PortCompatibility.Check(fo.DataType, ti.DataType)));
+                            else if (f is InputPort fi && t is OutputPort to) pairs.Add((to, fi, PortCompatibility.Check(to.DataType, fi.DataType)));
                         }
+                    var mods = e.KeyModifiers;
+                    if (pairs.Count == 1 || (pairs.Count > 1 && pairs.Count(x => x.c == Compatibility.Yes) == 1))
+                    {
+                        var best = pairs.Count == 1 ? pairs[0] : pairs.First(x => x.c == Compatibility.Yes);
+                        FinishWire(best.o, best.i, mods, best.c);
+                    }
+                    else if (pairs.Count > 1)
+                    {
+                        // merged dots: choose the ports
+                        var menu = new ContextMenu();
+                        foreach (var pr in pairs.OrderBy(x => x.c))
+                        {
+                            var pp = pr;
+                            var mi = new MenuItem { Header = $"{pr.o.Owner.DisplayName}.{pr.o.Name}  →  {pr.i.Owner.DisplayName}.{pr.i.Name}" + (pr.c == Compatibility.No ? "  (incompatible)" : "") };
+                            mi.Click += (s2, e2) => FinishWire(pp.o, pp.i, mods, pp.c);
+                            menu.Items.Add(mi);
+                        }
+                        menu.Open(this);
                     }
                     _wireFrom = null;
+                    _wireFromAll = new List<Port>();
                     InvalidateVisual();
                     break;
                 }
+                case Drag.Resize:
+                    _resizeNode = null;
+                    Changed(false);
+                    break;
                 case Drag.Box:
                 {
                     var r = new Rect(_boxStart, world).Normalize();
@@ -640,6 +812,7 @@ namespace Nodus.Editor.Avalonia
         protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
         {
             base.OnPointerWheelChanged(e);
+            CloseInlineEditor(true);
             var p = e.GetPosition(this);
             var f = e.Delta.Y > 0 ? 1.15 : 1 / 1.15;
             var z = Zoom * f;
@@ -661,6 +834,9 @@ namespace Nodus.Editor.Avalonia
             else if (ctrl && e.Key == Key.C) { Copy(); e.Handled = true; }
             else if (ctrl && e.Key == Key.V) { Paste(); e.Handled = true; }
             else if (e.Key == Key.F && !ctrl) { ZoomToFit(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.E) { SetEnabled(Selection.ToList(), Selection.Any(n => !n.Enabled)); e.Handled = true; }
+            else if (ctrl && e.Key == Key.H) { SetPreview(Selection.ToList(), Selection.Any(n => !n.Preview)); e.Handled = true; }
+            else if (e.Key == Key.F2 && Selection.Count == 1) { var n = Selection.First(); RenameNode(n); e.Handled = true; }
         }
 
         // ------------------------------------------------------------------ commands
@@ -679,6 +855,7 @@ namespace Nodus.Editor.Avalonia
             try { n = NodeRegistry.Create(info.Id); }
             catch (Exception ex) { Console.Error.WriteLine($"'{info.Name}' could not be created: {ex.InnerException?.Message ?? ex.Message}"); return null; }
             Snapshot();
+            if (n is RemoteNodeBase) n.Collapse = 1;     // remote nodes are small by default
             Graph.Add(n, Math.Round(world.X), Math.Round(world.Y));
             SetSelection(n);
             Changed();
@@ -775,7 +952,10 @@ namespace Nodus.Editor.Avalonia
             ("Purple", "#B07CE8"), ("Red", "#D9534F"), ("Teal", "#33B5C9"), ("Gray", "#8C99A6"),
         };
 
-        private const double GroupPad = 14, GroupTitleH = 22;
+        private const double GroupPad = 14;
+        /// <summary>Group titles grow when zoomed out, so they stay readable.</summary>
+        private double GroupScale => Zoom < 1 ? Math.Min(1 / Math.Max(Zoom, 0.05), 8) : 1;
+        private double GroupTitleH => 22 * GroupScale;
 
         private IEnumerable<Node> MembersOf(NodeGroup g) => Graph.Nodes.Where(n => g.Members.Contains(n.Id));
 
@@ -805,7 +985,7 @@ namespace Nodus.Editor.Avalonia
             using (ctx.PushClip(new RoundedRect(title, 6, 6, 0, 0)))
             {
                 ctx.FillRectangle(bg, title);
-                ctx.DrawText(Txt(g.Name, 13, EditorTheme.TextOn(new SolidColorBrush(c)), FontWeight.SemiBold), new Point(title.X + 8, title.Y + 3));
+                ctx.DrawText(Txt(g.Name, 13 * GroupScale, EditorTheme.TextOn(new SolidColorBrush(c)), FontWeight.SemiBold), new Point(title.X + 8, title.Y + 3 * GroupScale));
             }
         }
 
@@ -882,6 +1062,226 @@ namespace Nodus.Editor.Avalonia
             menu.Items.Add(Item("Ungroup", () => { Snapshot(); Graph.Groups.Remove(g); Changed(false); }));
         }
 
+        // ------------------------------------------------------------------ node commands (all selected nodes)
+
+        public void SetEnabled(IList<Node> nodes, bool enabled)
+        {
+            if (nodes.Count == 0) return;
+            Snapshot();
+            foreach (var n in nodes) { n.Enabled = enabled; n.Expire(); }
+            Changed();
+        }
+
+        public void SetPreview(IList<Node> nodes, bool preview)
+        {
+            if (nodes.Count == 0) return;
+            Snapshot();
+            foreach (var n in nodes) n.Preview = preview;
+            Changed(false);
+            PreviewChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        public void RenameNode(Node n) =>
+            EditTextRequested?.Invoke("Name of the node (empty = default name)", n.Label ?? n.DisplayName, s =>
+            {
+                Snapshot();
+                n.Label = string.IsNullOrWhiteSpace(s) || s.Trim() == n.Info?.Name ? null : s.Trim();
+                foreach (var o in n.Outputs) foreach (var t in o.Targets.ToList()) if (t.Owner is RemoteSenderNode rs) RenameSender(rs);
+                if (n is RemoteSenderNode self && !string.IsNullOrWhiteSpace(s)) { var old = self.Key; self.AutoKey = false; self.Key = s.Trim(); FollowSender(old, self.Key); }
+                Changed(false);
+            });
+
+        /// <summary>The "Edit…" action of a node (slider settings, items, text, stored values, code, custom node); null when it has none.</summary>
+        private Action EditAction(Node n)
+        {
+            switch (n)
+            {
+                case SliderNode s:
+                    return () => EditTextRequested?.Invoke("Slider: value; min; max; decimals",
+                        string.Format(CultureInfo.InvariantCulture, "{0}; {1}; {2}; {3}", s.Value, s.Min, s.Max, s.Decimals), txt => ApplySlider(s, txt));
+                case ValuePickerNode vp when !vp.FixedItems:
+                    return () => EditTextRequested?.Invoke("Value Picker: one item per line, Name=Value", vp.ItemsText, txt => { Snapshot(); vp.ItemsText = txt; vp.Expire(); Changed(); });
+                case PanelNode p when !(p.Inputs.Count > 0 && p.Inputs[0].IsConnected):
+                    return () => EditTextRequested?.Invoke("Text", p.Text, txt => { Snapshot(); p.Text = txt; Changed(); });
+                case RemoteNodeBase rn:
+                    return () => EditTextRequested?.Invoke("Name of the remote channel", rn.Key, txt =>
+                    {
+                        if (string.IsNullOrWhiteSpace(txt)) return;
+                        Snapshot();
+                        var old = rn.Key;
+                        rn.AutoKey = false;
+                        rn.Key = txt.Trim();
+                        if (rn is RemoteSenderNode) FollowSender(old, rn.Key);
+                        Changed();
+                    });
+                case ParamNode pn when !(pn is DataParamNode) && !pn.Inputs[0].IsConnected:
+                    return () => EditTextRequested?.Invoke($"{pn.DisplayName}: stored values (one per line)", ParamText(pn), txt => SetStoredValues(pn.Inputs[0], txt));
+                case ScriptNode sn:
+                    return () => EditScript(sn);
+                case ComponentNode cn:
+                    return () => ComponentEditRequested?.Invoke(cn);
+            }
+            return null;
+        }
+
+        /// <summary>Stores typed values (one per line) as the value of an input.</summary>
+        public void SetStoredValues(InputPort ip, string txt)
+        {
+            var values = new List<object>();
+            foreach (var raw in (txt ?? "").Replace("\r\n", "\n").Split('\n'))
+            {
+                var line = raw.Trim();
+                if (line.Length > 0) values.Add(ParseLiteral(line, ip.DataType));
+            }
+            Snapshot();
+            ip.PersistentData = values.Count == 0 ? new DataTree() : DataTree.FromList(values);
+            ip.Owner.Expire();
+            Changed();
+        }
+
+        private static object ParseLiteral(string s, Type target)
+        {
+            if (target != typeof(object) && target != typeof(string) && ValueConverter.TryConvert(s, target, out var conv) && conv != null && IsStorable(conv))
+                return conv;
+            if (target == typeof(string)) return s;
+            if (double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var d)) return d;
+            if (bool.TryParse(s, out var b)) return b;
+            if (Nodus.Core.Geometry.Point3.TryParse(s, out var p) && s.IndexOfAny(new[] { ',', ';' }) > 0) return p;
+            return s;
+        }
+
+        private static bool IsStorable(object o) =>
+            o is double || o is int || o is bool || o is string || o is Nodus.Core.Geometry.Point3 || o is Nodus.Core.Geometry.Vector3 || o is Nodus.Core.Geometry.Interval
+            || o is Nodus.Core.Geometry.Plane3 || o is Nodus.Core.Geometry.Line3 || o is DataPath || o.GetType().IsEnum;
+
+        private void FinishWire(OutputPort o, InputPort i, KeyModifiers mods, Compatibility c)
+        {
+            Snapshot();
+            bool was = i.IsConnected, ok;
+            if ((mods & KeyModifiers.Control) != 0) ok = Graph.Disconnect(o, i);
+            else if ((mods & KeyModifiers.Shift) != 0) ok = Graph.Connect(o, i);
+            else ok = Graph.ConnectExclusive(o, i);
+            if (!ok && (mods & KeyModifiers.Control) == 0 && i.Owner != o.Owner && Graph.IsDownstream(i.Owner, o.Owner))
+                StatusMessage?.Invoke("This connection would create a cycle.");
+            else if (ok && c == Compatibility.No) StatusMessage?.Invoke($"Warning: '{o.Name}' ({o.DataType.Name}) does not fit '{i.Name}' ({i.DataType.Name}).");
+            if (ok && i.Owner is RemoteSenderNode rs)
+            {
+                RenameSender(rs);
+                if (!was && rs.Collapse == 0) rs.Collapse = 1;
+            }
+            Changed();
+        }
+
+        /// <summary>Auto name of a sender; receivers that used the old auto name follow.</summary>
+        private void RenameSender(RemoteSenderNode rs)
+        {
+            var old = rs.Key;
+            if (rs.ApplyAutoKey()) FollowSender(old, rs.Key);
+        }
+
+        private void FollowSender(string oldKey, string newKey)
+        {
+            foreach (var r in Graph.Nodes.OfType<RemoteReceiverNode>().Where(r => RemoteNodeBase.Same(r.Key, oldKey))) r.Key = newKey;
+        }
+
+        /// <summary>Replaces the wires of an output by a Remote Sender next to it and one Remote Receiver in front of each target node.</summary>
+        public void MakeRemoteConnection(OutputPort o)
+        {
+            if (o == null || o.Owner is RemoteNodeBase) return;
+            Snapshot();
+            var src = o.Owner;
+            var srcL = LayoutOf(src);
+            double sx = srcL.Bounds.Right + 40, sy = src.Y + o.Index * RowH;
+            var sender = Graph.Nodes.OfType<RemoteSenderNode>().FirstOrDefault(n => n.Inputs[0].Sources.Contains(o));
+            if (sender == null)
+            {
+                sender = new RemoteSenderNode { Collapse = 1 };
+                Graph.Add(sender, Math.Round(sx), Math.Round(sy));
+                Graph.Connect(o, sender.Inputs[0]);
+                sender.ApplyAutoKey();
+            }
+            var created = new List<Node> { sender };
+            var targets = o.Targets.Where(t => t.Owner != sender).ToList();
+            foreach (var g in targets.GroupBy(t => t.Owner))
+            {
+                int k = 0;
+                foreach (var t in g)
+                {
+                    var rec = new RemoteReceiverNode { Collapse = 1 };
+                    Graph.Add(rec, Math.Round(t.Owner.X - 180), Math.Round(t.Owner.Y + HeaderH + t.Index * RowH + k++ * 4));
+                    rec.Key = sender.Key;
+                    Graph.Disconnect(o, t);
+                    Graph.Connect(rec.Outputs[0], t);
+                    created.Add(rec);
+                }
+            }
+            if (targets.Count == 0)
+            {
+                var rec = new RemoteReceiverNode { Collapse = 1 };
+                Graph.Add(rec, Math.Round(sx + 200), Math.Round(sy));
+                rec.Key = sender.Key;
+                created.Add(rec);
+            }
+            SetSelection(created.ToArray());
+            Changed();
+        }
+
+        // ------------------------------------------------------------------ inline text editing (text boxes, Params values)
+
+        private TextBox _inline;
+        private Rect _inlineRect;
+
+        protected override Size MeasureOverride(Size availableSize)
+        {
+            _inline?.Measure(_inlineRect.Size);
+            return base.MeasureOverride(availableSize);
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            _inline?.Arrange(_inlineRect);
+            return finalSize;
+        }
+        private Action<string> _inlineCommit;
+
+        private void OpenInlineEditor(Rect world, string text, bool multiline, Action<string> commit)
+        {
+            CloseInlineEditor(true);
+            var tl = ToScreen(world.TopLeft);
+            var box = new TextBox
+            {
+                Text = text ?? "", AcceptsReturn = multiline, TextWrapping = TextWrapping.Wrap,
+                Width = Math.Max(60, world.Width * Zoom), Height = Math.Max(22, world.Height * Zoom), FontSize = Math.Max(9, 11 * Zoom),
+                Padding = new Thickness(3, 1), MinHeight = 0,
+            };
+            ToolTip.SetTip(box, multiline ? "Ctrl+Enter or click outside = apply, Esc = cancel" : "Enter = apply, Esc = cancel");
+            _inlineRect = new Rect(tl.X, tl.Y, box.Width, box.Height);
+            box.KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Escape) { CloseInlineEditor(false); e.Handled = true; }
+                else if (e.Key == Key.Enter && (!multiline || (e.KeyModifiers & KeyModifiers.Control) != 0)) { CloseInlineEditor(true); e.Handled = true; }
+            };
+            box.LostFocus += (s, e) => { if (_inline == box) CloseInlineEditor(true); };
+            _inline = box;
+            _inlineCommit = commit;
+            VisualChildren.Add(box);
+            LogicalChildren.Add(box);
+            InvalidateArrange();
+            Dispatcher.UIThread.Post(() => { box.Focus(); box.CaretIndex = box.Text.Length; });
+        }
+
+        private void CloseInlineEditor(bool apply)
+        {
+            var box = _inline;
+            if (box == null) return;
+            var commit = _inlineCommit;
+            _inline = null; _inlineCommit = null;
+            VisualChildren.Remove(box);
+            LogicalChildren.Remove(box);
+            if (apply) commit?.Invoke((box.Text ?? "").Replace("\r\n", "\n"));
+            Focus();
+        }
+
         private void ShowContextMenu(Point world)
         {
             var menu = new ContextMenu();
@@ -894,6 +1294,7 @@ namespace Nodus.Editor.Avalonia
                 mi.Click += (s, e) => a();
                 menu.Items.Add(mi);
             }
+            void Check(string header, bool on, Action a) => Item((on ? "✓ " : "   ") + header, a);
             if (grpHit != null)
             {
                 FillGroupMenu(grpHit, menu);
@@ -905,8 +1306,19 @@ namespace Nodus.Editor.Avalonia
             {
                 Item($"Set value of '{ip.Name}'…", () => EditTextRequested?.Invoke($"{ip.Owner.DisplayName} › {ip.Name} (one value per line)",
                     ip.PersistentData == null ? "" : string.Join("\n", ip.PersistentData.AllData().Select(DisplayFormatter.Format)),
-                    txt => { Snapshot(); ip.SetPersistentValues(txt.Split('\n').Select(x => x.TrimEnd('\r')).Where(x => x.Length > 0).Cast<object>()); ip.Owner.Expire(); Changed(); }));
+                    txt => SetStoredValues(ip, txt)));
                 Item("Clear value", () => { Snapshot(); ip.PersistentData = new DataTree(); ip.Owner.Expire(); Changed(); }, ip.PersistentData != null && !ip.PersistentData.IsEmpty);
+                Item("Reset to default", () => { Snapshot(); ip.PersistentData = ip.DefaultValue != null ? DataTree.FromItem(ip.DefaultValue) : new DataTree(); ip.Owner.Expire(); Changed(); });
+                Item("Store current data as value", () => { Snapshot(); ip.PersistentData = ip.CollectedData?.Duplicate() ?? new DataTree(); ip.Owner.Expire(); Changed(); }, ip.IsConnected && ip.CollectedData != null && !ip.CollectedData.IsEmpty);
+                var wd = new MenuItem { Header = "Wires" };
+                foreach (WireDisplay w in Enum.GetValues(typeof(WireDisplay)))
+                {
+                    var ww = w;
+                    var mi = new MenuItem { Header = (ip.WireDisplay == w ? "● " : "   ") + w };
+                    mi.Click += (s2, e2) => { Snapshot(); ip.WireDisplay = ww; Changed(false); };
+                    wd.Items.Add(mi);
+                }
+                menu.Items.Add(wd);
                 Item("Disconnect", () => { Snapshot(); Graph.DisconnectAll(ip); Changed(); }, ip.IsConnected);
                 foreach (var mod in new[] { PortModifier.None, PortModifier.Collapse, PortModifier.Separate, PortModifier.Compact, PortModifier.Reverse })
                 {
@@ -916,13 +1328,58 @@ namespace Nodus.Editor.Avalonia
             }
             else if (port is OutputPort op)
             {
+                Item("Make remote connection", () => MakeRemoteConnection(op), !(op.Owner is RemoteNodeBase));
+                Item("Copy data as text", () => TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(op.Data?.ToDisplayString(10000, 10000) ?? ""));
                 Item("Disconnect all", () => { Snapshot(); Graph.DisconnectAll(op); Changed(); }, Graph.Wires.Any(w => w.Source == op));
             }
             else if (node != null)
             {
                 if (!Selection.Contains(node)) SetSelection(node);
-                Item("Rename…", () => EditTextRequested?.Invoke("Name of the node", node.Label ?? "", s => { Snapshot(); node.Label = string.IsNullOrWhiteSpace(s) ? null : s.Trim(); Changed(false); }));
-                Item(node.Enabled ? "Disable" : "Enable", () => { Snapshot(); node.Enabled = !node.Enabled; Changed(); });
+                var targets = Selection.ToList();
+                var many = targets.Count > 1 ? $" ({targets.Count} nodes)" : "";
+                menu.Items.Add(new MenuItem { Header = $"{node.Info?.Name}  ({node.Info?.Id})", IsEnabled = false });
+                menu.Items.Add(new Separator());
+                Item("Rename…  (F2)", () => RenameNode(node));
+                var edit = EditAction(node);
+                if (edit != null) Item("Edit…", edit);
+                Check("Enabled" + many + "  (Ctrl+E)", node.Enabled, () => SetEnabled(targets, !node.Enabled));
+                Check("Preview" + many + "  (Ctrl+H)", node.Preview, () => SetPreview(targets, !node.Preview));
+                var size = new MenuItem { Header = "Size" + many };
+                foreach (var (lvl, name) in new[] { (0, "Full"), (1, "Compact – symbol and name"), (2, "Symbol only") })
+                {
+                    var lv = lvl;
+                    var mi = new MenuItem { Header = (node.Collapse == lv ? "● " : "   ") + name };
+                    mi.Click += (s2, e2) => { Snapshot(); foreach (var t in targets) t.Collapse = lv; Changed(false); };
+                    size.Items.Add(mi);
+                }
+                menu.Items.Add(size);
+                var lacing = new MenuItem { Header = "Matching" };
+                foreach (Lacing la in Enum.GetValues(typeof(Lacing)))
+                {
+                    var ll = la;
+                    var label = la == Lacing.RepeatLast ? "Repeat last item (default)" : la == Lacing.Truncate ? "Stop at shortest input" : "All combinations";
+                    var mi = new MenuItem { Header = (node.Lacing == la ? "● " : "   ") + label };
+                    mi.Click += (s2, e2) => { Snapshot(); foreach (var t in targets) { t.Lacing = ll; t.Expire(); } Changed(); };
+                    lacing.Items.Add(mi);
+                }
+                menu.Items.Add(lacing);
+                if (node is IVariableInputs vi)
+                {
+                    Item("Add input", () => { Snapshot(); node.AddVariableInput(); Changed(); }, node.Inputs.Count < vi.MaxInputs);
+                    Item("Remove last input", () => { Snapshot(); node.RemoveVariableInput(node.Inputs.Count - 1); Changed(); }, node.Inputs.Count > vi.MinInputs);
+                }
+                if (node is PanelNode pn0) Check("Whole text as one item", pn0.Multiline, () => { Snapshot(); pn0.Multiline = !pn0.Multiline; pn0.Expire(); Changed(); });
+                if (!(node is RemoteNodeBase) && node.Outputs.Count > 0)
+                {
+                    if (node.Outputs.Count == 1) Item("Make remote connection", () => MakeRemoteConnection(node.Outputs[0]));
+                    else
+                    {
+                        var rc = new MenuItem { Header = "Make remote connection" };
+                        foreach (var o in node.Outputs) { var oo = o; var mi = new MenuItem { Header = o.Name }; mi.Click += (s2, e2) => MakeRemoteConnection(oo); rc.Items.Add(mi); }
+                        menu.Items.Add(rc);
+                    }
+                }
+                menu.Items.Add(new Separator());
                 Item("Duplicate", Duplicate);
                 Item("Delete", DeleteSelection);
                 menu.Items.Add(new Separator());
@@ -945,13 +1402,16 @@ namespace Nodus.Editor.Avalonia
                 }
                 if (node is INodeCommands nc)
                 {
-                    menu.Items.Add(new Separator());
-                    foreach (var c in nc.GetCommands())
+                    var cmds = nc.GetCommands().ToList();
+                    if (cmds.Count > 0) menu.Items.Add(new Separator());
+                    foreach (var c in cmds)
                     {
                         var cmd = c;
                         Item(cmd.Name, () => { Snapshot(); cmd.Execute(); Changed(); });
                     }
                 }
+                menu.Items.Add(new Separator());
+                Item("Recompute this node", () => { node.Expire(); SolveNow(); });
             }
             else
             {

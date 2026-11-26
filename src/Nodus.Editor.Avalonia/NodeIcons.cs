@@ -97,6 +97,46 @@ namespace Nodus.Editor.Avalonia
             }
         }
 
+        private sealed class Parsed { public Geometry Stroke, Fill; public string Text; }
+        private static readonly Dictionary<string, Parsed> _parsed = new Dictionary<string, Parsed>();
+
+        /// <summary>Draws the icon of a node into <paramref name="r"/> (node headers of the canvas).</summary>
+        public static void Draw(DrawingContext ctx, NodeInfo info, IBrush brush, Rect r)
+        {
+            var key = info?.Id ?? "";
+            if (!_parsed.TryGetValue(key, out var p))
+            {
+                p = new Parsed();
+                string def = null;
+                if (info != null) Map.TryGetValue(info.Id, out def);
+                if (def == null && info != null && ComponentLibrary.Find(info.Id) is ComponentDefinition cd)
+                    def = "t:" + (string.IsNullOrWhiteSpace(cd.Symbol) ? "★" : cd.Symbol.Trim());
+                try
+                {
+                    if (def == null) p.Text = EditorTheme.Glyph(info?.Category);
+                    else if (def.StartsWith("t:", StringComparison.Ordinal)) p.Text = def.Substring(2);
+                    else if (def.StartsWith("sf:", StringComparison.Ordinal)) { var parts = def.Substring(3).Split('|'); p.Stroke = StreamGeometry.Parse(parts[0]); p.Fill = StreamGeometry.Parse(parts[1]); }
+                    else if (def.StartsWith("f:", StringComparison.Ordinal)) p.Fill = StreamGeometry.Parse(def.Substring(2));
+                    else p.Stroke = StreamGeometry.Parse(def.Substring(2));
+                }
+                catch (Exception) { p = new Parsed { Text = EditorTheme.Glyph(info?.Category) }; }
+                _parsed[key] = p;
+            }
+            if (p.Text != null)
+            {
+                var len = p.Text.Length;
+                var fs = r.Height * (len <= 1 ? 0.85 : len == 2 ? 0.65 : len == 3 ? 0.5 : 0.4);
+                var ft = new FormattedText(p.Text, System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.Bold), fs, brush);
+                ctx.DrawText(ft, new Point(r.Center.X - ft.Width / 2, r.Center.Y - ft.Height / 2));
+                return;
+            }
+            using (ctx.PushTransform(Matrix.CreateScale(r.Width / 16, r.Height / 16) * Matrix.CreateTranslation(r.X, r.Y)))
+            {
+                if (p.Fill != null) ctx.DrawGeometry(brush, null, p.Fill);
+                if (p.Stroke != null) ctx.DrawGeometry(null, new Pen(brush, 1.5, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), p.Stroke);
+            }
+        }
+
         /// <summary>Ids whose path data does not parse (checked by a test).</summary>
         public static IEnumerable<string> InvalidIcons()
         {
