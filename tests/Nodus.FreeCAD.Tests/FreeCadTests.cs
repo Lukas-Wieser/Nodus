@@ -248,7 +248,7 @@ namespace Nodus.FreeCAD.Tests
             g.Connect(set.Outputs[0], get.Inputs[0]);
             Set(get, "Property", "Phase");
             var py = g.Add(new FcPythonNode());
-            Set(py, "Code", "result = [o.Label for o in doc.Objects if getattr(o, 'IfcType', '') == x]");
+            Set(py, "Code", "result = [o.Label for o in doc.Objects if getattr(o.getLinkedObject(True), 'IfcType', '') == x and 'NodusShareKey' not in o.PropertiesList]");
             Set(py, "x", "Beam");
             g.Solve();
             Assert.True(b.Outputs[0].Data.FirstItem != null, Errors(b));

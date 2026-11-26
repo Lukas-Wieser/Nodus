@@ -110,6 +110,8 @@ namespace Nodus.Blender
         {
             new HostCommand("Blender: _install bridge addon", BlenderInstaller.Install, "Copies the Nodus Bridge addon into Blender's addon folder."),
             new HostCommand("Blender: _start Blender with bridge", BlenderInstaller.StartBlender, "Starts Blender with the Nodus Bridge addon enabled."),
+            new HostCommand("Blender: identical members share _mesh on/off", () => Nodus.Bridge.BridgeSettings.ToggleShare("Blender", "linked mesh data"),
+                "On (default): beams/columns with the same section, length and material use one mesh – faster and smaller files."),
         };
     }
 

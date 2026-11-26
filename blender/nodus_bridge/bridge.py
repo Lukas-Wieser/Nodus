@@ -24,7 +24,7 @@ from mathutils import Matrix, Vector
 
 from . import profiles
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 DEFAULT_PORT = 47801
 COLLECTION = "Nodus"
 _server = None
@@ -218,15 +218,18 @@ def _upsert(a, name, data, kind, matrix=None):
     if o is None:
         o = bpy.data.objects.new(a.get("label") or name, data)
         collection().objects.link(o)
-    else:
+    elif o.data != data:
         old = o.data
         o.data = data
         if old is not None and old.users == 0:
             (bpy.data.meshes if isinstance(old, bpy.types.Mesh) else bpy.data.curves).remove(old)
         if a.get("label") and _base_name(o.name) != a["label"]:
             o.name = a["label"]                 # Blender adds .001 etc. if the name is taken
-    o.matrix_world = matrix if matrix is not None else Matrix.Identity(4)
-    o["nodus_kind"] = kind
+    mw = matrix if matrix is not None else Matrix.Identity(4)
+    if any(abs(a1 - b1) > 1e-9 for r1, r2 in zip(o.matrix_world, mw) for a1, b1 in zip(r1, r2)):
+        o.matrix_world = mw
+    if o.get("nodus_kind") != kind:
+        o["nodus_kind"] = kind
     _apply_common(o, a)
     return info(o)
 
@@ -269,17 +272,18 @@ def _apply_common(o, a):
         m = material(a["material"], a.get("color"))
         if len(o.data.materials) == 0:
             o.data.materials.append(m)
-        else:
+        elif o.data.materials[0] != m:
             o.data.materials[0] = m
     elif a.get("color") and o.data is not None and hasattr(o.data, "materials"):
         c = a["color"]
         m = material("Nodus %02X%02X%02X" % (int(c[0]), int(c[1]), int(c[2])), c)
         if len(o.data.materials) == 0:
             o.data.materials.append(m)
-        else:
+        elif o.data.materials[0] != m:
             o.data.materials[0] = m
     for k, v in (a.get("props") or {}).items():
-        o[k] = v
+        if o.get(k) != v:
+            o[k] = v
 
 
 def _position(a):
@@ -296,13 +300,32 @@ def _auto_label(a, kind, text):
     return a
 
 
+_shared = {}
+
+
+def _shared_mesh(key, make):
+    """Mesh data shared by identical members (linked duplicates): built once, used by every object with the same key."""
+    name = _shared.get(key)
+    me = bpy.data.meshes.get(name) if name else None
+    if me is None or me.get("nodus_share") != key:
+        me = make()
+        me["nodus_share"] = key
+        _shared[key] = me.name
+    return me
+
+
 def member(a, kind):
-    """Beam/column: section from the shared table, placed by profiles.member_frame (same rules as Tekla)."""
+    """Beam/column: section from the shared table, placed by profiles.member_frame (same rules as Tekla).
+    With "share" (default) identical members use the same mesh data."""
     prof = profiles.section_name(a.get("profile", "HEA300"))
     outer, inner = parse_profile(prof)
     o_mm, u, v, w, length = profiles.member_frame(tuple(a["start"]), tuple(a["end"]), outer, **_position(a))
     m = frame(V(o_mm), u, v)
-    me = prism_mesh(prof, outer, inner, length * S)
+    if a.get("share", True):
+        key = json.dumps([prof, round(length, 4), a.get("material") or "", a.get("color") or ""], default=str)
+        me = _shared_mesh(key, lambda: prism_mesh(prof, outer, inner, length * S))
+    else:
+        me = prism_mesh(prof, outer, inner, length * S)
     r = _upsert(_auto_label(a, kind, prof), kind, me, kind, m)
     find(r["name"])["nodus_profile"] = prof
     return r
@@ -699,15 +722,22 @@ class Server(object):
         return box["r"]
 
     def _pump(self):
+        # Nodus sends the next request right after each answer: wait a moment for it instead of returning to the
+        # 20 ms timer (that latency per object made big graphs slow); give the UI a turn at least every 0.3 s.
         if not self.running:
             return None
+        import time
+        t0 = time.time()
         try:
+            line, box, ev = self.jobs.get_nowait()
             while True:
-                line, box, ev = self.jobs.get_nowait()
                 try:
                     box["r"] = handle(line)
                 finally:
                     ev.set()
+                if time.time() - t0 > 0.3:
+                    break
+                line, box, ev = self.jobs.get(timeout=0.004)
         except queue.Empty:
             pass
         return 0.02
