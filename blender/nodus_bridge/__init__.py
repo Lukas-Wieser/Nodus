@@ -5,7 +5,7 @@
 bl_info = {
     "name": "Nodus Bridge",
     "author": "Nodus",
-    "version": (0, 1, 0),
+    "version": (0, 2, 0),
     "blender": (3, 6, 0),
     "location": "Starts automatically; View3D > Sidebar > Nodus",
     "description": "Connects Nodus4Blender (visual programming) to Blender over 127.0.0.1",

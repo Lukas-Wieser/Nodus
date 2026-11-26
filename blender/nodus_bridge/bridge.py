@@ -24,7 +24,7 @@ from mathutils import Matrix, Vector
 
 from . import profiles
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 DEFAULT_PORT = 47801
 COLLECTION = "Nodus"
 _server = None
@@ -196,6 +196,17 @@ def rings_mesh(name, outer_rings, inner_rings=None):
     bm.to_mesh(me)
     bm.free()
     return me
+
+
+def empty_scene():
+    """Empty start scene for Nodus: removes the default objects (cube, camera, light) and their data."""
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o, do_unlink=True)
+    for coll in (bpy.data.meshes, bpy.data.cameras, bpy.data.lights, bpy.data.materials):
+        for d in list(coll):
+            if d.users == 0:
+                coll.remove(d)
+    return doc_info({})
 
 
 def _upsert(a, name, data, kind, matrix=None):
@@ -595,6 +606,7 @@ COMMANDS = {
     "ping": lambda a: {"bridge": VERSION, "blender": bpy.app.version_string, "gui": not bpy.app.background, "doc": doc_info(a), "scale": S},
     "doc.info": doc_info,
     "doc.new": new_doc,
+    "doc.empty": lambda a: empty_scene(),
     "doc.save": save_doc,
     "doc.recompute": recompute,
     "beam": lambda a: member(a, "Beam"),

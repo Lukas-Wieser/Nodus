@@ -39,6 +39,36 @@ namespace Nodus.Bridge
             return null;
         }
 
+        /// <summary>
+        /// Refreshes an already installed addon folder from the embedded resources (prefix "name/") when a file differs,
+        /// so a new Nodus never talks to an old addon. Folders without the addon are left alone. Returns the updated folders.
+        /// </summary>
+        public static List<string> UpdateInstalled(System.Reflection.Assembly asm, string prefix, IEnumerable<string> addonDirs)
+        {
+            var updated = new List<string>();
+            var res = asm.GetManifestResourceNames().Where(r => r.StartsWith(prefix, StringComparison.Ordinal)).ToList();
+            foreach (var dir in addonDirs.Where(Directory.Exists))
+            {
+                try
+                {
+                    bool changed = false;
+                    foreach (var r in res)
+                    {
+                        byte[] data;
+                        using (var s = asm.GetManifestResourceStream(r))
+                        using (var m = new MemoryStream()) { s.CopyTo(m); data = m.ToArray(); }
+                        var f = Path.Combine(dir, r.Substring(prefix.Length));
+                        if (File.Exists(f) && File.ReadAllBytes(f).SequenceEqual(data)) continue;
+                        File.WriteAllBytes(f, data);
+                        changed = true;
+                    }
+                    if (changed) updated.Add(dir);
+                }
+                catch { /* read-only or locked: the version check on the node reports it */ }
+            }
+            return updated;
+        }
+
         /// <summary>Starts the program detached (Windows: shell execute, Linux: direct).</summary>
         public static string Start(string exe, string args = "")
         {

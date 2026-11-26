@@ -21,8 +21,9 @@ namespace Nodus.FreeCAD
         {
             var ok = FreeCadContext.IsConnected;
             var p = FreeCadContext.LastPing;
-            detail = ok ? $"FreeCAD {(string)p?["freecad"]}, document {(string)p?["doc"]?["label"] ?? "none"}" : FreeCadContext.LastError;
-            return ok;
+            var vp = ok ? FreeCadContext.Connection.VersionProblem : null;
+            detail = ok ? vp ?? $"FreeCAD {(string)p?["freecad"]}, document {(string)p?["doc"]?["label"] ?? "none"}" : FreeCadContext.LastError;
+            return ok && vp == null;
         }
 
         public override string Diagnostics()
@@ -82,6 +83,11 @@ namespace Nodus.FreeCAD
             }
             return dir + $" ({n} files)";
         }
+
+        /// <summary>Updates installed copies of the addon (start of Nodus4FreeCAD).</summary>
+        public static List<string> UpdateInstalled() =>
+            HostProgram.UpdateInstalled(typeof(BridgeInstaller).Assembly, "NodusBridge/",
+                ModFolders().Select(f => Path.Combine(f, "NodusBridge")).Where(d => File.Exists(Path.Combine(d, "nodus_bridge.py"))));
 
         public static string Install()
         {

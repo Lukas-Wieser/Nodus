@@ -120,6 +120,11 @@ namespace Nodus.Bridge
                 Tracker.Record(prev);
                 throw new InvalidOperationException($"Not connected to {Connection.AppName}. " + Connection.LastError);
             }
+            if (Connection.VersionProblem is string vp)
+            {
+                Tracker.Record(prev);
+                throw new InvalidOperationException(vp);
+            }
             _ranAny = true;
             JsonObject args;
             try { args = BuildArgs(da); }
