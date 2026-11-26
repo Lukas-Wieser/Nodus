@@ -31,18 +31,10 @@ namespace Nodus.Editor.Avalonia
         private NodeRibbon _ribbon;
         public NodeRibbon Ribbon => _ribbon;
         private PreviewView _preview;
-        private Grid _side, _body;
-        private GridSplitter _vsplit;
-        private GridLength _sideWidth = new GridLength(380);
+        private SideDock _dock;
+        public SideDock SidePanels => _dock;
 
-        /// <summary>Shows or hides the 3D preview / inspector column (keeps its width).</summary>
-        private void ToggleSide()
-        {
-            var col = _body.ColumnDefinitions[2];
-            if (_side.IsVisible) { _sideWidth = col.Width; col.MinWidth = 0; col.Width = new GridLength(0); }
-            else { col.Width = _sideWidth; col.MinWidth = 160; }
-            _side.IsVisible = _vsplit.IsVisible = !_side.IsVisible;
-        }
+        private void ToggleSide() => _dock.ToggleSide();
         private string _file, _suggestedName;
 
         public MainWindow()
@@ -66,28 +58,12 @@ namespace Nodus.Editor.Avalonia
             DockPanel.SetDock(statusBar, Dock.Bottom);
             dock.Children.Add(statusBar);
 
-            // right: 3D preview above the inspector, both resizable
-            var side = new Grid { RowDefinitions = new RowDefinitions("3*,Auto,2*") };
+            // 3D preview above the inspector in a side column (left or right, resizable); each can float in its own window
             _preview = new PreviewView(_canvas);
-            side.Children.Add(_preview);
-            var split = new GridSplitter { Height = 5, Background = EditorTheme.WidgetBack, ResizeDirection = GridResizeDirection.Rows };
-            Grid.SetRow(split, 1);
-            side.Children.Add(split);
             var insp = new ScrollViewer { Content = _inspector, Background = EditorTheme.Panel };
-            Grid.SetRow(insp, 2);
-            side.Children.Add(insp);
-            _side = side;
-            // canvas | splitter | side panel: a GridSplitter only works inside a Grid
-            var body = _body = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,380") };
-            body.ColumnDefinitions[0].MinWidth = 200;
-            body.ColumnDefinitions[2].MinWidth = 160;
-            var vsplit = _vsplit = new GridSplitter { Width = 5, Background = EditorTheme.WidgetBack, ResizeDirection = GridResizeDirection.Columns };
-            Grid.SetColumn(vsplit, 1);
-            Grid.SetColumn(side, 2);
-            body.Children.Add(_canvas);
-            body.Children.Add(vsplit);
-            body.Children.Add(side);
-            dock.Children.Add(body);
+            _dock = new SideDock(_canvas, AvaloniaEditor.ReadSetting("sidePanel") == "left", ("3D preview", _preview), ("Info", insp));
+            _dock.LayoutChanged += () => AvaloniaEditor.WriteSetting("sidePanel", _dock.SideLeft ? "left" : "right");
+            dock.Children.Add(_dock);
             Content = dock;
             KeyDown += (s, e) =>
             {
@@ -172,8 +148,11 @@ namespace Nodus.Editor.Avalonia
             var show3d = M("_3D preview and inspector", ToggleSide);
             show3d.ToggleType = MenuItemToggleType.CheckBox;
             show3d.IsChecked = true;
-            show3d.Click += (s, e) => show3d.IsChecked = _side.IsVisible;
+            show3d.Click += (s, e) => show3d.IsChecked = _dock.SideVisible;
             view.Items.Add(show3d);
+            view.Items.Add(M("3D preview in own _window", () => _dock.FloatPane(_dock.Panes[0])));
+            view.Items.Add(M("_Info panel in own window", () => _dock.FloatPane(_dock.Panes[1])));
+            view.Items.Add(M("Side panel _left / right", () => _dock.SetSideLeft(!_dock.SideLeft)));
             var showRibbon = M("Node _ribbon", () => { _ribbon.IsVisible = !_ribbon.IsVisible; });
             showRibbon.ToggleType = MenuItemToggleType.CheckBox;
             showRibbon.IsChecked = true;
@@ -496,9 +475,9 @@ namespace Nodus.Editor.Avalonia
                 b.Click += (s, e) => { canvas.Text = c; node.Text = n; };
                 presets.Children.Add(b);
             }
-            StackPanel Row(string label, TextBox box) => new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { new TextBlock { Text = label, Width = 110, VerticalAlignment = VerticalAlignment.Center }, box, Swatch(box) } };
+            StackPanel Row(string label, TextBox box) => new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { new TextBlock { Text = label, Width = 110, VerticalAlignment = VerticalAlignment.Center }, box, Swatch(box), ColorPalette.Button(box) } };
             var content = new StackPanel { Spacing = 8, Children = {
-                new TextBlock { Text = "Colours as #RRGGBB. The menus switch to light when the canvas colour is light." },
+                new TextBlock { Text = "Pick a colour from the palette (▾) or type #RRGGBB. The menus switch to light when the canvas colour is light." },
                 Row("Canvas", canvas), Row("Node body", node), Row("Ribbon", ribbon),
                 new TextBlock { Text = "Ribbon empty = same as the canvas.", FontSize = 11, Foreground = EditorTheme.TextDim }, new TextBlock { Text = "Presets", Margin = new Thickness(0, 6, 0, 0) }, presets } };
             if (await Dialogs.Dialog(this, "Nodus – custom colours", content, new[] { "OK", "Cancel" }) != 0) return;
@@ -516,14 +495,19 @@ namespace Nodus.Editor.Avalonia
             var nodes = Num(UiSettings.NodeScale * 100, 60, 250, 5, "0");
             var font = Num(UiSettings.RibbonFontSize, 8, 24, 0.5, "0.#");
             var icon = Num(UiSettings.RibbonIconSize, 10, 48, 1, "0");
+            var hfont = Num(UiSettings.HeaderFontSize, 8, 24, 0.5, "0.#");
+            var hicon = Num(UiSettings.HeaderIconSize, 10, 40, 1, "0");
             StackPanel Row(string label, Control c, string unit) => new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = {
                 new TextBlock { Text = label, Width = 130, VerticalAlignment = VerticalAlignment.Center }, c, new TextBlock { Text = unit, VerticalAlignment = VerticalAlignment.Center, Foreground = EditorTheme.TextDim } } };
             var reset = new Button { Content = "Defaults" };
-            reset.Click += (s, e) => { nodes.Value = (decimal)(UiSettings.DefaultNodeScale * 100); font.Value = (decimal)UiSettings.DefaultRibbonFont; icon.Value = (decimal)UiSettings.DefaultRibbonIcon; };
+            reset.Click += (s, e) => { nodes.Value = (decimal)(UiSettings.DefaultNodeScale * 100); font.Value = (decimal)UiSettings.DefaultRibbonFont; icon.Value = (decimal)UiSettings.DefaultRibbonIcon;
+                hfont.Value = (decimal)UiSettings.DefaultHeaderFont; hicon.Value = (decimal)UiSettings.DefaultHeaderIcon; };
             var content = new StackPanel { Spacing = 8, Children = {
-                Row("Node size", nodes, "%  (text, ports, widgets; positions stay)"), Row("Ribbon text", font, "pt"), Row("Ribbon icons", icon, "px"), reset } };
+                Row("Node size", nodes, "%  (text, ports, widgets; positions stay)"),
+                Row("Node header text", hfont, "pt  (× node size)"), Row("Node header icons", hicon, "px  (× node size)"), Row("Ribbon text", font, "pt"), Row("Ribbon icons", icon, "px"), reset } };
             if (await Dialog("Nodus – UI sizes", content, "OK", "Cancel") != 0) return;
-            UiSettings.Set((double)(nodes.Value ?? 115) / 100.0, (double)(font.Value ?? 12.5m), (double)(icon.Value ?? 18));
+            UiSettings.Set((double)(nodes.Value ?? 115) / 100.0, (double)(font.Value ?? 12.5m), (double)(icon.Value ?? 18),
+                (double)(hfont.Value ?? 12), (double)(hicon.Value ?? 16));
             _canvas.InvalidateVisual();
         }
 

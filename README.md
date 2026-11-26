@@ -148,7 +148,8 @@ direkter Bearbeitung (Doppelklick), Werte von Param-Nodes per Klick setzen, *Edi
 *Store current data as value* am Eingang, *Wires* (normal/blass/versteckt) am Eingang; beim Rauszoomen werden Texte
 ausgeblendet und Gruppentitel vergrößert. *View → UI sizes* stellt Node-Größe (Standard 115 %) sowie Text- und Symbolgröße
 des Ribbons ein, *Custom colours* hat eine eigene Ribbon-Farbe. Das Startfenster zur Programmwahl erscheint bei jedem
-Start (`--host` überspringt es). Noch nicht im Avalonia-Editor: Einstellungsdialog für Komponentenordner
+Start (`--host` überspringt es). 3D-Vorschau und Info-Panel lassen sich in eigene Fenster abdocken (⧉) und links oder rechts
+andocken (⇄); Header-Schrift und -Symbole sind unter *UI sizes* separat einstellbar, Farben auch per Palette. Noch nicht im Avalonia-Editor: Einstellungsdialog für Komponentenordner
 (werden aus `user-settings.json` gelesen).
 
 ```bash
