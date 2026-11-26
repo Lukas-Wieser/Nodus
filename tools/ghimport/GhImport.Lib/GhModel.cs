@@ -15,6 +15,8 @@ namespace Nodus.GhImport
         public string Name, Nick, Guid, Expr;
         public List<string> Sources = new List<string>();
         public object Mapping;
+        /// <summary>Display of the incoming wires: 0 normal, 1 faint, 2 hidden.</summary>
+        public int WireDisplay;
         public bool Reverse, Simplify, Invert;
         public List<PBranch> PData;
         public double[] Pivot;
@@ -126,6 +128,7 @@ namespace Nodus.GhImport
             p.Nick = Get(it, "NickName") as string;
             p.Guid = Get(it, "InstanceGuid") as string;
             p.Mapping = Get(it, "Mapping");
+            p.WireDisplay = Get(it, "WireDisplay") is int wd ? wd : 0;
             p.Reverse = Truthy(Get(it, "ReverseData")) || Truthy(Get(it, "Reverse"));
             p.Simplify = Truthy(Get(it, "SimplifyData")) || Truthy(Get(it, "Simplify"));
             p.Expr = Get(it, "InternalExpression") as string;

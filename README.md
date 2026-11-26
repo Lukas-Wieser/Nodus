@@ -100,6 +100,7 @@ Pfade (`location`, `data.name`) und Custom Properties, Material mit Farbe (`#RRG
 | Formrohr warmgefertigt | EN 10210-2 | `HFRHS100x5`, `HFRHS200x100x8` |
 | Rundrohr | EN 10210-2 / 10219-2 | `CHS114.3x5` |
 | Kantprofile C, Z (mit Lippe), U, L | gängige Händlermaße | `C200x70x20x2`, `Z200x70x20x2`, `KU200x80x3`, `KL80x60x4` |
+| Kaltprofile CFU, CFC (= KC), CFS (Sigma), CFO (Omega), CFL | nur parametrisch | `CFU200x80x3`, `CFC60*40*15*3` (h×b×Abkantung×t), `CFS180*60*20*2`, `CFO140*120*4` (h×b×t, Fußflansch b/4; oder `CFO140*120*30*4`), `CFL80x60x4` |
 
 Kantprofile, Formrohre und Rundrohre gehen auch mit beliebigen Maßen (gleiche Schreibweise). Formrohre werden mit
 Eckradien nach Norm modelliert (CF: ro = 2t/2,5t/3t, HF: ro = 1,5t), Walzprofile und Kantprofile mit scharfen Kanten.
@@ -140,7 +141,12 @@ Bibliothek `~/.config/Nodus/Components`), die 3D-Drahtgittervorschau (Ansichten,
 (Tabs pro Kategorie, gleiche Icons wie unter Windows, Klick/Ziehen, Suche mit Strg+F, Rechtsklick auf eigene Nodes).
 Gruppen (Strg+G; Titel ziehen verschiebt die Gruppe, Doppelklick benennt um, Rechtsklick: Farbe/Auflösen), Farbmodus
 *View → Colour mode* (Dunkel, Hell, eigene Farben für Canvas und Nodes; gespeichert in `user-settings.json`) und
-*File → Import .gh file…* (Strg+I). Noch nicht im Avalonia-Editor: Einstellungsdialog für Komponentenordner
+*File → Import .gh file…* (Strg+I; ausgeblendete/blasse Fäden werden übernommen). Node-Bearbeitung: Enable/Disable
+(Strg+E) und Vorschau (Strg+H) für alle selektierten Nodes, Header-Symbole, Größe *Full/Compact/Symbol only* im
+Kontextmenü (Remote-Nodes starten kompakt), farbige Kompatibilitätsanzeige beim Fadenziehen, Panels mit Größengriff und
+direkter Bearbeitung (Doppelklick), Werte von Param-Nodes per Klick setzen, *Edit…* und F2 (Umbenennen) im Kontextmenü,
+*Store current data as value* am Eingang, *Wires* (normal/blass/versteckt) am Eingang; beim Rauszoomen werden Texte
+ausgeblendet und Gruppentitel vergrößert. Noch nicht im Avalonia-Editor: Einstellungsdialog für Komponentenordner
 (werden aus `user-settings.json` gelesen).
 
 ```bash

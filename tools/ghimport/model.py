@@ -34,7 +34,7 @@ def param(c):
     srcs=[it[f'Source[{k}]'] for k in range(it.get('SourceCount',0)) if f'Source[{k}]' in it]
     a=first(c,'Attributes'); ai=items(a) if a else {}
     return {'name':it.get('Name'),'nick':it.get('NickName'),'guid':it.get('InstanceGuid'),'sources':srcs,'access':it.get('Access'),
-            'mapping':it.get('Mapping'),'reverse':it.get('ReverseData') or it.get('Reverse'),'simplify':it.get('SimplifyData') or it.get('Simplify'),'optional':it.get('Optional'),'expr':it.get('InternalExpression'),'invert':it.get('InvertBooleans'),
+            'mapping':it.get('Mapping'),'wiredisplay':it.get('WireDisplay'),'reverse':it.get('ReverseData') or it.get('Reverse'),'simplify':it.get('SimplifyData') or it.get('Simplify'),'optional':it.get('Optional'),'expr':it.get('InternalExpression'),'invert':it.get('InvertBooleans'),
             'pdata':pdata(c),'pivot':pos(ai),'raw':{k:v for k,v in it.items() if not k.startswith('Source') and not isinstance(v,dict)}}
 def doc_from_bytes(b):
     raw=zlib.decompress(b,-15)

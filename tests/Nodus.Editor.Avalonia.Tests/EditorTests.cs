@@ -89,6 +89,27 @@ namespace Nodus.Editor.Avalonia.Tests
         private static Node Add(GraphCanvas c, string id, double x = 0, double y = 0) => c.AddNode(NodeRegistry.All.First(i => i.Id == id), new Point(x, y));
 
         [AvaloniaFact]
+        public void Enable_and_preview_apply_to_all_selected_and_remote_nodes_start_collapsed()
+        {
+            var (win, canvas) = Open();
+            var a = Add(canvas, "core.input.slider");
+            var b = Add(canvas, "std.math.add", 200);
+            var r = Add(canvas, "core.remote.receiver", 400);
+            Assert.Equal(1, r.Collapse);
+            Assert.Equal(0, b.Collapse);
+            canvas.SetSelection(a, b);
+            canvas.SetEnabled(canvas.Selection.ToList(), false);
+            canvas.SetPreview(canvas.Selection.ToList(), false);
+            Assert.False(a.Enabled); Assert.False(b.Enabled); Assert.True(r.Enabled);
+            Assert.False(a.Preview); Assert.False(b.Preview); Assert.True(r.Preview);
+            canvas.Undo();
+            Assert.True(canvas.Graph.Nodes.Single(n => n.Id == a.Id).Preview);
+            Assert.False(canvas.Graph.Nodes.Single(n => n.Id == a.Id).Enabled);
+            canvas.IsDirty = false;
+            win.Close();
+        }
+
+        [AvaloniaFact]
         public void Group_selection_is_saved_and_undoable()
         {
             var (win, canvas) = Open();

@@ -64,6 +64,7 @@ namespace Nodus.Editor.Avalonia
 
             _canvas.Solved += (s, e) => Schedule();
             _canvas.SelectionChanged += (s, e) => Schedule();
+            _canvas.PreviewChanged += (s, e) => Schedule();
             PropertyChanged += (s, e) => { if (e.Property == IsVisibleProperty && IsVisible) Schedule(true); };
             AttachedToVisualTree += (s, e) => Schedule(true);
         }

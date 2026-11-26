@@ -163,6 +163,8 @@ class Ctx:
             targets = [chain[0]]
         for (n, i) in targets:
             self.set_mod(n, i, modifier(p))
+            if p['sources'] and p.get('wiredisplay') in (1, 2):
+                self.inp(n, i)['wires'] = 'hidden' if p['wiredisplay'] == 2 else 'faint'
             if p['sources']:
                 for s in p['sources']:
                     self.pending.append((s, n, i))

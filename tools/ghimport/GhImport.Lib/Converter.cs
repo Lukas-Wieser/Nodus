@@ -302,6 +302,7 @@ namespace Nodus.GhImport
                 foreach (var (n, i) in targets)
                 {
                     SetMod(n, i, Modifier(p));
+                    if (p.Sources.Count > 0 && (p.WireDisplay == 1 || p.WireDisplay == 2)) Inp(n, i)["wires"] = p.WireDisplay == 2 ? "hidden" : "faint";
                     if (p.Sources.Count > 0)
                         foreach (var s in p.Sources) _pending.Add((s, n, i));
                     else SetData(n, i, PDataJson(p.PData));

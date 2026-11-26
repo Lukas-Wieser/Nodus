@@ -207,6 +207,7 @@ namespace Nodus.Core.Tests
             expr.Inputs[1].Modifier = PortModifier.Collapse;
             g.Connect(slider.Outputs[0], expr.Inputs[1]);
             slider.Preview = false;
+            expr.Inputs[1].WireDisplay = WireDisplay.Hidden;
             var json = GraphSerializer.Serialize(g);
 
             var res = GraphSerializer.Deserialize(json);
@@ -218,6 +219,8 @@ namespace Nodus.Core.Tests
             Assert.Equal(4, e2.Inputs.Count);
             Assert.Equal("z", e2.Inputs[3].Name);
             Assert.Equal(PortModifier.Collapse, e2.Inputs[1].Modifier);
+            Assert.Equal(WireDisplay.Hidden, e2.Inputs[1].WireDisplay);
+            Assert.Equal(WireDisplay.Normal, e2.Inputs[3].WireDisplay);
             Assert.False(g2.Nodes.OfType<SliderNode>().Single().Preview);
             Assert.True(e2.Preview);
             g2.Solve();
