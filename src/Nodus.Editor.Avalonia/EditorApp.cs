@@ -41,20 +41,22 @@ namespace Nodus.Editor.Avalonia
         }
 
         /// <summary>
-        /// Combined app: the host comes from <c>--host id</c>, else the last choice (AppData/Nodus/app.json), else the user
-        /// picks it in a start window. Only the active host's node library is loaded. Switching restarts the app.
+        /// Combined app: the host comes from <c>--host id</c> (used by a restart), else the user picks it in the start window
+        /// shown at every start (the last choice, AppData/Nodus/app.json, is preselected). Only the active host's node library is loaded. Switching restarts the app.
         /// </summary>
         public static int Run(string[] args, IReadOnlyList<HostOption> hosts)
         {
             Hosts = hosts;
             string wanted = null;
             for (int i = 0; i < args.Length - 1; i++) if (args[i] == "--host") wanted = args[i + 1];
-            wanted = wanted ?? ReadSetting("host");
             var opt = hosts.FirstOrDefault(h => string.Equals(h.Id, wanted, StringComparison.OrdinalIgnoreCase) && h.Unavailable == null);
+            if (opt == null && ScreenshotRequested(args)) opt = hosts.FirstOrDefault(h => string.Equals(h.Id, ReadSetting("host"), StringComparison.OrdinalIgnoreCase) && h.Unavailable == null);
             if (opt == null && hosts.Count(h => h.Unavailable == null) == 1) opt = hosts.First(h => h.Unavailable == null);
             if (opt != null) Activate(opt);
             return Start(args.Where((a, i) => a != "--host" && (i == 0 || args[i - 1] != "--host")).ToArray());
         }
+
+        private static bool ScreenshotRequested(string[] args) => args.Contains("--screenshot");
 
         private static int Start(string[] args)
         {
@@ -223,8 +225,10 @@ namespace Nodus.Editor.Avalonia
         {
             var w = new Window { Title = "Nodus", Width = 460, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterScreen, Icon = AvaloniaEditor.Icon(), Background = EditorTheme.Panel, CanResize = false };
             var sp = new StackPanel { Margin = new Thickness(18), Spacing = 8 };
+            var last = AvaloniaEditor.ReadSetting("host");
+            Button lastButton = null;
             sp.Children.Add(new TextBlock { Text = "Which program should Nodus work with?", FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = EditorTheme.Text });
-            sp.Children.Add(new TextBlock { Text = "Can be changed later in Solution > Host program. .nodus files work with every host.", FontSize = 11, Foreground = EditorTheme.TextDim, TextWrapping = TextWrapping.Wrap });
+            sp.Children.Add(new TextBlock { Text = "Asked at every start; Solution > Host program switches while running. .nodus files work with every host.", FontSize = 11, Foreground = EditorTheme.TextDim, TextWrapping = TextWrapping.Wrap });
             foreach (var h in AvaloniaEditor.Hosts)
             {
                 var content = new StackPanel { Spacing = 2 };
@@ -233,8 +237,11 @@ namespace Nodus.Editor.Avalonia
                 var b = new Button { Content = content, HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch, Padding = new Thickness(12, 8), IsEnabled = h.Unavailable == null, Tag = h.Id };
                 var opt = h;
                 b.Click += (s, e) => { chosen(opt); w.Close(); };
+                if (h.Unavailable == null && string.Equals(h.Id, last, StringComparison.OrdinalIgnoreCase)) { lastButton = b; b.BorderBrush = EditorTheme.Selected; b.BorderThickness = new Thickness(2); }
                 sp.Children.Add(b);
             }
+            sp.Children.Add(new TextBlock { Text = "Enter = last choice, or start with --host freecad|blender|tekla.", FontSize = 11, Foreground = EditorTheme.TextDim });
+            if (lastButton != null) w.Opened += (s, e) => lastButton.Focus();
             w.Content = sp;
             return w;
         }

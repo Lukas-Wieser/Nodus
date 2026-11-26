@@ -146,7 +146,9 @@ Gruppen (Strg+G; Titel ziehen verschiebt die Gruppe, Doppelklick benennt um, Rec
 Kontextmenü (Remote-Nodes starten kompakt), farbige Kompatibilitätsanzeige beim Fadenziehen, Panels mit Größengriff und
 direkter Bearbeitung (Doppelklick), Werte von Param-Nodes per Klick setzen, *Edit…* und F2 (Umbenennen) im Kontextmenü,
 *Store current data as value* am Eingang, *Wires* (normal/blass/versteckt) am Eingang; beim Rauszoomen werden Texte
-ausgeblendet und Gruppentitel vergrößert. Noch nicht im Avalonia-Editor: Einstellungsdialog für Komponentenordner
+ausgeblendet und Gruppentitel vergrößert. *View → UI sizes* stellt Node-Größe (Standard 115 %) sowie Text- und Symbolgröße
+des Ribbons ein, *Custom colours* hat eine eigene Ribbon-Farbe. Das Startfenster zur Programmwahl erscheint bei jedem
+Start (`--host` überspringt es). Noch nicht im Avalonia-Editor: Einstellungsdialog für Komponentenordner
 (werden aus `user-settings.json` gelesen).
 
 ```bash
