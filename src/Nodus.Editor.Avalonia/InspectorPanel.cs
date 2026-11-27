@@ -16,6 +16,9 @@ namespace Nodus.Editor.Avalonia
     {
         private readonly StackPanel _inspector = new StackPanel { Margin = new Thickness(8), Spacing = 4 };
 
+        // a subclass gets no theme of its own: use the ScrollViewer template (else no scrolling at all)
+        protected override Type StyleKeyOverride => typeof(ScrollViewer);
+
         public InspectorPanel()
         {
             Content = _inspector;
@@ -50,12 +53,43 @@ namespace Nodus.Editor.Avalonia
             if (n.Inputs.Count > 0)
                 _inspector.Children.Add(Section($"Inputs ({n.Inputs.Count})", _inputsOpen, v => _inputsOpen = v, n.Inputs.Select(ip =>
                 {
-                    var val = ip.IsConnected ? "(wired)" : ip.PersistentData == null || ip.PersistentData.IsEmpty ? (ip.DefaultValue != null ? "default " + DisplayFormatter.Format(ip.DefaultValue) : "–") : Short(ip.PersistentData);
-                    return Row(ip.Name, val, ip.Description);
+                    // the data the node actually got: from the wires, the stored value or the default
+                    var stored = ip.PersistentData != null && !ip.PersistentData.IsEmpty;
+                    var data = ip.CollectedData != null && !ip.CollectedData.IsEmpty ? ip.CollectedData : stored ? ip.PersistentData : null;
+                    var source = ip.IsConnected
+                        ? "from " + string.Join(", ", ip.Sources.Select(o => (o.Owner?.DisplayName ?? "?") + "." + o.Name))
+                        : stored ? "stored value" : ip.DefaultValue != null ? "default" : "";
+                    var val = data != null ? Short(data) : !ip.IsConnected && ip.DefaultValue != null ? DisplayFormatter.Format(ip.DefaultValue) : "–";
+                    return Port("in:" + n.Id + ":" + ip.Name, ip.Name, data, source, val, ip.Description);
                 })));
             if (n.Outputs.Count > 0)
                 _inspector.Children.Add(Section($"Outputs ({n.Outputs.Count})", _outputsOpen, v => _outputsOpen = v,
-                    n.Outputs.Select(op => Row(op.Name, op.Data == null || op.Data.IsEmpty ? "–" : Short(op.Data), op.Description))));
+                    n.Outputs.Select(op => Port("out:" + n.Id + ":" + op.Name, op.Name, op.Data, "", op.Data == null || op.Data.IsEmpty ? "–" : Short(op.Data), op.Description))));
+        }
+
+        // ports the user folded (kept while the program runs)
+        private static readonly HashSet<string> _closedPorts = new HashSet<string>();
+
+        /// <summary>One port: name with item count, foldable; the data below.</summary>
+        private static Control Port(string key, string name, DataTree data, string source, string value, string tip)
+        {
+            bool open = !_closedPorts.Contains(key);
+            var body = new SelectableTextBlock { Text = value, Foreground = EditorTheme.Text, FontSize = 11, TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("monospace"), IsVisible = open, Margin = new Thickness(12, 0, 0, 2) };
+            var arrow = new TextBlock { Text = open ? "▾" : "▸", Width = 12, Foreground = EditorTheme.TextDim, FontSize = 11 };
+            var count = data == null || data.IsEmpty ? "" : data.BranchCount > 1 ? $"  {data.DataCount} items, {data.BranchCount} branches" : $"  {data.DataCount} item{(data.DataCount == 1 ? "" : "s")}";
+            var head = new StackPanel { Orientation = Orientation.Horizontal, Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand) };
+            head.Children.Add(arrow);
+            head.Children.Add(new TextBlock { Text = name, Foreground = EditorTheme.PortIn, FontSize = 11 });
+            head.Children.Add(new TextBlock { Text = count + (source.Length > 0 ? "  ·  " + source : ""), Foreground = EditorTheme.TextDim, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis });
+            head.PointerPressed += (s, e) =>
+            {
+                body.IsVisible = !body.IsVisible;
+                arrow.Text = body.IsVisible ? "▾" : "▸";
+                if (body.IsVisible) _closedPorts.Remove(key); else _closedPorts.Add(key);
+                e.Handled = true;
+            };
+            if (!string.IsNullOrEmpty(tip)) ToolTip.SetTip(head, tip);
+            return new StackPanel { Children = { head, body } };
         }
 
         private static bool _inputsOpen = true, _outputsOpen = true, _messagesOpen = true;

@@ -341,6 +341,54 @@ namespace Nodus.Editor.Avalonia.Tests
         }
 
         [AvaloniaFact]
+        public void InfoPanelScrollsLongContent()
+        {
+            var win = new MainWindow { Width = 1000, Height = 500 };
+            win.Show();
+            var canvas = win.GetVisualDescendants().OfType<GraphCanvas>().Single();
+            var g = new NodeGraph();
+            var p = g.Add(new PanelNode { Text = string.Join("\n", Enumerable.Range(0, 300)) }, 0, 0);
+            canvas.LoadGraph(g);
+            canvas.SolveNow();
+            canvas.SetSelection(p);
+            win.UpdateLayout();
+            var info = win.GetVisualDescendants().OfType<InspectorPanel>().Single();
+            Shot(win.CaptureRenderedFrame(), "info-scroll.png");
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            win.UpdateLayout();
+            Assert.True(info.Extent.Height > info.Viewport.Height + 100, $"extent {info.Extent.Height}, viewport {info.Viewport.Height}");
+            canvas.IsDirty = false;
+            win.Close();
+        }
+
+        [AvaloniaFact]
+        public void HoveringAPortShowsItsData()
+        {
+            var win = new MainWindow { Width = 1000, Height = 600 };
+            win.Show();
+            var canvas = win.GetVisualDescendants().OfType<GraphCanvas>().Single();
+            var g = new NodeGraph();
+            var s = g.Add(new SliderNode { Min = 0, Max = 10 }, 0, 0);
+            s.Value = 4;
+            canvas.LoadGraph(g);
+            canvas.SolveNow();
+            Assert.Contains("4", GraphCanvas.PortTipText(s.Outputs[0]));
+            Assert.Contains("1 item", GraphCanvas.PortTipText(s.Outputs[0]));
+            // sweep over the canvas until the hint of the output shows up
+            bool open = false;
+            for (int x = 0; x < 600 && !open; x += 3)
+                for (int y = 0; y < 400 && !open; y += 3)
+                {
+                    win.MouseMove(new Point(x, y + 180));
+                    open = global::Avalonia.Controls.ToolTip.GetTip(canvas) != null;
+                }
+            Assert.True(open);
+            Shot(win.CaptureRenderedFrame(), "port-hover.png");
+            canvas.IsDirty = false;
+            win.Close();
+        }
+
+        [AvaloniaFact]
         public void PanesDockIndependently()
         {
             var d = new SideDock(new global::Avalonia.Controls.Border(), null, false, ("A", new global::Avalonia.Controls.Border()), ("B", new global::Avalonia.Controls.Border()));

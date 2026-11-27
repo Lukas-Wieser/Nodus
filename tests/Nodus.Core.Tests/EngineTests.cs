@@ -288,6 +288,17 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void InsertAtWithoutIndicesPassesTheListThrough()
+        {
+            var r = Run(new InsertItemsNode(), new object[] { 1, 2, 3 }, new object[] { 9 }, new object[] { null });
+            Assert.Equal(new object[] { 1, 2, 3 }, r.AllData());
+            var r2 = Run(new InsertItemsNode(), new object[] { 1, 2, 3 }, new object[] { 9 });
+            Assert.Equal(new object[] { 1, 2, 3 }, r2.AllData());
+            var r3 = Run(new InsertItemsNode(), new object[] { 1, 2, 3 }, new object[] { 9 }, 1);
+            Assert.Equal(new object[] { 1, 9, 2, 3 }, r3.AllData());
+        }
+
+        [Fact]
         public void PartitionCreatesBranches()
         {
             var r = Run(new PartitionListNode(), new object[] { 1, 2, 3, 4, 5 }, 2);

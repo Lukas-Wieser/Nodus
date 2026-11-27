@@ -162,14 +162,16 @@ namespace Nodus.Nodes.Standard
         protected override void DefinePorts()
         {
             AddInput<object>("List", "L", "List", Access.List, null, optional: true);
-            AddInput<object>("Items", "I", "Items to insert", Access.List);
-            AddInput<int>("Indices", "i", "Insertion indices (in the original list)", Access.List);
+            AddInput<object>("Items", "I", "Items to insert", Access.List, null, optional: true);
+            AddInput<int>("Indices", "i", "Insertion indices (in the original list); none = list unchanged", Access.List, null, optional: true);
             AddOutput<object>("List", "L", "Result", Access.List);
         }
         protected override void Solve(SolveAccess da)
         {
-            var l = da.GetRawList(0); var items = da.GetRawList(1); var idx = da.GetList<int>(2);
-            if (idx.Count == 0) throw new SkipIterationException("No indices.");
+            var l = da.GetRawList(0); var items = da.GetRawList(1);
+            // null / empty indices or items: nothing to insert, the list passes through unchanged
+            var idx = da.GetList<int>(2);     // nulls are skipped
+            if (idx.Count == 0 || items.Count == 0) { da.SetList(0, l); return; }
             var pairs = items.Select((it, k) => (it, at: idx[Math.Min(k, idx.Count - 1)])).ToList();
             // insert from the back so indices refer to the original list
             foreach (var p in pairs.Select((p, k) => (p.it, p.at, k)).OrderByDescending(p => p.at).ThenByDescending(p => p.k))

@@ -58,6 +58,40 @@ namespace Nodus.Editor.Avalonia
         private Point _wireEnd;
         private SliderNode _sliderNode;
         private Dictionary<Node, Point> _moveStart;
+        private Node _movePrimary;
+        private static readonly IBrush SnapGuide = new SolidColorBrush(Color.FromArgb(0xC0, 0x4F, 0xC3, 0xF7));
+        // snap guides (world): vertical line at X from Y0 to Y1, horizontal line at Y from X0 to X1
+        private (double At, double From, double To)? _guideV, _guideH;
+
+        /// <summary>
+        /// Offset of the moved nodes after snapping the grabbed node to edges and centres of the other nodes (Alt = off).
+        /// Shows dashed guide lines while snapped.
+        /// </summary>
+        private Vector Snap(Vector d, bool off)
+        {
+            _guideV = _guideH = null;
+            if (off || _movePrimary == null || !_moveStart.TryGetValue(_movePrimary, out var o)) return d;
+            var pb = LayoutOf(_movePrimary).Bounds;
+            double w = pb.Width, h = pb.Height, ox = pb.X - _movePrimary.X, oy = pb.Y - _movePrimary.Y;
+            double px = o.X + ox + d.X, py = o.Y + oy + d.Y;
+            double tol = 8 / Math.Max(0.15, Zoom);
+            double bestX = tol, bestY = tol, sx = 0, sy = 0;
+            Rect? hx = null, hy = null; double lx = 0, ly = 0;
+            var view = new Rect(ToWorld(new Point(0, 0)), ToWorld(new Point(Bounds.Width, Bounds.Height)));
+            foreach (var n in Graph.Nodes)
+            {
+                if (_moveStart.ContainsKey(n)) continue;
+                var b = LayoutOf(n).Bounds;
+                if (!b.Intersects(view)) continue;      // only what can be seen
+                foreach (var (mine, other) in new[] { (px, b.X), (px + w, b.Right), (px, b.Right), (px + w, b.X), (px + w / 2, b.Center.X) })
+                    if (Math.Abs(mine - other) < bestX) { bestX = Math.Abs(mine - other); sx = other - mine; hx = b; lx = other; }
+                foreach (var (mine, other) in new[] { (py, b.Y), (py + h, b.Bottom), (py, b.Bottom), (py + h, b.Y), (py + h / 2, b.Center.Y) })
+                    if (Math.Abs(mine - other) < bestY) { bestY = Math.Abs(mine - other); sy = other - mine; hy = b; ly = other; }
+            }
+            if (hx is Rect rx) { d = new Vector(d.X + sx, d.Y); _guideV = (lx, Math.Min(py, rx.Y) - 20, Math.Max(py + h, rx.Bottom) + 20); }
+            if (hy is Rect ry) { d = new Vector(d.X, d.Y + sy); _guideH = (ly, Math.Min(px + sx, ry.X) - 20, Math.Max(px + sx + w, ry.Right) + 20); }
+            return d;
+        }
 
         public GraphCanvas()
         {
@@ -434,6 +468,12 @@ namespace Nodus.Editor.Avalonia
                     var r = new Rect(_boxStart, _wireEnd).Normalize();
                     ctx.DrawRectangle(EditorTheme.SelectionBox, new Pen(EditorTheme.WidgetFill, 1 / Zoom), r);
                 }
+                if (_drag == Drag.Move && (_guideV != null || _guideH != null))
+                {
+                    var gp = new Pen(SnapGuide, 1 / Zoom, new DashStyle(new double[] { 4, 3 }, 0));
+                    if (_guideV is var (vx, vy0, vy1)) ctx.DrawLine(gp, new Point(vx, vy0), new Point(vx, vy1));
+                    if (_guideH is var (hy0, hx0, hx1)) ctx.DrawLine(gp, new Point(hx0, hy0), new Point(hx1, hy0));
+                }
             }
             if (Graph.Nodes.Count == 0)
                 ctx.DrawText(Txt("Double click to add a node", 14, EditorTheme.TextDim), new Point(20, 20));
@@ -514,9 +554,11 @@ namespace Nodus.Editor.Avalonia
         {
             var n = l.Node;
             var state = n.State;
+            bool hover = n == _hoverNode;
             IBrush border = Selection.Contains(n) ? EditorTheme.Selected
-                : state == NodeState.Error ? EditorTheme.Error : state == NodeState.Warning ? EditorTheme.Warning : EditorTheme.NodeBorder;
-            double bw = Selection.Contains(n) ? 2 : 1.2;
+                : state == NodeState.Error ? EditorTheme.Error : state == NodeState.Warning ? EditorTheme.Warning
+                : hover ? EditorTheme.WidgetFill : EditorTheme.NodeBorder;
+            double bw = Selection.Contains(n) ? 2 : hover ? 1.8 : 1.2;
             if (Zoom < 0.5) bw = Math.Min(bw * 1.6 / Math.Max(Zoom, 0.1), Selection.Contains(n) ? 10 : 3);
             ctx.DrawRectangle(n.Enabled ? EditorTheme.NodeBody : EditorTheme.Disabled, new Pen(border, bw), l.Bounds, 5, 5);
             var head = !n.Enabled ? EditorTheme.Disabled : string.IsNullOrEmpty(n.Color) ? EditorTheme.Header(n.Info?.Category) : EditorTheme.B(n.Color);
@@ -546,7 +588,7 @@ namespace Nodus.Editor.Avalonia
             }
             if (titles)
             {
-                var ht = Txt(n.DisplayName, HeaderFont, headText, FontWeight.SemiBold);
+                var ht = Txt(n.DisplayName, HeaderFont, headText, hover ? FontWeight.Bold : FontWeight.SemiBold);
                 var at = new Point(l.Header.X + IconW + 9, l.Header.Y + (HeaderH - ht.Height) / 2);
                 if (at.X + ht.Width <= l.Header.Right - 4 - MarkW(n)) ctx.DrawText(ht, at);
                 else using (ctx.PushClip(l.Header.Deflate(new Thickness(0, 0, 4 + MarkW(n), 0)))) ctx.DrawText(ht, at);
@@ -555,16 +597,18 @@ namespace Nodus.Editor.Avalonia
             foreach (var (p, pos) in l.Ins)
             {
                 var fill = p.IsMissing ? EditorTheme.PortMissing : EditorTheme.PortIn;
-                ctx.DrawEllipse(fill, new Pen(EditorTheme.Background, 1), pos, PortR, PortR);
+                bool hp = p == _tipPort;
+                ctx.DrawEllipse(fill, new Pen(EditorTheme.Background, 1), pos, hp ? PortR + 1.5 : PortR, hp ? PortR + 1.5 : PortR);
                 if (!detail || n is PanelNode) continue;
                 var label = p.Name + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •") + (p.Modifier != PortModifier.None ? " ⁕" : "");
-                ctx.DrawText(Txt(label, 11, p.Optional && !p.IsConnected ? EditorTheme.BodyTextDim : EditorTheme.BodyText), new Point(pos.X + 8, pos.Y - 7.5));
+                ctx.DrawText(Txt(label, 11, hp ? EditorTheme.BodyText : p.Optional && !p.IsConnected ? EditorTheme.BodyTextDim : EditorTheme.BodyText, hp ? FontWeight.Bold : FontWeight.Normal), new Point(pos.X + 8, pos.Y - 7.5));
             }
             foreach (var (p, pos) in l.Outs)
             {
-                ctx.DrawEllipse(EditorTheme.PortOut, new Pen(EditorTheme.Background, 1), pos, PortR, PortR);
+                bool hp = p == _tipPort;
+                ctx.DrawEllipse(EditorTheme.PortOut, new Pen(EditorTheme.Background, 1), pos, hp ? PortR + 1.5 : PortR, hp ? PortR + 1.5 : PortR);
                 if (!detail || n is PanelNode) continue;
-                var t = Txt(p.Name, 11, EditorTheme.BodyText);
+                var t = Txt(p.Name, 11, EditorTheme.BodyText, hp ? FontWeight.Bold : FontWeight.Normal);
                 ctx.DrawText(t, new Point(pos.X - 8 - t.Width, pos.Y - 7.5));
             }
             if (l.Widget.Width > 0)
@@ -752,6 +796,7 @@ namespace Nodus.Editor.Avalonia
                 // drag the title = move the whole group
                 SetSelection(MembersOf(grpHit).ToArray());
                 _drag = Drag.Move;
+                _movePrimary = null;      // a whole group: no snapping
                 _moveStart = Selection.ToDictionary(x => x, x => new Point(x.X, x.Y));
                 _movedSinceSnapshot = false;
                 e.Pointer.Capture(this);
@@ -794,6 +839,7 @@ namespace Nodus.Editor.Avalonia
                 SelectionChanged?.Invoke(this, EventArgs.Empty);
             }
             else if (!Selection.Contains(n)) SetSelection(n);
+            _movePrimary = n;
             _drag = Drag.Move;
             _moveStart = Selection.ToDictionary(s => s, s => new Point(s.X, s.Y));
             _movedSinceSnapshot = false;
@@ -868,12 +914,68 @@ namespace Nodus.Editor.Avalonia
             l != null && l.Node is PanelNode && l.Level == 0 && l.Widget.Width > 0 && Dist(world, l.Widget.BottomRight) < Math.Max(10, 10 / Zoom);
 
         private bool _gripCursor;
+        private Port _tipPort;
+        private Node _hoverNode;
+
+        /// <summary>Port under the mouse: its dot, or its name row on an expanded node.</summary>
+        private Port HoverPort(Point world)
+        {
+            var p = HitPort(world);
+            if (p != null) return p;
+            var l = HitNode(world);
+            if (l == null || l.Level != 0 || l.Header.Contains(world) || (l.Widget.Width > 0 && l.Widget.Contains(world))) return null;
+            double half = RowH * NodeScale / 2, mid = l.Bounds.Center.X;
+            foreach (var (ip, pos) in l.Ins) if (Math.Abs(world.Y - pos.Y) < half && world.X < mid) return ip;
+            foreach (var (op, pos) in l.Outs) if (Math.Abs(world.Y - pos.Y) < half && world.X >= mid) return op;
+            return null;
+        }
+
+        /// <summary>Hint with the content of the port under the mouse.</summary>
+        private void UpdatePortTip(Port p)
+        {
+            if (p == _tipPort) return;
+            _tipPort = p;
+            InvalidateVisual();     // highlight of the port
+            ToolTip.SetIsOpen(this, false);
+            if (p == null) { ToolTip.SetTip(this, null); return; }
+            ToolTip.SetTip(this, new TextBlock { Text = PortTipText(p), FontSize = 11, MaxWidth = 520, TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("monospace") });
+            ToolTip.SetShowDelay(this, 350);
+            ToolTip.SetIsOpen(this, true);
+        }
+
+        public static string PortTipText(Port p)
+        {
+            var head = $"{p.Name} ({p.DataType?.Name ?? "object"})" + (string.IsNullOrEmpty(p.Description) ? "" : " – " + p.Description);
+            Nodus.Core.Data.DataTree data;
+            string note = "";
+            if (p is InputPort ip)
+            {
+                data = ip.IsConnected || ip.PersistentData == null || ip.PersistentData.IsEmpty ? ip.CollectedData : ip.PersistentData;
+                note = ip.IsConnected ? $"from {ip.Sources.Count} wire(s)" : ip.PersistentData != null && !ip.PersistentData.IsEmpty ? "stored value" : ip.DefaultValue != null ? "default" : "";
+                if ((data == null || data.IsEmpty) && !ip.IsConnected && ip.DefaultValue != null) return head + "\ndefault: " + DisplayFormatter.Format(ip.DefaultValue);
+            }
+            else data = (p as OutputPort)?.Data;
+            if (data == null || data.IsEmpty) return head + "\n(no data)";
+            var s = data.ToDisplayString(20, 12);
+            if (s.Length > 1500) s = s.Substring(0, 1500) + "…";
+            return head + (note.Length > 0 ? "  [" + note + "]" : "") + "\n" + data.DataCount + " item(s) in " + data.BranchCount + " branch(es)\n" + s;
+        }
+
+        protected override void OnPointerExited(PointerEventArgs e)
+        {
+            base.OnPointerExited(e);
+            UpdatePortTip(null);
+            if (_hoverNode != null) { _hoverNode = null; InvalidateVisual(); }
+        }
 
         protected override void OnPointerMoved(PointerEventArgs e)
         {
             base.OnPointerMoved(e);
             var screen = e.GetPosition(this);
             var world = ToWorld(screen);
+            UpdatePortTip(_drag == Drag.None ? HoverPort(world) : null);
+            var hn = _drag == Drag.None ? HitNode(world)?.Node : null;
+            if (hn != _hoverNode) { _hoverNode = hn; InvalidateVisual(); }
             var grip = _drag == Drag.Resize || (_drag == Drag.None && OnGrip(HitNode(world), world));
             if (grip != _gripCursor)
             {
@@ -899,6 +1001,8 @@ namespace Nodus.Editor.Avalonia
                         foreach (var kv in now) { kv.Key.X = kv.Value.X; kv.Key.Y = kv.Value.Y; }
                         _movedSinceSnapshot = true;
                     }
+                    var sd = Snap(new Vector(d.X, d.Y), (e.KeyModifiers & KeyModifiers.Alt) != 0);
+                    d = new Point(sd.X, sd.Y);
                     foreach (var kv in _moveStart) { kv.Key.X = Math.Round(kv.Value.X + d.X); kv.Key.Y = Math.Round(kv.Value.Y + d.Y); }
                     if (d.X != 0 || d.Y != 0) IsDirty = true;
                     InvalidateVisual();
