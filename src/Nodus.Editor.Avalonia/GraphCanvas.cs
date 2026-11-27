@@ -455,6 +455,7 @@ namespace Nodus.Editor.Avalonia
                     var wr = new Rect(a, b).Normalize().Inflate(new Thickness(Math.Abs(b.X - a.X) * 0.5 + 60, 0, Math.Abs(b.X - a.X) * 0.5 + 60, Math.Max(ls.Bounds.Height, lt.Bounds.Height)));
                     if (wr.Intersects(vis)) DrawWire(ctx, layouts, w.Source, w.Target);
                 }
+                DrawRemoteLinks(ctx, layouts);
                 foreach (var l in layouts.Values) if (l.Bounds.Inflate(30).Intersects(vis)) DrawNode(ctx, l);
                 if (_drag == Drag.Wire && _wireFrom != null)
                 {
@@ -491,6 +492,35 @@ namespace Nodus.Editor.Avalonia
             int ix = (int)Math.Floor((0 - origin.X) / step), iy = (int)Math.Floor((0 - origin.Y) / step);
             for (double x = x0; x < Bounds.Width; x += step, ix++) ctx.DrawLine(ix % 5 == 0 ? major : minor, new Point(x, 0), new Point(x, Bounds.Height));
             for (double y = y0; y < Bounds.Height; y += step, iy++) ctx.DrawLine(iy % 5 == 0 ? major : minor, new Point(0, y), new Point(Bounds.Width, y));
+        }
+
+        private static readonly IBrush RemoteLink = new SolidColorBrush(Color.FromArgb(0xE0, 0x4E, 0xC9, 0xB0));
+
+        /// <summary>Sender/receiver pairs with the same name where one end is selected (they have no real wire).</summary>
+        public List<(RemoteSenderNode Sender, RemoteReceiverNode Receiver)> RemoteLinks()
+        {
+            var res = new List<(RemoteSenderNode, RemoteReceiverNode)>();
+            if (!Selection.Any(n => n is RemoteNodeBase)) return res;
+            var receivers = Graph.Nodes.OfType<RemoteReceiverNode>().ToList();
+            foreach (var s in Graph.Nodes.OfType<RemoteSenderNode>())
+                foreach (var r in receivers)
+                    if (RemoteNodeBase.Same(s.Key, r.Key) && (Selection.Contains(s) || Selection.Contains(r))) res.Add((s, r));
+            return res;
+        }
+
+        /// <summary>Selected Remote Sender/Receiver: dashed lines to its partners.</summary>
+        private void DrawRemoteLinks(DrawingContext ctx, Dictionary<Node, NodeLayout> layouts)
+        {
+            var links = RemoteLinks();
+            if (links.Count == 0) return;
+            var pen = new Pen(RemoteLink, 1.8, new DashStyle(new double[] { 3, 2.5 }, 0));
+            foreach (var (s, r) in links)
+            {
+                if (!layouts.TryGetValue(s, out var ls) || !layouts.TryGetValue(r, out var lr)) continue;
+                var a = s.Outputs.Count > 0 ? PortPos(layouts, s.Outputs[0]) : new Point(ls.Bounds.Right, ls.Bounds.Center.Y);
+                var b = r.Inputs.Count > 0 ? PortPos(layouts, r.Inputs[0]) : new Point(lr.Bounds.Left, lr.Bounds.Center.Y);
+                Bezier(ctx, pen, a, b);
+            }
         }
 
         private static Point PortPos(Dictionary<Node, NodeLayout> layouts, Port p)

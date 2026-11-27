@@ -421,6 +421,29 @@ namespace Nodus.Editor.Avalonia.Tests
         }
 
         [AvaloniaFact]
+        public void SelectedRemoteNodeShowsItsLinks()
+        {
+            var win = new MainWindow { Width = 1000, Height = 600 };
+            win.Show();
+            var canvas = win.GetVisualDescendants().OfType<GraphCanvas>().Single();
+            var g = new NodeGraph();
+            var s = g.Add(new RemoteSenderNode { Key = "X" }, 0, 0);
+            var r1 = g.Add(new RemoteReceiverNode { Key = "X" }, 300, -80);
+            var r2 = g.Add(new RemoteReceiverNode { Key = "X" }, 300, 80);
+            g.Add(new RemoteReceiverNode { Key = "Y" }, 300, 200);
+            canvas.LoadGraph(g);
+            canvas.ZoomToFit();
+            Assert.Empty(canvas.RemoteLinks());
+            canvas.SetSelection(r1);
+            Assert.Single(canvas.RemoteLinks());
+            canvas.SetSelection(s);
+            Assert.Equal(new Node[] { r1, r2 }, canvas.RemoteLinks().Select(l => (Node)l.Receiver));
+            Shot(win.CaptureRenderedFrame(), "remote-links.png");
+            canvas.IsDirty = false;
+            win.Close();
+        }
+
+        [AvaloniaFact]
         public void PanesDockIndependently()
         {
             var d = new SideDock(new global::Avalonia.Controls.Border(), null, false, ("A", new global::Avalonia.Controls.Border()), ("B", new global::Avalonia.Controls.Border()));
