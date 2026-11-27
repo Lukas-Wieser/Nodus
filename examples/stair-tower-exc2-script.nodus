@@ -196,31 +196,12 @@
     {
       "id": "00000000-0000-0000-0007-000000000014",
       "type": "core.input.toggle",
-      "x": -86,
-      "y": 1272,
-      "label": "In Tekla erzeugen",
+      "x": -164,
+      "y": 1254,
+      "label": "Teile erzeugen",
       "inputs": [],
       "state": {
-        "value": "0"
-      }
-    },
-    {
-      "id": "00000000-0000-0000-0007-000000000015",
-      "type": "core.input.textbox",
-      "x": 2406,
-      "y": 1206,
-      "label": "UDA-Name Ausfuehrungsklasse",
-      "inputs": [
-        {
-          "name": "Input",
-          "data": {}
-        }
-      ],
-      "state": {
-        "text": "USER_FIELD_1",
-        "multiline": "0",
-        "w": "164",
-        "h": "47"
+        "value": "1"
       }
     },
     {
@@ -244,9 +225,9 @@
     },
     {
       "id": "00000000-0000-0000-0007-000000000017",
-      "type": "tekla.model.column",
-      "x": 1884,
-      "y": -67,
+      "type": "blender.struct.column",
+      "x": 1921,
+      "y": -288,
       "label": "Stuetzen",
       "inputs": [
         {
@@ -399,7 +380,7 @@
         }
       ],
       "state": {
-        "objects": "",
+        "objects": ";;;;;;;",
         "deleteOnRemove": "1"
       }
     },
@@ -424,9 +405,9 @@
     },
     {
       "id": "00000000-0000-0000-0007-000000000019",
-      "type": "tekla.model.beam",
-      "x": 1884,
-      "y": 363,
+      "type": "blender.struct.beam",
+      "x": 1921,
+      "y": 254,
       "label": "Podesttraeger",
       "inputs": [
         {
@@ -572,7 +553,7 @@
         }
       ],
       "state": {
-        "objects": "",
+        "objects": ";;;;;;;;;;;;;;;;;;;;;;;;;;;",
         "deleteOnRemove": "1"
       }
     },
@@ -597,9 +578,9 @@
     },
     {
       "id": "00000000-0000-0000-0007-000000000021",
-      "type": "tekla.model.beam",
-      "x": 1884,
-      "y": 793,
+      "type": "blender.struct.beam",
+      "x": 2103,
+      "y": 750,
       "label": "Treppenwangen",
       "inputs": [
         {
@@ -745,7 +726,7 @@
         }
       ],
       "state": {
-        "objects": "",
+        "objects": ";;;;;;;;;;;",
         "deleteOnRemove": "1"
       }
     },
@@ -770,9 +751,9 @@
     },
     {
       "id": "00000000-0000-0000-0007-000000000023",
-      "type": "tekla.model.beam",
-      "x": 1884,
-      "y": 1223,
+      "type": "blender.struct.beam",
+      "x": 2281,
+      "y": 1303,
       "label": "Verbaende",
       "inputs": [
         {
@@ -918,7 +899,7 @@
         }
       ],
       "state": {
-        "objects": "",
+        "objects": ";;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;",
         "deleteOnRemove": "1"
       }
     },
@@ -943,7 +924,7 @@
     },
     {
       "id": "00000000-0000-0000-0007-000000000025",
-      "type": "tekla.model.contourplate",
+      "type": "blender.struct.plate",
       "x": 1884,
       "y": 1653,
       "label": "Stufen",
@@ -1054,13 +1035,13 @@
         }
       ],
       "state": {
-        "objects": "",
+        "objects": "STUFE;STUFE.001;STUFE.002;STUFE.003;STUFE.004;STUFE.005;STUFE.006;STUFE.007;STUFE.008;STUFE.009;STUFE.010;STUFE.011;STUFE.012;STUFE.013;STUFE.014;STUFE.015;STUFE.016;STUFE.017;STUFE.018;STUFE.019;STUFE.020;STUFE.021;STUFE.022;STUFE.023;STUFE.024;STUFE.025;STUFE.026;STUFE.027;STUFE.028;STUFE.029;STUFE.030;STUFE.031;STUFE.032;STUFE.033;STUFE.034;STUFE.035;STUFE.036;STUFE.037;STUFE.038;STUFE.039;STUFE.040;STUFE.041",
         "deleteOnRemove": "1"
       }
     },
     {
       "id": "00000000-0000-0000-0007-000000000026",
-      "type": "tekla.model.contourplate",
+      "type": "blender.struct.plate",
       "x": 1884,
       "y": 2083,
       "label": "Podestbelag",
@@ -1171,15 +1152,15 @@
         }
       ],
       "state": {
-        "objects": "",
+        "objects": "GITTERROST;GITTERROST.001;GITTERROST.002;GITTERROST.003;GITTERROST.004;GITTERROST.005",
         "deleteOnRemove": "1"
       }
     },
     {
       "id": "00000000-0000-0000-0007-000000000027",
-      "type": "tekla.model.beam",
-      "x": 1884,
-      "y": 2513,
+      "type": "blender.struct.beam",
+      "x": 2165,
+      "y": 2371,
       "label": "Handlauf",
       "inputs": [
         {
@@ -1325,7 +1306,7 @@
         }
       ],
       "state": {
-        "objects": "",
+        "objects": ";;;;;;;;;;;;;;;;;;;;;;;;;;;;;",
         "deleteOnRemove": "1"
       }
     },
@@ -1350,9 +1331,9 @@
     },
     {
       "id": "00000000-0000-0000-0007-000000000029",
-      "type": "tekla.model.beam",
-      "x": 1896,
-      "y": 2919,
+      "type": "blender.struct.beam",
+      "x": 2102,
+      "y": 2955,
       "label": "Knieleiste",
       "inputs": [
         {
@@ -1498,7 +1479,7 @@
         }
       ],
       "state": {
-        "objects": "",
+        "objects": ";;;;;;;;;;;;;;;;;;;;;;;;;;;;;",
         "deleteOnRemove": "1"
       }
     },
@@ -1523,9 +1504,9 @@
     },
     {
       "id": "00000000-0000-0000-0007-000000000031",
-      "type": "tekla.model.column",
-      "x": 1896,
-      "y": 3349,
+      "type": "blender.struct.column",
+      "x": 2026,
+      "y": 3525,
       "label": "Pfosten",
       "inputs": [
         {
@@ -1678,7 +1659,7 @@
         }
       ],
       "state": {
-        "objects": "",
+        "objects": ";;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;",
         "deleteOnRemove": "1"
       }
     },
@@ -1704,8 +1685,8 @@
     {
       "id": "00000000-0000-0000-0007-000000000033",
       "type": "std.tree.combine",
-      "x": 2341,
-      "y": 1502,
+      "x": 3086,
+      "y": 1357,
       "label": "Alle Teile",
       "inputCount": 9,
       "inputs": [
@@ -1744,45 +1725,6 @@
         {
           "name": "D9",
           "data": {}
-        }
-      ]
-    },
-    {
-      "id": "00000000-0000-0000-0007-000000000034",
-      "type": "tekla.model.setuda",
-      "x": 2788,
-      "y": 1581,
-      "label": "Ausfuehrungsklasse setzen",
-      "inputs": [
-        {
-          "name": "Object",
-          "data": {}
-        },
-        {
-          "name": "Name",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "comment"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Value",
-          "data": {}
-        },
-        {
-          "name": "Run",
-          "data": {
-            "{0}": [
-              {
-                "t": "bool",
-                "v": "0"
-              }
-            ]
-          }
         }
       ]
     },
@@ -2049,17 +1991,6 @@
       }
     },
     {
-      "id": "2b1b582f-29e8-4891-a045-c3a8e765b624",
-      "type": "core.remote.receiver",
-      "x": 2511,
-      "y": 1624,
-      "inputs": [],
-      "state": {
-        "key": "Wert Ausfuehrungsklasse",
-        "auto": "1"
-      }
-    },
-    {
       "id": "a1a38e85-8e6e-4af9-9d2d-70abb336e69b",
       "type": "core.remote.sender",
       "x": 735,
@@ -2260,8 +2191,8 @@
         }
       ],
       "state": {
-        "key": "In Tekla erzeugen",
-        "auto": "1"
+        "key": "Teile erzeugen",
+        "auto": "0"
       }
     },
     {
@@ -2271,7 +2202,7 @@
       "y": 263,
       "inputs": [],
       "state": {
-        "key": "In Tekla erzeugen",
+        "key": "Teile erzeugen",
         "auto": "1"
       }
     },
@@ -2282,7 +2213,7 @@
       "y": 693,
       "inputs": [],
       "state": {
-        "key": "In Tekla erzeugen",
+        "key": "Teile erzeugen",
         "auto": "1"
       }
     },
@@ -2293,7 +2224,7 @@
       "y": 1123,
       "inputs": [],
       "state": {
-        "key": "In Tekla erzeugen",
+        "key": "Teile erzeugen",
         "auto": "1"
       }
     },
@@ -2304,7 +2235,7 @@
       "y": 1553,
       "inputs": [],
       "state": {
-        "key": "In Tekla erzeugen",
+        "key": "Teile erzeugen",
         "auto": "1"
       }
     },
@@ -2315,7 +2246,7 @@
       "y": 1895,
       "inputs": [],
       "state": {
-        "key": "In Tekla erzeugen",
+        "key": "Teile erzeugen",
         "auto": "1"
       }
     },
@@ -2326,7 +2257,7 @@
       "y": 2325,
       "inputs": [],
       "state": {
-        "key": "In Tekla erzeugen",
+        "key": "Teile erzeugen",
         "auto": "1"
       }
     },
@@ -2337,7 +2268,7 @@
       "y": 2843,
       "inputs": [],
       "state": {
-        "key": "In Tekla erzeugen",
+        "key": "Teile erzeugen",
         "auto": "1"
       }
     },
@@ -2348,7 +2279,7 @@
       "y": 3249,
       "inputs": [],
       "state": {
-        "key": "In Tekla erzeugen",
+        "key": "Teile erzeugen",
         "auto": "1"
       }
     },
@@ -2359,18 +2290,7 @@
       "y": 3679,
       "inputs": [],
       "state": {
-        "key": "In Tekla erzeugen",
-        "auto": "1"
-      }
-    },
-    {
-      "id": "bc9b25e0-2421-40b9-92ea-8a6d3902ff39",
-      "type": "core.remote.receiver",
-      "x": 2542,
-      "y": 1719,
-      "inputs": [],
-      "state": {
-        "key": "In Tekla erzeugen",
+        "key": "Teile erzeugen",
         "auto": "1"
       }
     },
@@ -2540,6 +2460,159 @@
         "code": "using System.Globalization;\r\n// Stair tower layout as editable C# script (same result as the \u0027Stair Tower Layout\u0027 node).\r\n// Inputs/outputs: see the port lists on the left. Geometry only \u2013 no structural design or code check.\r\nvar origin = Origin;\r\ndouble rot = Rotation * Math.PI / 180.0;\r\ndouble H = Height;\r\nint n = Math.Max(1, Flights);\r\ndouble b = FlightWidth, gap = Math.Max(0, FlightGap), lp = LandingDepth;\r\ndouble rTarget = TargetRise, rule = StepRule, tTread = TreadThickness;\r\ndouble hRail = HandrailHeight, hStairRail = StairHandrailHeight, postMax = Math.Max(300, PostSpacing);\r\nint braceEvery = Math.Max(1, BraceEvery);\r\nif (H \u003C= 0 || b \u003C= 0 || lp \u003C= 0 || rTarget \u003C= 0) { Error(\u0022Height, Flight Width, Landing Depth and Target Rise must be \u003E 0.\u0022); return; }\r\n\r\ndouble h = H / n;                                       // rise of one flight\r\nint steps = Math.Max(2, (int)Math.Round(h / rTarget));  // risers per flight\r\ndouble r = h / steps;\r\ndouble g = rule - 2 * r;\r\nif (g \u003C 150) g = 150;\r\ndouble run = (steps - 1) * g;                           // treads per flight = risers - 1 (landing is the last step)\r\ndouble L = 2 * lp \u002B run, W = 2 * b \u002B gap;\r\n\r\ndouble cos = Math.Cos(rot), sin = Math.Sin(rot);\r\nPoint3 P(double x, double y, double z) =\u003E new Point3(origin.X \u002B x * cos - y * sin, origin.Y \u002B x * sin \u002B y * cos, origin.Z \u002B z);\r\n\r\n// ---- columns: corners \u002B landing edges on both long sides\r\nvar xs = new[] { 0.0, lp, L - lp, L }.Distinct().ToList();\r\nvar colBase = new List\u003CPoint3\u003E();\r\nforeach (var x in xs) { colBase.Add(P(x, 0, 0)); colBase.Add(P(x, W, 0)); }\r\n\r\n// ---- landings: after flight i at z=(i\u002B1)h; even i -\u003E far end (x L-lp..L), odd i -\u003E near end (x 0..lp)\r\nvar beams = new Lines();\r\nvar outlines = new DataTree();\r\nvar nearLevels = new List\u003Cdouble\u003E { 0 }; var farLevels = new List\u003Cdouble\u003E { 0 };\r\nfor (int i = 0; i \u003C n; i\u002B\u002B)\r\n{\r\n    double z = (i \u002B 1) * h;\r\n    bool far = i % 2 == 0;\r\n    double x0 = far ? L - lp : 0, x1 = far ? L : lp;\r\n    (far ? farLevels : nearLevels).Add(z);\r\n    beams.Add(P(x0, 0, z), P(x1, 0, z));\r\n    beams.Add(P(x0, W, z), P(x1, W, z));\r\n    beams.Add(P(x0, 0, z), P(x0, W, z));\r\n    beams.Add(P(x1, 0, z), P(x1, W, z));\r\n    outlines.AddRange(new object[] { P(x0, 0, z), P(x1, 0, z), P(x1, W, z), P(x0, W, z) }, new DataPath(i));\r\n}\r\n// the other end also needs a ring at the top so the columns are tied together\r\nif (!nearLevels.Contains(H)) { beams.Add(P(0, 0, H), P(lp, 0, H)); beams.Add(P(0, W, H), P(lp, W, H)); beams.Add(P(0, 0, H), P(0, W, H)); beams.Add(P(lp, 0, H), P(lp, W, H)); nearLevels.Add(H); }\r\nif (!farLevels.Contains(H)) { beams.Add(P(L - lp, 0, H), P(L, 0, H)); beams.Add(P(L - lp, W, H), P(L, W, H)); beams.Add(P(L - lp, 0, H), P(L - lp, W, H)); beams.Add(P(L, 0, H), P(L, W, H)); farLevels.Add(H); }\r\n\r\n// ---- flights: stringers, treads, stair handrails\r\nvar stringers = new Lines(); var treads = new DataTree(); int tIndex = 0; var rails = new Lines(); var knees = new Lines();\r\nvar posts = new List\u003CPoint3\u003E(); var postH = new List\u003Cdouble\u003E();\r\nvoid Post(double x, double y, double z, double ht) { posts.Add(P(x, y, z)); postH.Add(ht); }\r\nfor (int i = 0; i \u003C n; i\u002B\u002B)\r\n{\r\n    double z0 = i * h, z1 = (i \u002B 1) * h;\r\n    bool up = i % 2 == 0;                                    // even: \u002BX on side y 0..b; odd: -X on side W-b..W\r\n    double xa = up ? lp : L - lp, dir = up ? 1 : -1;\r\n    double ya = up ? 0 : W - b, yb = up ? b : W;\r\n    double xEnd = xa \u002B dir * run;\r\n    // nosing line slope r/g; extended down to the lower level it starts one going before the first nosing\r\n    double xs0 = xa - dir * g, len = run \u002B g;\r\n    foreach (var y in new[] { ya, yb })\r\n    {\r\n        stringers.Add(P(xs0, y, z0), P(xEnd, y, z1));\r\n        rails.Add(P(xs0, y, z0 \u002B hStairRail), P(xEnd, y, z1 \u002B hStairRail));\r\n        knees.Add(P(xs0, y, z0 \u002B hStairRail / 2), P(xEnd, y, z1 \u002B hStairRail / 2));\r\n        int k = Math.Max(1, (int)Math.Ceiling(len / postMax));\r\n        for (int p = 0; p \u003C= k; p\u002B\u002B)\r\n        {\r\n            double f = (double)p / k;\r\n            Post(xs0 \u002B dir * len * f, y, z0 \u002B (z1 - z0) * f, hStairRail);\r\n        }\r\n    }\r\n    for (int j = 1; j \u003C steps; j\u002B\u002B)\r\n    {\r\n        double xf = xa \u002B dir * (j - 1) * g, xr = xa \u002B dir * j * g, z = z0 \u002B j * r;\r\n        treads.AddRange(new object[] { P(xf, ya, z), P(xr, ya, z), P(xr, yb, z), P(xf, yb, z) }, new DataPath(tIndex\u002B\u002B));\r\n    }\r\n}\r\n\r\n// ---- landing railings: outer edges (end face \u002B both long sides of the landing)\r\nvoid LandingRail(double x0, double x1, double y0, double y1, double z)\r\n{\r\n    rails.Add(P(x0, y0, z \u002B hRail), P(x1, y1, z \u002B hRail));\r\n    knees.Add(P(x0, y0, z \u002B hRail / 2), P(x1, y1, z \u002B hRail / 2));\r\n    double len = Math.Sqrt((x1 - x0) * (x1 - x0) \u002B (y1 - y0) * (y1 - y0));\r\n    int k = Math.Max(1, (int)Math.Ceiling(len / postMax));\r\n    for (int p = 0; p \u003C= k; p\u002B\u002B) { double f = (double)p / k; Post(x0 \u002B (x1 - x0) * f, y0 \u002B (y1 - y0) * f, z, hRail); }\r\n}\r\nfor (int i = 0; i \u003C n; i\u002B\u002B)\r\n{\r\n    double z = (i \u002B 1) * h;\r\n    bool far = i % 2 == 0;\r\n    double xe = far ? L : 0, xi = far ? L - lp : lp;\r\n    LandingRail(xi, xe, 0, 0, z);\r\n    LandingRail(xe, xe, 0, W, z);\r\n    LandingRail(xe, xi, W, W, z);\r\n}\r\n// remove duplicate posts (corners)\r\nvar keep = new List\u003Cint\u003E();\r\nfor (int i = 0; i \u003C posts.Count; i\u002B\u002B)\r\n    if (!keep.Any(k =\u003E posts[k].DistanceTo(posts[i]) \u003C 1)) keep.Add(i);\r\nvar postsU = keep.Select(i =\u003E posts[i]).ToList(); var postHU = keep.Select(i =\u003E postH[i]).ToList();\r\n\r\n// ---- vertical X-bracing: end faces (full width) and end bays of the long faces\r\nvar braces = new Lines();\r\nvoid Brace(Func\u003Cdouble, double, double, Point3\u003E face, double u0, double u1, IList\u003Cdouble\u003E levels)\r\n{\r\n    var lv = levels.Distinct().OrderBy(z =\u003E z).ToList();\r\n    var sel = new List\u003Cdouble\u003E();\r\n    for (int i = 0; i \u003C lv.Count; i\u002B\u002B) if (i % braceEvery == 0 || i == lv.Count - 1) sel.Add(lv[i]);\r\n    for (int i = 0; i \u002B 1 \u003C sel.Count; i\u002B\u002B)\r\n    {\r\n        braces.Add(face(u0, 0, sel[i]), face(u1, 0, sel[i \u002B 1]));\r\n        braces.Add(face(u1, 0, sel[i]), face(u0, 0, sel[i \u002B 1]));\r\n    }\r\n}\r\nBrace((u, _, z) =\u003E P(0, u, z), 0, W, nearLevels);\r\nBrace((u, _, z) =\u003E P(L, u, z), 0, W, farLevels);\r\nBrace((u, _, z) =\u003E P(u, 0, z), 0, lp, nearLevels);\r\nBrace((u, _, z) =\u003E P(u, W, z), 0, lp, nearLevels);\r\nBrace((u, _, z) =\u003E P(u, 0, z), L - lp, L, farLevels);\r\nBrace((u, _, z) =\u003E P(u, W, z), L - lp, L, farLevels);\r\n\r\nColumnBase = (colBase);\r\nColumnHeight = (H);\r\nBeamStart = (beams.S); BeamEnd = (beams.E);\r\nStringerStart = (stringers.S); StringerEnd = (stringers.E);\r\nTreadOutline = (treads);\r\nTreadProfile = (string.Format(CultureInfo.InvariantCulture, \u0022PL{0:0}\u0022, tTread));\r\nBraceStart = (braces.S); BraceEnd = (braces.E);\r\nHandrailStart = (rails.S); HandrailEnd = (rails.E);\r\nKneeRailStart = (knees.S); KneeRailEnd = (knees.E);\r\nPostBase = (postsU); PostHeight = (postHU);\r\nLandingOutline = (outlines);\r\n\r\ndouble angle = Math.Atan2(r, g) * 180 / Math.PI;\r\nvar rep = string.Format(CultureInfo.InvariantCulture,\r\n    \u0022Tower {0:0} x {1:0} mm, height {2:0} mm, {3} flights\\n\u0022 \u002B\r\n    \u0022Per flight: rise {4:0} mm, {5} risers of {6:0.0} mm, going {7:0} mm, run {8:0} mm\\n\u0022 \u002B\r\n    \u0022Pitch {9:0.0}\u00B0, 2r\u002Bg = {10:0} mm\\n\u0022 \u002B\r\n    \u0022Columns {11}, landing beams {12}, stringers {13}, treads {14}, braces {15}, posts {16}\u0022,\r\n    L, W, H, n, h, steps, r, g, run, angle, 2 * r \u002B g,\r\n    colBase.Count, beams.S.Count, stringers.S.Count, tIndex, braces.S.Count, postsU.Count);\r\nvar hints = new List\u003Cstring\u003E();\r\nif (angle \u003C 30 || angle \u003E 38) hints.Add($\u0022pitch {angle:0.0}\u00B0 is outside the usual 30\u201338\u00B0 for industrial stairs\u0022);\r\nif (r \u003E 250) hints.Add(\u0022rise \u003E 250 mm\u0022);\r\nif (b \u003C 800) hints.Add(\u0022flight width \u003C 800 mm\u0022);\r\nif (lp \u003C b) hints.Add(\u0022landing depth is smaller than the flight width\u0022);\r\nif (h \u003E 4000) hints.Add(\u0022flight rise \u003E 4 m \u2013 an intermediate landing is usually required\u0022);\r\nif (hints.Count \u003E 0) { rep \u002B= \u0022\\nCheck: \u0022 \u002B string.Join(\u0022; \u0022, hints); Warn(\u0022Check: \u0022 \u002B string.Join(\u0022; \u0022, hints)); }\r\nReport = (rep);\r\n\r\n\r\n// ---- members ----\r\nprivate sealed class Lines\r\n{\r\n    public readonly List\u003CPoint3\u003E S = new List\u003CPoint3\u003E(), E = new List\u003CPoint3\u003E();\r\n    public void Add(Point3 a, Point3 b) { S.Add(a); E.Add(b); }\r\n}\r\n",
         "inputs": "[{\u0022name\u0022:\u0022Origin\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022Rotation\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022Height\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022Flights\u0022,\u0022type\u0022:\u0022int\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022FlightWidth\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022FlightGap\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022LandingDepth\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022TargetRise\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022StepRule\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022TreadThickness\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022HandrailHeight\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022StairHandrailHeight\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022PostSpacing\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022BraceEvery\u0022,\u0022type\u0022:\u0022int\u0022,\u0022access\u0022:\u0022Item\u0022}]",
         "outputs": "[{\u0022name\u0022:\u0022ColumnBase\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022ColumnHeight\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022BeamStart\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022BeamEnd\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022StringerStart\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022StringerEnd\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022TreadOutline\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022TreadProfile\u0022,\u0022type\u0022:\u0022string\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022BraceStart\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022BraceEnd\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022HandrailStart\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022HandrailEnd\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022KneeRailStart\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022KneeRailEnd\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022PostBase\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022PostHeight\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022LandingOutline\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022Report\u0022,\u0022type\u0022:\u0022string\u0022,\u0022access\u0022:\u0022Item\u0022}]"
+      }
+    },
+    {
+      "id": "269c73bb-a75e-41de-8fbb-c215d3783687",
+      "type": "blender.struct.column",
+      "x": 2395,
+      "y": -302,
+      "inputs": [
+        {
+          "name": "Base",
+          "data": {}
+        },
+        {
+          "name": "Height",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "3000"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "HEB300"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "3"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {}
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": ";;;;;;;",
+        "deleteOnRemove": "1"
       }
     }
   ],
@@ -2917,30 +2990,6 @@
       "input": 8
     },
     {
-      "from": "00000000-0000-0000-0007-000000000033",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000034",
-      "input": 0
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000015",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000034",
-      "input": 1
-    },
-    {
-      "from": "2b1b582f-29e8-4891-a045-c3a8e765b624",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000034",
-      "input": 2
-    },
-    {
-      "from": "bc9b25e0-2421-40b9-92ea-8a6d3902ff39",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000034",
-      "input": 3
-    },
-    {
       "from": "00000000-0000-0000-0007-000000000011",
       "output": 0,
       "to": "a9f8ae24-5988-482f-aac0-8e25af32236d",
@@ -3059,6 +3108,12 @@
       "output": 0,
       "to": "ccfa5beb-3127-40c8-9400-f1484b9a3c86",
       "input": 12
+    },
+    {
+      "from": "ccfa5beb-3127-40c8-9400-f1484b9a3c86",
+      "output": 0,
+      "to": "269c73bb-a75e-41de-8fbb-c215d3783687",
+      "input": 0
     }
   ]
 }
