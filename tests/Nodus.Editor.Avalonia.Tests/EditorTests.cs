@@ -446,6 +446,29 @@ namespace Nodus.Editor.Avalonia.Tests
         }
 
         [AvaloniaFact]
+        public void PanesSideBySideResizeCorrectly()
+        {
+            var d = new SideDock(new global::Avalonia.Controls.Border { Background = global::Avalonia.Media.Brushes.Gray }, "0;380:A*1;380:B*1", false,
+                ("A", new global::Avalonia.Controls.TextBlock { Text = "a" }), ("B", new global::Avalonia.Controls.TextBlock { Text = "b" }));
+            var win = new global::Avalonia.Controls.Window { Width = 1400, Height = 600, Content = d };
+            win.Show();
+            void Dump(string t) => System.Console.WriteLine(t + ": " + string.Join(" | ", d.ColumnDefinitions.Select(c => c.Width + "=" + c.ActualWidth.ToString("0"))));
+            Dump("start");
+            var splitters = d.Children.OfType<global::Avalonia.Controls.Border>().Where(b => b.Width == 5).ToList();
+            foreach (var (sp, dx) in new[] { (splitters[0], -100.0), (splitters[1], -100.0), (splitters[1], 150.0), (splitters[0], 100.0) })
+            {
+                var c = sp.TranslatePoint(new Point(2, 100), win).Value;
+                win.MouseMove(c); win.MouseDown(c, MouseButton.Left);
+                for (int i = 1; i <= 5; i++) win.MouseMove(c + new Point(dx * i / 5, 0));
+                win.MouseUp(c + new Point(dx, 0), MouseButton.Left);
+                Dump("drag " + splitters.IndexOf(sp) + " by " + dx);
+            }
+            // canvas|A: only A changes; A|B: their sum stays (GridSplitter changed A and the canvas instead)
+            Assert.Equal("0;430:A*1;330:B*1", d.Serialize());
+            win.Close();
+        }
+
+        [AvaloniaFact]
         public void PanesDockIndependently()
         {
             var d = new SideDock(new global::Avalonia.Controls.Border(), null, false, ("A", new global::Avalonia.Controls.Border()), ("B", new global::Avalonia.Controls.Border()));

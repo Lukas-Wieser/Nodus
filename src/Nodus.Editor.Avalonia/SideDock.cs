@@ -264,6 +264,51 @@ namespace Nodus.Editor.Avalonia
             return s;
         }
 
+        /// <summary>
+        /// Splitter between two columns (GridSplitter resized the wrong columns when two panes sit side by side). Next to the
+        /// canvas only the pane column changes (the canvas takes the rest); between two pane columns their sum stays the same.
+        /// </summary>
+        private Control ColumnSplitter(int index)
+        {
+            var s = new Border { Width = 5, Background = EditorTheme.WidgetBack, Cursor = new global::Avalonia.Input.Cursor(global::Avalonia.Input.StandardCursorType.SizeWestEast) };
+            double startX = 0, wl = 0, wr = 0;
+            bool drag = false;
+            ColumnDefinition L() => ColumnDefinitions[index - 1];
+            ColumnDefinition R() => ColumnDefinitions[index + 1];
+            s.PointerPressed += (o, e) =>
+            {
+                if (!e.GetCurrentPoint(s).Properties.IsLeftButtonPressed) return;
+                drag = true; startX = e.GetPosition(this).X;
+                wl = L().ActualWidth; wr = R().ActualWidth;
+                e.Pointer.Capture(s); e.Handled = true;
+            };
+            s.PointerMoved += (o, e) =>
+            {
+                if (!drag) return;
+                double dx = e.GetPosition(this).X - startX;
+                var l = L(); var r = R();
+                if (l.Width.IsStar)
+                    r.Width = new GridLength(Math.Max(r.MinWidth, Math.Min(wr - dx, wr + wl - l.MinWidth)));
+                else if (r.Width.IsStar)
+                    l.Width = new GridLength(Math.Max(l.MinWidth, Math.Min(wl + dx, wl + wr - r.MinWidth)));
+                else
+                {
+                    dx = Math.Max(l.MinWidth - wl, Math.Min(dx, wr - r.MinWidth));
+                    l.Width = new GridLength(wl + dx); r.Width = new GridLength(wr - dx);
+                }
+                e.Handled = true;
+            };
+            void End(object o, global::Avalonia.Input.PointerEventArgs e)
+            {
+                if (!drag) return;
+                drag = false; e.Pointer.Capture(null);
+                RememberSizes(); LayoutChanged?.Invoke();
+            }
+            s.PointerReleased += End;
+            s.PointerCaptureLost += (o, e) => { if (drag) { drag = false; RememberSizes(); LayoutChanged?.Invoke(); } };
+            return s;
+        }
+
         private void Relayout(bool notify = true)
         {
             foreach (var p in _panes.Where(p => !p.IsFloating)) Detach(p.Root);
@@ -296,7 +341,7 @@ namespace Nodus.Editor.Avalonia
             void AddSplitter()
             {
                 ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-                var s = Splitter(false);
+                var s = ColumnSplitter(ColumnDefinitions.Count - 1);
                 SetColumn(s, ColumnDefinitions.Count - 1);
                 Children.Add(s);
             }
