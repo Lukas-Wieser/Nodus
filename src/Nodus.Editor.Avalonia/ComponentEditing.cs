@@ -341,10 +341,17 @@ namespace Nodus.Editor.Avalonia
             DockPanel.SetDock(ribbon, Dock.Top); dock.Children.Add(ribbon);
             DockPanel.SetDock(hint, Dock.Top); dock.Children.Add(hint);
             DockPanel.SetDock(_status, Dock.Bottom); dock.Children.Add(_status);
-            var preview3d = new PreviewView(_canvas) { Width = 380 };
-            DockPanel.SetDock(preview3d, Dock.Right); dock.Children.Add(preview3d);
-            dock.Children.Add(_canvas);
+            // 3D preview and Info panel dock like in the main window (own layout)
+            var preview3d = new PreviewView(_canvas);
+            var info = new InspectorPanel();
+            var panes = new SideDock(_canvas, AvaloniaEditor.ReadSetting("componentPanelLayout"), false, ("3D preview", preview3d), ("Info", info));
+            panes.LayoutChanged += () => AvaloniaEditor.WriteSetting("componentPanelLayout", panes.Serialize());
+            dock.Children.Add(panes);
             Content = dock;
+            _canvas.SelectionChanged += (s, e) => info.Update(_canvas);
+            _canvas.Solved += (s, e) => info.Update(_canvas);
+            info.Update(_canvas);
+            Closing += (s, e) => { foreach (var p in panes.Panes.Where(p => p.IsFloating).ToList()) panes.DockPane(p); };
 
             _canvas.AddNodeRequested += p => Dialogs.AddNode(this, _canvas, p);
             _canvas.EditTextRequested += (t, txt, apply) => _ = Dialogs.EditText(this, t, txt, apply);

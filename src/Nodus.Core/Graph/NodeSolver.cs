@@ -46,6 +46,8 @@ namespace Nodus.Core.Graph
             var sw = Stopwatch.StartNew();
             node.ClearMessages();
             var results = node.Outputs.Select(_ => new DataTree()).ToArray();
+            bool cancelled = false;
+            node.IsExpired = false;     // set again when the user changes the node while it waits for the host
 
             try
             {
@@ -84,6 +86,11 @@ namespace Nodus.Core.Graph
                     node.InvokeAfterSolve();
                 }
             }
+            catch (SolveCancelledException)
+            {
+                cancelled = true;     // the node stays expired and is solved again by the next solution
+                throw;
+            }
             catch (Exception ex)
             {
                 node.AddMessage(MessageLevel.Error, ex.Message);
@@ -95,7 +102,8 @@ namespace Nodus.Core.Graph
                     : node.Messages.Any(m => m.Level == MessageLevel.Error) ? NodeState.Error
                     : node.Messages.Any(m => m.Level == MessageLevel.Warning) ? NodeState.Warning
                     : NodeState.Ok;
-                node.IsExpired = false;
+                // stays expired when cancelled, or when changed meanwhile (that change cancelled the solution and solves again)
+                node.IsExpired = cancelled || (node.IsExpired && SolveControl.CancelRequested);
                 node.LastSolveTime = sw.Elapsed;
                 node.RaiseSolved();
             }

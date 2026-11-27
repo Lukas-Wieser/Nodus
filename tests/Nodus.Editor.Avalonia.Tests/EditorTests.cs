@@ -329,6 +329,17 @@ namespace Nodus.Editor.Avalonia.Tests
             owner.Close();
         }
 
+        [Fact]
+        public void PaletteStartsAtTheCurrentColour()
+        {
+            foreach (var hex in new[] { "#2A3B4C", "#F2EFE6", "#808080", "#FF0000", "#123456" })
+            {
+                var c = global::Avalonia.Media.Color.Parse(hex);
+                var (h, s, l) = ColorPalette.ToHsl(c);
+                Assert.Equal(hex, ColorPalette.Hex(ColorPalette.FromHsl(h, s, l)));
+            }
+        }
+
         [AvaloniaFact]
         public void PanesDockIndependently()
         {

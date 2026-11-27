@@ -166,18 +166,73 @@ namespace Nodus.Editor.Avalonia
         public void RequestSolve()
         {
             if (!AutoSolve) { InvalidateVisual(); return; }
+            if (IsSolving)
+            {
+                // a change while the solution waits for the host: stop it at the next command, then solve again
+                _solveAgain = true;
+                SolveControl.CancelRequested = true;
+                return;
+            }
+            // slow graphs (host commands): wait for the end of a slider drag or typing instead of solving every step
+            _solveTimer.Interval = TimeSpan.FromMilliseconds(LastReport != null && LastReport.Duration.TotalMilliseconds > 300 ? 300 : 30);
             _solveTimer.Stop();
             _solveTimer.Start();
+        }
+
+        /// <summary>A solution is running (the window stays usable while it waits for the host program).</summary>
+        public bool IsSolving { get; private set; }
+        public DateTime SolveStarted { get; private set; }
+        /// <summary>The last solution was stopped before all nodes were solved.</summary>
+        public bool LastSolveCancelled { get; private set; }
+        private bool _solveAgain;
+
+        /// <summary>Stops the running solution after the current host command; the nodes not reached stay unsolved.</summary>
+        public void CancelSolve()
+        {
+            if (!IsSolving) return;
+            _solveAgain = false;
+            SolveControl.CancelRequested = true;
         }
 
         public SolveReport SolveNow()
         {
             if (SolveDisabled) { InvalidateVisual(); return LastReport; }
-            try { LastReport = Graph.Solve(); }
+            if (IsSolving) { _solveAgain = true; SolveControl.CancelRequested = true; return LastReport; }
+            IsSolving = true;
+            SolveStarted = DateTime.UtcNow;
+            LastSolveCancelled = false;
+            _solveAgain = false;
+            var graph = Graph;
+            try { LastReport = graph.Solve(); }
+            catch (SolveCancelledException) { LastSolveCancelled = true; }
             catch (Exception ex) { LastReport = null; Console.Error.WriteLine("Solve failed: " + ex); }
+            finally { IsSolving = false; }
             InvalidateVisual();
             Solved?.Invoke(this, EventArgs.Empty);
+            if (_solveAgain || graph != Graph) { _solveAgain = false; _solveTimer.Stop(); _solveTimer.Start(); }
             return LastReport;
+        }
+
+        static GraphCanvas()
+        {
+            SolveControl.Wait = WaitResponsive;
+        }
+
+        /// <summary>
+        /// Runs slow work (a host command) on a worker thread; meanwhile the UI thread keeps handling input and drawing,
+        /// so the user can pan, edit or cancel. Changes made meanwhile cancel the solution (see <see cref="RequestSolve"/>).
+        /// </summary>
+        private static object WaitResponsive(Func<object> work)
+        {
+            if (!Dispatcher.UIThread.CheckAccess()) return work();
+            var task = System.Threading.Tasks.Task.Run(work);
+            if (!((IAsyncResult)task).AsyncWaitHandle.WaitOne(40))
+            {
+                var frame = new DispatcherFrame();
+                task.ContinueWith(_ => Dispatcher.UIThread.Post(() => frame.Continue = false, DispatcherPriority.Send));
+                Dispatcher.UIThread.PushFrame(frame);
+            }
+            return task.GetAwaiter().GetResult();
         }
 
         public SolveReport Recompute()
