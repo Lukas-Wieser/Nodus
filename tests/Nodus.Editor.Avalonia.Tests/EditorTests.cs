@@ -252,6 +252,8 @@ namespace Nodus.Editor.Avalonia.Tests
             foreach (var n in canvas.Graph.Nodes.Where(n => n.Inputs.Any(i => i.Name == "Run"))) n.Inputs.First(i => i.Name == "Run").PersistentData = Nodus.Core.Data.DataTree.FromItem(false);
             canvas.SolveNow();
             var view = win.GetVisualDescendants().OfType<PreviewView>().Single();
+            Assert.False(view.ShowPoints);                     // off by default
+            view.ShowPoints = true;
             view.Collect(true);
             Assert.True(view.Surface.ItemCount >= 10, "items: " + view.Surface.ItemCount);   // 5 foot points + 5 head points
             for (int i = 0; i < 50 && view.Surface.Frames == 0; i++) { System.Threading.Thread.Sleep(20); global::Avalonia.Threading.Dispatcher.UIThread.RunJobs(); }

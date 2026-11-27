@@ -26,6 +26,8 @@ namespace Nodus.Editor.Avalonia
         private bool _pending;
 
         public PreviewSurface Surface => _view;
+        /// <summary>Points checkbox (off by default).</summary>
+        public bool ShowPoints { get => _points.IsChecked == true; set => _points.IsChecked = value; }
 
         public PreviewView(GraphCanvas canvas)
         {
