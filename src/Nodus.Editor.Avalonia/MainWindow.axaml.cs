@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -27,16 +28,12 @@ using Nodus.Scripting;
 
 namespace Nodus.Editor.Avalonia
 {
-    /// <summary>Main window of the cross-platform editor: menu, node canvas, inspector, status bar.</summary>
-    public sealed class MainWindow : Window
+    /// <summary>Main window of the cross-platform editor: menu, node canvas, inspector, status bar (layout: MainWindow.axaml).</summary>
+    public partial class MainWindow : Window
     {
         private readonly GraphCanvas _canvas = new GraphCanvas();
-        private readonly TextBlock _status = new TextBlock { Margin = new Thickness(8, 3), Foreground = EditorTheme.TextDim, VerticalAlignment = VerticalAlignment.Center };
-        private readonly TextBlock _host = new TextBlock { Margin = new Thickness(8, 3), VerticalAlignment = VerticalAlignment.Center };
         private readonly InspectorPanel _inspector = new InspectorPanel();
-        private MenuItem _autoSolveItem;
-        private NodeRibbon _ribbon;
-        public NodeRibbon Ribbon => _ribbon;
+        public NodeRibbon Ribbon => RibbonBar;
         private PreviewView _preview;
         private SideDock _dock;
         public SideDock SidePanels => _dock;
@@ -46,73 +43,53 @@ namespace Nodus.Editor.Avalonia
 
         public MainWindow()
         {
-            Width = 1280; Height = 800;
-            Icon = AvaloniaEditor.Icon();
-            Background = EditorTheme.Panel;
+            DesignData.EnsureLibraries();
+            InitializeComponent();
 
-            var dock = new DockPanel();
-            var menu = BuildMenu();
-            DockPanel.SetDock(menu, Dock.Top);
-            dock.Children.Add(menu);
-            _ribbon = new NodeRibbon(_canvas);
-            DockPanel.SetDock(_ribbon, Dock.Top);
-            dock.Children.Add(_ribbon);
-
-            var statusBar = new DockPanel { Background = EditorTheme.WidgetBack };
-            DockPanel.SetDock(_host, Dock.Right);
-            statusBar.Children.Add(_host);
-            // running solution: elapsed time and a cancel button (the window stays usable while the host program works)
-            var cancel = new Button { Content = "Cancel", FontSize = 11, Padding = new Thickness(8, 0), Height = 20, MinHeight = 0, IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
-            ToolTip.SetTip(cancel, "Stop the solution after the current command (Esc). F5 solves again.");
-            cancel.Click += (s, e) => _canvas.CancelSolve();
-            DockPanel.SetDock(cancel, Dock.Left);
-            statusBar.Children.Add(cancel);
-            statusBar.Children.Add(_status);
             var solveWatch = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             solveWatch.Tick += (s, e) =>
             {
                 var secs = (DateTime.UtcNow - _canvas.SolveStarted).TotalSeconds;
                 bool show = _canvas.IsSolving && secs > 0.5;
-                cancel.IsVisible = show;
-                if (show) _status.Text = $"Solving… {secs:0} s";
+                CancelButton.IsVisible = show;
+                if (show) StatusText.Text = $"Solving… {secs:0} s";
             };
             solveWatch.Start();
-            DockPanel.SetDock(statusBar, Dock.Bottom);
-            dock.Children.Add(statusBar);
 
             // 3D preview above the inspector in a side column (left or right, resizable); each can float in its own window
             _preview = new PreviewView(_canvas);
             _dock = new SideDock(_canvas, AvaloniaEditor.ReadSetting("panelLayout"), AvaloniaEditor.ReadSetting("sidePanel") == "left", ("3D preview", _preview), ("Info", _inspector));
             _dock.LayoutChanged += () => AvaloniaEditor.WriteSetting("panelLayout", _dock.Serialize());
-            dock.Children.Add(_dock);
-            Content = dock;
             AddHandler(KeyDownEvent, (s, e) => { if (e.Key == Key.Escape && _canvas.IsSolving) { _canvas.CancelSolve(); e.Handled = true; } }, global::Avalonia.Interactivity.RoutingStrategies.Tunnel);
             KeyDown += (s, e) =>
             {
-                if (e.Key == Key.F && e.KeyModifiers == KeyModifiers.Control) { _ribbon.IsVisible = true; _ribbon.FocusSearch(); e.Handled = true; }
+                if (e.Key == Key.F && e.KeyModifiers == KeyModifiers.Control) { RibbonBar.IsVisible = true; RibbonBar.FocusSearch(); e.Handled = true; }
             };
+
+            _canvas.UndoChanged += (s, e) => { UndoItem.IsEnabled = _canvas.CanUndo; RedoItem.IsEnabled = _canvas.CanRedo; };
+            ColorSettings.Changed += SyncColorModes;
+            Setup();
 
             _canvas.SelectionChanged += (s, e) => UpdateInspector();
             _canvas.Solved += (s, e) =>
             {
-                _status.Text = _canvas.LastSolveCancelled ? "Solution cancelled – not all nodes are solved. F5 solves again." : _canvas.LastReport?.ToString() ?? "Solve failed";
+                StatusText.Text = _canvas.LastSolveCancelled ? "Solution cancelled – not all nodes are solved. F5 solves again." : _canvas.LastReport?.ToString() ?? "Solve failed";
                 UpdateInspector();
             };
             _canvas.DirtyChanged += (s, e) => UpdateTitle();
             _canvas.AddNodeRequested += p => ShowAddNode(p);
             _canvas.EditTextRequested += (title, text, apply) => _ = EditText(title, text, apply);
-            _canvas.StatusMessage += m => _status.Text = m;
+            _canvas.StatusMessage += m => StatusText.Text = m;
             _canvas.ComponentEditRequested += cn => _ = ComponentEditing.Edit(this, _canvas, cn);
             try
             {
                 var errors = ComponentFolders.Load();
-                if (errors.Count > 0) _status.Text = "Custom node warnings: " + string.Join(" | ", errors);
+                if (errors.Count > 0) StatusText.Text = "Custom node warnings: " + string.Join(" | ", errors);
             }
-            catch (Exception ex) { _status.Text = "Custom nodes not loaded: " + ex.Message; }
+            catch (Exception ex) { StatusText.Text = "Custom nodes not loaded: " + ex.Message; }
             Closing += OnClosing;
             KeyDown += OnKey;
 
-            UpdateTitle();
             UpdateInspector();
             var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
             timer.Tick += (s, e) => UpdateHostStatus();
@@ -120,104 +97,96 @@ namespace Nodus.Editor.Avalonia
             Opened += (s, e) => { UpdateHostStatus(); _canvas.Focus(); };
         }
 
-        // ------------------------------------------------------------------ menu
+        /// <summary>Fills the controls of MainWindow.axaml: canvas and panes, ribbon target, menu state, host menu entries.</summary>
+        private void Setup()
+        {
+            Icon = AvaloniaEditor.Icon();
+            RibbonBar.Canvas = _canvas;
+            if (_dock.Parent is ContentControl old) old.Content = null;
+            MainArea.Content = _dock;
+            SidePanelsItem.IsChecked = _dock.SideVisible;
+            UndoItem.IsEnabled = _canvas.CanUndo;
+            RedoItem.IsEnabled = _canvas.CanRedo;
+            AutoSolveItem.IsChecked = _canvas.AutoSolve;
+            SyncColorModes();
+            AddHostMenu();
+            UpdateTitle();
+        }
 
-        private static MenuItem M(string header, Action a = null, string gesture = null)
+#if HOTAVALONIA_ENABLE
+        /// <summary>Hot reload (Debug): the XAML was loaded again – look up the named controls and fill them again.</summary>
+        [HotAvalonia.AvaloniaHotReload]
+        private void OnHotReload() { InitializeComponent(false); Setup(); }
+#endif
+
+        // ------------------------------------------------------------------ menu (MainWindow.axaml)
+
+        private void OnNew(object sender, RoutedEventArgs e) => _ = New();
+        private void OnOpen(object sender, RoutedEventArgs e) => _ = Open();
+        private void OnSave(object sender, RoutedEventArgs e) => _ = Save(false);
+        private void OnSaveAs(object sender, RoutedEventArgs e) => _ = Save(true);
+        private void OnImportGh(object sender, RoutedEventArgs e) => _ = ImportGh();
+        private void OnExit(object sender, RoutedEventArgs e) => Close();
+
+        private void OnUndo(object sender, RoutedEventArgs e) => _canvas.Undo();
+        private void OnRedo(object sender, RoutedEventArgs e) => _canvas.Redo();
+        private void OnAddNode(object sender, RoutedEventArgs e) => ShowAddNode(_canvas.ScreenCenterWorld);
+        private void OnCopy(object sender, RoutedEventArgs e) => _canvas.Copy();
+        private void OnPaste(object sender, RoutedEventArgs e) => _canvas.Paste();
+        private void OnDuplicate(object sender, RoutedEventArgs e) => _canvas.Duplicate();
+        private void OnDelete(object sender, RoutedEventArgs e) => _canvas.DeleteSelection();
+        private void OnSelectAll(object sender, RoutedEventArgs e) => _canvas.SetSelection(_canvas.Graph.Nodes.ToArray());
+        private void OnToggleEnabled(object sender, RoutedEventArgs e) => _canvas.SetEnabled(_canvas.Selection.ToList(), _canvas.Selection.Any(n => !n.Enabled));
+        private void OnTogglePreview(object sender, RoutedEventArgs e) => _canvas.SetPreview(_canvas.Selection.ToList(), _canvas.Selection.Any(n => !n.Preview));
+        private void OnGroup(object sender, RoutedEventArgs e) => _canvas.GroupSelection();
+        private void OnCreateCustomNode(object sender, RoutedEventArgs e) => _ = ComponentEditing.CreateFromSelection(this, _canvas);
+        private void OnEditCustomNode(object sender, RoutedEventArgs e) { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _ = ComponentEditing.Edit(this, _canvas, cn); }
+        private void OnUnpackCustomNode(object sender, RoutedEventArgs e) { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _canvas.Unpack(cn); }
+        private void OnExportCustomNode(object sender, RoutedEventArgs e) { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _ = ComponentEditing.Export(this, cn.Definition); }
+        private void OnEditScript(object sender, RoutedEventArgs e) { if (_canvas.Selection.FirstOrDefault() is ScriptNode sn) _canvas.EditScript(sn); }
+
+        private void OnZoomToFit(object sender, RoutedEventArgs e) => _canvas.ZoomToFit();
+        private void OnToggleSide(object sender, RoutedEventArgs e) { ToggleSide(); SidePanelsItem.IsChecked = _dock.SideVisible; }
+        private void OnFloatPreview(object sender, RoutedEventArgs e) => _dock.FloatPane(_dock.Panes[0]);
+        private void OnFloatInfo(object sender, RoutedEventArgs e) => _dock.FloatPane(_dock.Panes[1]);
+        private void OnResetLayout(object sender, RoutedEventArgs e) => _dock.ResetLayout();
+        private void OnToggleRibbon(object sender, RoutedEventArgs e) { RibbonBar.IsVisible = !RibbonBar.IsVisible; RibbonItem.IsChecked = RibbonBar.IsVisible; }
+        private void OnSearchNodes(object sender, RoutedEventArgs e) { RibbonBar.IsVisible = true; RibbonBar.FocusSearch(); }
+        private void OnFit3D(object sender, RoutedEventArgs e) => _preview.Surface.Fit();
+        private void OnColorMode(object sender, RoutedEventArgs e) { if ((sender as MenuItem)?.Tag is string mode) _ = SetColorMode(mode); }
+        private void OnUiSizes(object sender, RoutedEventArgs e) => _ = EditUiSizes();
+
+        private void OnAutoSolve(object sender, RoutedEventArgs e) => SetAutoSolve(!_canvas.AutoSolve);
+        private void OnRecompute(object sender, RoutedEventArgs e) => _canvas.Recompute();
+        private void OnShortcuts(object sender, RoutedEventArgs e) => ShowShortcuts();
+        private void OnCancelSolve(object sender, RoutedEventArgs e) => _canvas.CancelSolve();
+
+        private void SyncColorModes()
+        {
+            DarkModeItem.IsChecked = ColorSettings.Mode == "dark";
+            LightModeItem.IsChecked = ColorSettings.Mode == "light";
+            UserModeItem.IsChecked = ColorSettings.Mode == "user";
+        }
+
+        private static MenuItem M(string header, Action a = null)
         {
             var mi = new MenuItem { Header = header };
             if (a != null) mi.Click += (s, e) => a();
-            if (gesture != null) mi.InputGesture = KeyGesture.Parse(gesture);
             return mi;
         }
 
-        private Menu BuildMenu()
+        /// <summary>Entries of the Solution menu that depend on the host program (run on/off, connection, host commands, host switch).</summary>
+        private void AddHostMenu()
         {
-            var menu = new Menu { Background = EditorTheme.WidgetBack };
-            var file = M("_File");
-            file.Items.Add(M("_New", () => _ = New(), "Ctrl+N"));
-            file.Items.Add(M("_Open…", () => _ = Open(), "Ctrl+O"));
-            file.Items.Add(M("_Save", () => _ = Save(false), "Ctrl+S"));
-            file.Items.Add(M("Save _As…", () => _ = Save(true), "Ctrl+Shift+S"));
-            file.Items.Add(new Separator());
-            file.Items.Add(M("_Import .gh file…", () => _ = ImportGh(), "Ctrl+I"));
-            file.Items.Add(new Separator());
-            file.Items.Add(M("E_xit", Close));
-            menu.Items.Add(file);
-
-            var edit = M("_Edit");
-            var undo = M("_Undo", _canvas.Undo, "Ctrl+Z");
-            var redo = M("_Redo", _canvas.Redo, "Ctrl+Y");
-            undo.IsEnabled = redo.IsEnabled = false;
-            _canvas.UndoChanged += (s, e) => { undo.IsEnabled = _canvas.CanUndo; redo.IsEnabled = _canvas.CanRedo; };
-            edit.Items.Add(undo);
-            edit.Items.Add(redo);
-            edit.Items.Add(new Separator());
-            edit.Items.Add(M("_Add node…", () => ShowAddNode(_canvas.ScreenCenterWorld), "Ctrl+Space"));
-            edit.Items.Add(M("_Copy", _canvas.Copy, "Ctrl+C"));
-            edit.Items.Add(M("_Paste", _canvas.Paste, "Ctrl+V"));
-            edit.Items.Add(M("D_uplicate", _canvas.Duplicate, "Ctrl+D"));
-            edit.Items.Add(M("_Delete", _canvas.DeleteSelection, "Delete"));
-            edit.Items.Add(M("Select _all", () => _canvas.SetSelection(_canvas.Graph.Nodes.ToArray()), "Ctrl+A"));
-            edit.Items.Add(new Separator());
-            edit.Items.Add(M("Enable / _disable selection", () => _canvas.SetEnabled(_canvas.Selection.ToList(), _canvas.Selection.Any(n => !n.Enabled)), "Ctrl+E"));
-            edit.Items.Add(M("_Preview on / off for selection", () => _canvas.SetPreview(_canvas.Selection.ToList(), _canvas.Selection.Any(n => !n.Preview)), "Ctrl+H"));
-            edit.Items.Add(M("_Group selection…", _canvas.GroupSelection, "Ctrl+G"));
-            edit.Items.Add(M("Create _custom node from selection…", () => _ = ComponentEditing.CreateFromSelection(this, _canvas), "Ctrl+Shift+G"));
-            edit.Items.Add(M("_Edit custom node…", () => { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _ = ComponentEditing.Edit(this, _canvas, cn); }));
-            edit.Items.Add(M("Unpack custom node", () => { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _canvas.Unpack(cn); }));
-            edit.Items.Add(M("Export custom node…", () => { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _ = ComponentEditing.Export(this, cn.Definition); }));
-            edit.Items.Add(M("Edit script…", () => { if (_canvas.Selection.FirstOrDefault() is ScriptNode sn) _canvas.EditScript(sn); }));
-            menu.Items.Add(edit);
-
-            var view = M("_View");
-            view.Items.Add(M("_Zoom to fit", _canvas.ZoomToFit, "F"));
-            var show3d = M("_3D preview and inspector", ToggleSide);
-            show3d.ToggleType = MenuItemToggleType.CheckBox;
-            show3d.IsChecked = true;
-            show3d.Click += (s, e) => show3d.IsChecked = _dock.SideVisible;
-            view.Items.Add(show3d);
-            view.Items.Add(M("3D preview in own _window", () => _dock.FloatPane(_dock.Panes[0])));
-            view.Items.Add(M("_Info panel in own window", () => _dock.FloatPane(_dock.Panes[1])));
-            view.Items.Add(M("_Reset panel layout", () => _dock.ResetLayout()));
-            var showRibbon = M("Node _ribbon", () => { _ribbon.IsVisible = !_ribbon.IsVisible; });
-            showRibbon.ToggleType = MenuItemToggleType.CheckBox;
-            showRibbon.IsChecked = true;
-            showRibbon.Click += (s, e) => showRibbon.IsChecked = _ribbon.IsVisible;
-            view.Items.Add(showRibbon);
-            view.Items.Add(M("_Search nodes", () => { _ribbon.IsVisible = true; _ribbon.FocusSearch(); }, "Ctrl+F"));
-            view.Items.Add(M("3D: _fit", () => _preview.Surface.Fit()));
-            view.Items.Add(new Separator());
-            var modes = M("_Colour mode");
-            var modeItems = new List<(MenuItem, string)>();
-            foreach (var (text, mode) in new[] { ("_Dark", "dark"), ("_Light", "light"), ("_Custom colours…", "user") })
-            {
-                var mi = M(text, () => _ = SetColorMode(mode));
-                mi.ToggleType = MenuItemToggleType.Radio;
-                mi.GroupName = "colormode";
-                modes.Items.Add(mi);
-                modeItems.Add((mi, mode));
-            }
-            void SyncModes() { foreach (var (mi, mode) in modeItems) mi.IsChecked = ColorSettings.Mode == mode; }
-            SyncModes();
-            ColorSettings.Changed += SyncModes;
-            view.Items.Add(modes);
-            view.Items.Add(M("_UI sizes (nodes, ribbon)…", () => _ = EditUiSizes()));
-            menu.Items.Add(view);
-
+            var solve = SolutionMenu;
             var hostName = Host.Current.Name;
-            var solve = M("_Solution");
-            _autoSolveItem = M("_Automatic solving", () => SetAutoSolve(!_canvas.AutoSolve));
-            _autoSolveItem.ToggleType = MenuItemToggleType.CheckBox;
-            _autoSolveItem.IsChecked = true;
-            solve.Items.Add(_autoSolveItem);
-            solve.Items.Add(M("_Recompute", () => _canvas.Recompute(), "F5"));
             if (!(Host.Current is NoHostAdapter))
             {
                 solve.Items.Add(new Separator());
                 solve.Items.Add(M($"{hostName}: Run _on for all nodes", () => SetRunAll(true)));
                 solve.Items.Add(M($"{hostName}: Run o_ff for all nodes", () => SetRunAll(false)));
                 solve.Items.Add(M($"_Check {hostName} connection", UpdateHostStatus));
-                solve.Items.Add(M($"{hostName} _diagnostics…", () => { UpdateHostStatus(); _ = Info($"{hostName} diagnostics", _host.Text + "\n\n" + Host.Current.Diagnostics()); }));
+                solve.Items.Add(M($"{hostName} _diagnostics…", () => { UpdateHostStatus(); _ = Info($"{hostName} diagnostics", HostText.Text + "\n\n" + Host.Current.Diagnostics()); }));
                 foreach (var hc in (Host.Current as HostAdapterBase)?.Commands ?? Enumerable.Empty<HostCommand>())
                 {
                     var cmd = hc;
@@ -242,60 +211,9 @@ namespace Nodus.Editor.Avalonia
                 }
                 solve.Items.Add(hostMenu);
             }
-            menu.Items.Add(solve);
-
-            var help = M("_Help");
-            help.Items.Add(M("_Shortcuts", ShowShortcuts));
-            menu.Items.Add(help);
-            return menu;
         }
 
-        private static readonly (string Key, string What)[] Shortcuts =
-        {
-            ("Double click (canvas)", "Add node"),
-            ("Ctrl+Space", "Add node"),
-            ("Ctrl+F", "Search nodes in the ribbon"),
-            ("Drag port → port", "Connect (colour shows whether the types fit)"),
-            ("Shift + drag", "Add a connection"),
-            ("Ctrl + drag", "Remove a connection"),
-            ("Right click (port)", "Set value, disconnect, Collapse / Separate / Compact / Reverse, wires"),
-            ("Right click (node)", "Edit, rename, enable, preview, size, duplicate, delete, node commands"),
-            ("Middle / right drag", "Pan"),
-            ("Mouse wheel", "Zoom"),
-            ("F", "Zoom to fit"),
-            ("F2", "Rename node"),
-            ("Double click (header)", "Rename node"),
-            ("Double click (slider)", "Exact values"),
-            ("Double click (panel)", "Edit text"),
-            ("Double click (script / custom node)", "Open its editor"),
-            ("Ctrl+E", "Enable / disable selected nodes"),
-            ("Ctrl+H", "Preview on / off for selected nodes"),
-            ("Ctrl+G", "Group selection"),
-            ("Ctrl+Shift+G", "Custom node from selection"),
-            ("Ctrl+D", "Duplicate"),
-            ("Del", "Delete selection"),
-            ("Ctrl+Z / Ctrl+Y", "Undo / redo"),
-            ("F5", "Recompute"),
-            ("Ctrl+N / Ctrl+O / Ctrl+S", "New / open / save"),
-            ("Ctrl+I", "Import .gh file"),
-            ("3D: left drag", "Rotate"),
-            ("3D: right drag", "Pan"),
-            ("3D: wheel", "Zoom"),
-        };
-
-        private void ShowShortcuts()
-        {
-            var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*") };
-            for (int i = 0; i < Shortcuts.Length; i++)
-            {
-                grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-                var k = new TextBlock { Text = Shortcuts[i].Key, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 2, 16, 2), FontFamily = new FontFamily("monospace") };
-                var w = new TextBlock { Text = Shortcuts[i].What, Margin = new Thickness(0, 2), TextWrapping = TextWrapping.Wrap };
-                Grid.SetRow(k, i); Grid.SetRow(w, i); Grid.SetColumn(w, 1);
-                grid.Children.Add(k); grid.Children.Add(w);
-            }
-            _ = Dialog("Shortcuts", new ScrollViewer { Content = grid, MaxHeight = 560, Width = 560 }, "OK");
-        }
+        private void ShowShortcuts() => _ = Dialog("Shortcuts", new ShortcutsView(), "OK");
 
         private void OnKey(object sender, KeyEventArgs e)
         {
@@ -314,7 +232,7 @@ namespace Nodus.Editor.Avalonia
         private void SetAutoSolve(bool on)
         {
             _canvas.AutoSolve = on;
-            _autoSolveItem.IsChecked = on;
+            AutoSolveItem.IsChecked = on;
             if (on) _canvas.RequestSolve();
         }
 
@@ -332,7 +250,7 @@ namespace Nodus.Editor.Avalonia
                 changed++;
             }
             if (changed > 0) { _canvas.IsDirty = true; _canvas.RequestSolve(); }
-            _status.Text = $"Run {(on ? "on" : "off")} for {changed} {Host.Current.Name} node(s)" + (wired > 0 ? $", {wired} with a wired Run input unchanged" : "");
+            StatusText.Text = $"Run {(on ? "on" : "off")} for {changed} {Host.Current.Name} node(s)" + (wired > 0 ? $", {wired} with a wired Run input unchanged" : "");
         }
 
         private bool _checking;
@@ -340,7 +258,7 @@ namespace Nodus.Editor.Avalonia
         /// <summary>Connection check off the UI thread (a refused or timing-out connect must not freeze the editor).</summary>
         private void UpdateHostStatus()
         {
-            if (Host.Current is NoHostAdapter) { _host.Text = "no host application"; _host.Foreground = EditorTheme.TextDim; return; }
+            if (Host.Current is NoHostAdapter) { HostText.Text = "no host application"; HostText.Foreground = EditorTheme.TextDim; return; }
             if (_checking) return;
             _checking = true;
             var host = Host.Current;
@@ -353,9 +271,9 @@ namespace Nodus.Editor.Avalonia
                 Dispatcher.UIThread.Post(() =>
                 {
                     _checking = false;
-                    _host.Text = $"{host.Name}: " + (ok ? detail : "not connected");
-                    _host.Foreground = ok ? EditorTheme.PortOut : EditorTheme.Warning;
-                    ToolTip.SetTip(_host, ok ? null : detail);
+                    HostText.Text = $"{host.Name}: " + (ok ? detail : "not connected");
+                    HostText.Foreground = ok ? EditorTheme.PortOut : EditorTheme.Warning;
+                    ToolTip.SetTip(HostText, ok ? null : detail);
                 });
             });
         }
@@ -379,7 +297,7 @@ namespace Nodus.Editor.Avalonia
 
         // ------------------------------------------------------------------ dialogs
 
-        private void ShowAddNode(Point world) => Dialogs.AddNode(this, _canvas, world, s => _status.Text = s);
+        private void ShowAddNode(Point world) => Dialogs.AddNode(this, _canvas, world, s => StatusText.Text = s);
         private Task EditText(string title, string text, Action<string> apply) => Dialogs.EditText(this, title, text, apply);
         private Task<int> Info(string title, string text) => Dialogs.Info(this, title, text);
         private Task<bool> Ask(string title, string text, string yes = "Yes", string no = "No") => Dialogs.Ask(this, title, text, yes, no);
@@ -417,89 +335,46 @@ namespace Nodus.Editor.Avalonia
         private async Task SetColorMode(string mode)
         {
             if (mode != "user") { ColorSettings.Set(mode); RefreshColors(); return; }
-            var canvas = new TextBox { Text = ColorSettings.UserCanvas, Width = 120 };
-            var node = new TextBox { Text = ColorSettings.UserNode, Width = 120 };
-            var ribbon = new TextBox { Text = ColorSettings.UserRibbon, Width = 120, Watermark = "= canvas" };
-            Border Swatch(TextBox box)
-            {
-                var sw = new Border { Width = 24, Height = 24, CornerRadius = new CornerRadius(3), BorderBrush = EditorTheme.NodeBorder, BorderThickness = new Thickness(1) };
-                void Upd() => sw.Background = EditorTheme.TryColor(box.Text, out var c) ? new SolidColorBrush(c) : null;
-                box.TextChanged += (s, e) => Upd();
-                Upd();
-                return sw;
-            }
-            var presets = new WrapPanel { Width = 340 };
-            foreach (var (c, n) in new[] { ("#2A3B4C", "#34495E"), ("#1E2A1E", "#2E3B2E"), ("#3B2A2A", "#4A3535"), ("#F2EFE6", "#FFFFFF"), ("#DCE6F0", "#F5F8FB"), ("#303030", "#E0E0E0") })
-            {
-                var b = new Button { Width = 50, Height = 26, Margin = new Thickness(0, 0, 6, 6), Padding = new Thickness(0),
-                    Content = new Border { Background = EditorTheme.B(c), Child = new Border { Background = EditorTheme.B(n), Width = 20, Height = 12, CornerRadius = new CornerRadius(2) } } };
-                b.Click += (s, e) => { canvas.Text = c; node.Text = n; };
-                presets.Children.Add(b);
-            }
-            StackPanel Row(string label, TextBox box) => new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { new TextBlock { Text = label, Width = 110, VerticalAlignment = VerticalAlignment.Center }, box, Swatch(box), ColorPalette.Button(box) } };
-            var content = new StackPanel { Spacing = 8, Children = {
-                new TextBlock { Text = "Pick a colour from the palette (▾) or type #RRGGBB. The menus switch to light when the canvas colour is light." },
-                Row("Canvas", canvas), Row("Node body", node), Row("Ribbon", ribbon),
-                new TextBlock { Text = "Ribbon empty = same as the canvas.", FontSize = 11, Foreground = EditorTheme.TextDim }, new TextBlock { Text = "Presets", Margin = new Thickness(0, 6, 0, 0) }, presets } };
+            var view = new CustomColorsView(ColorSettings.UserCanvas, ColorSettings.UserNode, ColorSettings.UserRibbon);
             // live: every valid colour shows at once; Cancel goes back to the colours from before
             var old = (ColorSettings.Mode, ColorSettings.UserCanvas, ColorSettings.UserNode, ColorSettings.UserRibbon);
             void Live()
             {
-                var r = (ribbon.Text ?? "").Trim();
-                if (!EditorTheme.TryColor(canvas.Text, out _) || !EditorTheme.TryColor(node.Text, out _) || (r.Length > 0 && !EditorTheme.TryColor(r, out _))) return;
-                ColorSettings.Preview("user", canvas.Text.Trim(), node.Text.Trim(), r);
+                if (!view.IsValid) return;
+                ColorSettings.Preview("user", view.CanvasColor, view.NodeColor, view.RibbonColor);
                 RefreshColors();
             }
-            canvas.TextChanged += (s, e) => Live();
-            node.TextChanged += (s, e) => Live();
-            ribbon.TextChanged += (s, e) => Live();
+            view.ColorsChanged += Live;
             Live();
-            if (await Dialogs.Dialog(this, "Nodus – custom colours", content, new[] { "OK", "Cancel" }) != 0)
+            if (await Dialogs.Dialog(this, "Nodus – custom colours", view, new[] { "OK", "Cancel" }) != 0)
             {
                 ColorSettings.Preview(old.Item1, old.Item2, old.Item3, old.Item4);
                 RefreshColors();
                 return;
             }
-            var rib = (ribbon.Text ?? "").Trim();
-            if (!EditorTheme.TryColor(canvas.Text, out _) || !EditorTheme.TryColor(node.Text, out _) || (rib.Length > 0 && !EditorTheme.TryColor(rib, out _))) { await Info("Nodus", "Colours not understood – use #RRGGBB."); return; }
-            ColorSettings.Set("user", canvas.Text.Trim(), node.Text.Trim(), rib);
+            if (!view.IsValid) { await Info("Nodus", "Colours not understood – use #RRGGBB."); return; }
+            ColorSettings.Set("user", view.CanvasColor, view.NodeColor, view.RibbonColor);
             RefreshColors();
         }
 
         /// <summary>Node size (%), ribbon text size and ribbon icon size; stored in user-settings.json.</summary>
         private async Task EditUiSizes()
         {
-            NumericUpDown Num(double v, double min, double max, double step, string fmt) =>
-                new NumericUpDown { Value = (decimal)v, Minimum = (decimal)min, Maximum = (decimal)max, Increment = (decimal)step, FormatString = fmt, Width = 140 };
-            var nodes = Num(UiSettings.NodeScale * 100, 60, 250, 5, "0");
-            var font = Num(UiSettings.RibbonFontSize, 8, 24, 0.5, "0.#");
-            var icon = Num(UiSettings.RibbonIconSize, 10, 48, 1, "0");
-            var hfont = Num(UiSettings.HeaderFontSize, 8, 24, 0.5, "0.#");
-            var hicon = Num(UiSettings.HeaderIconSize, 10, 40, 1, "0");
-            StackPanel Row(string label, Control c, string unit) => new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = {
-                new TextBlock { Text = label, Width = 130, VerticalAlignment = VerticalAlignment.Center }, c, new TextBlock { Text = unit, VerticalAlignment = VerticalAlignment.Center, Foreground = EditorTheme.TextDim } } };
-            var reset = new Button { Content = "Defaults" };
-            reset.Click += (s, e) => { nodes.Value = (decimal)(UiSettings.DefaultNodeScale * 100); font.Value = (decimal)UiSettings.DefaultRibbonFont; icon.Value = (decimal)UiSettings.DefaultRibbonIcon;
-                hfont.Value = (decimal)UiSettings.DefaultHeaderFont; hicon.Value = (decimal)UiSettings.DefaultHeaderIcon; };
-            var content = new StackPanel { Spacing = 8, Children = {
-                Row("Node size", nodes, "%  (text, ports, widgets; positions stay)"),
-                Row("Node header text", hfont, "pt  (× node size)"), Row("Node header icons", hicon, "px  (× node size)"), Row("Ribbon text", font, "pt"), Row("Ribbon icons", icon, "px"), reset } };
+            var view = new UiSizesView();
             // live: changes show at once; Cancel goes back to the sizes from before
             var old = (UiSettings.NodeScale, UiSettings.RibbonFontSize, UiSettings.RibbonIconSize, UiSettings.HeaderFontSize, UiSettings.HeaderIconSize);
-            void Live()
+            view.SizesChanged += () =>
             {
-                UiSettings.Preview((double)(nodes.Value ?? 115) / 100.0, (double)(font.Value ?? 12.5m), (double)(icon.Value ?? 18), (double)(hfont.Value ?? 12), (double)(hicon.Value ?? 16));
+                UiSettings.Preview(view.NodeScale, view.RibbonFont, view.RibbonIcon, view.HeaderFont, view.HeaderIcon);
                 _canvas.InvalidateVisual();
-            }
-            foreach (var n in new[] { nodes, font, icon, hfont, hicon }) n.ValueChanged += (s, e) => Live();
-            if (await Dialog("Nodus – UI sizes", content, "OK", "Cancel") != 0)
+            };
+            if (await Dialog("Nodus – UI sizes", view, "OK", "Cancel") != 0)
             {
                 UiSettings.Preview(old.Item1, old.Item2, old.Item3, old.Item4, old.Item5);
                 _canvas.InvalidateVisual();
                 return;
             }
-            UiSettings.Set((double)(nodes.Value ?? 115) / 100.0, (double)(font.Value ?? 12.5m), (double)(icon.Value ?? 18),
-                (double)(hfont.Value ?? 12), (double)(hicon.Value ?? 16));
+            UiSettings.Set(view.NodeScale, view.RibbonFont, view.RibbonIcon, view.HeaderFont, view.HeaderIcon);
             _canvas.InvalidateVisual();
         }
 
@@ -540,7 +415,7 @@ namespace Nodus.Editor.Avalonia
                         $"Custom nodes: {r.ClusterDefinitions} definitions, {r.ClusterInstances} instances\nPlaceholders: {r.Placeholders}, problems: {r.Problems}\n\n" +
                         $"Save the import report next to the .gh file?\n({Path.GetFileName(report)})"))
                     File.WriteAllText(report, r.Report, new System.Text.UTF8Encoding(false));
-                _status.Text = $"Imported {Path.GetFileName(path)} – save it as .nodus (Ctrl+S).";
+                StatusText.Text = $"Imported {Path.GetFileName(path)} – save it as .nodus (Ctrl+S).";
             }
             catch (Exception ex) { await Info("Import failed", ex.Message); }
         }
@@ -561,7 +436,7 @@ namespace Nodus.Editor.Avalonia
                         $"This file creates or changes objects in {Host.Current.Name} ({writers} node(s) with Run on).\n\nSolve it now?\n\n" +
                         "No = open with automatic solving switched off; press F5 or switch it on (Solution menu) to create the objects.");
                     SetAutoSolve(run);
-                    if (!run) _status.Text = $"Automatic solving is off – nothing was created in {Host.Current.Name}. F5 = solve now.";
+                    if (!run) StatusText.Text = $"Automatic solving is off – nothing was created in {Host.Current.Name}. F5 = solve now.";
                 }
                 _canvas.LoadGraph(res.Graph);
                 if (!showWarnings) foreach (var w in res.Warnings.Distinct()) Console.Error.WriteLine("warning: " + w);
@@ -606,7 +481,7 @@ namespace Nodus.Editor.Avalonia
                 _file = path;
                 _canvas.IsDirty = false;
                 UpdateTitle();
-                _status.Text = "Saved " + path;
+                StatusText.Text = "Saved " + path;
                 return true;
             }
             catch (Exception ex) { await Info("Save failed", ex.Message); return false; }

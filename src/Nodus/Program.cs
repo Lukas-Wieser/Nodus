@@ -20,6 +20,9 @@ namespace NodusApp
         [STAThread]
         public static int Main(string[] args) => AvaloniaEditor.Run(args, Hosts());
 
+        /// <summary>Used by the XAML designer (Visual Studio / Rider previewer) to show the editor windows.</summary>
+        public static global::Avalonia.AppBuilder BuildAvaloniaApp() => AvaloniaEditor.BuildApp();
+
         public static List<HostOption> Hosts()
         {
             var list = new List<HostOption>();

@@ -1,0 +1,31 @@
+<!--
+  Copyright (c) 2026 Lukas Wieser
+  SPDX-License-Identifier: MPL-2.0
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!-- Help > Shortcuts: key on the left, what it does on the right (the list is in ShortcutsView.axaml.cs). -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Nodus.Editor.Avalonia"
+             x:Class="Nodus.Editor.Avalonia.ShortcutsView"
+             x:DataType="local:ShortcutsView">
+  <ScrollViewer MaxHeight="560" Width="560">
+    <ItemsControl ItemsSource="{Binding Items}" Grid.IsSharedSizeScope="True">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="local:Shortcut">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" SharedSizeGroup="key" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding Key}" FontWeight="SemiBold" FontFamily="monospace" Margin="0,2,16,2" />
+            <TextBlock Grid.Column="1" Text="{Binding What}" Margin="0,2" TextWrapping="Wrap" />
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </ScrollViewer>
+</UserControl>

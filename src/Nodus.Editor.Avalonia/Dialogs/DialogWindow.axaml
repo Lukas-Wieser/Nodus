@@ -1,0 +1,20 @@
+<!--
+  Copyright (c) 2026 Lukas Wieser
+  SPDX-License-Identifier: MPL-2.0
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!-- Generic modal dialog (Dialogs.Dialog / Info / Ask / EditText): content on top, buttons right-aligned below. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Nodus.Editor.Avalonia.DialogWindow"
+        Title="Nodus" SizeToContent="WidthAndHeight" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="12" Spacing="10">
+    <ContentControl x:Name="Body" />
+    <!-- buttons are added by code (text and count differ per dialog) -->
+    <StackPanel x:Name="ButtonBar" Classes="dialogButtons" />
+  </StackPanel>
+</Window>

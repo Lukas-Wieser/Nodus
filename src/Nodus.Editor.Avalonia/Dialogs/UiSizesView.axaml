@@ -1,0 +1,60 @@
+<!--
+  Copyright (c) 2026 Lukas Wieser
+  SPDX-License-Identifier: MPL-2.0
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!-- View > UI sizes: node size, node header text / icons, ribbon text / icons (changes show at once). -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Nodus.Editor.Avalonia.UiSizesView">
+  <UserControl.Styles>
+    <Style Selector="StackPanel.sizeRow">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Spacing" Value="8" />
+    </Style>
+    <Style Selector="StackPanel.sizeRow > TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.sizeRow > TextBlock.label">
+      <Setter Property="Width" Value="130" />
+    </Style>
+    <Style Selector="StackPanel.sizeRow > TextBlock.unit">
+      <Setter Property="Foreground" Value="{DynamicResource Nodus.TextDim}" />
+    </Style>
+    <Style Selector="NumericUpDown">
+      <Setter Property="Width" Value="140" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="8">
+    <StackPanel Classes="sizeRow">
+      <TextBlock Classes="label" Text="Node size" />
+      <NumericUpDown x:Name="NodeScaleBox" Minimum="60" Maximum="250" Increment="5" FormatString="0" />
+      <TextBlock Classes="unit" Text="%  (text, ports, widgets; positions stay)" />
+    </StackPanel>
+    <StackPanel Classes="sizeRow">
+      <TextBlock Classes="label" Text="Node header text" />
+      <NumericUpDown x:Name="HeaderFontBox" Minimum="8" Maximum="24" Increment="0.5" FormatString="0.#" />
+      <TextBlock Classes="unit" Text="pt  (× node size)" />
+    </StackPanel>
+    <StackPanel Classes="sizeRow">
+      <TextBlock Classes="label" Text="Node header icons" />
+      <NumericUpDown x:Name="HeaderIconBox" Minimum="10" Maximum="40" Increment="1" FormatString="0" />
+      <TextBlock Classes="unit" Text="px  (× node size)" />
+    </StackPanel>
+    <StackPanel Classes="sizeRow">
+      <TextBlock Classes="label" Text="Ribbon text" />
+      <NumericUpDown x:Name="RibbonFontBox" Minimum="8" Maximum="24" Increment="0.5" FormatString="0.#" />
+      <TextBlock Classes="unit" Text="pt" />
+    </StackPanel>
+    <StackPanel Classes="sizeRow">
+      <TextBlock Classes="label" Text="Ribbon icons" />
+      <NumericUpDown x:Name="RibbonIconBox" Minimum="10" Maximum="48" Increment="1" FormatString="0" />
+      <TextBlock Classes="unit" Text="px" />
+    </StackPanel>
+    <Button Content="Defaults" Click="OnDefaults" HorizontalAlignment="Left" />
+  </StackPanel>
+</UserControl>

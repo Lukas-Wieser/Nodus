@@ -1,0 +1,56 @@
+<!--
+  Copyright (c) 2026 Lukas Wieser
+  SPDX-License-Identifier: MPL-2.0
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!-- Start window of the combined app: choose the host program (one button per host, the last choice is framed). -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="using:Nodus.Editor.Avalonia"
+        mc:Ignorable="d"
+        x:Class="Nodus.Editor.Avalonia.HostPickerWindow"
+        x:DataType="local:HostPickerModel"
+        Title="Nodus" Width="460" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Nodus.Panel}">
+  <Design.DataContext>
+    <local:HostPickerModel />
+  </Design.DataContext>
+
+  <Window.Styles>
+    <Style Selector="Button.host">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="Button.host.last">
+      <Setter Property="BorderBrush" Value="{DynamicResource Nodus.Selected}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+  </Window.Styles>
+
+  <StackPanel Margin="18" Spacing="8">
+    <TextBlock Text="Which program should Nodus work with?" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Nodus.Text}" />
+    <TextBlock Classes="hint" Text="Asked at every start; Solution &gt; Host program switches while running. .nodus files work with every host." />
+    <ItemsControl x:Name="HostList" ItemsSource="{Binding Hosts}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="local:HostChoice">
+          <Button Classes="host" Classes.last="{Binding IsLast}" IsEnabled="{Binding IsAvailable}" Tag="{Binding Id}" Click="OnHostClick">
+            <StackPanel Spacing="2">
+              <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding Text}" FontSize="11" TextWrapping="Wrap" Opacity="0.8" />
+            </StackPanel>
+          </Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <TextBlock Classes="hint" Text="Enter = last choice, or start with --host freecad|blender|tekla." />
+  </StackPanel>
+</Window>

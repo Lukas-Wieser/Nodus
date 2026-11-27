@@ -1,0 +1,99 @@
+<!--
+  Copyright (c) 2026 Lukas Wieser
+  SPDX-License-Identifier: MPL-2.0
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!--
+  Main window: menu, node ribbon, status bar. The canvas with its docked panes (3D preview, Info) is put into
+  MainArea by code (SideDock: columns left/right, stacked or floating). Menu entries that depend on the host
+  program (Solution menu) are added by code below "Recompute".
+-->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="using:Nodus.Editor.Avalonia"
+        mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="800"
+        x:Class="Nodus.Editor.Avalonia.MainWindow"
+        Title="Nodus" Width="1280" Height="800"
+        Background="{DynamicResource Nodus.Panel}">
+  <DockPanel>
+    <Menu DockPanel.Dock="Top" Background="{DynamicResource Nodus.WidgetBack}">
+      <MenuItem Header="_File">
+        <MenuItem Header="_New" InputGesture="Ctrl+N" Click="OnNew" />
+        <MenuItem Header="_Open…" InputGesture="Ctrl+O" Click="OnOpen" />
+        <MenuItem Header="_Save" InputGesture="Ctrl+S" Click="OnSave" />
+        <MenuItem Header="Save _As…" InputGesture="Ctrl+Shift+S" Click="OnSaveAs" />
+        <Separator />
+        <MenuItem Header="_Import .gh file…" InputGesture="Ctrl+I" Click="OnImportGh" />
+        <Separator />
+        <MenuItem Header="E_xit" Click="OnExit" />
+      </MenuItem>
+
+      <MenuItem Header="_Edit">
+        <MenuItem x:Name="UndoItem" Header="_Undo" InputGesture="Ctrl+Z" IsEnabled="False" Click="OnUndo" />
+        <MenuItem x:Name="RedoItem" Header="_Redo" InputGesture="Ctrl+Y" IsEnabled="False" Click="OnRedo" />
+        <Separator />
+        <MenuItem Header="_Add node…" InputGesture="Ctrl+Space" Click="OnAddNode" />
+        <MenuItem Header="_Copy" InputGesture="Ctrl+C" Click="OnCopy" />
+        <MenuItem Header="_Paste" InputGesture="Ctrl+V" Click="OnPaste" />
+        <MenuItem Header="D_uplicate" InputGesture="Ctrl+D" Click="OnDuplicate" />
+        <MenuItem Header="_Delete" InputGesture="Delete" Click="OnDelete" />
+        <MenuItem Header="Select _all" InputGesture="Ctrl+A" Click="OnSelectAll" />
+        <Separator />
+        <MenuItem Header="Enable / _disable selection" InputGesture="Ctrl+E" Click="OnToggleEnabled" />
+        <MenuItem Header="_Preview on / off for selection" InputGesture="Ctrl+H" Click="OnTogglePreview" />
+        <MenuItem Header="_Group selection…" InputGesture="Ctrl+G" Click="OnGroup" />
+        <MenuItem Header="Create _custom node from selection…" InputGesture="Ctrl+Shift+G" Click="OnCreateCustomNode" />
+        <MenuItem Header="_Edit custom node…" Click="OnEditCustomNode" />
+        <MenuItem Header="Unpack custom node" Click="OnUnpackCustomNode" />
+        <MenuItem Header="Export custom node…" Click="OnExportCustomNode" />
+        <MenuItem Header="Edit script…" Click="OnEditScript" />
+      </MenuItem>
+
+      <MenuItem Header="_View">
+        <MenuItem Header="_Zoom to fit" InputGesture="F" Click="OnZoomToFit" />
+        <MenuItem x:Name="SidePanelsItem" Header="_3D preview and inspector" ToggleType="CheckBox" IsChecked="True" Click="OnToggleSide" />
+        <MenuItem Header="3D preview in own _window" Click="OnFloatPreview" />
+        <MenuItem Header="_Info panel in own window" Click="OnFloatInfo" />
+        <MenuItem Header="_Reset panel layout" Click="OnResetLayout" />
+        <MenuItem x:Name="RibbonItem" Header="Node _ribbon" ToggleType="CheckBox" IsChecked="True" Click="OnToggleRibbon" />
+        <MenuItem Header="_Search nodes" InputGesture="Ctrl+F" Click="OnSearchNodes" />
+        <MenuItem Header="3D: _fit" Click="OnFit3D" />
+        <Separator />
+        <MenuItem Header="_Colour mode">
+          <MenuItem x:Name="DarkModeItem" Header="_Dark" Tag="dark" ToggleType="Radio" GroupName="colormode" Click="OnColorMode" />
+          <MenuItem x:Name="LightModeItem" Header="_Light" Tag="light" ToggleType="Radio" GroupName="colormode" Click="OnColorMode" />
+          <MenuItem x:Name="UserModeItem" Header="_Custom colours…" Tag="user" ToggleType="Radio" GroupName="colormode" Click="OnColorMode" />
+        </MenuItem>
+        <MenuItem Header="_UI sizes (nodes, ribbon)…" Click="OnUiSizes" />
+      </MenuItem>
+
+      <MenuItem x:Name="SolutionMenu" Header="_Solution">
+        <MenuItem x:Name="AutoSolveItem" Header="_Automatic solving" ToggleType="CheckBox" IsChecked="True" Click="OnAutoSolve" />
+        <MenuItem Header="_Recompute" InputGesture="F5" Click="OnRecompute" />
+        <!-- host program entries are added here by code -->
+      </MenuItem>
+
+      <MenuItem Header="_Help">
+        <MenuItem Header="_Shortcuts" Click="OnShortcuts" />
+      </MenuItem>
+    </Menu>
+
+    <local:NodeRibbon x:Name="RibbonBar" DockPanel.Dock="Top" />
+
+    <DockPanel DockPanel.Dock="Bottom" Classes="statusBar">
+      <TextBlock x:Name="HostText" DockPanel.Dock="Right" Margin="8,3" VerticalAlignment="Center" />
+      <!-- running solution: elapsed time and a cancel button (the window stays usable while the host program works) -->
+      <Button x:Name="CancelButton" DockPanel.Dock="Left" Classes="statusCancel" Content="Cancel" IsVisible="False" Click="OnCancelSolve"
+              ToolTip.Tip="Stop the solution after the current command (Esc). F5 solves again." />
+      <TextBlock x:Name="StatusText" Classes="status" />
+    </DockPanel>
+
+    <!-- canvas + panes (SideDock, created by code) -->
+    <ContentControl x:Name="MainArea" />
+  </DockPanel>
+</Window>

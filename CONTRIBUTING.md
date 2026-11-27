@@ -25,6 +25,8 @@ Every new source file (`.cs`, `.py`) starts with this header (`//` for C#, `#` f
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 ```
 
+XAML files (`.axaml`) start with the same header as an XML comment (`<!-- … -->`).
+
 Third-party code keeps its original header and license; name it and its license in the pull request. Only libraries
 under permissive licenses (MIT, Apache-2.0, BSD) are accepted.
 

@@ -1,0 +1,19 @@
+<!--
+  Copyright (c) 2026 Lukas Wieser
+  SPDX-License-Identifier: MPL-2.0
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!-- Node search (Ctrl+Space, double click on the canvas): type, arrows, Enter. "//text" adds a text box with that text. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Nodus.Editor.Avalonia.AddNodeWindow"
+        Title="Add node" SizeToContent="WidthAndHeight" CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="8" Spacing="6">
+    <TextBox x:Name="Search" Watermark="Search node…" Width="380" />
+    <ListBox x:Name="Results" Height="360" Width="380" />
+  </StackPanel>
+</Window>

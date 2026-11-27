@@ -31,7 +31,7 @@ Nodus.sln
 ├─ src/Nodus.Core                     netstandard2.0  graph, solver, DataTree/DataPath, conversion, geometry, JSON format, input nodes, hosting
 ├─ src/Nodus.Nodes.Standard           netstandard2.0  math, logic, lists, sets, trees, text, geometry (no host dependency)
 ├─ src/Nodus                          net48 + net8.0  the Nodus app: Avalonia editor + all hosts (Tekla only net48/Windows)
-├─ src/Nodus.Editor.Avalonia          net48 + net8.0  cross-platform editor (Avalonia, Linux/Windows/macOS)
+├─ src/Nodus.Editor.Avalonia          net48 + net8.0  cross-platform editor (Avalonia, Linux/Windows/macOS; frame UI in XAML)
 ├─ src/Nodus.Scripting                                C# script node (Roslyn)
 ├─ src/Nodus.Tekla                    net48           Tekla nodes (model + drawing), object tracking, type conversion
 ├─ src/Nodus.Bridge                   netstandard2.0  shared base for Python bridge hosts: TCP/JSON client, object tracking, node logic
@@ -254,6 +254,29 @@ Required inputs: filled port and `*`; if one is missing it is red and the node f
 hollow port, italic. Port colours: white = item, blue = list, orange = tree; dashed wire = several branches. Header
 orange/red = warning/error (tooltip on the header).
 
+### Changing the editor UI (XAML)
+
+The frame of the editor is XAML with designer preview in Visual Studio (Avalonia extension) and Rider; the canvas,
+the nodes and the 3D preview stay drawn in code (`GraphCanvas`, `PreviewView`) for speed.
+
+| File (`src/Nodus.Editor.Avalonia/`) | What |
+|---|---|
+| `Themes/NodusTheme.axaml` | colours of dark and light mode (`Nodus.Panel`, `Nodus.Text`, …), ribbon sizes, styles of ribbon, panes, status bar, dialogs |
+| `App.axaml` | application: Fluent theme, code editor styles, NodusTheme |
+| `MainWindow.axaml` | menu, ribbon, status bar (canvas and panes are put into `MainArea` by code) |
+| `NodeRibbon.axaml` | category tabs, node groups, node buttons (templates), search box |
+| `ComponentEditorWindow.axaml` | custom node editor |
+| `PaneHeader.axaml` | title bar of the dockable panes (3D preview, Info) |
+| `Dialogs/*.axaml` | start window (host choice), generic dialog, node search, custom node properties, custom colours, colour palette, UI sizes, shortcuts |
+
+- Use `{DynamicResource Nodus.…}` for colours: a colour mode switch then shows at once. Colours computed from the
+  canvas/node colour (custom mode, grid, node text) are set by `EditorTheme.cs`.
+- Designer: build once, then open an `.axaml` file; the previewer starts the app through `Program.BuildAvaloniaApp()`
+  in `src/Nodus` (pick `Nodus` as executable project if asked). Windows created by the designer show sample data
+  (`DesignData.cs`, parameterless constructors).
+- Hot reload: run the **Debug** build of `Nodus` for **net8.0** (HotAvalonia, MIT, not part of Release builds), edit an
+  `.axaml` file and save; the running app updates. Code-behind changes still need a restart.
+
 ## Template: stair tower (EN 1090-2 EXC2)
 
 `examples/stair-tower-exc2.nodus`: dog-leg stair tower, landings alternating at both ends.
@@ -374,7 +397,8 @@ as the graph solves. Customer files and generated graphs do not belong in the re
 
 ## Acknowledgements
 
-Nodus is developed by Lukas Wieser with the support of Claude, an AI assistant by Anthropic.
+Nodus is developed by Lukas Wieser with the support of Claude, an AI assistant by Anthropic. XAML hot reload in Debug
+builds uses [HotAvalonia](https://github.com/Kira-NT/HotAvalonia) (MIT).
 
 ## License
 

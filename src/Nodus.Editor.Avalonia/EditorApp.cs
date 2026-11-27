@@ -72,8 +72,7 @@ namespace Nodus.Editor.Avalonia
                 if (args[i] == "--screenshot" && i + 1 < args.Length) ScreenshotFile = Path.GetFullPath(args[++i]);
                 else if (File.Exists(args[i])) StartFile = Path.GetFullPath(args[i]);
             }
-            return AppBuilder.Configure<EditorApplication>().UsePlatformDetect().WithInterFont().LogToTrace()
-                             .StartWithClassicDesktopLifetime(args);
+            return BuildApp().StartWithClassicDesktopLifetime(args);
         }
 
         /// <summary>Makes <paramref name="opt"/> the host: creates its adapter, loads the node libraries, remembers the choice.</summary>
@@ -136,7 +135,20 @@ namespace Nodus.Editor.Avalonia
             catch { }
         }
 
-        /// <summary>Fluent theme + styles of the code editor control (AvaloniaEdit).</summary>
+        /// <summary>
+        /// The editor application (App.axaml). Launchers expose it as <c>public static AppBuilder BuildAvaloniaApp()</c>
+        /// so that the XAML designer of Visual Studio / Rider can show the windows of this library.
+        /// </summary>
+        public static AppBuilder BuildApp()
+        {
+            var builder = AppBuilder.Configure<EditorApplication>().UsePlatformDetect().WithInterFont().LogToTrace();
+#if HOTAVALONIA_ENABLE
+            builder = HotAvalonia.AvaloniaHotReloadExtensions.UseHotReload(builder);   // Debug + net8.0: saved .axaml changes show in the running app
+#endif
+            return builder;
+        }
+
+        /// <summary>Styles of App.axaml for another Application (UI tests): Fluent theme, code editor control (AvaloniaEdit), Nodus theme.</summary>
         public static void AddStyles(Application app)
         {
             app.Styles.Add(new FluentTheme());
@@ -144,6 +156,9 @@ namespace Nodus.Editor.Avalonia
             {
                 Source = new Uri("avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml"),
             });
+            var theme = new Themes.NodusTheme();
+            app.Styles.Add(theme);
+            EditorTheme.Attach(app, theme);
         }
 
         internal static WindowIcon Icon()
@@ -154,61 +169,6 @@ namespace Nodus.Editor.Avalonia
                     return s == null ? null : new WindowIcon(new Bitmap(s));
             }
             catch { return null; }
-        }
-    }
-
-    internal sealed class EditorApplication : Application
-    {
-        public override void Initialize()
-        {
-            AvaloniaEditor.AddStyles(this);
-            RequestedThemeVariant = ThemeVariant.Dark;
-            ColorSettings.Load();
-        }
-
-        public override void OnFrameworkInitializationCompleted()
-        {
-            if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            {
-                if (AvaloniaEditor.Hosts != null && AvaloniaEditor.ActiveHost == null)
-                {
-                    // combined app without a chosen host: start window
-                    var picker = HostPicker.Create(opt =>
-                    {
-                        AvaloniaEditor.Activate(opt);
-                        var main = OpenMain(desktop);
-                        main.Show();
-                    });
-                    desktop.MainWindow = picker;
-                    desktop.ShutdownMode = ShutdownMode.OnLastWindowClose;
-                    base.OnFrameworkInitializationCompleted();
-                    return;
-                }
-                OpenMain(desktop);
-            }
-            base.OnFrameworkInitializationCompleted();
-        }
-
-        private static MainWindow OpenMain(IClassicDesktopStyleApplicationLifetime desktop)
-        {
-            {
-                var win = new MainWindow();
-                desktop.MainWindow = win;
-                if (AvaloniaEditor.StartFile != null)
-                {
-                    bool ask = AvaloniaEditor.ScreenshotFile == null;
-                    if (AvaloniaEditor.StartFile.EndsWith(".gh", StringComparison.OrdinalIgnoreCase)) win.Opened += (s, e) => _ = win.ImportGhFile(AvaloniaEditor.StartFile, ask);
-                    else win.Opened += (s, e) => _ = win.OpenFile(AvaloniaEditor.StartFile, askModelWriters: ask);
-                }
-                if (AvaloniaEditor.ScreenshotFile != null)
-                    win.Opened += (s, e) => DispatcherTimer.RunOnce(() =>
-                    {
-                        try { win.SaveScreenshot(AvaloniaEditor.ScreenshotFile); Console.WriteLine("Screenshot: " + AvaloniaEditor.ScreenshotFile); }
-                        catch (Exception ex) { Console.Error.WriteLine("Screenshot failed: " + ex); }
-                        desktop.Shutdown();
-                    }, TimeSpan.FromMilliseconds(int.TryParse(Environment.GetEnvironmentVariable("NODUS_SCREENSHOT_DELAY"), out var ms) ? ms : 1500));
-                return win;
-            }
         }
     }
 
@@ -223,34 +183,5 @@ namespace Nodus.Editor.Avalonia
         public Func<IHostAdapter> Create { get; set; }
         /// <summary>Why the host cannot be used here (null = available).</summary>
         public string Unavailable { get; set; }
-    }
-
-    /// <summary>Start window of the combined app: choose the host program.</summary>
-    internal static class HostPicker
-    {
-        public static Window Create(Action<HostOption> chosen)
-        {
-            var w = new Window { Title = "Nodus", Width = 460, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterScreen, Icon = AvaloniaEditor.Icon(), Background = EditorTheme.Panel, CanResize = false };
-            var sp = new StackPanel { Margin = new Thickness(18), Spacing = 8 };
-            var last = AvaloniaEditor.ReadSetting("host");
-            Button lastButton = null;
-            sp.Children.Add(new TextBlock { Text = "Which program should Nodus work with?", FontSize = 15, FontWeight = FontWeight.SemiBold, Foreground = EditorTheme.Text });
-            sp.Children.Add(new TextBlock { Text = "Asked at every start; Solution > Host program switches while running. .nodus files work with every host.", FontSize = 11, Foreground = EditorTheme.TextDim, TextWrapping = TextWrapping.Wrap });
-            foreach (var h in AvaloniaEditor.Hosts)
-            {
-                var content = new StackPanel { Spacing = 2 };
-                content.Children.Add(new TextBlock { Text = h.Title, FontSize = 14, FontWeight = FontWeight.SemiBold });
-                content.Children.Add(new TextBlock { Text = h.Unavailable ?? h.Description, FontSize = 11, TextWrapping = TextWrapping.Wrap, Opacity = 0.8 });
-                var b = new Button { Content = content, HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch, Padding = new Thickness(12, 8), IsEnabled = h.Unavailable == null, Tag = h.Id };
-                var opt = h;
-                b.Click += (s, e) => { chosen(opt); w.Close(); };
-                if (h.Unavailable == null && string.Equals(h.Id, last, StringComparison.OrdinalIgnoreCase)) { lastButton = b; b.BorderBrush = EditorTheme.Selected; b.BorderThickness = new Thickness(2); }
-                sp.Children.Add(b);
-            }
-            sp.Children.Add(new TextBlock { Text = "Enter = last choice, or start with --host freecad|blender|tekla.", FontSize = 11, Foreground = EditorTheme.TextDim });
-            if (lastButton != null) w.Opened += (s, e) => lastButton.Focus();
-            w.Content = sp;
-            return w;
-        }
     }
 }
