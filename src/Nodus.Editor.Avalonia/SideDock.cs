@@ -29,7 +29,7 @@ namespace Nodus.Editor.Avalonia
             public Control Content;
             internal DockPanel Root;
             internal Window Float;
-            internal Button FloatButton;
+            internal PaneHeader Header;
             internal double Width = 380, Weight = 1;
             internal int LastColumn = -1;
             internal bool LastLeft;
@@ -76,22 +76,12 @@ namespace Nodus.Editor.Avalonia
         private Pane MakePane(string title, Control content)
         {
             var p = new Pane { Title = title, Content = content };
-            var bar = new DockPanel { Background = EditorTheme.WidgetBack, Height = 22 };
-            Button B(string text, string tip, Action a)
-            {
-                var b = new Button { Content = text, FontSize = 11, Padding = new Thickness(5, 0), Height = 20, MinHeight = 0, Background = Brushes.Transparent, VerticalAlignment = VerticalAlignment.Center };
-                ToolTip.SetTip(b, tip);
-                b.Click += (s, e) => a();
-                DockPanel.SetDock(b, Dock.Right);
-                bar.Children.Add(b);
-                return b;
-            }
-            var menu = B("▾", "Dock position", () => { });
-            menu.Click += (s, e) => DockMenu(p, menu);
-            p.FloatButton = B("⧉", "Float in its own window / dock again", () => { if (p.IsFloating) DockPane(p); else FloatPane(p); });
-            B("▶", "Move to the right", () => Move(p, +1));
-            B("◀", "Move to the left", () => Move(p, -1));
-            bar.Children.Add(new TextBlock { Text = title, FontSize = 11, Foreground = EditorTheme.TextDim, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0) });
+            var bar = new PaneHeader(title);
+            bar.MenuRequested += at => DockMenu(p, at);
+            bar.FloatRequested += () => { if (p.IsFloating) DockPane(p); else FloatPane(p); };
+            bar.RightRequested += () => Move(p, +1);
+            bar.LeftRequested += () => Move(p, -1);
+            p.Header = bar;
             DockPanel.SetDock(bar, Dock.Top);
             p.Root = new DockPanel { Children = { bar, content } };
             return p;
@@ -192,17 +182,18 @@ namespace Nodus.Editor.Avalonia
             Detach(p.Root);
             var w = new Window
             {
-                Title = "Nodus – " + p.Title, Content = p.Root, Icon = AvaloniaEditor.Icon(), Background = EditorTheme.Panel,
+                [!Window.BackgroundProperty] = new global::Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("Nodus.Panel"),
+                Title = "Nodus – " + p.Title, Content = p.Root, Icon = AvaloniaEditor.Icon(),
                 Width = Math.Max(320, size.Width), Height = Math.Max(240, size.Height),
             };
             p.Float = w;
-            p.FloatButton.Content = "⇥";
+            p.Header.Floating = true;
             w.Closing += (s, e) =>
             {
                 if (p.Float != w) return;      // DockPane already took the content back
                 p.Float = null;
                 w.Content = null;
-                p.FloatButton.Content = "⧉";
+                p.Header.Floating = false;
                 Reinsert(p);
                 Relayout();
             };
@@ -227,7 +218,7 @@ namespace Nodus.Editor.Avalonia
             p.Float = null;
             w.Content = null;
             w.Close();
-            p.FloatButton.Content = "⧉";
+            p.Header.Floating = false;
         }
 
         /// <summary>Back to the place the pane had before it floated.</summary>
@@ -265,8 +256,8 @@ namespace Nodus.Editor.Avalonia
         private GridSplitter Splitter(bool rows)
         {
             var s = rows
-                ? new GridSplitter { Height = 5, Background = EditorTheme.WidgetBack, ResizeDirection = GridResizeDirection.Rows }
-                : new GridSplitter { Width = 5, Background = EditorTheme.WidgetBack, ResizeDirection = GridResizeDirection.Columns };
+                ? new GridSplitter { Height = 5, Classes = { "pane" }, ResizeDirection = GridResizeDirection.Rows }
+                : new GridSplitter { Width = 5, Classes = { "pane" }, ResizeDirection = GridResizeDirection.Columns };
             s.DragCompleted += (o, e) => { RememberSizes(); LayoutChanged?.Invoke(); };
             return s;
         }
@@ -277,7 +268,7 @@ namespace Nodus.Editor.Avalonia
         /// </summary>
         private Control ColumnSplitter(int index)
         {
-            var s = new Border { Width = 5, Background = EditorTheme.WidgetBack, Cursor = new global::Avalonia.Input.Cursor(global::Avalonia.Input.StandardCursorType.SizeWestEast) };
+            var s = new Border { Width = 5, Classes = { "columnSplitter" }, Cursor = new global::Avalonia.Input.Cursor(global::Avalonia.Input.StandardCursorType.SizeWestEast) };
             double startX = 0, wl = 0, wr = 0;
             bool drag = false;
             ColumnDefinition L() => ColumnDefinitions[index - 1];

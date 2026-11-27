@@ -10,43 +10,112 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
 
 namespace Nodus.Editor.Avalonia
 {
-    /// <summary>Colours of the cross-platform editor (dark scheme, same category colours as the WPF editor).</summary>
+    /// <summary>
+    /// Colours of the editor. The fixed colours of dark and light mode come from Themes/NodusTheme.axaml (Dark / Light
+    /// dictionaries); custom mode computes canvas, node and derived colours. The brushes below are the ones the canvas
+    /// draws with; <see cref="Attach"/> also puts them into Application.Resources under "Nodus.&lt;Name&gt;", so XAML
+    /// ({DynamicResource Nodus.Panel}) and canvas always show the same colours, also right after a colour mode switch.
+    /// </summary>
     internal static class EditorTheme
     {
+        private static IResourceNode _theme;
+
+        /// <summary>Brushes by resource key (without the "Nodus." prefix).</summary>
+        private static (string Key, SolidColorBrush Brush)[] All => new[]
+        {
+            ("Background", Background), ("GridMinor", GridMinor), ("GridMajor", GridMajor), ("NodeBody", NodeBody), ("NodeBorder", NodeBorder),
+            ("Selected", Selected), ("Text", Text), ("TextDim", TextDim), ("BodyText", BodyText), ("BodyTextDim", BodyTextDim),
+            ("PortIn", PortIn), ("PortOut", PortOut), ("PortMissing", PortMissing), ("Wire", Wire), ("WireActive", WireActive),
+            ("Error", Error), ("Warning", Warning), ("Disabled", Disabled), ("WidgetBack", WidgetBack), ("WidgetFill", WidgetFill),
+            ("Panel", Panel), ("TextBoxBack", TextBoxBack), ("Hover", Hover), ("RibbonBack", RibbonBack), ("SelectionBox", SelectionBox),
+        };
+
+        /// <summary>
+        /// Uses <paramref name="theme"/> (NodusTheme.axaml) as source of the dark / light colours and publishes the brushes and
+        /// ribbon sizes into the application resources. Called once at start-up (also by the designer and the UI tests).
+        /// </summary>
+        public static void Attach(Application app, IResourceNode theme)
+        {
+            _theme = theme;
+            ApplyMode(ColorSettings.Mode, ColorSettings.UserCanvas, ColorSettings.UserNode, ColorSettings.UserRibbon);
+            if (app == null) return;
+            foreach (var (key, brush) in All) app.Resources["Nodus." + key] = brush;
+            PublishSizes(app);
+            UiSettings.Changed -= OnSizes;
+            UiSettings.Changed += OnSizes;
+        }
+
+        private static void OnSizes() => PublishSizes(Application.Current);
+
+        /// <summary>Reads the theme colours again (after NodusTheme.axaml changed) and redraws all windows.</summary>
+        public static void Reapply(IResourceNode theme)
+        {
+            Attach(Application.Current, theme);
+            if (Application.Current?.ApplicationLifetime is global::Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime d)
+                foreach (var w in d.Windows)
+                    foreach (var v in global::Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(w)) v.InvalidateVisual();
+        }
+
+        /// <summary>Ribbon sizes as resources (Nodus.RibbonFontSize, …) for {DynamicResource} in XAML.</summary>
+        public static void PublishSizes(Application app)
+        {
+            if (app == null) return;
+            double font = UiSettings.RibbonFontSize, icon = UiSettings.RibbonIconSize;
+            double button = Math.Ceiling(Math.Max(icon + 6, font * 1.8)), caption = Math.Max(8, font * 0.85), group = 3 * (button + 2);
+            app.Resources["Nodus.RibbonFontSize"] = font;
+            app.Resources["Nodus.RibbonIconSize"] = icon;
+            app.Resources["Nodus.RibbonButtonHeight"] = button;
+            app.Resources["Nodus.RibbonCaptionSize"] = caption;
+            app.Resources["Nodus.RibbonGroupHeight"] = group;
+            app.Resources["Nodus.RibbonScrollerHeight"] = group + caption * 1.5 + 10;
+        }
+
+        /// <summary>Colour of "Nodus.&lt;key&gt;" in the dark or light dictionary of NodusTheme.axaml; <paramref name="fallback"/> without theme.</summary>
+        private static Color ThemeColor(string key, bool light, string fallback)
+        {
+            if (_theme != null && _theme.TryGetResource("Nodus." + key, light ? ThemeVariant.Light : ThemeVariant.Dark, out var v))
+            {
+                if (v is ISolidColorBrush b) return b.Color;
+                if (v is Color c) return c;
+            }
+            return Color.Parse(fallback);
+        }
+
         // Brushes are mutable: the colour mode (dark / light / custom) changes their colours at run time (UI thread).
         public static readonly SolidColorBrush Background = M("#1E1F22");
         public static readonly SolidColorBrush GridMinor = M("#26282C");
         public static readonly SolidColorBrush GridMajor = M("#2E3035");
         public static readonly SolidColorBrush NodeBody = M("#2B2D31");
         public static readonly SolidColorBrush NodeBorder = M("#45484F");
-        public static readonly IBrush Selected = B("#F0B232");
+        public static readonly SolidColorBrush Selected = M("#F0B232");
         public static readonly SolidColorBrush Text = M("#E6E6E6");
         public static readonly SolidColorBrush TextDim = M("#9AA0A6");
         /// <summary>Text on the node body (follows the node colour in custom mode).</summary>
         public static readonly SolidColorBrush BodyText = M("#E6E6E6");
         public static readonly SolidColorBrush BodyTextDim = M("#9AA0A6");
-        public static readonly IBrush PortIn = B("#8AB4F8");
-        public static readonly IBrush PortOut = B("#81C995");
-        public static readonly IBrush PortMissing = B("#F28B82");
+        public static readonly SolidColorBrush PortIn = M("#8AB4F8");
+        public static readonly SolidColorBrush PortOut = M("#81C995");
+        public static readonly SolidColorBrush PortMissing = M("#F28B82");
         public static readonly SolidColorBrush Wire = M("#9AA0A6");
-        public static readonly IBrush WireActive = B("#F0B232");
-        public static readonly IBrush Error = B("#E5534B");
-        public static readonly IBrush Warning = B("#E3A008");
+        public static readonly SolidColorBrush WireActive = M("#F0B232");
+        public static readonly SolidColorBrush Error = M("#E5534B");
+        public static readonly SolidColorBrush Warning = M("#E3A008");
         public static readonly SolidColorBrush Disabled = M("#5F6368");
         public static readonly SolidColorBrush WidgetBack = M("#1A1B1E");
-        public static readonly IBrush WidgetFill = B("#3D8BFD");
+        public static readonly SolidColorBrush WidgetFill = M("#3D8BFD");
         public static readonly SolidColorBrush Panel = M("#25272B");
         /// <summary>Text area of Text Box nodes (dark: a bit lighter than the node body).</summary>
         public static readonly SolidColorBrush TextBoxBack = M("#36383D");
         public static readonly SolidColorBrush Hover = M("#3A4452");
         /// <summary>Background of the node buttons in the ribbon (own colour in custom mode, else the canvas colour).</summary>
         public static readonly SolidColorBrush RibbonBack = M("#1E1F22");
-        public static readonly IBrush SelectionBox = new SolidColorBrush(Color.Parse("#403D8BFD"));
+        public static readonly SolidColorBrush SelectionBox = M("#403D8BFD");
 
         /// <summary>True when the chrome is light (light mode, or custom mode with a light canvas).</summary>
         public static bool Light { get; private set; }
@@ -60,10 +129,13 @@ namespace Nodus.Editor.Avalonia
             else
             {
                 Light = mode == "light";
-                canvas = Color.Parse(Light ? LightCanvas : DarkCanvas);
-                node = Color.Parse(Light ? LightNode : DarkNode);
+                canvas = ThemeColor("Background", Light, Light ? LightCanvas : DarkCanvas);
+                node = ThemeColor("NodeBody", Light, Light ? LightNode : DarkNode);
             }
-            void S(SolidColorBrush b, string dark, string lite) => b.Color = Color.Parse(Light ? lite : dark);
+            bool light = Light;
+            void S(SolidColorBrush b, string dark, string lite) => b.Color = ThemeColor(KeyOf(b), light, light ? lite : dark);
+            foreach (var b in new[] { Selected, PortIn, PortOut, PortMissing, WireActive, Error, Warning, WidgetFill, SelectionBox })
+                b.Color = ThemeColor(KeyOf(b), light, b.Color.ToString());
             Background.Color = canvas;
             RibbonBack.Color = mode == "user" && TryColor(userRibbon, out var rb) ? rb : canvas;
             GridMinor.Color = Mix(canvas, Light ? Colors.Black : Colors.White, 0.03);
@@ -81,6 +153,12 @@ namespace Nodus.Editor.Avalonia
             S(Panel, "#25272B", "#EDEDED");
             TextBoxBack.Color = lightNode ? Color.Parse("#D5D9DE") : Mix(node, Colors.White, 0.07);
             S(Hover, "#3A4452", "#C9D6E6");
+        }
+
+        private static string KeyOf(SolidColorBrush b)
+        {
+            foreach (var (key, brush) in All) if (brush == b) return key;
+            return "";
         }
 
         public static double Luma(Color c) => (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255;

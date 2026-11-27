@@ -1,0 +1,88 @@
+<!--
+  Copyright (c) 2026 Lukas Wieser
+  SPDX-License-Identifier: MPL-2.0
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!--
+  Node ribbon: one tab per category, groups per subcategory, one button per node; search box on the right.
+  Click on a node = add it in the middle of the canvas, drag = drop it on the canvas (handled in NodeRibbon.axaml.cs).
+  Sizes follow View > UI sizes through the Nodus.Ribbon… resources (Themes/NodusTheme.axaml).
+-->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="using:Nodus.Editor.Avalonia"
+             xmlns:graph="using:Nodus.Core.Graph"
+             mc:Ignorable="d" d:DesignWidth="1100"
+             x:Class="Nodus.Editor.Avalonia.NodeRibbon"
+             Background="{DynamicResource Nodus.Panel}"
+             BorderBrush="{DynamicResource Nodus.NodeBorder}"
+             BorderThickness="0,0,0,1">
+  <DockPanel>
+    <!-- tabs + search -->
+    <DockPanel DockPanel.Dock="Top">
+      <TextBox x:Name="SearchBox" DockPanel.Dock="Right" Width="200" Margin="6,3,8,3" Padding="6,2" FontSize="12"
+               Watermark="Search nodes…" ToolTip.Tip="Search all nodes (name, category, keywords)" />
+      <ItemsControl x:Name="TabList" Margin="6,4,6,0">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="local:RibbonTab">
+            <ToggleButton Classes="ribbonTab" Tag="{Binding Name}" IsChecked="{Binding IsSelected, Mode=OneWay}"
+                          Background="{Binding Back}" BorderBrush="{Binding Underline}" Click="OnTabClick">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="{Binding Glyph}" Foreground="{Binding Accent}" Margin="0,0,5,0" />
+                <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Nodus.Text}" />
+              </StackPanel>
+            </ToggleButton>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DockPanel>
+
+    <!-- node groups -->
+    <Border Background="{DynamicResource Nodus.RibbonBack}" BorderBrush="{DynamicResource Nodus.NodeBorder}" BorderThickness="0,1,0,0">
+      <ScrollViewer x:Name="Scroller" Height="{DynamicResource Nodus.RibbonScrollerHeight}"
+                    HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <Panel Margin="4,4,4,2">
+          <TextBlock x:Name="NoResults" Text="No nodes found." Classes="dim" Margin="8" IsVisible="False" />
+          <ItemsControl x:Name="GroupList">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="local:RibbonGroup">
+                <Border Classes="ribbonGroup">
+                  <DockPanel Margin="2,0">
+                    <TextBlock DockPanel.Dock="Bottom" Classes="ribbonCaption" Text="{Binding Caption}" />
+                    <ItemsControl ItemsSource="{Binding Nodes}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Vertical" Height="{DynamicResource Nodus.RibbonGroupHeight}" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="graph:NodeInfo">
+                          <!-- one node button (Tag = NodeInfo: click / drag / context menu in code; help tooltip built on demand) -->
+                          <Border Classes="ribbonNode" Tag="{Binding}" local:NodeHelp.Tip="{Binding}">
+                            <StackPanel Orientation="Horizontal">
+                              <local:NodeIconView Info="{Binding}" Size="{DynamicResource Nodus.RibbonIconSize}" VerticalAlignment="Center" />
+                              <TextBlock Classes="nodeName" Text="{Binding Name}" />
+                            </StackPanel>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </DockPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Panel>
+      </ScrollViewer>
+    </Border>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,54 @@
+<!--
+  Copyright (c) 2026 Lukas Wieser
+  SPDX-License-Identifier: MPL-2.0
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!-- Colour palette flyout of a #RRGGBB text box: 12 hues × 7 shades plus greys (added by code), fine tuning below. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Nodus.Editor.Avalonia.ColorPaletteView">
+  <UserControl.Styles>
+    <Style Selector="StackPanel.sliderRow">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Spacing" Value="6" />
+    </Style>
+    <Style Selector="StackPanel.sliderRow > TextBlock">
+      <Setter Property="Width" Value="70" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.sliderRow > Slider">
+      <Setter Property="Width" Value="300" />
+    </Style>
+    <Style Selector="Border.paletteSwatch">
+      <Setter Property="Width" Value="24" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="Margin" Value="1" />
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="BorderBrush" Value="Gray" />
+      <Setter Property="BorderThickness" Value="0.5" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="6" Margin="4">
+    <UniformGrid x:Name="Swatches" Columns="12" />
+    <!-- fine tuning: hue, saturation, lightness -->
+    <StackPanel Classes="sliderRow">
+      <TextBlock Text="Hue" />
+      <Slider x:Name="HueSlider" Minimum="0" Maximum="360" />
+    </StackPanel>
+    <StackPanel Classes="sliderRow">
+      <TextBlock Text="Saturation" />
+      <Slider x:Name="SaturationSlider" Minimum="0" Maximum="1" />
+    </StackPanel>
+    <StackPanel Classes="sliderRow">
+      <TextBlock Text="Lightness" />
+      <Slider x:Name="LightnessSlider" Minimum="0" Maximum="1" />
+    </StackPanel>
+    <Border x:Name="PreviewSwatch" Height="22" CornerRadius="3" />
+    <Button Content="Use this colour" Click="OnUse" />
+  </StackPanel>
+</UserControl>

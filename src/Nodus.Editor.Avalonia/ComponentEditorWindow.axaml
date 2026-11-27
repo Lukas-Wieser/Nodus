@@ -1,0 +1,37 @@
+<!--
+  Copyright (c) 2026 Lukas Wieser
+  SPDX-License-Identifier: MPL-2.0
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!--
+  Custom node editor: tool bar, node ribbon, hint, status line. The canvas with its docked panes (3D preview, Info)
+  is put into MainArea by code (SideDock).
+-->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Nodus.Editor.Avalonia"
+        x:Class="Nodus.Editor.Avalonia.ComponentEditorWindow"
+        Title="Edit custom node" Width="1200" Height="760"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Nodus.Panel}">
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="6" Margin="6,4">
+      <Button Content="Save &amp; update" Click="OnSave" ToolTip.Tip="Save the custom node and update all its instances in the open file" />
+      <Button Content="Properties…" Click="OnProperties" ToolTip.Tip="Name, category, symbol, description" />
+      <Button Content="Add node…" Click="OnAddNode" ToolTip.Tip="Search and add a node (or double click on the canvas)" />
+      <Button Content="Cancel" Click="OnCancel" ToolTip.Tip="Discard the changes" />
+      <CheckBox x:Name="PreviewBox" Content="Live preview" IsCheckedChanged="OnPreviewChanged" VerticalAlignment="Center" Margin="8,0"
+                ToolTip.Tip="Solve the content (inputs: data of the instance the editor was opened from, otherwise their Default values). Objects created by the preview are deleted when the window closes." />
+      <CheckBox x:Name="SaveBox" Content="Save in library" IsChecked="True" VerticalAlignment="Center" />
+    </StackPanel>
+    <local:NodeRibbon x:Name="Ribbon" DockPanel.Dock="Top" />
+    <TextBlock DockPanel.Dock="Top" Classes="hint" Margin="8,0,8,4"
+               Text="Ports: “Component Input/Output” nodes (Params › Component). Rename them to name the ports; top-to-bottom = port order. An input with a Default value is optional." />
+    <TextBlock DockPanel.Dock="Bottom" x:Name="StatusText" Foreground="{DynamicResource Nodus.Text}" Margin="8,2" FontSize="11" />
+    <!-- canvas + panes (SideDock, created by code) -->
+    <ContentControl x:Name="MainArea" />
+  </DockPanel>
+</Window>

@@ -1,0 +1,23 @@
+<!--
+  Copyright (c) 2026 Lukas Wieser
+  SPDX-License-Identifier: MPL-2.0
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!-- Title bar of a dockable pane (3D preview, Info): title, move left / right, float, dock position menu. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="380"
+             x:Class="Nodus.Editor.Avalonia.PaneHeader">
+  <DockPanel Classes="paneBar">
+    <Button x:Name="MenuButton" Classes="paneBar" DockPanel.Dock="Right" Content="▾" ToolTip.Tip="Dock position" Click="OnMenu" />
+    <Button x:Name="FloatButton" Classes="paneBar" DockPanel.Dock="Right" Content="⧉" ToolTip.Tip="Float in its own window / dock again" Click="OnFloat" />
+    <Button x:Name="RightButton" Classes="paneBar" DockPanel.Dock="Right" Content="▶" ToolTip.Tip="Move to the right" Click="OnRight" />
+    <Button x:Name="LeftButton" Classes="paneBar" DockPanel.Dock="Right" Content="◀" ToolTip.Tip="Move to the left" Click="OnLeft" />
+    <TextBlock x:Name="TitleText" Classes="paneTitle" Text="Pane" />
+  </DockPanel>
+</UserControl>

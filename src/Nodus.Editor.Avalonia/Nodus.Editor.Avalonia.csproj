@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Plattformuebergreifender Editor (Linux, Windows, macOS) mit Avalonia (MIT), Code-only ohne XAML.
-    Genutzt von der App Nodus (src/Nodus) fuer alle Hosts, net48 und net8.0.
+    Plattformuebergreifender Editor (Linux, Windows, macOS) mit Avalonia (MIT).
+    Rahmen-UI (Fenster, Menue, Ribbon, Dialoge, Theme) in .axaml mit Designer-Vorschau; Canvas, Node-Darstellung und
+    3D-Vorschau bleiben Render-Code (GraphCanvas, PreviewView). Genutzt von der App Nodus (src/Nodus), net48 und net8.0.
   -->
   <PropertyGroup>
     <!-- net48: Windows build of Nodus with Tekla (Tekla's API is .NET Framework only); net8.0: Linux, Windows, macOS -->
@@ -32,4 +33,14 @@
     <!-- Icon-Tabelle des WPF-Editors (eine Quelle fuer beide Editoren, wird zur Laufzeit gelesen) -->
     <EmbeddedResource Include="..\Nodus.Editor\NodeIcons.cs" LogicalName="Nodus.Editor.Avalonia.NodeIcons.wpf.cs" />
   </ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'Debug' And '$(TargetFramework)' == 'net8.0'">
+    <!-- XAML hot reload while debugging (HotAvalonia, MIT): edit an .axaml file, save, the running app updates.
+         Debug + net8.0 only; Release builds and the net48 (Tekla) build do not contain it. -->
+    <PackageReference Include="Avalonia.Markup.Xaml.Loader" Version="11.3.8" PrivateAssets="All" Publish="True" />
+    <PackageReference Include="HotAvalonia" Version="3.1.5" PrivateAssets="All" Publish="True" />
+  </ItemGroup>
+  <PropertyGroup>
+    <!-- the AppBuilder is created here (AvaloniaEditor.BuildApp), so UseHotReload() is needed in this library -->
+    <HotAvaloniaIncludeExtensions>true</HotAvaloniaIncludeExtensions>
+  </PropertyGroup>
 </Project>

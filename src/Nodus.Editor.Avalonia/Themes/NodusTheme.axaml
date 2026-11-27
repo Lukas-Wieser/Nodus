@@ -1,0 +1,238 @@
+<!--
+  Copyright (c) 2026 Lukas Wieser
+  SPDX-License-Identifier: MPL-2.0
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!--
+  Colours, sizes and styles of the editor frame (menu, ribbon, panes, dialogs).
+
+  Colours: edit the Dark / Light dictionaries below. At run time EditorTheme reads them for the active colour mode
+  (custom mode computes canvas, node and a few derived colours) and puts its own brushes under the same keys into
+  Application.Resources. Always use {DynamicResource Nodus.…} so that a colour mode switch shows at once.
+  Sizes (Nodus.Ribbon…): defaults for the designer; at run time they follow View > UI sizes.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Nodus.Editor.Avalonia.Themes.NodusTheme">
+
+  <Design.PreviewWith>
+    <Border Padding="12" Background="{DynamicResource Nodus.Panel}" Width="420">
+      <StackPanel Spacing="8">
+        <TextBlock Text="Heading" Classes="heading" />
+        <TextBlock Text="Dimmed hint text" Classes="hint" />
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <Border Classes="ribbonNode"><TextBlock Text="Ribbon node" VerticalAlignment="Center" /></Border>
+          <Border Classes="ribbonNode"><TextBlock Text="(hover me)" VerticalAlignment="Center" /></Border>
+        </StackPanel>
+        <DockPanel Classes="paneBar">
+          <Button Classes="paneBar" Content="▾" DockPanel.Dock="Right" />
+          <Button Classes="paneBar" Content="⧉" DockPanel.Dock="Right" />
+          <TextBlock Classes="paneTitle" Text="Pane title" />
+        </DockPanel>
+        <Border Classes="statusBar"><TextBlock Classes="status" Text="Status bar" /></Border>
+      </StackPanel>
+    </Border>
+  </Design.PreviewWith>
+
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <!-- ============================== dark mode ============================== -->
+        <ResourceDictionary x:Key="Dark">
+          <!-- canvas and node body (custom colour mode replaces these two) -->
+          <SolidColorBrush x:Key="Nodus.Background" Color="#1E1F22" />
+          <SolidColorBrush x:Key="Nodus.NodeBody" Color="#2B2D31" />
+          <!-- frame -->
+          <SolidColorBrush x:Key="Nodus.Panel" Color="#25272B" />
+          <SolidColorBrush x:Key="Nodus.WidgetBack" Color="#1A1B1E" />
+          <SolidColorBrush x:Key="Nodus.NodeBorder" Color="#45484F" />
+          <SolidColorBrush x:Key="Nodus.Text" Color="#E6E6E6" />
+          <SolidColorBrush x:Key="Nodus.TextDim" Color="#9AA0A6" />
+          <SolidColorBrush x:Key="Nodus.Hover" Color="#3A4452" />
+          <!-- canvas -->
+          <SolidColorBrush x:Key="Nodus.Wire" Color="#9AA0A6" />
+          <SolidColorBrush x:Key="Nodus.Disabled" Color="#5F6368" />
+          <!-- the same in both modes -->
+          <SolidColorBrush x:Key="Nodus.Selected" Color="#F0B232" />
+          <SolidColorBrush x:Key="Nodus.PortIn" Color="#8AB4F8" />
+          <SolidColorBrush x:Key="Nodus.PortOut" Color="#81C995" />
+          <SolidColorBrush x:Key="Nodus.PortMissing" Color="#F28B82" />
+          <SolidColorBrush x:Key="Nodus.WireActive" Color="#F0B232" />
+          <SolidColorBrush x:Key="Nodus.Error" Color="#E5534B" />
+          <SolidColorBrush x:Key="Nodus.Warning" Color="#E3A008" />
+          <SolidColorBrush x:Key="Nodus.WidgetFill" Color="#3D8BFD" />
+          <SolidColorBrush x:Key="Nodus.SelectionBox" Color="#403D8BFD" />
+        </ResourceDictionary>
+        <!-- ============================== light mode ============================== -->
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="Nodus.Background" Color="#D4D4D4" />
+          <SolidColorBrush x:Key="Nodus.NodeBody" Color="#E8E8E8" />
+          <SolidColorBrush x:Key="Nodus.Panel" Color="#EDEDED" />
+          <SolidColorBrush x:Key="Nodus.WidgetBack" Color="#D5D9DE" />
+          <SolidColorBrush x:Key="Nodus.NodeBorder" Color="#A4ACB5" />
+          <SolidColorBrush x:Key="Nodus.Text" Color="#1B1D20" />
+          <SolidColorBrush x:Key="Nodus.TextDim" Color="#59626C" />
+          <SolidColorBrush x:Key="Nodus.Hover" Color="#C9D6E6" />
+          <SolidColorBrush x:Key="Nodus.Wire" Color="#6E7984" />
+          <SolidColorBrush x:Key="Nodus.Disabled" Color="#B8BCC2" />
+          <SolidColorBrush x:Key="Nodus.Selected" Color="#F0B232" />
+          <SolidColorBrush x:Key="Nodus.PortIn" Color="#8AB4F8" />
+          <SolidColorBrush x:Key="Nodus.PortOut" Color="#81C995" />
+          <SolidColorBrush x:Key="Nodus.PortMissing" Color="#F28B82" />
+          <SolidColorBrush x:Key="Nodus.WireActive" Color="#F0B232" />
+          <SolidColorBrush x:Key="Nodus.Error" Color="#E5534B" />
+          <SolidColorBrush x:Key="Nodus.Warning" Color="#E3A008" />
+          <SolidColorBrush x:Key="Nodus.WidgetFill" Color="#3D8BFD" />
+          <SolidColorBrush x:Key="Nodus.SelectionBox" Color="#403D8BFD" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+
+      <!-- brushes computed from canvas / node colour (defaults = dark mode; set by EditorTheme at run time) -->
+      <SolidColorBrush x:Key="Nodus.RibbonBack" Color="#1E1F22" />
+      <SolidColorBrush x:Key="Nodus.GridMinor" Color="#26282C" />
+      <SolidColorBrush x:Key="Nodus.GridMajor" Color="#2E3035" />
+      <SolidColorBrush x:Key="Nodus.BodyText" Color="#E6E6E6" />
+      <SolidColorBrush x:Key="Nodus.BodyTextDim" Color="#9AA0A6" />
+      <SolidColorBrush x:Key="Nodus.TextBoxBack" Color="#36383D" />
+
+      <!-- ribbon sizes (View > UI sizes; defaults here are only for the designer) -->
+      <x:Double x:Key="Nodus.RibbonFontSize">12.5</x:Double>
+      <x:Double x:Key="Nodus.RibbonIconSize">18</x:Double>
+      <x:Double x:Key="Nodus.RibbonButtonHeight">24</x:Double>
+      <x:Double x:Key="Nodus.RibbonCaptionSize">10.625</x:Double>
+      <x:Double x:Key="Nodus.RibbonGroupHeight">78</x:Double>
+      <x:Double x:Key="Nodus.RibbonScrollerHeight">103.9375</x:Double>
+
+      <!-- fixed sizes of the frame -->
+      <x:Double x:Key="Nodus.SmallFontSize">11</x:Double>
+      <x:Double x:Key="Nodus.PaneBarHeight">22</x:Double>
+      <x:Double x:Key="Nodus.SplitterSize">5</x:Double>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <!-- ============================== text ============================== -->
+  <Style Selector="TextBlock.heading">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource Nodus.Text}" />
+  </Style>
+  <Style Selector="TextBlock.dim">
+    <Setter Property="Foreground" Value="{DynamicResource Nodus.TextDim}" />
+  </Style>
+  <Style Selector="TextBlock.hint">
+    <Setter Property="FontSize" Value="{DynamicResource Nodus.SmallFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource Nodus.TextDim}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- ============================== status bar ============================== -->
+  <Style Selector="DockPanel.statusBar">
+    <Setter Property="Background" Value="{DynamicResource Nodus.WidgetBack}" />
+  </Style>
+  <Style Selector="Border.statusBar">
+    <Setter Property="Background" Value="{DynamicResource Nodus.WidgetBack}" />
+  </Style>
+  <Style Selector="TextBlock.status">
+    <Setter Property="Margin" Value="8,3" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource Nodus.TextDim}" />
+  </Style>
+  <Style Selector="Button.statusCancel">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- ============================== dockable panes ============================== -->
+  <Style Selector="DockPanel.paneBar">
+    <Setter Property="Background" Value="{DynamicResource Nodus.WidgetBack}" />
+    <Setter Property="Height" Value="{DynamicResource Nodus.PaneBarHeight}" />
+  </Style>
+  <Style Selector="TextBlock.paneTitle">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Foreground" Value="{DynamicResource Nodus.TextDim}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="6,0" />
+  </Style>
+  <Style Selector="Button.paneBar">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Padding" Value="5,0" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="GridSplitter.pane">
+    <Setter Property="Background" Value="{DynamicResource Nodus.WidgetBack}" />
+  </Style>
+  <Style Selector="Border.columnSplitter">
+    <Setter Property="Background" Value="{DynamicResource Nodus.WidgetBack}" />
+  </Style>
+
+  <!-- ============================== ribbon ============================== -->
+  <Style Selector="ToggleButton.ribbonTab">
+    <Setter Property="Padding" Value="10,3" />
+    <Setter Property="Margin" Value="0,0,2,0" />
+    <Setter Property="FontSize" Value="{DynamicResource Nodus.RibbonFontSize}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0,0,0,2" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="4,4,0,0" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Border.ribbonNode">
+    <Setter Property="Height" Value="{DynamicResource Nodus.RibbonButtonHeight}" />
+    <Setter Property="Padding" Value="4,0,8,0" />
+    <Setter Property="Margin" Value="1" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="ToolTip.ShowDelay" Value="400" />
+  </Style>
+  <Style Selector="Border.ribbonNode:pointerover">
+    <Setter Property="Background" Value="{DynamicResource Nodus.Hover}" />
+  </Style>
+  <Style Selector="Border.ribbonNode TextBlock.nodeName">
+    <Setter Property="Foreground" Value="{DynamicResource Nodus.Text}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nodus.RibbonFontSize}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="3,0,0,0" />
+  </Style>
+  <Style Selector="Border.ribbonGroup">
+    <Setter Property="BorderBrush" Value="{DynamicResource Nodus.NodeBorder}" />
+    <Setter Property="BorderThickness" Value="0,0,1,0" />
+    <Setter Property="Padding" Value="2,0,6,0" />
+  </Style>
+  <Style Selector="TextBlock.ribbonCaption">
+    <Setter Property="Foreground" Value="{DynamicResource Nodus.TextDim}" />
+    <Setter Property="FontSize" Value="{DynamicResource Nodus.RibbonCaptionSize}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="0,1,0,0" />
+  </Style>
+
+  <!-- ============================== dialogs ============================== -->
+  <Style Selector="StackPanel.dialogButtons">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="Spacing" Value="6" />
+  </Style>
+  <Style Selector="StackPanel.dialogButtons > Button">
+    <Setter Property="MinWidth" Value="80" />
+  </Style>
+  <Style Selector="TextBlock.formLabel">
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="0,4,8,4" />
+  </Style>
+  <Style Selector="Border.swatch">
+    <Setter Property="Width" Value="24" />
+    <Setter Property="Height" Value="24" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Nodus.NodeBorder}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+</Styles>

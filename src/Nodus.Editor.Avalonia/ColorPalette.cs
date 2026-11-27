@@ -14,75 +14,47 @@ using Avalonia.Media;
 
 namespace Nodus.Editor.Avalonia
 {
-    /// <summary>Colour palette flyout for a #RRGGBB text box: 12 hues × 7 shades plus greys, and a hue/lightness fine tuning.</summary>
+    /// <summary>"▾" button next to a #RRGGBB text box: opens the colour palette (<see cref="ColorPaletteView"/>) for <see cref="Target"/>.</summary>
+    public class ColorPaletteButton : Button
+    {
+        public static readonly StyledProperty<TextBox> TargetProperty = AvaloniaProperty.Register<ColorPaletteButton, TextBox>(nameof(Target));
+
+        /// <summary>Text box that gets the colour (XAML: <c>Target="{Binding #CanvasBox}"</c>).</summary>
+        public TextBox Target { get => GetValue(TargetProperty); set => SetValue(TargetProperty, value); }
+
+        protected override Type StyleKeyOverride => typeof(Button);
+
+        public ColorPaletteButton()
+        {
+            Content = "▾";
+            Width = 28;
+            Padding = new Thickness(0);
+            HorizontalContentAlignment = HorizontalAlignment.Center;
+            ToolTip.SetTip(this, "Colour palette");
+        }
+
+        protected override void OnClick()
+        {
+            base.OnClick();
+            var target = Target;
+            if (target == null) return;
+            var fly = new Flyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
+            // starts at the colour in the box; the fine tuning writes into the box while dragging
+            var start = EditorTheme.TryColor(target.Text, out var cur) ? cur : ColorPalette.FromHsl(210, 0.3, 0.25);
+            var view = new ColorPaletteView(start);
+            view.Picked += c => target.Text = ColorPalette.Hex(c);
+            view.CloseRequested += () => fly.Hide();
+            fly.Content = view;
+            fly.ShowAt(this);
+        }
+    }
+
+    /// <summary>Colour helpers of the palette (HSL, hex).</summary>
     public static class ColorPalette
     {
-        public static Button Button(TextBox target)
-        {
-            var b = new Button { Content = "▾", Width = 28, Padding = new Thickness(0), HorizontalContentAlignment = HorizontalAlignment.Center };
-            ToolTip.SetTip(b, "Colour palette");
-            b.Click += (s, e) =>
-            {
-                var fly = new Flyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
-                // starts at the colour in the box; the fine tuning writes into the box while dragging
-                var start = EditorTheme.TryColor(target.Text, out var cur) ? cur : FromHsl(210, 0.3, 0.25);
-                fly.Content = Palette(start, c => { target.Text = Hex(c); }, () => fly.Hide());
-                fly.ShowAt(b);
-            };
-            return b;
-        }
+        public static Button Button(TextBox target) => new ColorPaletteButton { Target = target };
 
         public static string Hex(Color c) => $"#{c.R:X2}{c.G:X2}{c.B:X2}";
-
-        private static Control Palette(Color start, Action<Color> pick, Action close)
-        {
-            var root = new StackPanel { Spacing = 6, Margin = new Thickness(4) };
-            var grid = new UniformGrid { Columns = 12 };
-            double[] light = { 0.92, 0.80, 0.66, 0.52, 0.40, 0.28, 0.17 };
-            foreach (var l in light)
-                for (int h = 0; h < 12; h++)
-                    grid.Children.Add(Swatch(FromHsl(h * 30, l > 0.85 ? 0.45 : 0.55, l), pick, close));
-            for (int i = 0; i < 12; i++)
-                grid.Children.Add(Swatch(FromHsl(0, 0, 0.97 - i * 0.085), pick, close));
-            root.Children.Add(grid);
-
-            // fine tuning: hue, saturation, lightness
-            var (h0, s0, l0) = ToHsl(start);
-            var hue = new Slider { Minimum = 0, Maximum = 360, Value = h0, Width = 300 };
-            var sat = new Slider { Minimum = 0, Maximum = 1, Value = s0, Width = 300 };
-            var lig = new Slider { Minimum = 0, Maximum = 1, Value = l0, Width = 300 };
-            var preview = new Border { Height = 22, CornerRadius = new CornerRadius(3) };
-            bool ready = false;
-            void Upd()
-            {
-                var c = FromHsl(hue.Value, sat.Value, lig.Value);
-                preview.Background = new SolidColorBrush(c);
-                if (ready) pick(c);      // live: the editor shows the colour right away
-            }
-            hue.PropertyChanged += (s, e) => { if (e.Property == RangeBase.ValueProperty) Upd(); };
-            sat.PropertyChanged += (s, e) => { if (e.Property == RangeBase.ValueProperty) Upd(); };
-            lig.PropertyChanged += (s, e) => { if (e.Property == RangeBase.ValueProperty) Upd(); };
-            Upd();
-            ready = true;
-            var use = new Button { Content = "Use this colour" };
-            use.Click += (s, e) => { pick(FromHsl(hue.Value, sat.Value, lig.Value)); close(); };
-            StackPanel Row(string t, Slider sl) => new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { new TextBlock { Text = t, Width = 70, VerticalAlignment = VerticalAlignment.Center }, sl } };
-            root.Children.Add(Row("Hue", hue));
-            root.Children.Add(Row("Saturation", sat));
-            root.Children.Add(Row("Lightness", lig));
-            root.Children.Add(preview);
-            root.Children.Add(use);
-            return root;
-        }
-
-        private static Control Swatch(Color c, Action<Color> pick, Action close)
-        {
-            var b = new Border { Width = 24, Height = 20, Margin = new Thickness(1), CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(c),
-                BorderBrush = Brushes.Gray, BorderThickness = new Thickness(0.5), Cursor = new global::Avalonia.Input.Cursor(global::Avalonia.Input.StandardCursorType.Hand) };
-            ToolTip.SetTip(b, Hex(c));
-            b.PointerPressed += (s, e) => { pick(c); close(); e.Handled = true; };
-            return b;
-        }
 
         public static (double H, double S, double L) ToHsl(Color c)
         {

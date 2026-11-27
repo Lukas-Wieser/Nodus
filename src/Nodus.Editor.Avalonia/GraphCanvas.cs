@@ -666,7 +666,7 @@ namespace Nodus.Editor.Avalonia
             bool wireOver = _drag == Drag.Wire && n == _wireOverNode && _wireFrom != null && _wireFrom.Owner != n;
             foreach (var (p, pos) in l.Ins)
             {
-                var fill = p.IsMissing ? EditorTheme.PortMissing : EditorTheme.PortIn;
+                IBrush fill = p.IsMissing ? EditorTheme.PortMissing : EditorTheme.PortIn;
                 bool hp = p == _tipPort;
                 var st = wireOver ? WireStyle(p) : default;
                 if (wireOver) { hp = st.Hot; if (st.Brush != null) fill = st.Brush; }

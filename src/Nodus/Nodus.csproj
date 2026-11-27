@@ -47,4 +47,14 @@
     <None Include="..\..\freecad\NodusBridge\*.py" Link="FreeCAD\NodusBridge\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\blender\nodus_bridge\*.py" Link="Blender\nodus_bridge\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'Debug' And '$(TargetFramework)' == 'net8.0'">
+    <!-- XAML hot reload while debugging (HotAvalonia, MIT): edit an .axaml file, save, the running app updates.
+         Debug + net8.0 only; Release builds and the net48 (Tekla) build do not contain it. -->
+    <PackageReference Include="Avalonia.Markup.Xaml.Loader" Version="11.3.8" PrivateAssets="All" Publish="True" />
+    <PackageReference Include="HotAvalonia" Version="3.1.5" PrivateAssets="All" Publish="True" />
+  </ItemGroup>
+  <PropertyGroup>
+    <!-- the AppBuilder is created in Nodus.Editor.Avalonia (AvaloniaEditor.BuildApp), which enables hot reload itself -->
+    <HotAvaloniaAutoEnable>false</HotAvaloniaAutoEnable>
+  </PropertyGroup>
 </Project>
