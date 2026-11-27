@@ -1,3 +1,10 @@
+# Copyright (c) 2026 Lukas Wieser
+# SPDX-License-Identifier: MPL-2.0
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Generates the Nodus application icon (own design: three nodes joined by wires).
 Usage: python tools/gen-app-icon.py  ->  src/Nodus.Editor/Assets/nodus.ico (+ nodus.png)"""
 from PIL import Image, ImageDraw

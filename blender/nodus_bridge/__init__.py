@@ -1,3 +1,10 @@
+# Copyright (c) 2026 Lukas Wieser
+# SPDX-License-Identifier: MPL-2.0
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 # Nodus bridge – Blender addon that lets Nodus control this Blender over a local socket (127.0.0.1).
 # Install: Edit > Preferences > Add-ons > Install... (zip of this folder) or copy the folder into
 # <Blender config>/scripts/addons and enable "Nodus Bridge". The bridge starts when the addon is enabled.
