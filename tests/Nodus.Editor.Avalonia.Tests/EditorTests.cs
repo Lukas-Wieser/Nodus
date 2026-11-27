@@ -97,6 +97,29 @@ namespace Nodus.Editor.Avalonia.Tests
         private static Node Add(GraphCanvas c, string id, double x = 0, double y = 0) => c.AddNode(NodeRegistry.All.First(i => i.Id == id), new Point(x, y));
 
         [AvaloniaFact]
+        public void Align_and_distribute_selected_nodes_by_menu_and_keys()
+        {
+            var (win, canvas) = Open();
+            var a = Add(canvas, "core.input.slider", 0, 0);
+            var b = Add(canvas, "core.input.slider", 137, 80);
+            var c = Add(canvas, "core.input.slider", 61, 400);
+            canvas.SetSelection(a, b, c);
+            canvas.AlignSelection(GraphCanvas.AlignMode.Left);
+            Assert.Equal(a.X, b.X); Assert.Equal(a.X, c.X);
+            canvas.Focus();
+            win.KeyPressQwerty(PhysicalKey.ArrowUp, RawInputModifiers.Alt);           // align top
+            Assert.Equal(a.Y, b.Y); Assert.Equal(a.Y, c.Y);
+            canvas.Undo();
+            a = canvas.Graph.Find(a.Id); b = canvas.Graph.Find(b.Id); c = canvas.Graph.Find(c.Id);
+            canvas.SetSelection(a, b, c);
+            canvas.Focus();
+            win.KeyPressQwerty(PhysicalKey.V, RawInputModifiers.Alt | RawInputModifiers.Shift);   // distribute vertically
+            Assert.Equal(b.Y - a.Y, c.Y - b.Y, 0);
+            canvas.IsDirty = false;
+            win.Close();
+        }
+
+        [AvaloniaFact]
         public void Enable_and_preview_apply_to_all_selected_and_remote_nodes_start_collapsed()
         {
             var (win, canvas) = Open();

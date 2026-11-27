@@ -41,6 +41,8 @@ namespace Nodus.Editor.Avalonia
             new Shortcut("Double click (script / custom node)", "Open its editor"),
             new Shortcut("Ctrl+E", "Enable / disable selected nodes"),
             new Shortcut("Ctrl+H", "Preview on / off for selected nodes"),
+            new Shortcut("Alt+arrows, Alt+H / Alt+V", "Align selected nodes (left/right/top/bottom, centre, middle)"),
+            new Shortcut("Alt+Shift+H / Alt+Shift+V", "Distribute selected nodes with equal gaps"),
             new Shortcut("Ctrl+G", "Group selection"),
             new Shortcut("Ctrl+Shift+G", "Custom node from selection"),
             new Shortcut("Ctrl+D", "Duplicate"),

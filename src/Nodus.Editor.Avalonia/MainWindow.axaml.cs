@@ -139,6 +139,10 @@ namespace Nodus.Editor.Avalonia
         private void OnToggleEnabled(object sender, RoutedEventArgs e) => _canvas.SetEnabled(_canvas.Selection.ToList(), _canvas.Selection.Any(n => !n.Enabled));
         private void OnTogglePreview(object sender, RoutedEventArgs e) => _canvas.SetPreview(_canvas.Selection.ToList(), _canvas.Selection.Any(n => !n.Preview));
         private void OnGroup(object sender, RoutedEventArgs e) => _canvas.GroupSelection();
+        private void OnAlign(object sender, RoutedEventArgs e)
+        {
+            if ((sender as MenuItem)?.Tag is string t && Enum.TryParse<GraphCanvas.AlignMode>(t, out var mode)) _canvas.AlignSelection(mode);
+        }
         private void OnCreateCustomNode(object sender, RoutedEventArgs e) => _ = ComponentEditing.CreateFromSelection(this, _canvas);
         private void OnEditCustomNode(object sender, RoutedEventArgs e) { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _ = ComponentEditing.Edit(this, _canvas, cn); }
         private void OnUnpackCustomNode(object sender, RoutedEventArgs e) { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _canvas.Unpack(cn); }
@@ -430,7 +434,14 @@ namespace Nodus.Editor.Avalonia
                                                          "Only run them if you trust the source of the file.\n\nRun the scripts?"))
                     foreach (var sn in scripts) sn.Blocked = true;
                 int writers = CountModelWriters(res.Graph);
-                if (writers > 0 && askModelWriters)
+                bool connected = writers > 0 && askModelWriters && await System.Threading.Tasks.Task.Run(() => { try { return Host.Current.CheckConnection(out _); } catch { return false; } });
+                if (writers > 0 && askModelWriters && !connected)
+                {
+                    // nothing can be written without a connection: solve anyway so the 3D preview shows the geometry
+                    SetAutoSolve(true);
+                    StatusText.Text = $"{Host.Current.Name} is not connected – preview only, nothing was created.";
+                }
+                else if (writers > 0 && askModelWriters)
                 {
                     var run = await Ask($"Nodus – {Host.Current.Name} objects",
                         $"This file creates or changes objects in {Host.Current.Name} ({writers} node(s) with Run on).\n\nSolve it now?\n\n" +

@@ -46,6 +46,18 @@
         <Separator />
         <MenuItem Header="Enable / _disable selection" InputGesture="Ctrl+E" Click="OnToggleEnabled" />
         <MenuItem Header="_Preview on / off for selection" InputGesture="Ctrl+H" Click="OnTogglePreview" />
+        <MenuItem Header="A_lign">
+          <MenuItem Header="Align left" Tag="Left" InputGesture="Alt+Left" Click="OnAlign" />
+          <MenuItem Header="Align centre (horizontal)" Tag="CenterX" InputGesture="Alt+H" Click="OnAlign" />
+          <MenuItem Header="Align right" Tag="Right" InputGesture="Alt+Right" Click="OnAlign" />
+          <Separator />
+          <MenuItem Header="Align top" Tag="Top" InputGesture="Alt+Up" Click="OnAlign" />
+          <MenuItem Header="Align middle (vertical)" Tag="CenterY" InputGesture="Alt+V" Click="OnAlign" />
+          <MenuItem Header="Align bottom" Tag="Bottom" InputGesture="Alt+Down" Click="OnAlign" />
+          <Separator />
+          <MenuItem Header="Distribute vertically (equal gaps)" Tag="DistributeV" InputGesture="Alt+Shift+V" Click="OnAlign" />
+          <MenuItem Header="Distribute horizontally (equal gaps)" Tag="DistributeH" InputGesture="Alt+Shift+H" Click="OnAlign" />
+        </MenuItem>
         <MenuItem Header="_Group selection…" InputGesture="Ctrl+G" Click="OnGroup" />
         <MenuItem Header="Create _custom node from selection…" InputGesture="Ctrl+Shift+G" Click="OnCreateCustomNode" />
         <MenuItem Header="_Edit custom node…" Click="OnEditCustomNode" />

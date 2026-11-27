@@ -141,7 +141,9 @@ namespace Nodus.Editor.Avalonia
         /// </summary>
         public static AppBuilder BuildApp()
         {
-            var builder = AppBuilder.Configure<EditorApplication>().UsePlatformDetect().WithInterFont().LogToTrace();
+            var builder = AppBuilder.Configure<EditorApplication>().UsePlatformDetect().WithInterFont().LogToTrace()
+                                    // Linux: menus and tooltips inside the window instead of own X11 windows (those show black for a moment, e.g. in VMs)
+                                    .With(new X11PlatformOptions { OverlayPopups = Environment.GetEnvironmentVariable("NODUS_X11_POPUP_WINDOWS") != "1" });
 #if HOTAVALONIA_ENABLE
             builder = HotAvalonia.AvaloniaHotReloadExtensions.UseHotReload(builder);   // Debug + net8.0: saved .axaml changes show in the running app
 #endif

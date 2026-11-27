@@ -1250,6 +1250,92 @@ namespace Nodus.Editor.Avalonia
             else if (ctrl && e.Key == Key.E) { SetEnabled(Selection.ToList(), Selection.Any(n => !n.Enabled)); e.Handled = true; }
             else if (ctrl && e.Key == Key.H) { SetPreview(Selection.ToList(), Selection.Any(n => !n.Preview)); e.Handled = true; }
             else if (e.Key == Key.F2 && Selection.Count == 1) { var n = Selection.First(); RenameNode(n); e.Handled = true; }
+            else if ((e.KeyModifiers & KeyModifiers.Alt) != 0 && !ctrl)
+            {
+                bool shift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
+                AlignMode? mode = null;
+                switch (e.Key)
+                {
+                    case Key.Left: mode = AlignMode.Left; break;
+                    case Key.Right: mode = AlignMode.Right; break;
+                    case Key.Up: mode = AlignMode.Top; break;
+                    case Key.Down: mode = AlignMode.Bottom; break;
+                    case Key.H: mode = shift ? AlignMode.DistributeH : AlignMode.CenterX; break;
+                    case Key.V: mode = shift ? AlignMode.DistributeV : AlignMode.CenterY; break;
+                }
+                if (mode != null && Selection.Count >= 2) { AlignSelection(mode.Value); e.Handled = true; }
+            }
+        }
+
+        // ------------------------------------------------------------------ align
+
+        public enum AlignMode { Left, CenterX, Right, Top, CenterY, Bottom, DistributeV, DistributeH }
+
+        /// <summary>Aligns or evenly distributes the selected nodes (at least 2; distributing needs 3). Uses the drawn node frames.</summary>
+        public void AlignSelection(AlignMode mode)
+        {
+            var sel = Selection.ToList();
+            if (sel.Count < 2) return;
+            if ((mode == AlignMode.DistributeV || mode == AlignMode.DistributeH) && sel.Count < 3) return;
+            Snapshot();
+            var box = sel.ToDictionary(n => n, n => LayoutOf(n).Bounds);
+            // frame position -> node position (the frame can start left of / above Node.X/Y)
+            void SetX(Node n, double frameX) => n.X = Math.Round(frameX - (box[n].X - n.X));
+            void SetY(Node n, double frameY) => n.Y = Math.Round(frameY - (box[n].Y - n.Y));
+            double W(Node n) => box[n].Width;
+            double H(Node n) => box[n].Height;
+            switch (mode)
+            {
+                case AlignMode.Left: { var x = sel.Min(n => box[n].X); foreach (var n in sel) SetX(n, x); break; }
+                case AlignMode.Right: { var x = sel.Max(n => box[n].Right); foreach (var n in sel) SetX(n, x - W(n)); break; }
+                case AlignMode.CenterX: { var x = (sel.Min(n => box[n].X) + sel.Max(n => box[n].Right)) / 2; foreach (var n in sel) SetX(n, x - W(n) / 2); break; }
+                case AlignMode.Top: { var y = sel.Min(n => box[n].Y); foreach (var n in sel) SetY(n, y); break; }
+                case AlignMode.Bottom: { var y = sel.Max(n => box[n].Bottom); foreach (var n in sel) SetY(n, y - H(n)); break; }
+                case AlignMode.CenterY: { var y = (sel.Min(n => box[n].Y) + sel.Max(n => box[n].Bottom)) / 2; foreach (var n in sel) SetY(n, y - H(n) / 2); break; }
+                case AlignMode.DistributeV:
+                {
+                    var o = sel.OrderBy(n => box[n].Y).ToList();
+                    double top = box[o[0]].Y, bottom = o.Max(n => box[n].Bottom);
+                    double gap = Math.Max(10, (bottom - top - o.Sum(H)) / (o.Count - 1));   // overlapping nodes: spread them out
+                    double y = top;
+                    foreach (var n in o) { SetY(n, y); y += H(n) + gap; }
+                    break;
+                }
+                case AlignMode.DistributeH:
+                {
+                    var o = sel.OrderBy(n => box[n].X).ToList();
+                    double left = box[o[0]].X, right = o.Max(n => box[n].Right);
+                    double gap = Math.Max(10, (right - left - o.Sum(W)) / (o.Count - 1));
+                    double x = left;
+                    foreach (var n in o) { SetX(n, x); x += W(n) + gap; }
+                    break;
+                }
+            }
+            Changed(false);
+        }
+
+        /// <summary>"Align" submenu (node context menu, Edit menu).</summary>
+        public MenuItem AlignMenu()
+        {
+            int n = Selection.Count;
+            var m = new MenuItem { Header = "Align", IsEnabled = n >= 2 };
+            void A(string h, AlignMode mode, string gesture, bool needs3 = false)
+            {
+                var mi = new MenuItem { Header = h, IsEnabled = needs3 ? n >= 3 : n >= 2, InputGesture = KeyGesture.Parse(gesture) };
+                mi.Click += (s, e) => AlignSelection(mode);
+                m.Items.Add(mi);
+            }
+            A("Align left", AlignMode.Left, "Alt+Left");
+            A("Align centre (horizontal)", AlignMode.CenterX, "Alt+H");
+            A("Align right", AlignMode.Right, "Alt+Right");
+            m.Items.Add(new Separator());
+            A("Align top", AlignMode.Top, "Alt+Up");
+            A("Align middle (vertical)", AlignMode.CenterY, "Alt+V");
+            A("Align bottom", AlignMode.Bottom, "Alt+Down");
+            m.Items.Add(new Separator());
+            A("Distribute vertically (equal gaps)", AlignMode.DistributeV, "Alt+Shift+V", true);
+            A("Distribute horizontally (equal gaps)", AlignMode.DistributeH, "Alt+Shift+H", true);
+            return m;
         }
 
         // ------------------------------------------------------------------ commands
@@ -1802,6 +1888,7 @@ namespace Nodus.Editor.Avalonia
                 Item("Duplicate", Duplicate);
                 Item("Delete", DeleteSelection);
                 menu.Items.Add(new Separator());
+                menu.Items.Add(AlignMenu());
                 Item("Group selection…", GroupSelection);
                 var grpOf = Graph.GroupOf(node);
                 if (grpOf != null) Item($"Remove from group '{grpOf.Name}'", () => { Snapshot(); grpOf.Members.Remove(node.Id); Graph.Groups.RemoveAll(x => x.Members.Count == 0); Changed(false); });
