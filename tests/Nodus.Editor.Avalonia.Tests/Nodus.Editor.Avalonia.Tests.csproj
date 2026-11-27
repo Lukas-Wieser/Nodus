@@ -8,8 +8,8 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
-    <PackageReference Include="Avalonia.Headless.XUnit" Version="11.3.8" />
-    <PackageReference Include="Avalonia.Skia" Version="11.3.8" />
+    <PackageReference Include="Avalonia.Headless.XUnit" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Skia" Version="11.3.23" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Nodus.Editor.Avalonia\Nodus.Editor.Avalonia.csproj" />
