@@ -216,12 +216,15 @@ namespace Nodus.Core.Serialization
                 foreach (var i in n.Inputs)
                 {
                     var ji = new JsonObject { ["name"] = i.Name };
+                    if (!string.IsNullOrEmpty(i.Label)) ji["label"] = i.Label;
                     if (i.Modifier != PortModifier.None) ji["modifier"] = i.Modifier.ToString();
                     if (i.WireDisplay != WireDisplay.Normal) ji["wires"] = i.WireDisplay.ToString().ToLowerInvariant();
                     ji["data"] = ValueSerializer.WriteTree(i.PersistentData ?? new DataTree());
                     ins.Add(ji);
                 }
                 jn["inputs"] = ins;
+                if (n.Outputs.Any(o => !string.IsNullOrEmpty(o.Label)))
+                    jn["outputs"] = new JsonArray(n.Outputs.Select(o => (JsonNode)new JsonObject { ["name"] = o.Name, ["label"] = o.Label }).ToArray());
 
                 var state = new Dictionary<string, string>();
                 n.WriteState(state);
@@ -336,6 +339,7 @@ namespace Nodus.Core.Serialization
                         var ji = ins[i] as JsonObject;
                         if (ji == null) continue;
                         var port = node.Inputs[i];
+                        if (ji["label"] != null) port.Label = (string)ji["label"];
                         if (ji["modifier"] != null && Enum.TryParse<PortModifier>(((string)ji["modifier"]).Replace("Flatten", "Collapse").Replace("Graft", "Separate").Replace("Simplify", "Compact"), out var mod)) port.Modifier = mod;
                         if (ji["wires"] != null && Enum.TryParse<WireDisplay>((string)ji["wires"], true, out var wd)) port.WireDisplay = wd;
                         if (ji["data"] is JsonObject data)
@@ -346,6 +350,10 @@ namespace Nodus.Core.Serialization
                         // missing "data" = keep the node's default value
                     }
                 }
+
+                if (jn["outputs"] is JsonArray outs)
+                    for (int i = 0; i < outs.Count && i < node.Outputs.Count; i++)
+                        if (outs[i] is JsonObject jo && jo["label"] != null) node.Outputs[i].Label = (string)jo["label"];
 
                 if (!stateFirst && jn["state"] is JsonObject js)
                 {

@@ -53,6 +53,9 @@ namespace Nodus.Core.Graph
         public string Name { get; set; }
         public string NickName { get; set; }
         public string Description { get; set; }
+        /// <summary>Name given by the user (shown instead of <see cref="Name"/>); null = none. Display only.</summary>
+        public string Label { get; set; }
+        public string DisplayName => string.IsNullOrEmpty(Label) ? Name : Label;
         public Type DataType { get; }
         public Access Access { get; }
 

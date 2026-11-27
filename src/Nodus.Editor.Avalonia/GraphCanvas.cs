@@ -407,8 +407,8 @@ namespace Nodus.Editor.Avalonia
                 return l;
             }
             double w = Math.Max(MinW, Txt(n.DisplayName, HeaderFont, null, FontWeight.SemiBold).Width + 24 + IconW + 4 + MarkW(n));
-            double inW = n.Inputs.Count == 0 ? 0 : n.Inputs.Max(p => Txt(p.Name, 11, null).Width);
-            double outW = n.Outputs.Count == 0 ? 0 : n.Outputs.Max(p => Txt(p.Name, 11, null).Width);
+            double inW = n.Inputs.Count == 0 ? 0 : n.Inputs.Max(p => Txt(p.DisplayName, 11, null).Width);
+            double outW = n.Outputs.Count == 0 ? 0 : n.Outputs.Max(p => Txt(p.DisplayName, 11, null).Width);
             w = Math.Max(w, inW + outW + 40);
             if (n is PanelNode pn)
             {
@@ -599,7 +599,7 @@ namespace Nodus.Editor.Avalonia
                 bool hp = p == _tipPort;
                 ctx.DrawEllipse(fill, new Pen(EditorTheme.Background, 1), pos, hp ? PortR + 1.5 : PortR, hp ? PortR + 1.5 : PortR);
                 if (!detail || n is PanelNode) continue;
-                var label = p.Name + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •") + (p.Modifier != PortModifier.None ? " ⁕" : "");
+                var label = p.DisplayName + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •") + (p.Modifier != PortModifier.None ? " ⁕" : "");
                 ctx.DrawText(Txt(label, 11, hp ? EditorTheme.BodyText : p.Optional && !p.IsConnected ? EditorTheme.BodyTextDim : EditorTheme.BodyText, hp ? FontWeight.Bold : FontWeight.Normal), new Point(pos.X + 8, pos.Y - 7.5));
             }
             foreach (var (p, pos) in l.Outs)
@@ -607,7 +607,7 @@ namespace Nodus.Editor.Avalonia
                 bool hp = p == _tipPort;
                 ctx.DrawEllipse(EditorTheme.PortOut, new Pen(EditorTheme.Background, 1), pos, hp ? PortR + 1.5 : PortR, hp ? PortR + 1.5 : PortR);
                 if (!detail || n is PanelNode) continue;
-                var t = Txt(p.Name, 11, EditorTheme.BodyText, hp ? FontWeight.Bold : FontWeight.Normal);
+                var t = Txt(p.DisplayName, 11, EditorTheme.BodyText, hp ? FontWeight.Bold : FontWeight.Normal);
                 ctx.DrawText(t, new Point(pos.X - 8 - t.Width, pos.Y - 7.5));
             }
             if (l.Widget.Width > 0)
@@ -820,6 +820,13 @@ namespace Nodus.Editor.Avalonia
             }
             if (hit.Widget.Width > 0 && hit.Widget.Contains(world) && WidgetPress(n, hit.Widget, world, e.ClickCount)) { e.Pointer.Capture(this); return; }
 
+            if (e.ClickCount == 2 && HoverPort(world) is Port rp)
+            {
+                // double click on the name of an input/output: rename it
+                EditTextRequested?.Invoke($"Name of {(rp is InputPort ? "input" : "output")} '{rp.Name}' (empty = original name)", rp.Label ?? "",
+                    s => { Snapshot(); rp.Label = string.IsNullOrWhiteSpace(s) || s.Trim() == rp.Name ? null : s.Trim(); Changed(false); });
+                return;
+            }
             if (e.ClickCount == 2 && !hit.Header.Contains(world))
             {
                 if (n is ScriptNode sn) { EditScript(sn); return; }
@@ -943,7 +950,7 @@ namespace Nodus.Editor.Avalonia
 
         public static string PortTipText(Port p)
         {
-            var head = $"{p.Name} ({p.DataType?.Name ?? "object"})" + (string.IsNullOrEmpty(p.Description) ? "" : " – " + p.Description);
+            var head = $"{p.DisplayName}" + (string.IsNullOrEmpty(p.Label) ? "" : $" [{p.Name}]") + $" ({p.DataType?.Name ?? "object"})" + (string.IsNullOrEmpty(p.Description) ? "" : " – " + p.Description);
             Nodus.Core.Data.DataTree data;
             string note = "";
             if (p is InputPort ip)
@@ -1567,7 +1574,7 @@ namespace Nodus.Editor.Avalonia
         private void ShowContextMenu(Point world)
         {
             var menu = new ContextMenu();
-            var port = HitPort(world);
+            var port = HoverPort(world);
             var node = HitNode(world)?.Node;
             var grpHit = port == null && node == null ? HitGroupTitle(world) : null;
             void Item(string header, Action a, bool enabled = true)
@@ -1584,6 +1591,12 @@ namespace Nodus.Editor.Avalonia
                 return;
             }
 
+            if (port != null)
+            {
+                var pp = port;
+                Item($"Rename '{pp.DisplayName}'…", () => EditTextRequested?.Invoke($"Name of {(pp is InputPort ? "input" : "output")} '{pp.Name}' (empty = original name)", pp.Label ?? "",
+                    s => { Snapshot(); pp.Label = string.IsNullOrWhiteSpace(s) || s.Trim() == pp.Name ? null : s.Trim(); Changed(false); }));
+            }
             if (port is InputPort ip)
             {
                 Item($"Set value of '{ip.Name}'…", () => EditTextRequested?.Invoke($"{ip.Owner.DisplayName} › {ip.Name} (one value per line)",

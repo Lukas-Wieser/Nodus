@@ -57,14 +57,14 @@ namespace Nodus.Editor.Avalonia
                     var stored = ip.PersistentData != null && !ip.PersistentData.IsEmpty;
                     var data = ip.CollectedData != null && !ip.CollectedData.IsEmpty ? ip.CollectedData : stored ? ip.PersistentData : null;
                     var source = ip.IsConnected
-                        ? "from " + string.Join(", ", ip.Sources.Select(o => (o.Owner?.DisplayName ?? "?") + "." + o.Name))
+                        ? "from " + string.Join(", ", ip.Sources.Select(o => (o.Owner?.DisplayName ?? "?") + "." + o.DisplayName))
                         : stored ? "stored value" : ip.DefaultValue != null ? "default" : "";
                     var val = data != null ? Short(data) : !ip.IsConnected && ip.DefaultValue != null ? DisplayFormatter.Format(ip.DefaultValue) : "–";
-                    return Port("in:" + n.Id + ":" + ip.Name, ip.Name, data, source, val, ip.Description);
+                    return Port("in:" + n.Id + ":" + ip.Name, ip.DisplayName, data, source, val, ip.Description);
                 })));
             if (n.Outputs.Count > 0)
                 _inspector.Children.Add(Section($"Outputs ({n.Outputs.Count})", _outputsOpen, v => _outputsOpen = v,
-                    n.Outputs.Select(op => Port("out:" + n.Id + ":" + op.Name, op.Name, op.Data, "", op.Data == null || op.Data.IsEmpty ? "–" : Short(op.Data), op.Description))));
+                    n.Outputs.Select(op => Port("out:" + n.Id + ":" + op.Name, op.DisplayName, op.Data, "", op.Data == null || op.Data.IsEmpty ? "–" : Short(op.Data), op.Description))));
         }
 
         // ports the user folded (kept while the program runs)

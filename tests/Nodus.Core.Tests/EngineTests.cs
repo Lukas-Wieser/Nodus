@@ -288,6 +288,21 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void PortLabelsSurviveSaveLoad()
+        {
+            var g = new NodeGraph();
+            var n = g.Add(new InsertItemsNode(), 0, 0);
+            n.Inputs[2].Label = "Where";
+            n.Outputs[0].Label = "Result list";
+            var g2 = GraphSerializer.Deserialize(GraphSerializer.Serialize(g)).Graph;
+            var n2 = g2.Nodes.Single();
+            Assert.Equal("Where", n2.Inputs[2].DisplayName);
+            Assert.Equal("Indices", n2.Inputs[2].Name);
+            Assert.Equal("Result list", n2.Outputs[0].DisplayName);
+            Assert.Null(n2.Inputs[0].Label);
+        }
+
+        [Fact]
         public void InsertAtWithoutIndicesPassesTheListThrough()
         {
             var r = Run(new InsertItemsNode(), new object[] { 1, 2, 3 }, new object[] { 9 }, new object[] { null });
