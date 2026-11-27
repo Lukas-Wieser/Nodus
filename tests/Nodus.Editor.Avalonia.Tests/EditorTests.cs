@@ -374,6 +374,10 @@ namespace Nodus.Editor.Avalonia.Tests
             canvas.SolveNow();
             Assert.Contains("4", GraphCanvas.PortTipText(s.Outputs[0]));
             Assert.Contains("1 item", GraphCanvas.PortTipText(s.Outputs[0]));
+            var big = new Nodus.Core.Data.DataTree();
+            for (int b = 0; b < 50; b++) big.AddRange(Enumerable.Range(0, 5000).Cast<object>(), new Nodus.Core.Data.DataPath(b));
+            var p = new PanelNode(); g.Add(p, 300, 0); p.Inputs[0].PersistentData = big;
+            Assert.True(GraphCanvas.PortTipText(p.Inputs[0]).Split('\n').Length <= 30);
             // sweep over the canvas until the hint of the output shows up
             bool open = false;
             for (int x = 0; x < 600 && !open; x += 3)

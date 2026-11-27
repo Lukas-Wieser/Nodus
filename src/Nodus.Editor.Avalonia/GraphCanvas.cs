@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -945,15 +946,20 @@ namespace Nodus.Editor.Avalonia
             ToolTip.SetIsOpen(this, false);
             ToolTip.SetTip(this, null);
             if (p == null) return;
-            // after 1 s on the same port; the content is set right before opening (no empty box first)
+            // after 0.5 s on the same port; the content is set right before opening (no empty box first)
             if (_tipTimer == null)
             {
-                _tipTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+                _tipTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
                 _tipTimer.Tick += (s, e) =>
                 {
                     _tipTimer.Stop();
                     if (_tipPort == null || _drag != Drag.None) return;
-                    ToolTip.SetTip(this, new TextBlock { Text = PortTipText(_tipPort), FontSize = 11, MaxWidth = 520, TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("monospace") });
+                    string text;
+                    try { text = PortTipText(_tipPort); }
+                    catch (Exception ex) { text = _tipPort.DisplayName + "\n(" + ex.Message + ")"; }
+                    ToolTip.SetTip(this, new TextBlock { Text = text, FontSize = 11, MaxWidth = 520, MaxHeight = 420, TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("monospace") });
+                    ToolTip.SetPlacement(this, PlacementMode.Pointer);
+                    ToolTip.SetVerticalOffset(this, 22);      // below the mouse, never under it
                     ToolTip.SetShowDelay(this, 0);
                     ToolTip.SetIsOpen(this, true);
                 };
@@ -978,8 +984,10 @@ namespace Nodus.Editor.Avalonia
             }
             else data = (p as OutputPort)?.Data;
             if (data == null || data.IsEmpty) return head + "\n(no data)";
-            var s = data.ToDisplayString(20, 12);
-            if (s.Length > 1500) s = s.Substring(0, 1500) + "…";
+            // short: a hint taller than the screen covers the mouse, which closes it again
+            var lines = data.ToDisplayString(12, 4).Split('\n').Select(l => l.Length > 120 ? l.Substring(0, 120) + "…" : l).ToList();
+            if (lines.Count > 24) lines = lines.Take(24).Append($"… (full data: Info panel or right click › Copy data as text)").ToList();
+            var s = string.Join("\n", lines);
             return head + (note.Length > 0 ? "  [" + note + "]" : "") + "\n" + data.DataCount + " item(s) in " + data.BranchCount + " branch(es)\n" + s;
         }
 
