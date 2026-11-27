@@ -350,7 +350,11 @@ im offenen Modell, sobald der Graph rechnet. Das Werkzeug ist nicht Teil der Anw
 - Tekla Open API: Referenz auf die DLLs der lokalen Installation (NuGet nur als Compile-Fallback), keine Weitergabe der DLLs. Nutzung zur Laufzeit erfordert
   eine lizenzierte Tekla-Structures-Installation.
 - Verwendete Bibliotheken: System.Text.Json (MIT), Microsoft.NETFramework.ReferenceAssemblies (MIT, nur Build),
-  xUnit (Apache-2.0, nur Tests). Keine Lizenz für Nodus selbst festgelegt.
+  xUnit (Apache-2.0, nur Tests).
+- Tekla, Tekla Structures und Trimble sind Marken der Trimble Inc.; Grasshopper und Rhino sind Marken von Robert McNeel &
+  Associates; FreeCAD und Blender sind Marken ihrer jeweiligen Inhaber. Die Namen werden nur beschreibend verwendet
+  (Kompatibilität, Import). Nodus ist ein unabhängiges Projekt ohne Verbindung zu diesen Unternehmen und wird von ihnen
+  weder unterstützt noch gebilligt.
 
 ## Stand / offene Punkte
 
@@ -358,3 +362,16 @@ im offenen Modell, sobald der Graph rechnet. Das Werkzeug ist nicht Teil der Anw
 - Tekla- und Editor-Code kompiliert gegen Tekla Open API 2026, ist aber **noch nicht gegen ein laufendes Tekla getestet**.
 - Noch nicht enthalten: Bewehrung (Rebar), Polygon-Schnitte, 3D-Vorschau im Editor, Zeichnungs-Linien/Symbole,
   Undo für Slider-Bewegungen, Gruppen/Cluster.
+
+## Lizenz
+
+Copyright (c) 2026 Lukas Wieser.
+
+Nodus steht unter der [Mozilla Public License 2.0](LICENSE) (SPDX: `MPL-2.0`). Kurz: Nodus darf frei genutzt, verändert
+und weitergegeben werden, auch kommerziell. Geänderte Nodus-Dateien müssen bei Weitergabe unter der MPL-2.0 offen
+bleiben; eigene Dateien, Node-Bibliotheken und Plugins, die Nodus nur verwenden, dürfen unter beliebiger Lizenz stehen,
+auch proprietär. Die MPL-2.0 ist mit GPL/LGPL kompatibel (Abschnitt 3.3, z. B. für das Blender-Addon).
+
+Beiträge sind willkommen, siehe [CONTRIBUTING.md](CONTRIBUTING.md). Vor dem ersten Merge ist die
+[Contributor License Agreement](CLA.md) zu unterzeichnen (Lizenz an den Maintainer inkl. Recht zur Umlizenzierung,
+keine Übertragung des Urheberrechts).

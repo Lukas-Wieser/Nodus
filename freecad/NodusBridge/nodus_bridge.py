@@ -1,3 +1,10 @@
+# Copyright (c) 2026 Lukas Wieser
+# SPDX-License-Identifier: MPL-2.0
+#
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 # Nodus bridge for FreeCAD
 # A small JSON-over-TCP server that lets Nodus create, change, query and delete objects
 # in the running FreeCAD. One request per line: {"id":1,"cmd":"beam","args":{...}}
