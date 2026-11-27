@@ -515,6 +515,37 @@ namespace Nodus.Editor.Avalonia
         }
 
         private static readonly IBrush CompatYes = EditorTheme.B("#5CD67A"), CompatMaybe = EditorTheme.B("#F2C14E"), CompatNo = EditorTheme.B("#E05555");
+        private static readonly Dictionary<IBrush, IBrush> _glow = new Dictionary<IBrush, IBrush>();
+        private Node _wireOverNode;
+        /// <summary>Position of a port dot in canvas coordinates (tests, tools).</summary>
+        public Point PortScreenPosition(Port p)
+        {
+            var l = LayoutOf(p.Owner);
+            var pos = p is InputPort ? l.Ins.First(x => x.Port == p).Pos : l.Outs.First(x => x.Port == p).Pos;
+            return ToScreen(pos);
+        }
+
+        /// <summary>Node under a dragged wire (null = none).</summary>
+        public Node WireOverNode => _drag == Drag.Wire ? _wireOverNode : null;
+        private List<Port> _wireUnder = new List<Port>();
+
+        private static IBrush Glow(IBrush b)
+        {
+            if (_glow.TryGetValue(b, out var g)) return g;
+            var c = ((ISolidColorBrush)b).Color;
+            return _glow[b] = new SolidColorBrush(Color.FromArgb(0x55, c.R, c.G, c.B));
+        }
+
+        /// <summary>Look of a port of the node under a dragged wire (Brush null = same side, only dimmed).</summary>
+        private (IBrush Brush, double Scale, double Opacity, bool Hot) WireStyle(Port p)
+        {
+            bool opposite = _wireFrom is OutputPort ? p is InputPort : p is OutputPort;
+            if (!opposite) return (null, 1, 0.35, false);
+            var c = _wireFrom is OutputPort ? PortCompatibility.Check(_wireFrom.DataType, p.DataType) : PortCompatibility.Check(p.DataType, _wireFrom.DataType);
+            bool hot = _wireUnder.Contains(p);
+            var b = c == Compatibility.Yes ? CompatYes : c == Compatibility.Maybe ? CompatMaybe : CompatNo;
+            return (b, hot ? 1.8 : c == Compatibility.No ? 1 : 1.3, c == Compatibility.No && !hot ? 0.45 : 1, hot);
+        }
 
         /// <summary>Best compatibility between the dragged wire and the ports under the mouse (null = none).</summary>
         private Compatibility? WireCompat(List<Port> under)
@@ -594,22 +625,44 @@ namespace Nodus.Editor.Avalonia
                 else using (ctx.PushClip(l.Header.Deflate(new Thickness(0, 0, 4 + MarkW(n), 0)))) ctx.DrawText(ht, at);
             }
 
+            // while a wire is dragged over this node: which ports fit (green), may fit (yellow), do not fit (red, dimmed)
+            bool wireOver = _drag == Drag.Wire && n == _wireOverNode && _wireFrom != null && _wireFrom.Owner != n;
             foreach (var (p, pos) in l.Ins)
             {
                 var fill = p.IsMissing ? EditorTheme.PortMissing : EditorTheme.PortIn;
                 bool hp = p == _tipPort;
-                ctx.DrawEllipse(fill, new Pen(EditorTheme.Background, 1), pos, hp ? PortR + 1.5 : PortR, hp ? PortR + 1.5 : PortR);
-                if (!detail || n is PanelNode) continue;
-                var label = p.DisplayName + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •") + (p.Modifier != PortModifier.None ? " ⁕" : "");
-                ctx.DrawText(Txt(label, 11, hp ? EditorTheme.BodyText : p.Optional && !p.IsConnected ? EditorTheme.BodyTextDim : EditorTheme.BodyText, hp ? FontWeight.Bold : FontWeight.Normal), new Point(pos.X + 8, pos.Y - 7.5));
+                var st = wireOver ? WireStyle(p) : default;
+                if (wireOver) { hp = st.Hot; if (st.Brush != null) fill = st.Brush; }
+                var pushed = wireOver ? ctx.PushOpacity(st.Opacity) : (DrawingContext.PushedState?)null;
+                try
+                {
+                    double r = wireOver ? PortR * st.Scale : hp ? PortR + 1.5 : PortR;
+                    if (wireOver && st.Brush != null) ctx.DrawEllipse(Glow(st.Brush), null, pos, r + (st.Hot ? 5 : 3), r + (st.Hot ? 5 : 3));
+                    ctx.DrawEllipse(fill, new Pen(EditorTheme.Background, 1), pos, r, r);
+                    if (!detail || n is PanelNode) continue;
+                    var label = p.DisplayName + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •") + (p.Modifier != PortModifier.None ? " ⁕" : "");
+                    var lb = wireOver && st.Brush != null ? st.Brush : hp ? EditorTheme.BodyText : p.Optional && !p.IsConnected ? EditorTheme.BodyTextDim : EditorTheme.BodyText;
+                    ctx.DrawText(Txt(label, 11, lb, hp ? FontWeight.Bold : FontWeight.Normal), new Point(pos.X + 8, pos.Y - 7.5));
+                }
+                finally { pushed?.Dispose(); }
             }
             foreach (var (p, pos) in l.Outs)
             {
+                IBrush fill = EditorTheme.PortOut;
                 bool hp = p == _tipPort;
-                ctx.DrawEllipse(EditorTheme.PortOut, new Pen(EditorTheme.Background, 1), pos, hp ? PortR + 1.5 : PortR, hp ? PortR + 1.5 : PortR);
-                if (!detail || n is PanelNode) continue;
-                var t = Txt(p.DisplayName, 11, EditorTheme.BodyText, hp ? FontWeight.Bold : FontWeight.Normal);
-                ctx.DrawText(t, new Point(pos.X - 8 - t.Width, pos.Y - 7.5));
+                var st = wireOver ? WireStyle(p) : default;
+                if (wireOver) { hp = st.Hot; if (st.Brush != null) fill = st.Brush; }
+                var pushed = wireOver ? ctx.PushOpacity(st.Opacity) : (DrawingContext.PushedState?)null;
+                try
+                {
+                    double r = wireOver ? PortR * st.Scale : hp ? PortR + 1.5 : PortR;
+                    if (wireOver && st.Brush != null) ctx.DrawEllipse(Glow(st.Brush), null, pos, r + (st.Hot ? 5 : 3), r + (st.Hot ? 5 : 3));
+                    ctx.DrawEllipse(fill, new Pen(EditorTheme.Background, 1), pos, r, r);
+                    if (!detail || n is PanelNode) continue;
+                    var t = Txt(p.DisplayName, 11, wireOver && st.Brush != null ? st.Brush : EditorTheme.BodyText, hp ? FontWeight.Bold : FontWeight.Normal);
+                    ctx.DrawText(t, new Point(pos.X - 8 - t.Width, pos.Y - 7.5));
+                }
+                finally { pushed?.Dispose(); }
             }
             if (l.Widget.Width > 0)
             {
@@ -1038,6 +1091,12 @@ namespace Nodus.Editor.Avalonia
                 case Drag.Wire:
                 case Drag.Box:
                     _wireEnd = world;
+                    if (_drag == Drag.Wire)
+                    {
+                        _wireOverNode = HitNode(world)?.Node;
+                        var hot = HoverPort(world);
+                        _wireUnder = hot != null ? new List<Port> { hot } : HitPorts(world);
+                    }
                     InvalidateVisual();
                     break;
                 case Drag.Slider:
@@ -1074,8 +1133,11 @@ namespace Nodus.Editor.Avalonia
                 case Drag.Wire:
                 {
                     var pairs = new List<(OutputPort o, InputPort i, Compatibility c)>();
+                    var dropOn = HitPorts(world);
+                    if (dropOn.Count == 0 && HoverPort(world) is Port lp) dropOn.Add(lp);     // dropped on the name of a port
+                    _wireOverNode = null;
                     foreach (var f in _wireFromAll)
-                        foreach (var t in HitPorts(world))
+                        foreach (var t in dropOn)
                         {
                             if (t.Owner == f.Owner) continue;
                             if (f is OutputPort fo && t is InputPort ti) pairs.Add((fo, ti, PortCompatibility.Check(fo.DataType, ti.DataType)));

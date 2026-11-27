@@ -28,8 +28,10 @@ namespace Nodus.Editor.Avalonia
             void Fill()
             {
                 var q = box.Text ?? "";
-                items = (q.Trim().Length == 0 ? NodeRegistry.All.Where(i => !i.Hidden).OrderBy(i => i.Category).ThenBy(i => i.Subcategory).ThenBy(i => i.Name)
-                                              : NodeRegistry.Search(q)).Take(200).ToList();
+                // "//" = text box (the rest is its text)
+                items = (q.TrimStart().StartsWith("//") ? NodeRegistry.All.Where(i => i.Id == "core.input.textbox")
+                       : q.Trim().Length == 0 ? NodeRegistry.All.Where(i => !i.Hidden).OrderBy(i => i.Category).ThenBy(i => i.Subcategory).ThenBy(i => i.Name)
+                       : NodeRegistry.Search(q)).Take(200).ToList();
                 list.ItemsSource = items.Select(i => $"{i.Name}    ·  {i.Category} › {i.Subcategory}").ToList();
                 if (items.Count > 0) list.SelectedIndex = 0;
             }
@@ -40,6 +42,8 @@ namespace Nodus.Editor.Avalonia
                 win.Close();
                 var n = canvas.AddNode(items[i], world);
                 if (n == null) status?.Invoke($"'{items[i].Name}' could not be created");
+                var q = (box.Text ?? "").TrimStart();
+                if (n is Nodus.Core.Nodes.PanelNode pn && q.StartsWith("//") && q.Length > 2) { pn.Text = q.Substring(2).Trim(); canvas.MarkChanged(); }
             }
             box.TextChanged += (s, e) => Fill();
             box.KeyDown += (s, e) =>

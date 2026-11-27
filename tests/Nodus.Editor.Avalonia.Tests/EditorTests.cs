@@ -395,6 +395,32 @@ namespace Nodus.Editor.Avalonia.Tests
         }
 
         [AvaloniaFact]
+        public void DraggedWireShowsWhichPortsFit()
+        {
+            var win = new MainWindow { Width = 1000, Height = 600 };
+            win.Show();
+            var canvas = win.GetVisualDescendants().OfType<GraphCanvas>().Single();
+            var json = File.ReadAllText("portal-frame.nodus").Replace("tekla.model.beam", "blender.struct.beam").Replace("tekla.model.column", "blender.struct.column");
+            var g = GraphSerializer.Deserialize(json).Graph;
+            canvas.LoadGraph(g);
+            canvas.ZoomToFit();
+            win.UpdateLayout();
+            canvas.ZoomToFit();
+            var src = g.Nodes.OfType<SliderNode>().First().Outputs[0];
+            var dst = g.Nodes.First(n => n.Inputs.Count > 2 && n.Info?.Id?.StartsWith("blender") == true);
+            var off = canvas.TranslatePoint(new Point(0, 0), win) ?? new Point(0, 0);
+            win.MouseMove(canvas.PortScreenPosition(src) + off);
+            win.MouseDown(canvas.PortScreenPosition(src) + off, MouseButton.Left);
+            win.MouseMove(canvas.PortScreenPosition(dst.Inputs[1]) + off + new Point(20, 0));
+            win.MouseMove(canvas.PortScreenPosition(dst.Inputs[1]) + off + new Point(2, 0));
+            Assert.Equal(dst, canvas.WireOverNode);
+            Shot(win.CaptureRenderedFrame(), "wire-compat.png");
+            win.MouseUp(new Point(5, 590), MouseButton.Left);
+            canvas.IsDirty = false;
+            win.Close();
+        }
+
+        [AvaloniaFact]
         public void PanesDockIndependently()
         {
             var d = new SideDock(new global::Avalonia.Controls.Border(), null, false, ("A", new global::Avalonia.Controls.Border()), ("B", new global::Avalonia.Controls.Border()));
