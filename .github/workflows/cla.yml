@@ -1,6 +1,7 @@
 # CLA check (contributor-assistant/github-action, "CLA Assistant Lite").
 # Asks first-time contributors to sign CLA.md by PR comment and stores signatures in
 # signatures/cla.json on the branch "cla-signatures" (created automatically).
+# "Claude" = commits made by Claude (AI assistant) on behalf of Lukas Wieser (no own GitHub account).
 name: CLA
 
 on:
@@ -28,4 +29,4 @@ jobs:
           path-to-signatures: 'signatures/cla.json'
           path-to-document: 'https://github.com/${{ github.repository }}/blob/main/CLA.md'
           branch: 'cla-signatures'
-          allowlist: Lukas-Wieser,dependabot[bot],github-actions[bot],claude[bot]
+          allowlist: Lukas-Wieser,dependabot[bot],github-actions[bot],claude[bot],Claude
