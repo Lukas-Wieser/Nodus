@@ -317,5 +317,145 @@ namespace Nodus.Editor.Avalonia.Tests
             global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             Shot(win.CaptureRenderedFrame(), "ribbon.png");
         }
-    }
+    
+        [AvaloniaFact]
+        public async System.Threading.Tasks.Task BriefInfoClosesByItself()
+        {
+            var owner = new global::Avalonia.Controls.Window();
+            owner.Show();
+            var t = Dialogs.Info(owner, "x", "Started", 100);
+            await System.Threading.Tasks.Task.WhenAny(t, System.Threading.Tasks.Task.Delay(3000));
+            Assert.True(t.IsCompleted);
+            owner.Close();
+        }
+
+        [Fact]
+        public void PaletteStartsAtTheCurrentColour()
+        {
+            foreach (var hex in new[] { "#2A3B4C", "#F2EFE6", "#808080", "#FF0000", "#123456" })
+            {
+                var c = global::Avalonia.Media.Color.Parse(hex);
+                var (h, s, l) = ColorPalette.ToHsl(c);
+                Assert.Equal(hex, ColorPalette.Hex(ColorPalette.FromHsl(h, s, l)));
+            }
+        }
+
+        [AvaloniaFact]
+        public void InfoPanelScrollsLongContent()
+        {
+            var win = new MainWindow { Width = 1000, Height = 500 };
+            win.Show();
+            var canvas = win.GetVisualDescendants().OfType<GraphCanvas>().Single();
+            var g = new NodeGraph();
+            var p = g.Add(new PanelNode { Text = string.Join("\n", Enumerable.Range(0, 300)) }, 0, 0);
+            canvas.LoadGraph(g);
+            canvas.SolveNow();
+            canvas.SetSelection(p);
+            win.UpdateLayout();
+            var info = win.GetVisualDescendants().OfType<InspectorPanel>().Single();
+            Shot(win.CaptureRenderedFrame(), "info-scroll.png");
+            global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            win.UpdateLayout();
+            Assert.True(info.Extent.Height > info.Viewport.Height + 100, $"extent {info.Extent.Height}, viewport {info.Viewport.Height}");
+            canvas.IsDirty = false;
+            win.Close();
+        }
+
+        [AvaloniaFact]
+        public async System.Threading.Tasks.Task HoveringAPortShowsItsData()
+        {
+            var win = new MainWindow { Width = 1000, Height = 600 };
+            win.Show();
+            var canvas = win.GetVisualDescendants().OfType<GraphCanvas>().Single();
+            var g = new NodeGraph();
+            var s = g.Add(new SliderNode { Min = 0, Max = 10 }, 0, 0);
+            s.Value = 4;
+            canvas.LoadGraph(g);
+            canvas.SolveNow();
+            Assert.Contains("4", GraphCanvas.PortTipText(s.Outputs[0]));
+            Assert.Contains("1 item", GraphCanvas.PortTipText(s.Outputs[0]));
+            var big = new Nodus.Core.Data.DataTree();
+            for (int b = 0; b < 50; b++) big.AddRange(Enumerable.Range(0, 5000).Cast<object>(), new Nodus.Core.Data.DataPath(b));
+            var p = new PanelNode(); g.Add(p, 300, 0); p.Inputs[0].PersistentData = big;
+            Assert.True(GraphCanvas.PortTipText(p.Inputs[0]).Split('\n').Length <= 30);
+            // sweep over the canvas until the hint of the output shows up
+            bool open = false;
+            for (int x = 0; x < 600 && !open; x += 3)
+                for (int y = 0; y < 400 && !open; y += 3)
+                {
+                    win.MouseMove(new Point(x, y + 180));
+                    if (canvas.HoveredPort == null) continue;
+                    await System.Threading.Tasks.Task.Delay(1200);
+                    open = global::Avalonia.Controls.ToolTip.GetTip(canvas) != null;
+                }
+            Assert.True(open);
+            Shot(win.CaptureRenderedFrame(), "port-hover.png");
+            canvas.IsDirty = false;
+            win.Close();
+        }
+
+        [AvaloniaFact]
+        public void DraggedWireShowsWhichPortsFit()
+        {
+            var win = new MainWindow { Width = 1000, Height = 600 };
+            win.Show();
+            var canvas = win.GetVisualDescendants().OfType<GraphCanvas>().Single();
+            var json = File.ReadAllText("portal-frame.nodus").Replace("tekla.model.beam", "blender.struct.beam").Replace("tekla.model.column", "blender.struct.column");
+            var g = GraphSerializer.Deserialize(json).Graph;
+            canvas.LoadGraph(g);
+            canvas.ZoomToFit();
+            win.UpdateLayout();
+            canvas.ZoomToFit();
+            var src = g.Nodes.OfType<SliderNode>().First().Outputs[0];
+            var dst = g.Nodes.First(n => n.Inputs.Count > 2 && n.Info?.Id?.StartsWith("blender") == true);
+            var off = canvas.TranslatePoint(new Point(0, 0), win) ?? new Point(0, 0);
+            win.MouseMove(canvas.PortScreenPosition(src) + off);
+            win.MouseDown(canvas.PortScreenPosition(src) + off, MouseButton.Left);
+            win.MouseMove(canvas.PortScreenPosition(dst.Inputs[1]) + off + new Point(20, 0));
+            win.MouseMove(canvas.PortScreenPosition(dst.Inputs[1]) + off + new Point(2, 0));
+            Assert.Equal(dst, canvas.WireOverNode);
+            Shot(win.CaptureRenderedFrame(), "wire-compat.png");
+            win.MouseUp(new Point(5, 590), MouseButton.Left);
+            canvas.IsDirty = false;
+            win.Close();
+        }
+
+        [AvaloniaFact]
+        public void SelectedRemoteNodeShowsItsLinks()
+        {
+            var win = new MainWindow { Width = 1000, Height = 600 };
+            win.Show();
+            var canvas = win.GetVisualDescendants().OfType<GraphCanvas>().Single();
+            var g = new NodeGraph();
+            var s = g.Add(new RemoteSenderNode { Key = "X" }, 0, 0);
+            var r1 = g.Add(new RemoteReceiverNode { Key = "X" }, 300, -80);
+            var r2 = g.Add(new RemoteReceiverNode { Key = "X" }, 300, 80);
+            g.Add(new RemoteReceiverNode { Key = "Y" }, 300, 200);
+            canvas.LoadGraph(g);
+            canvas.ZoomToFit();
+            Assert.Empty(canvas.RemoteLinks());
+            canvas.SetSelection(r1);
+            Assert.Single(canvas.RemoteLinks());
+            canvas.SetSelection(s);
+            Assert.Equal(new Node[] { r1, r2 }, canvas.RemoteLinks().Select(l => (Node)l.Receiver));
+            Shot(win.CaptureRenderedFrame(), "remote-links.png");
+            canvas.IsDirty = false;
+            win.Close();
+        }
+
+        [AvaloniaFact]
+        public void PanesDockIndependently()
+        {
+            var d = new SideDock(new global::Avalonia.Controls.Border(), null, false, ("A", new global::Avalonia.Controls.Border()), ("B", new global::Avalonia.Controls.Border()));
+            Assert.Equal("0;380:A*3/B*2", d.Serialize());
+            d.Move(d.Panes[1], -1);                  // B out of the shared column, left of A
+            Assert.StartsWith("0;380:B*", d.Serialize());
+            d.Move(d.Panes[1], -1);                  // across the canvas
+            Assert.StartsWith("1;380:B*", d.Serialize());
+            d.Move(d.Panes[0], +1);                  // A is already far right: no change
+            Assert.StartsWith("1;380:B*", d.Serialize());
+            var d2 = new SideDock(new global::Avalonia.Controls.Border(), d.Serialize(), false, ("A", new global::Avalonia.Controls.Border()), ("B", new global::Avalonia.Controls.Border()));
+            Assert.Equal(d.Serialize(), d2.Serialize());
+        }
+}
 }

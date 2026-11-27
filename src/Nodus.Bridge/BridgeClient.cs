@@ -37,7 +37,7 @@ namespace Nodus.Bridge
         public string HostName { get; }
         public int Port { get; }
         public int ConnectTimeoutMs { get; set; } = 1500;
-        public int ReadTimeoutMs { get; set; } = 120000;
+        public int ReadTimeoutMs { get; set; } = 0;   // 0 = wait as long as the host works (big models can take minutes)
         public bool IsOpen { get { lock (_lock) return _tcp != null && _tcp.Connected; } }
 
         /// <summary>Port from the environment variable, otherwise <paramref name="fallback"/>.</summary>
@@ -94,12 +94,21 @@ namespace Nodus.Bridge
                         if (resp["ok"]?.GetValue<bool>() != true) throw new BridgeException((string)resp["error"] ?? AppName + " error");
                         return resp["result"];
                     }
+                    catch (IOException ex) when (IsTimeout(ex))
+                    {
+                        // the host is still working: never send the command a second time
+                        Close();
+                        throw new IOException($"{AppName} did not answer in time (still busy?).", ex);
+                    }
                     catch (IOException) when (attempt == 0) { Close(); }   // stale connection (FreeCAD restarted): retry once
                     catch (ObjectDisposedException) when (attempt == 0) { Close(); }
                     catch (IOException) { Close(); throw; }
                 }
             }
         }
+
+        private static bool IsTimeout(IOException ex) =>
+            ex.InnerException is SocketException se && se.SocketErrorCode == SocketError.TimedOut;
 
         /// <summary>Like <see cref="Call"/> but never throws for connection problems.</summary>
         public bool TryPing(out JsonNode info, out string error)

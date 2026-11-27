@@ -217,11 +217,13 @@ namespace Nodus.Core.Graph
             if (_solving) return report;
             _solving = true;
             var sw = Stopwatch.StartNew();
+            SolveControl.Enter();
             try
             {
                 foreach (var n in TopologicalOrder())
                 {
                     if (!n.IsExpired) continue;
+                    SolveControl.ThrowIfCancelled();
                     NodeSolver.Run(n);
                     report.SolvedNodes++;
                 }
@@ -234,6 +236,7 @@ namespace Nodus.Core.Graph
             finally
             {
                 _solving = false;
+                SolveControl.Exit();
                 report.Duration = sw.Elapsed;
             }
             SolutionCompleted?.Invoke(this, report);

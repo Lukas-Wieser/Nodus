@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json.Nodes;
 using Nodus.Core.Geometry;
+using Nodus.Core.Graph;
 
 namespace Nodus.Bridge
 {
@@ -68,7 +69,8 @@ namespace Nodus.Bridge
 
         public JsonNode Call(string cmd, JsonObject args = null)
         {
-            try { return Client.Call(cmd, args); }
+            SolveControl.ThrowIfCancelled();
+            try { return SolveControl.Run(() => Client.Call(cmd, args)); }
             catch (System.IO.IOException) { _checked = DateTime.MinValue; throw; }
         }
     }

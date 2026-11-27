@@ -45,6 +45,17 @@ def _autostart():
             nodus_bridge.start(_params().GetInt("Port", 0) or None)
     except Exception as e:
         FreeCAD.Console.PrintWarning("Nodus bridge could not start: %s\n" % e)
+    _new_document()
+
+
+def _new_document():
+    """Started from Nodus (NODUS_NEW_DOCUMENT=1): open an empty document so the first run has a place to draw."""
+    import os
+    try:
+        if os.environ.pop("NODUS_NEW_DOCUMENT", "") == "1" and FreeCAD.ActiveDocument is None:
+            FreeCAD.newDocument("Unnamed")
+    except Exception as e:
+        FreeCAD.Console.PrintWarning("Nodus bridge: no new document: %s\n" % e)
 
 
 try:

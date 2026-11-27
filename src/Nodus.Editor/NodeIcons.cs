@@ -216,6 +216,7 @@ namespace Nodus.Editor
             ["std.list.replacenulls"] = "t:∅→x",
             ["std.list.replacevalues"] = "t:x→y",
             ["std.list.sift"] = "s:M2,3 H14 L9,9 V14 H7 V9 Z",
+            ["std.list.deinterleave"] = "s:M2,8 H6 M6,8 L10,4 H14 M6,8 L10,12 H14",
             ["std.logic.nullcheck"] = "t:∅?",
             ["std.math.differences"] = "t:Δ",
             ["std.math.rounddecimals"] = "t:0.0",

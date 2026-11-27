@@ -109,7 +109,7 @@ namespace Nodus.Blender
         public override IEnumerable<HostCommand> Commands => new[]
         {
             new HostCommand("Blender: _install bridge addon", BlenderInstaller.Install, "Copies the Nodus Bridge addon into Blender's addon folder."),
-            new HostCommand("Blender: _start Blender with bridge", BlenderInstaller.StartBlender, "Starts Blender with the Nodus Bridge addon enabled."),
+            new HostCommand("Blender: _start Blender with bridge", BlenderInstaller.StartBlender, "Starts Blender with the Nodus Bridge addon enabled.", briefMessage: true),
             new HostCommand("Blender: identical members share _mesh on/off", () => Nodus.Bridge.BridgeSettings.ToggleShare("Blender", "linked mesh data"),
                 "On (default): beams/columns with the same section, length and material use one mesh – faster and smaller files."),
         };
@@ -182,6 +182,7 @@ namespace Nodus.Blender
         public static string StartBlender()
         {
             var exe = FindBlender();
+            if (BlenderContext.Connection.IsConnected) return "Blender with the Nodus bridge is already running; no second Blender started.";   // it would find the bridge port taken
             if (exe == null) return "Blender not found. Set NODUS_BLENDER_EXE to the Blender program (blender.exe or /usr/bin/blender).";
             return HostProgram.Start(exe, "--addons nodus_bridge --python-expr \"import nodus_bridge.bridge as b; b.empty_scene()\"");
         }

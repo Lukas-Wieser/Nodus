@@ -288,6 +288,47 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void PortLabelsSurviveSaveLoad()
+        {
+            var g = new NodeGraph();
+            var n = g.Add(new InsertItemsNode(), 0, 0);
+            n.Inputs[2].Label = "Where";
+            n.Outputs[0].Label = "Result list";
+            var g2 = GraphSerializer.Deserialize(GraphSerializer.Serialize(g)).Graph;
+            var n2 = g2.Nodes.Single();
+            Assert.Equal("Where", n2.Inputs[2].DisplayName);
+            Assert.Equal("Indices", n2.Inputs[2].Name);
+            Assert.Equal("Result list", n2.Outputs[0].DisplayName);
+            Assert.Null(n2.Inputs[0].Label);
+        }
+
+        [Fact]
+        public void DeinterleaveSplitsByPattern()
+        {
+            var n = new Nodus.Nodes.Standard.DeinterleaveNode();
+            var g = new NodeGraph(); g.Add(n);
+            n.Inputs[0].PersistentData = DataTree.FromList(new object[] { 1, 2, 3, 4, 5 });
+            g.Solve();
+            Assert.Equal(new object[] { 1, 3, 5 }, n.Outputs[0].Data.AllData());
+            Assert.Equal(new object[] { 2, 4 }, n.Outputs[1].Data.AllData());
+            n.Inputs[1].PersistentData = DataTree.FromList(new object[] { 0, 0, 1 });
+            n.Expire(); g.Solve();
+            Assert.Equal(new object[] { 1, 2, 4, 5 }, n.Outputs[0].Data.AllData());
+            Assert.Equal(new object[] { 3 }, n.Outputs[1].Data.AllData());
+        }
+
+        [Fact]
+        public void InsertAtWithoutIndicesPassesTheListThrough()
+        {
+            var r = Run(new InsertItemsNode(), new object[] { 1, 2, 3 }, new object[] { 9 }, new object[] { null });
+            Assert.Equal(new object[] { 1, 2, 3 }, r.AllData());
+            var r2 = Run(new InsertItemsNode(), new object[] { 1, 2, 3 }, new object[] { 9 });
+            Assert.Equal(new object[] { 1, 2, 3 }, r2.AllData());
+            var r3 = Run(new InsertItemsNode(), new object[] { 1, 2, 3 }, new object[] { 9 }, 1);
+            Assert.Equal(new object[] { 1, 9, 2, 3 }, r3.AllData());
+        }
+
+        [Fact]
         public void PartitionCreatesBranches()
         {
             var r = Run(new PartitionListNode(), new object[] { 1, 2, 3, 4, 5 }, 2);

@@ -218,6 +218,14 @@ namespace Nodus.Editor.Avalonia
             Apply();
         }
 
+        /// <summary>Shows the colours right away without saving them (dialog open; Cancel restores with another preview).</summary>
+        public static void Preview(string mode, string canvas, string node, string ribbon)
+        {
+            Mode = mode; UserCanvas = canvas; UserNode = node; UserRibbon = ribbon;
+            Apply();
+            Changed?.Invoke();
+        }
+
         public static void Set(string mode, string canvas = null, string node = null, string ribbon = null)
         {
             Mode = mode;
@@ -277,14 +285,21 @@ namespace Nodus.Editor.Avalonia
         private static double Read(JsonObject j, string key, double def, double min, double max) =>
             j[key] is JsonValue v && v.TryGetValue<double>(out var d) && d >= min && d <= max ? d : def;
 
-        public static void Set(double nodeScale, double ribbonFont, double ribbonIcon, double headerFont, double headerIcon)
+        /// <summary>Applies sizes right away without saving them (dialog open; Cancel restores with another preview).</summary>
+        public static void Preview(double nodeScale, double ribbonFont, double ribbonIcon, double headerFont, double headerIcon) =>
+            Set(nodeScale, ribbonFont, ribbonIcon, headerFont, headerIcon, false);
+
+        public static void Set(double nodeScale, double ribbonFont, double ribbonIcon, double headerFont, double headerIcon) =>
+            Set(nodeScale, ribbonFont, ribbonIcon, headerFont, headerIcon, true);
+
+        private static void Set(double nodeScale, double ribbonFont, double ribbonIcon, double headerFont, double headerIcon, bool save)
         {
             HeaderFontSize = Math.Max(8, Math.Min(24, headerFont));
             HeaderIconSize = Math.Max(10, Math.Min(40, headerIcon));
             NodeScale = Math.Max(0.6, Math.Min(2.5, nodeScale));
             RibbonFontSize = Math.Max(8, Math.Min(24, ribbonFont));
             RibbonIconSize = Math.Max(10, Math.Min(48, ribbonIcon));
-            try
+            if (save) try
             {
                 var j = (File.Exists(FilePath) ? JsonNode.Parse(File.ReadAllText(FilePath)) as JsonObject : null) ?? new JsonObject();
                 j["NodeScale"] = NodeScale; j["RibbonFontSize"] = RibbonFontSize; j["RibbonIconSize"] = RibbonIconSize;

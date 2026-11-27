@@ -69,6 +69,46 @@ namespace Nodus.Core.Tests
             return z.ToArray();
         }
 
+        private static byte[] SubtractionWithFourInputs()
+        {
+            Guid slider = Guid.NewGuid(), comp = Guid.NewGuid();
+            var raw = new MemoryStream();
+            var w = new W(raw);
+            Action Input(string name) => () => w.Chunk("param_input", new[] { It("Name", name), It("InstanceGuid", Guid.NewGuid()), It("SourceCount", 1), It("Source", slider, 0) });
+            w.Chunk("Archive", new (string, int, object)[0], () =>
+                w.Chunk("Definition", new (string, int, object)[0], () =>
+                    w.Chunk("DefinitionObjects", new[] { It("ObjectCount", 2) },
+                        () => w.Chunk("Object", new[] { It("Name", "Number Slider"), It("GUID", Guid.NewGuid()) }, () =>
+                            w.Chunk("Container", new[] { It("Name", "Number Slider"), It("NickName", "X"), It("InstanceGuid", slider), It("SourceCount", 0) },
+                                () => w.Chunk("Attributes", new[] { It("Pivot", new float[] { 10, 20 }) }),
+                                () => w.Chunk("Slider", new[] { It("Min", 0.0), It("Max", 10.0), It("Value", 2.0), It("Digits", 1) }))),
+                        () => w.Chunk("Object", new[] { It("Name", "Subtraction"), It("GUID", Guid.NewGuid()) }, () =>
+                            w.Chunk("Container", new[] { It("Name", "Subtraction"), It("NickName", "Sub"), It("InstanceGuid", comp) },
+                                () => w.Chunk("Attributes", new[] { It("Pivot", new float[] { 100, 20 }) }),
+                                Input("A"), Input("B"), Input("C"), Input("D"),
+                                () => w.Chunk("param_output", new[] { It("Name", "Result"), It("InstanceGuid", Guid.NewGuid()), It("SourceCount", 0) }))))));
+            var z = new MemoryStream();
+            using (var d = new DeflateStream(z, CompressionLevel.Optimal, true)) d.Write(raw.ToArray(), 0, (int)raw.Length);
+            return z.ToArray();
+        }
+
+        [Fact]
+        public void SubtractionWithMoreThanTwoInputsBecomesAChain()
+        {
+            var r = new Converter().Convert(SubtractionWithFourInputs(), "sub.gh");
+            Assert.Equal(0, r.Problems);
+            using var doc = JsonDocument.Parse(r.Json);
+            var subs = doc.RootElement.GetProperty("nodes").EnumerateArray().Where(n => n.GetProperty("type").GetString() == "std.math.subtract").ToList();
+            Assert.Equal(3, subs.Count);
+            // chain: slider feeds both inputs of the first node and the second input of every further node
+            var ids = subs.Select(n => n.GetProperty("id").GetString()).ToList();
+            var wires = doc.RootElement.GetProperty("wires").EnumerateArray().Select(x => (From: x.GetProperty("from").GetString(), To: x.GetProperty("to").GetString())).ToList();
+            Assert.Equal(6, wires.Count);
+            Assert.Contains(wires, x => x.From == ids[0] && x.To == ids[1]);
+            Assert.Contains(wires, x => x.From == ids[1] && x.To == ids[2]);
+            Assert.Equal("Sub", subs[2].GetProperty("label").GetString());
+        }
+
         [Fact]
         public void ConvertsSliderAndComponentWithWire()
         {

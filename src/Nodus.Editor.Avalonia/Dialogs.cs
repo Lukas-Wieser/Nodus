@@ -28,8 +28,10 @@ namespace Nodus.Editor.Avalonia
             void Fill()
             {
                 var q = box.Text ?? "";
-                items = (q.Trim().Length == 0 ? NodeRegistry.All.Where(i => !i.Hidden).OrderBy(i => i.Category).ThenBy(i => i.Subcategory).ThenBy(i => i.Name)
-                                              : NodeRegistry.Search(q)).Take(200).ToList();
+                // "//" = text box (the rest is its text)
+                items = (q.TrimStart().StartsWith("//") ? NodeRegistry.All.Where(i => i.Id == "core.input.textbox")
+                       : q.Trim().Length == 0 ? NodeRegistry.All.Where(i => !i.Hidden).OrderBy(i => i.Category).ThenBy(i => i.Subcategory).ThenBy(i => i.Name)
+                       : NodeRegistry.Search(q)).Take(200).ToList();
                 list.ItemsSource = items.Select(i => $"{i.Name}    ·  {i.Category} › {i.Subcategory}").ToList();
                 if (items.Count > 0) list.SelectedIndex = 0;
             }
@@ -40,6 +42,8 @@ namespace Nodus.Editor.Avalonia
                 win.Close();
                 var n = canvas.AddNode(items[i], world);
                 if (n == null) status?.Invoke($"'{items[i].Name}' could not be created");
+                var q = (box.Text ?? "").TrimStart();
+                if (n is Nodus.Core.Nodes.PanelNode pn && q.StartsWith("//") && q.Length > 2) { pn.Text = q.Substring(2).Trim(); canvas.MarkChanged(); }
             }
             box.TextChanged += (s, e) => Fill();
             box.KeyDown += (s, e) =>
@@ -64,14 +68,15 @@ namespace Nodus.Editor.Avalonia
             if (res == 0) apply(box.Text ?? "");
         }
 
-        public static Task<int> Info(Window owner, string title, string text) =>
-            Dialog(owner, title, new ScrollViewer { MaxHeight = 500, Width = 560, Content = new SelectableTextBlock { Text = text, TextWrapping = TextWrapping.Wrap } }, new[] { "OK" }, null);
+        /// <summary>Message with OK; <paramref name="autoCloseMs"/> &gt; 0 closes it by itself after that time.</summary>
+        public static Task<int> Info(Window owner, string title, string text, int autoCloseMs = 0) =>
+            Dialog(owner, title, new ScrollViewer { MaxHeight = 500, Width = 560, Content = new SelectableTextBlock { Text = text, TextWrapping = TextWrapping.Wrap } }, new[] { "OK" }, null, autoCloseMs);
 
         public static async Task<bool> Ask(Window owner, string title, string text, string yes = "Yes", string no = "No") =>
             await Dialog(owner, title, new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Width = 460 }, new[] { yes, no }, null) == 0;
 
         /// <summary>Modal dialog; returns the index of the pressed button (-1 when closed).</summary>
-        public static async Task<int> Dialog(Window owner, string title, Control content, string[] buttons, Action opened = null)
+        public static async Task<int> Dialog(Window owner, string title, Control content, string[] buttons, Action opened = null, int autoCloseMs = 0)
         {
             int result = -1;
             var win = new Window { Title = title, SizeToContent = SizeToContent.WidthAndHeight, CanResize = false, WindowStartupLocation = WindowStartupLocation.CenterOwner };
@@ -85,7 +90,9 @@ namespace Nodus.Editor.Avalonia
             }
             win.Content = new StackPanel { Margin = new Thickness(12), Spacing = 10, Children = { content, bar } };
             if (opened != null) win.Opened += (s, e) => opened();
-            await win.ShowDialog(owner);
+            var shown = win.ShowDialog(owner);
+            if (autoCloseMs > 0) global::Avalonia.Threading.DispatcherTimer.RunOnce(win.Close, TimeSpan.FromMilliseconds(autoCloseMs));
+            await shown;
             return result;
         }
 

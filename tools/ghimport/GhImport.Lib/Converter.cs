@@ -388,6 +388,8 @@ namespace Nodus.GhImport
             ["Gate Not"] = ("std.logic.not", I(1), I(1)),
             ["Null Item"] = ("std.logic.nullcheck", I(1), I(3)),
             ["Dispatch"] = ("std.list.filter", I(2), I(2)),
+            ["Tree Branch"] = ("std.tree.getbranch", I(2), I(1)),
+            ["Data Dam"] = ("core.param.data", I(1), I(1)),
             ["Cull Pattern"] = ("std.list.filter", I(2), L(0)),
             // lists
             ["List Length"] = ("std.list.count", I(1), I(1)),
@@ -469,7 +471,7 @@ namespace Nodus.GhImport
             ["Entwine"] = "std.tree.branchesbyinput", ["Stack Trees"] = "std.tree.branchesbyinput",
         };
         private static readonly Dictionary<string, string> VarOut = new Dictionary<string, string>
-            { ["Stream Gate"] = "std.flow.routestream", ["Sift Pattern"] = "std.list.sift", ["Explode Tree"] = "std.tree.branchoutputs" };
+            { ["Stream Gate"] = "std.flow.routestream", ["Sift Pattern"] = "std.list.sift", ["Explode Tree"] = "std.tree.branchoutputs", ["Unweave"] = "std.list.deinterleave" };
 
         private static readonly Dictionary<string, string> Params = new Dictionary<string, string>
         {
@@ -673,7 +675,7 @@ namespace Nodus.GhImport
             var ins = o.Inputs;
             var outs = o.Outputs;
             _stats.Add("mapped");
-            if (Spec.TryGetValue(t, out var spec))
+            if (Spec.TryGetValue(t, out var spec) && !(ChainOps.ContainsKey(t) && ins.Count > 2))
             {
                 if (Approx.Contains(t)) _approx.Add(t);
                 var gn = Generic(ctx, o, spec.type, spec.ins, spec.outs);

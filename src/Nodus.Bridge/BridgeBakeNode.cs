@@ -27,6 +27,15 @@ namespace Nodus.Bridge
         }
 
         public void Cancel() { _cursor = 0; _current = new List<string>(); }
+
+        /// <summary>Solution stopped half way: keep what was recorded plus the not yet visited previous objects.</summary>
+        public void Partial()
+        {
+            var keep = _current.Concat(_ids.Skip(_cursor)).ToList();
+            _ids.Clear();
+            _ids.AddRange(keep);
+            _cursor = 0; _current = new List<string>();
+        }
         public void Clear() { _ids.Clear(); _current.Clear(); _cursor = 0; }
         public string Serialize() => string.Join(";", _ids);
 
@@ -147,6 +156,7 @@ namespace Nodus.Bridge
         protected override void AfterSolve()
         {
             if (!_ranAny) { Tracker.Cancel(); return; }
+            if (SolveControl.CancelRequested) { Tracker.Partial(); return; }   // no deleting: the rest was not visited
             var stale = Tracker.End();
             try
             {

@@ -17,7 +17,9 @@ namespace Nodus.Editor.Avalonia
             b.Click += (s, e) =>
             {
                 var fly = new Flyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
-                fly.Content = Palette(c => { target.Text = Hex(c); }, () => fly.Hide());
+                // starts at the colour in the box; the fine tuning writes into the box while dragging
+                var start = EditorTheme.TryColor(target.Text, out var cur) ? cur : FromHsl(210, 0.3, 0.25);
+                fly.Content = Palette(start, c => { target.Text = Hex(c); }, () => fly.Hide());
                 fly.ShowAt(b);
             };
             return b;
@@ -25,7 +27,7 @@ namespace Nodus.Editor.Avalonia
 
         public static string Hex(Color c) => $"#{c.R:X2}{c.G:X2}{c.B:X2}";
 
-        private static Control Palette(Action<Color> pick, Action close)
+        private static Control Palette(Color start, Action<Color> pick, Action close)
         {
             var root = new StackPanel { Spacing = 6, Margin = new Thickness(4) };
             var grid = new UniformGrid { Columns = 12 };
@@ -38,15 +40,23 @@ namespace Nodus.Editor.Avalonia
             root.Children.Add(grid);
 
             // fine tuning: hue, saturation, lightness
-            var hue = new Slider { Minimum = 0, Maximum = 360, Value = 210, Width = 300 };
-            var sat = new Slider { Minimum = 0, Maximum = 1, Value = 0.3, Width = 300 };
-            var lig = new Slider { Minimum = 0, Maximum = 1, Value = 0.25, Width = 300 };
+            var (h0, s0, l0) = ToHsl(start);
+            var hue = new Slider { Minimum = 0, Maximum = 360, Value = h0, Width = 300 };
+            var sat = new Slider { Minimum = 0, Maximum = 1, Value = s0, Width = 300 };
+            var lig = new Slider { Minimum = 0, Maximum = 1, Value = l0, Width = 300 };
             var preview = new Border { Height = 22, CornerRadius = new CornerRadius(3) };
-            void Upd() => preview.Background = new SolidColorBrush(FromHsl(hue.Value, sat.Value, lig.Value));
+            bool ready = false;
+            void Upd()
+            {
+                var c = FromHsl(hue.Value, sat.Value, lig.Value);
+                preview.Background = new SolidColorBrush(c);
+                if (ready) pick(c);      // live: the editor shows the colour right away
+            }
             hue.PropertyChanged += (s, e) => { if (e.Property == RangeBase.ValueProperty) Upd(); };
             sat.PropertyChanged += (s, e) => { if (e.Property == RangeBase.ValueProperty) Upd(); };
             lig.PropertyChanged += (s, e) => { if (e.Property == RangeBase.ValueProperty) Upd(); };
             Upd();
+            ready = true;
             var use = new Button { Content = "Use this colour" };
             use.Click += (s, e) => { pick(FromHsl(hue.Value, sat.Value, lig.Value)); close(); };
             StackPanel Row(string t, Slider sl) => new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { new TextBlock { Text = t, Width = 70, VerticalAlignment = VerticalAlignment.Center }, sl } };
@@ -65,6 +75,16 @@ namespace Nodus.Editor.Avalonia
             ToolTip.SetTip(b, Hex(c));
             b.PointerPressed += (s, e) => { pick(c); close(); e.Handled = true; };
             return b;
+        }
+
+        public static (double H, double S, double L) ToHsl(Color c)
+        {
+            double r = c.R / 255.0, g = c.G / 255.0, b = c.B / 255.0;
+            double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b)), l = (max + min) / 2, d = max - min;
+            if (d < 1e-9) return (0, 0, l);
+            double s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+            double h = max == r ? (g - b) / d + (g < b ? 6 : 0) : max == g ? (b - r) / d + 2 : (r - g) / d + 4;
+            return (h * 60, s, l);
         }
 
         public static Color FromHsl(double h, double s, double l)

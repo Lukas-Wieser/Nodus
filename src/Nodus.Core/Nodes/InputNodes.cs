@@ -148,7 +148,7 @@ namespace Nodus.Core.Nodes
         }
     }
 
-    [Node("core.input.textbox", "Text Box", "Params", "Input", Description = "Text input / data viewer. When connected it shows incoming data, otherwise every line is an item.", Keywords = "text note viewer")]
+    [Node("core.input.textbox", "Text Box", "Params", "Input", Description = "Text input / data viewer. When connected it shows incoming data, otherwise every line is an item.", Keywords = "text note viewer comment //")]
     public sealed class PanelNode : Node
     {
         private string _text = "";
