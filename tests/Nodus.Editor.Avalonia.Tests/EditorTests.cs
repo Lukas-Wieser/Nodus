@@ -53,6 +53,7 @@ namespace Nodus.Editor.Avalonia.Tests
 
             var frame = win.CaptureRenderedFrame();
             Assert.NotNull(frame);
+            Shot(frame, "textbox.png");
             Assert.True(frame.PixelSize.Width > 600);
         }
 
@@ -252,6 +253,8 @@ namespace Nodus.Editor.Avalonia.Tests
             foreach (var n in canvas.Graph.Nodes.Where(n => n.Inputs.Any(i => i.Name == "Run"))) n.Inputs.First(i => i.Name == "Run").PersistentData = Nodus.Core.Data.DataTree.FromItem(false);
             canvas.SolveNow();
             var view = win.GetVisualDescendants().OfType<PreviewView>().Single();
+            Assert.False(view.ShowPoints);                     // off by default
+            view.ShowPoints = true;
             view.Collect(true);
             Assert.True(view.Surface.ItemCount >= 10, "items: " + view.Surface.ItemCount);   // 5 foot points + 5 head points
             for (int i = 0; i < 50 && view.Surface.Frames == 0; i++) { System.Threading.Thread.Sleep(20); global::Avalonia.Threading.Dispatcher.UIThread.RunJobs(); }
@@ -440,6 +443,29 @@ namespace Nodus.Editor.Avalonia.Tests
             Assert.Equal(new Node[] { r1, r2 }, canvas.RemoteLinks().Select(l => (Node)l.Receiver));
             Shot(win.CaptureRenderedFrame(), "remote-links.png");
             canvas.IsDirty = false;
+            win.Close();
+        }
+
+        [AvaloniaFact]
+        public void PanesSideBySideResizeCorrectly()
+        {
+            var d = new SideDock(new global::Avalonia.Controls.Border { Background = global::Avalonia.Media.Brushes.Gray }, "0;380:A*1;380:B*1", false,
+                ("A", new global::Avalonia.Controls.TextBlock { Text = "a" }), ("B", new global::Avalonia.Controls.TextBlock { Text = "b" }));
+            var win = new global::Avalonia.Controls.Window { Width = 1400, Height = 600, Content = d };
+            win.Show();
+            void Dump(string t) => System.Console.WriteLine(t + ": " + string.Join(" | ", d.ColumnDefinitions.Select(c => c.Width + "=" + c.ActualWidth.ToString("0"))));
+            Dump("start");
+            var splitters = d.Children.OfType<global::Avalonia.Controls.Border>().Where(b => b.Width == 5).ToList();
+            foreach (var (sp, dx) in new[] { (splitters[0], -100.0), (splitters[1], -100.0), (splitters[1], 150.0), (splitters[0], 100.0) })
+            {
+                var c = sp.TranslatePoint(new Point(2, 100), win).Value;
+                win.MouseMove(c); win.MouseDown(c, MouseButton.Left);
+                for (int i = 1; i <= 5; i++) win.MouseMove(c + new Point(dx * i / 5, 0));
+                win.MouseUp(c + new Point(dx, 0), MouseButton.Left);
+                Dump("drag " + splitters.IndexOf(sp) + " by " + dx);
+            }
+            // canvas|A: only A changes; A|B: their sum stays (GridSplitter changed A and the canvas instead)
+            Assert.Equal("0;430:A*1;330:B*1", d.Serialize());
             win.Close();
         }
 
