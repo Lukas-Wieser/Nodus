@@ -22,7 +22,7 @@ namespace Nodus.Editor.Avalonia
         private readonly GraphCanvas _canvas;
         private readonly PreviewSurface _view = new PreviewSurface();
         private readonly CheckBox _selectedOnly = new CheckBox { Content = "Selected only", VerticalAlignment = VerticalAlignment.Center, FontSize = 11 };
-        private readonly CheckBox _points = new CheckBox { Content = "Points", IsChecked = true, VerticalAlignment = VerticalAlignment.Center, FontSize = 11 };
+        private readonly CheckBox _points = new CheckBox { Content = "Points", IsChecked = false, VerticalAlignment = VerticalAlignment.Center, FontSize = 11 };
         private bool _pending;
 
         public PreviewSurface Surface => _view;
