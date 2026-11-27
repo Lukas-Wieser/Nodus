@@ -53,6 +53,7 @@ namespace Nodus.Editor.Avalonia.Tests
 
             var frame = win.CaptureRenderedFrame();
             Assert.NotNull(frame);
+            Shot(frame, "textbox.png");
             Assert.True(frame.PixelSize.Width > 600);
         }
 

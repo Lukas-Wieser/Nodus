@@ -34,6 +34,8 @@ namespace Nodus.Editor.Avalonia
         public static readonly SolidColorBrush WidgetBack = M("#1A1B1E");
         public static readonly IBrush WidgetFill = B("#3D8BFD");
         public static readonly SolidColorBrush Panel = M("#25272B");
+        /// <summary>Text area of Text Box nodes (dark: a bit lighter than the node body).</summary>
+        public static readonly SolidColorBrush TextBoxBack = M("#36383D");
         public static readonly SolidColorBrush Hover = M("#3A4452");
         /// <summary>Background of the node buttons in the ribbon (own colour in custom mode, else the canvas colour).</summary>
         public static readonly SolidColorBrush RibbonBack = M("#1E1F22");
@@ -70,6 +72,7 @@ namespace Nodus.Editor.Avalonia
             S(Disabled, "#5F6368", "#B8BCC2");
             S(WidgetBack, "#1A1B1E", "#D5D9DE");
             S(Panel, "#25272B", "#EDEDED");
+            TextBoxBack.Color = lightNode ? Color.Parse("#D5D9DE") : Mix(node, Colors.White, 0.07);
             S(Hover, "#3A4452", "#C9D6E6");
         }
 

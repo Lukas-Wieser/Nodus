@@ -697,7 +697,7 @@ namespace Nodus.Editor.Avalonia
             if (l.Widget.Width > 0)
             {
                 if (detail) DrawWidget(ctx, n, l.Widget);
-                else ctx.DrawRectangle(EditorTheme.WidgetBack, null, l.Widget, 3, 3);
+                else ctx.DrawRectangle(n is PanelNode ? EditorTheme.TextBoxBack : EditorTheme.WidgetBack, null, l.Widget, 3, 3);
                 if (n is PanelNode && detail)
                 {
                     // resize grip (drag to change the size of the box)
@@ -755,7 +755,7 @@ namespace Nodus.Editor.Avalonia
 
         private void DrawWidget(DrawingContext ctx, Node n, Rect r)
         {
-            ctx.DrawRectangle(EditorTheme.WidgetBack, null, r, 3, 3);
+            ctx.DrawRectangle(n is PanelNode ? EditorTheme.TextBoxBack : EditorTheme.WidgetBack, null, r, 3, 3);
             switch (n)
             {
                 case SliderNode s:
