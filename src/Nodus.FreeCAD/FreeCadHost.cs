@@ -124,6 +124,7 @@ namespace Nodus.FreeCAD
         public static string StartFreeCad()
         {
             var exe = FindFreeCad();
+            if (FreeCadContext.Connection.IsConnected) return "FreeCAD with the Nodus bridge is already running; no second FreeCAD started.";   // it would find the bridge port taken
             if (exe == null) return "FreeCAD not found. Set NODUS_FREECAD_EXE to the FreeCAD program (freecad.exe, /usr/bin/freecad or the AppImage).";
             Environment.SetEnvironmentVariable("NODUS_NEW_DOCUMENT", "1");   // the addon opens an empty document (child inherits it)
             try { return HostProgram.Start(exe); }

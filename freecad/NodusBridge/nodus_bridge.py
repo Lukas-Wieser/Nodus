@@ -32,6 +32,56 @@ def default_port():
         return DEFAULT_PORT
 
 
+def _port_owner(port):
+    """Linux: the process listening on the port, as 'name (PID n)'; None when unknown or not Linux."""
+    try:
+        inodes = set()
+        for fn in ("/proc/net/tcp", "/proc/net/tcp6"):
+            try:
+                with open(fn) as f:
+                    next(f)
+                    for line in f:
+                        p = line.split()
+                        if int(p[1].rsplit(":", 1)[1], 16) == port and p[3] == "0A":
+                            inodes.add(p[9])
+            except (OSError, StopIteration, ValueError, IndexError):
+                pass
+        if not inodes:
+            return None
+        for pid in os.listdir("/proc"):
+            if not pid.isdigit():
+                continue
+            try:
+                for fd in os.listdir("/proc/%s/fd" % pid):
+                    link = os.readlink("/proc/%s/fd/%s" % (pid, fd))
+                    if link.startswith("socket:[") and link[8:-1] in inodes:
+                        with open("/proc/%s/comm" % pid) as f:
+                            name = f.read().strip()
+                        return "%s (PID %s%s)" % (name, pid, ", this %s" % "FreeCAD" if pid == str(os.getpid()) else "")
+            except OSError:
+                continue
+    except Exception:
+        pass
+    return None
+
+
+def _bind(port):
+    """Listening socket on 127.0.0.1:port; a clear message when the port is taken."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        s.bind(("127.0.0.1", port))
+        s.listen(4)
+        return s
+    except OSError as e:
+        s.close()
+        if e.errno not in (98, 48, 10048):   # EADDRINUSE on Linux, macOS, Windows
+            raise
+        who = _port_owner(port)
+        raise OSError(e.errno, "port %d is already in use%s. Is another FreeCAD with the Nodus bridge running? "
+                      "Close it, or use another port (env NODUS_FREECAD_PORT here and in Nodus)." % (port, " by " + who if who else ""))
+
+
 # ---------------------------------------------------------------- helpers
 
 def V(p):
@@ -794,11 +844,7 @@ class Server(object):
         self.timer = None
 
     def start(self):
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        s.bind(("127.0.0.1", self.port))
-        s.listen(4)
-        self.sock = s
+        self.sock = _bind(self.port)
         self.running = True
         if self.gui:
             threading.Thread(target=self._accept_loop, daemon=True).start()
@@ -812,6 +858,10 @@ class Server(object):
         self.running = False
         if self.timer is not None:
             self.timer.stop()
+        try:
+            self.sock.shutdown(socket.SHUT_RDWR)   # Linux: close() alone leaves a blocked accept() holding the port
+        except Exception:
+            pass
         try:
             self.sock.close()
         except Exception:

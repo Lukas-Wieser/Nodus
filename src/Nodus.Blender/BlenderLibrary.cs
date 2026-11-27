@@ -182,6 +182,7 @@ namespace Nodus.Blender
         public static string StartBlender()
         {
             var exe = FindBlender();
+            if (BlenderContext.Connection.IsConnected) return "Blender with the Nodus bridge is already running; no second Blender started.";   // it would find the bridge port taken
             if (exe == null) return "Blender not found. Set NODUS_BLENDER_EXE to the Blender program (blender.exe or /usr/bin/blender).";
             return HostProgram.Start(exe, "--addons nodus_bridge --python-expr \"import nodus_bridge.bridge as b; b.empty_scene()\"");
         }
