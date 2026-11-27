@@ -205,6 +205,33 @@ namespace Nodus.Nodes.Standard
         }
     }
 
+    [Node("std.list.deinterleave", "Deinterleave", "Lists", "Modify",
+        Description = "Splits a list into streams following a repeating index pattern (default 0,1): item i goes to output pattern[i]. Counterpart of Interleave.",
+        Keywords = "split streams pattern alternate separate")]
+    public sealed class DeinterleaveNode : DynamicOutputsNode
+    {
+        protected override string OutputPrefix => "Stream";
+        protected override Access OutputAccess => Access.List;
+        protected override void DefineInputs()
+        {
+            AddInput<object>("List", "L", "Items", Access.List);
+            AddInput<int>("Pattern", "P", "Stream number per item (repeats), default 0,1", Access.List, null, optional: true);
+        }
+        protected override void Solve(SolveAccess da)
+        {
+            var l = da.GetRawList(0);
+            var p = da.GetList<int>(1);
+            if (p.Count == 0) p = Enumerable.Range(0, Outputs.Count).ToList();
+            var outs = Enumerable.Range(0, Outputs.Count).Select(_ => new List<object>()).ToList();
+            for (int i = 0; i < l.Count; i++)
+            {
+                var t = p[i % p.Count];
+                if (t >= 0 && t < outs.Count) outs[t].Add(l[i]);
+            }
+            for (int k = 0; k < outs.Count; k++) da.SetList(k, outs[k]);
+        }
+    }
+
     [Node("std.logic.nullcheck", "Null Check", "Logic & Sets", "Flow",
         Description = "Tells whether an item is null (missing) or invalid, with a short description. An empty input counts as one null item.",
         Keywords = "null empty invalid valid check item")]

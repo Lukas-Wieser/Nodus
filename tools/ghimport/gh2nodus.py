@@ -236,6 +236,8 @@ SPEC = {
     'Gate Not': ('std.logic.not', I(1), I(1)),
     'Null Item': ('std.logic.nullcheck', I(1), I(3)),
     'Dispatch': ('std.list.filter', I(2), I(2)),
+    'Tree Branch': ('std.tree.getbranch', I(2), I(1)),
+    'Data Dam': ('core.param.data', I(1), I(1)),
     'Cull Pattern': ('std.list.filter', I(2), [0]),
     # lists
     'List Length': ('std.list.count', I(1), I(1)),
@@ -316,7 +318,7 @@ VARIN = {
     "Pick'n'Choose": ('std.flow.pickpattern', 0), 'Weave': ('std.list.interleave', 0),
     'Entwine': ('std.tree.branchesbyinput', 0), 'Stack Trees': ('std.tree.branchesbyinput', 0),
 }
-VAROUT = {'Stream Gate': 'std.flow.routestream', 'Sift Pattern': 'std.list.sift', 'Explode Tree': 'std.tree.branchoutputs'}
+VAROUT = {'Stream Gate': 'std.flow.routestream', 'Sift Pattern': 'std.list.sift', 'Explode Tree': 'std.tree.branchoutputs', 'Unweave': 'std.list.deinterleave'}
 
 PARAMS = {
     'Number': 'core.param.number', 'Integer': 'core.param.integer', 'Text': 'core.param.text',
