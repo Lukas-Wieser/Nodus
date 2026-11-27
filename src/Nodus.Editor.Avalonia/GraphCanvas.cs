@@ -941,12 +941,29 @@ namespace Nodus.Editor.Avalonia
             if (p == _tipPort) return;
             _tipPort = p;
             InvalidateVisual();     // highlight of the port
+            _tipTimer?.Stop();
             ToolTip.SetIsOpen(this, false);
-            if (p == null) { ToolTip.SetTip(this, null); return; }
-            ToolTip.SetTip(this, new TextBlock { Text = PortTipText(p), FontSize = 11, MaxWidth = 520, TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("monospace") });
-            ToolTip.SetShowDelay(this, 350);
-            ToolTip.SetIsOpen(this, true);
+            ToolTip.SetTip(this, null);
+            if (p == null) return;
+            // after 1 s on the same port; the content is set right before opening (no empty box first)
+            if (_tipTimer == null)
+            {
+                _tipTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+                _tipTimer.Tick += (s, e) =>
+                {
+                    _tipTimer.Stop();
+                    if (_tipPort == null || _drag != Drag.None) return;
+                    ToolTip.SetTip(this, new TextBlock { Text = PortTipText(_tipPort), FontSize = 11, MaxWidth = 520, TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("monospace") });
+                    ToolTip.SetShowDelay(this, 0);
+                    ToolTip.SetIsOpen(this, true);
+                };
+            }
+            _tipTimer.Start();
         }
+
+        private DispatcherTimer _tipTimer;
+        /// <summary>Input/output under the mouse (null = none).</summary>
+        public Port HoveredPort => _tipPort;
 
         public static string PortTipText(Port p)
         {

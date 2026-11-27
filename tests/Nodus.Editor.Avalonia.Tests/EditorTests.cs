@@ -362,7 +362,7 @@ namespace Nodus.Editor.Avalonia.Tests
         }
 
         [AvaloniaFact]
-        public void HoveringAPortShowsItsData()
+        public async System.Threading.Tasks.Task HoveringAPortShowsItsData()
         {
             var win = new MainWindow { Width = 1000, Height = 600 };
             win.Show();
@@ -380,6 +380,8 @@ namespace Nodus.Editor.Avalonia.Tests
                 for (int y = 0; y < 400 && !open; y += 3)
                 {
                     win.MouseMove(new Point(x, y + 180));
+                    if (canvas.HoveredPort == null) continue;
+                    await System.Threading.Tasks.Task.Delay(1200);
                     open = global::Avalonia.Controls.ToolTip.GetTip(canvas) != null;
                 }
             Assert.True(open);
