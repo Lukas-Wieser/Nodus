@@ -554,11 +554,10 @@ namespace Nodus.Editor.Avalonia
         {
             var n = l.Node;
             var state = n.State;
-            bool hover = n == _hoverNode;
             IBrush border = Selection.Contains(n) ? EditorTheme.Selected
                 : state == NodeState.Error ? EditorTheme.Error : state == NodeState.Warning ? EditorTheme.Warning
-                : hover ? EditorTheme.WidgetFill : EditorTheme.NodeBorder;
-            double bw = Selection.Contains(n) ? 2 : hover ? 1.8 : 1.2;
+                : EditorTheme.NodeBorder;
+            double bw = Selection.Contains(n) ? 2 : 1.2;
             if (Zoom < 0.5) bw = Math.Min(bw * 1.6 / Math.Max(Zoom, 0.1), Selection.Contains(n) ? 10 : 3);
             ctx.DrawRectangle(n.Enabled ? EditorTheme.NodeBody : EditorTheme.Disabled, new Pen(border, bw), l.Bounds, 5, 5);
             var head = !n.Enabled ? EditorTheme.Disabled : string.IsNullOrEmpty(n.Color) ? EditorTheme.Header(n.Info?.Category) : EditorTheme.B(n.Color);
@@ -588,7 +587,7 @@ namespace Nodus.Editor.Avalonia
             }
             if (titles)
             {
-                var ht = Txt(n.DisplayName, HeaderFont, headText, hover ? FontWeight.Bold : FontWeight.SemiBold);
+                var ht = Txt(n.DisplayName, HeaderFont, headText, FontWeight.SemiBold);
                 var at = new Point(l.Header.X + IconW + 9, l.Header.Y + (HeaderH - ht.Height) / 2);
                 if (at.X + ht.Width <= l.Header.Right - 4 - MarkW(n)) ctx.DrawText(ht, at);
                 else using (ctx.PushClip(l.Header.Deflate(new Thickness(0, 0, 4 + MarkW(n), 0)))) ctx.DrawText(ht, at);
@@ -915,7 +914,6 @@ namespace Nodus.Editor.Avalonia
 
         private bool _gripCursor;
         private Port _tipPort;
-        private Node _hoverNode;
 
         /// <summary>Port under the mouse: its dot, or its name row on an expanded node.</summary>
         private Port HoverPort(Point world)
@@ -965,7 +963,6 @@ namespace Nodus.Editor.Avalonia
         {
             base.OnPointerExited(e);
             UpdatePortTip(null);
-            if (_hoverNode != null) { _hoverNode = null; InvalidateVisual(); }
         }
 
         protected override void OnPointerMoved(PointerEventArgs e)
@@ -974,8 +971,6 @@ namespace Nodus.Editor.Avalonia
             var screen = e.GetPosition(this);
             var world = ToWorld(screen);
             UpdatePortTip(_drag == Drag.None ? HoverPort(world) : null);
-            var hn = _drag == Drag.None ? HitNode(world)?.Node : null;
-            if (hn != _hoverNode) { _hoverNode = hn; InvalidateVisual(); }
             var grip = _drag == Drag.Resize || (_drag == Drag.None && OnGrip(HitNode(world), world));
             if (grip != _gripCursor)
             {
