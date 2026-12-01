@@ -1,1495 +1,2336 @@
 {
- "format": "nodus-graph",
- "version": 1,
- "meta": {
-  "description": "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). Geometrie ueber Slider, Profile/Material als Text. 'In Tekla erzeugen' einschalten, um die Teile anzulegen; Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. Nur Geometrie: ersetzt weder Statik noch Normpruefung (EN 1090-2, EN ISO 14122-3); Anschluesse, Schweissnaehte und Fussplatten sind nicht enthalten."
- },
- "nodes": [
-  {
-   "id": "00000000-0000-0000-0007-000000000001",
-   "type": "core.input.slider",
-   "x": 0,
-   "y": 0,
-   "label": "Hoehe oberstes Podest [mm]",
-   "state": {
-    "min": "2000",
-    "max": "30000",
-    "decimals": "0",
-    "value": "9000"
-   }
+  "format": "nodus-graph",
+  "version": 1,
+  "meta": {
+    "description": "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). Geometrie ueber Slider, Profile/Material als Text. \u0027In Tekla erzeugen\u0027 einschalten, um die Teile anzulegen; Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. Nur Geometrie: ersetzt weder Statik noch Normpruefung (EN 1090-2, EN ISO 14122-3); Anschluesse, Schweissnaehte und Fussplatten sind nicht enthalten."
   },
-  {
-   "id": "00000000-0000-0000-0007-000000000002",
-   "type": "core.input.slider",
-   "x": 0,
-   "y": 150,
-   "label": "Anzahl Laeufe",
-   "state": {
-    "min": "2",
-    "max": "20",
-    "decimals": "0",
-    "value": "6"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000003",
-   "type": "core.input.slider",
-   "x": 0,
-   "y": 300,
-   "label": "Laufbreite [mm]",
-   "state": {
-    "min": "600",
-    "max": "1600",
-    "decimals": "0",
-    "value": "1000"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000004",
-   "type": "core.input.slider",
-   "x": 0,
-   "y": 450,
-   "label": "Treppenauge [mm]",
-   "state": {
-    "min": "0",
-    "max": "1000",
-    "decimals": "0",
-    "value": "200"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000005",
-   "type": "core.input.slider",
-   "x": 0,
-   "y": 600,
-   "label": "Podesttiefe [mm]",
-   "state": {
-    "min": "800",
-    "max": "2500",
-    "decimals": "0",
-    "value": "1200"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000006",
-   "type": "core.input.slider",
-   "x": 0,
-   "y": 750,
-   "label": "Ziel-Steigung [mm]",
-   "state": {
-    "min": "150",
-    "max": "220",
-    "decimals": "0",
-    "value": "190"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000007",
-   "type": "core.input.slider",
-   "x": 0,
-   "y": 900,
-   "label": "Drehung [Grad]",
-   "state": {
-    "min": "0",
-    "max": "360",
-    "decimals": "0",
-    "value": "0"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000008",
-   "type": "core.input.slider",
-   "x": 0,
-   "y": 1050,
-   "label": "Pfostenabstand max. [mm]",
-   "state": {
-    "min": "800",
-    "max": "2000",
-    "decimals": "0",
-    "value": "1500"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000009",
-   "type": "std.struct.stairtower",
-   "x": 420,
-   "y": 300,
-   "label": "Treppenturm Geometrie",
-   "inputs": [
+  "nodes": [
     {
-     "name": "Origin"
+      "id": "00000000-0000-0000-0007-000000000001",
+      "type": "core.input.slider",
+      "x": 0,
+      "y": 0,
+      "label": "Hoehe oberstes Podest [mm]",
+      "inputs": [],
+      "state": {
+        "min": "2000",
+        "max": "30000",
+        "decimals": "0",
+        "value": "9000"
+      }
     },
     {
-     "name": "Rotation"
+      "id": "00000000-0000-0000-0007-000000000002",
+      "type": "core.input.slider",
+      "x": 0,
+      "y": 150,
+      "label": "Anzahl Laeufe",
+      "inputs": [],
+      "state": {
+        "min": "2",
+        "max": "20",
+        "decimals": "0",
+        "value": "6"
+      }
     },
     {
-     "name": "Height"
+      "id": "00000000-0000-0000-0007-000000000003",
+      "type": "core.input.slider",
+      "x": 0,
+      "y": 300,
+      "label": "Laufbreite [mm]",
+      "inputs": [],
+      "state": {
+        "min": "600",
+        "max": "1600",
+        "decimals": "0",
+        "value": "1000"
+      }
     },
     {
-     "name": "Flights"
+      "id": "00000000-0000-0000-0007-000000000004",
+      "type": "core.input.slider",
+      "x": 0,
+      "y": 450,
+      "label": "Treppenauge [mm]",
+      "inputs": [],
+      "state": {
+        "min": "0",
+        "max": "1000",
+        "decimals": "0",
+        "value": "200"
+      }
     },
     {
-     "name": "Flight Width"
+      "id": "00000000-0000-0000-0007-000000000005",
+      "type": "core.input.slider",
+      "x": 0,
+      "y": 600,
+      "label": "Podesttiefe [mm]",
+      "inputs": [],
+      "state": {
+        "min": "800",
+        "max": "2500",
+        "decimals": "0",
+        "value": "1200"
+      }
     },
     {
-     "name": "Flight Gap"
+      "id": "00000000-0000-0000-0007-000000000006",
+      "type": "core.input.slider",
+      "x": 0,
+      "y": 750,
+      "label": "Ziel-Steigung [mm]",
+      "inputs": [],
+      "state": {
+        "min": "150",
+        "max": "220",
+        "decimals": "0",
+        "value": "190"
+      }
     },
     {
-     "name": "Landing Depth"
+      "id": "00000000-0000-0000-0007-000000000007",
+      "type": "core.input.slider",
+      "x": 0,
+      "y": 900,
+      "label": "Drehung [Grad]",
+      "inputs": [],
+      "state": {
+        "min": "0",
+        "max": "360",
+        "decimals": "0",
+        "value": "0"
+      }
     },
     {
-     "name": "Target Rise"
+      "id": "00000000-0000-0000-0007-000000000008",
+      "type": "core.input.slider",
+      "x": 0,
+      "y": 1050,
+      "label": "Pfostenabstand max. [mm]",
+      "inputs": [],
+      "state": {
+        "min": "800",
+        "max": "2000",
+        "decimals": "0",
+        "value": "1500"
+      }
     },
     {
-     "name": "Step Rule",
-     "data": {
-      "{0}": [
-       {
-        "t": "num",
-        "v": "630.0"
-       }
+      "id": "00000000-0000-0000-0007-000000000009",
+      "type": "std.struct.stairtower",
+      "x": 420,
+      "y": 300,
+      "label": "Treppenturm Geometrie",
+      "inputs": [
+        {
+          "name": "Origin",
+          "data": {
+            "{0}": [
+              {
+                "t": "pt",
+                "v": "0;0;0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Height",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "9000"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Flights",
+          "data": {
+            "{0}": [
+              {
+                "t": "int",
+                "v": "6"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Flight Width",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "1000"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Flight Gap",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "200"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Landing Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "1200"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Target Rise",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "190"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Step Rule",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "630"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Tread Thickness",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "30"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Handrail Height",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "1100"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Stair Handrail Height",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "1000"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Post Spacing",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "1500"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Brace Every",
+          "data": {
+            "{0}": [
+              {
+                "t": "int",
+                "v": "1"
+              }
+            ]
+          }
+        }
       ]
-     }
     },
     {
-     "name": "Tread Thickness",
-     "data": {
-      "{0}": [
-       {
-        "t": "num",
-        "v": "30.0"
-       }
+      "id": "00000000-0000-0000-0007-000000000010",
+      "type": "core.input.textbox",
+      "x": 411,
+      "y": 1211,
+      "label": "Kontrolle Steigung / Auftritt",
+      "inputs": [
+        {
+          "name": "Input",
+          "data": {}
+        }
+      ],
+      "state": {
+        "text": "",
+        "multiline": "0",
+        "w": "457",
+        "h": "199"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000011",
+      "type": "core.input.textbox",
+      "x": 805,
+      "y": -106,
+      "label": "Material tragend",
+      "inputs": [
+        {
+          "name": "Input",
+          "data": {}
+        }
+      ],
+      "state": {
+        "text": "S355J2",
+        "multiline": "0",
+        "w": "82",
+        "h": "28"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000012",
+      "type": "core.input.textbox",
+      "x": 805,
+      "y": 0,
+      "label": "Material Gelaender / Roste",
+      "inputs": [
+        {
+          "name": "Input",
+          "data": {}
+        }
+      ],
+      "state": {
+        "text": "S235JR",
+        "multiline": "0",
+        "w": "112",
+        "h": "28"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000013",
+      "type": "core.input.textbox",
+      "x": 805,
+      "y": 113,
+      "label": "Oberflaeche",
+      "inputs": [
+        {
+          "name": "Input",
+          "data": {}
+        }
+      ],
+      "state": {
+        "text": "FEUERVERZINKT",
+        "multiline": "0",
+        "w": "170",
+        "h": "28"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000014",
+      "type": "core.input.toggle",
+      "x": 21,
+      "y": 1623,
+      "label": "In CAD erzeugen",
+      "inputs": [],
+      "state": {
+        "value": "0"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000015",
+      "type": "core.input.textbox",
+      "x": 2130,
+      "y": 380,
+      "label": "UDA-Name EXC",
+      "inputs": [
+        {
+          "name": "Input",
+          "data": {}
+        }
+      ],
+      "state": {
+        "text": "USER_FIELD_1",
+        "multiline": "0",
+        "w": "150",
+        "h": "28"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000016",
+      "type": "core.input.textbox",
+      "x": 2130,
+      "y": 504,
+      "label": "Value EXC",
+      "inputs": [
+        {
+          "name": "Input",
+          "data": {}
+        }
+      ],
+      "state": {
+        "text": "EN 1090-2 EXC2",
+        "multiline": "0",
+        "w": "126",
+        "h": "39"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000017",
+      "type": "freecad.bim.column",
+      "x": 1280,
+      "y": -42,
+      "label": "Stuetzen",
+      "inputs": [
+        {
+          "name": "Base",
+          "data": {}
+        },
+        {
+          "name": "Height",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "3000"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "HEB300"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "4"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "STUETZE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "Unnamed#Member;Unnamed#Member001;Unnamed#Member002;Unnamed#Member003;Unnamed#Member004;Unnamed#Member005;Unnamed#Member006;Unnamed#Member007",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000018",
+      "type": "core.input.textbox",
+      "x": 820,
+      "y": 380,
+      "label": "Profil Stuetzen",
+      "inputs": [
+        {
+          "name": "Input",
+          "data": {}
+        }
+      ],
+      "state": {
+        "text": "HEA200",
+        "multiline": "0",
+        "w": "164",
+        "h": "28"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000019",
+      "type": "freecad.bim.beam",
+      "x": 1298,
+      "y": 445,
+      "label": "Podesttraeger",
+      "inputs": [
+        {
+          "name": "Start",
+          "data": {}
+        },
+        {
+          "name": "End",
+          "data": {}
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "HEA300"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "3"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "PODESTTRAEGER"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "BEHIND"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "Unnamed#Member008;Unnamed#Member009;Unnamed#Member010;Unnamed#Member011;Unnamed#Member012;Unnamed#Member013;Unnamed#Member014;Unnamed#Member015;Unnamed#Member016;Unnamed#Member017;Unnamed#Member018;Unnamed#Member019;Unnamed#Member020;Unnamed#Member021;Unnamed#Member022;Unnamed#Member023;Unnamed#Member024;Unnamed#Member025;Unnamed#Member026;Unnamed#Member027;Unnamed#Member028;Unnamed#Member029;Unnamed#Member030;Unnamed#Member031;Unnamed#Member032;Unnamed#Member033;Unnamed#Member034;Unnamed#Member035",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000020",
+      "type": "core.input.textbox",
+      "x": 820,
+      "y": 494,
+      "label": "Profil Podesttraeger",
+      "inputs": [
+        {
+          "name": "Input",
+          "data": {}
+        }
+      ],
+      "state": {
+        "text": "UPE200",
+        "multiline": "0",
+        "w": "164",
+        "h": "28"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000021",
+      "type": "freecad.bim.beam",
+      "x": 1631,
+      "y": -15,
+      "label": "Treppenwangen",
+      "inputs": [
+        {
+          "name": "Start",
+          "data": {}
+        },
+        {
+          "name": "End",
+          "data": {}
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "HEA300"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "6"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TREPPENWANGE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "BEHIND"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "Unnamed#Member036;Unnamed#Member037;Unnamed#Member038;Unnamed#Member039;Unnamed#Member040;Unnamed#Member041;Unnamed#Member042;Unnamed#Member043;Unnamed#Member044;Unnamed#Member045;Unnamed#Member046;Unnamed#Member047",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000022",
+      "type": "core.input.textbox",
+      "x": 820,
+      "y": 600,
+      "label": "Profil Treppenwangen",
+      "inputs": [
+        {
+          "name": "Input",
+          "data": {}
+        }
+      ],
+      "state": {
+        "text": "UPE200",
+        "multiline": "0",
+        "w": "134",
+        "h": "28"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000023",
+      "type": "freecad.bim.beam",
+      "x": 1631,
+      "y": 494,
+      "label": "Verbaende",
+      "inputs": [
+        {
+          "name": "Start",
+          "data": {}
+        },
+        {
+          "name": "End",
+          "data": {}
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "HEA300"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "8"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "VERBAND"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "Unnamed#Member048;Unnamed#Member049;Unnamed#Member050;Unnamed#Member051;Unnamed#Member052;Unnamed#Member053;Unnamed#Member054;Unnamed#Member055;Unnamed#Member056;Unnamed#Member057;Unnamed#Member058;Unnamed#Member059;Unnamed#Member060;Unnamed#Member061;Unnamed#Member062;Unnamed#Member063;Unnamed#Member064;Unnamed#Member065;Unnamed#Member066;Unnamed#Member067;Unnamed#Member068;Unnamed#Member069;Unnamed#Member070;Unnamed#Member071;Unnamed#Member072;Unnamed#Member073;Unnamed#Member074;Unnamed#Member075;Unnamed#Member076;Unnamed#Member077;Unnamed#Member078;Unnamed#Member079;Unnamed#Member080;Unnamed#Member081;Unnamed#Member082;Unnamed#Member083;Unnamed#Member084;Unnamed#Member085;Unnamed#Member086;Unnamed#Member087;Unnamed#Member088;Unnamed#Member089",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000024",
+      "type": "core.input.textbox",
+      "x": 820,
+      "y": 713,
+      "label": "Profil Verbaende",
+      "inputs": [
+        {
+          "name": "Input",
+          "data": {}
+        }
+      ],
+      "state": {
+        "text": "L70*7",
+        "multiline": "0",
+        "w": "168",
+        "h": "28"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000025",
+      "type": "freecad.bim.plate",
+      "x": 1325,
+      "y": 1050,
+      "label": "Stufen",
+      "inputs": [
+        {
+          "name": "Outline",
+          "data": {}
+        },
+        {
+          "name": "Chamfer",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "PL20"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "10"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "STUFE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "BEHIND"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "Unnamed#Structure004;Unnamed#Structure005;Unnamed#Structure006;Unnamed#Structure007;Unnamed#Structure008;Unnamed#Structure009;Unnamed#Structure010;Unnamed#Structure011;Unnamed#Structure012;Unnamed#Structure013;Unnamed#Structure014;Unnamed#Structure015;Unnamed#Structure016;Unnamed#Structure017;Unnamed#Structure018;Unnamed#Structure019;Unnamed#Structure020;Unnamed#Structure021;Unnamed#Structure022;Unnamed#Structure023;Unnamed#Structure024;Unnamed#Structure025;Unnamed#Structure026;Unnamed#Structure027;Unnamed#Structure028;Unnamed#Structure029;Unnamed#Structure030;Unnamed#Structure031;Unnamed#Structure032;Unnamed#Structure033;Unnamed#Structure034;Unnamed#Structure035;Unnamed#Structure036;Unnamed#Structure037;Unnamed#Structure038;Unnamed#Structure039;Unnamed#Structure040;Unnamed#Structure041;Unnamed#Structure042;Unnamed#Structure043;Unnamed#Structure044;Unnamed#Structure045",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000026",
+      "type": "freecad.bim.plate",
+      "x": 1609,
+      "y": 1035,
+      "label": "Podestbelag",
+      "inputs": [
+        {
+          "name": "Outline",
+          "data": {}
+        },
+        {
+          "name": "Chamfer",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "PL20"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "11"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "GITTERROST"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "BEHIND"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "Unnamed#Structure058;Unnamed#Structure059;Unnamed#Structure060;Unnamed#Structure061;Unnamed#Structure062;Unnamed#Structure063",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000027",
+      "type": "freecad.bim.beam",
+      "x": 1325,
+      "y": 1494,
+      "label": "Handlauf",
+      "inputs": [
+        {
+          "name": "Start",
+          "data": {}
+        },
+        {
+          "name": "End",
+          "data": {}
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "HEA300"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "12"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "HANDLAUF"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "Unnamed#Member090;Unnamed#Member091;Unnamed#Member092;Unnamed#Member093;Unnamed#Member094;Unnamed#Member095;Unnamed#Member096;Unnamed#Member097;Unnamed#Member098;Unnamed#Member099;Unnamed#Member100;Unnamed#Member101;Unnamed#Member102;Unnamed#Member103;Unnamed#Member104;Unnamed#Member105;Unnamed#Member106;Unnamed#Member107;Unnamed#Member108;Unnamed#Member109;Unnamed#Member110;Unnamed#Member111;Unnamed#Member112;Unnamed#Member113;Unnamed#Member114;Unnamed#Member115;Unnamed#Member116;Unnamed#Member117;Unnamed#Member118;Unnamed#Member119",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000028",
+      "type": "core.input.textbox",
+      "x": 820,
+      "y": 830,
+      "label": "Profil Handlauf",
+      "inputs": [
+        {
+          "name": "Input",
+          "data": {}
+        }
+      ],
+      "state": {
+        "text": "RO42.4*3.2",
+        "multiline": "0",
+        "w": "168",
+        "h": "28"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000029",
+      "type": "freecad.bim.beam",
+      "x": 1609,
+      "y": 1494,
+      "label": "Knieleiste",
+      "inputs": [
+        {
+          "name": "Start",
+          "data": {}
+        },
+        {
+          "name": "End",
+          "data": {}
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "HEA300"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "12"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "KNIELEISTE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "Unnamed#Member120;Unnamed#Member121;Unnamed#Member122;Unnamed#Member123;Unnamed#Member124;Unnamed#Member125;Unnamed#Member126;Unnamed#Member127;Unnamed#Member128;Unnamed#Member129;Unnamed#Member130;Unnamed#Member131;Unnamed#Member132;Unnamed#Member133;Unnamed#Member134;Unnamed#Member135;Unnamed#Member136;Unnamed#Member137;Unnamed#Member138;Unnamed#Member139;Unnamed#Member140;Unnamed#Member141;Unnamed#Member142;Unnamed#Member143;Unnamed#Member144;Unnamed#Member145;Unnamed#Member146;Unnamed#Member147;Unnamed#Member148;Unnamed#Member149",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000030",
+      "type": "core.input.textbox",
+      "x": 820,
+      "y": 944,
+      "label": "Profil Knieleiste",
+      "inputs": [
+        {
+          "name": "Input",
+          "data": {}
+        }
+      ],
+      "state": {
+        "text": "RO33.7*3.2",
+        "multiline": "0",
+        "w": "164",
+        "h": "28"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000031",
+      "type": "freecad.bim.column",
+      "x": 1915,
+      "y": 1494,
+      "label": "Pfosten",
+      "inputs": [
+        {
+          "name": "Base",
+          "data": {}
+        },
+        {
+          "name": "Height",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "3000"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Profile",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "HEB300"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Material",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "S355JR"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "12"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "PFOSTEN"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Part Prefix",
+          "data": {}
+        },
+        {
+          "name": "Assembly Prefix",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Position Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Position Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "Unnamed#Member150;Unnamed#Member151;Unnamed#Member152;Unnamed#Member153;Unnamed#Member154;Unnamed#Member155;Unnamed#Member156;Unnamed#Member157;Unnamed#Member158;Unnamed#Member159;Unnamed#Member160;Unnamed#Member161;Unnamed#Member162;Unnamed#Member163;Unnamed#Member164;Unnamed#Member165;Unnamed#Member166;Unnamed#Member167;Unnamed#Member168;Unnamed#Member169;Unnamed#Member170;Unnamed#Member171;Unnamed#Member172;Unnamed#Member173;Unnamed#Member174;Unnamed#Member175;Unnamed#Member176;Unnamed#Member177;Unnamed#Member178;Unnamed#Member179;Unnamed#Member180;Unnamed#Member181;Unnamed#Member182;Unnamed#Member183;Unnamed#Member184;Unnamed#Member185;Unnamed#Member186;Unnamed#Member187;Unnamed#Member188;Unnamed#Member189;Unnamed#Member190;Unnamed#Member191;Unnamed#Member192;Unnamed#Member193;Unnamed#Member194;Unnamed#Member195;Unnamed#Member196;Unnamed#Member197;Unnamed#Member198;Unnamed#Member199;Unnamed#Member200;Unnamed#Member201;Unnamed#Member202;Unnamed#Member203;Unnamed#Member204;Unnamed#Member205;Unnamed#Member206;Unnamed#Member207;Unnamed#Member208;Unnamed#Member209",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000032",
+      "type": "core.input.textbox",
+      "x": 820,
+      "y": 1050,
+      "label": "Profil Pfosten",
+      "inputs": [
+        {
+          "name": "Input",
+          "data": {}
+        }
+      ],
+      "state": {
+        "text": "RO42.4*3.2",
+        "multiline": "0",
+        "w": "165",
+        "h": "28"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0007-000000000033",
+      "type": "std.tree.combine",
+      "x": 2130,
+      "y": 804,
+      "label": "Alle Teile",
+      "inputCount": 9,
+      "inputs": [
+        {
+          "name": "D1",
+          "data": {}
+        },
+        {
+          "name": "D2",
+          "data": {}
+        },
+        {
+          "name": "D3",
+          "data": {}
+        },
+        {
+          "name": "D4",
+          "data": {}
+        },
+        {
+          "name": "D5",
+          "data": {}
+        },
+        {
+          "name": "D6",
+          "data": {}
+        },
+        {
+          "name": "D7",
+          "data": {}
+        },
+        {
+          "name": "D8",
+          "data": {}
+        },
+        {
+          "name": "D9",
+          "data": {}
+        }
       ]
-     }
-    },
-    {
-     "name": "Handrail Height",
-     "data": {
-      "{0}": [
-       {
-        "t": "num",
-        "v": "1100.0"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Stair Handrail Height",
-     "data": {
-      "{0}": [
-       {
-        "t": "num",
-        "v": "1000.0"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Post Spacing"
-    },
-    {
-     "name": "Brace Every",
-     "data": {
-      "{0}": [
-       {
-        "t": "int",
-        "v": "1"
-       }
-      ]
-     }
     }
-   ]
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000010",
-   "type": "core.input.textbox",
-   "x": 420,
-   "y": 1250,
-   "label": "Kontrolle Steigung / Auftritt"
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000011",
-   "type": "core.input.textbox",
-   "x": 820,
-   "y": 0,
-   "label": "Material tragend",
-   "state": {
-    "text": "S355J2",
-    "multiline": "0"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000012",
-   "type": "core.input.textbox",
-   "x": 820,
-   "y": 110,
-   "label": "Material Gelaender / Roste",
-   "state": {
-    "text": "S235JR",
-    "multiline": "0"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000013",
-   "type": "core.input.textbox",
-   "x": 820,
-   "y": 220,
-   "label": "Oberflaeche",
-   "state": {
-    "text": "FEUERVERZINKT",
-    "multiline": "0"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000014",
-   "type": "core.input.toggle",
-   "x": 820,
-   "y": 330,
-   "label": "In Tekla erzeugen",
-   "state": {
-    "value": "0"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000015",
-   "type": "core.input.textbox",
-   "x": 820,
-   "y": 440,
-   "label": "UDA-Name Ausfuehrungsklasse",
-   "state": {
-    "text": "USER_FIELD_1",
-    "multiline": "0"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000016",
-   "type": "core.input.textbox",
-   "x": 820,
-   "y": 550,
-   "label": "Wert Ausfuehrungsklasse",
-   "state": {
-    "text": "EN 1090-2 EXC2",
-    "multiline": "0"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000017",
-   "type": "tekla.model.column",
-   "x": 1300,
-   "y": 0,
-   "label": "Stuetzen",
-   "inputs": [
+  ],
+  "wires": [
     {
-     "name": "Base"
+      "from": "00000000-0000-0000-0007-000000000007",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000009",
+      "input": 1
     },
     {
-     "name": "Height"
+      "from": "00000000-0000-0000-0007-000000000001",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000009",
+      "input": 2
     },
     {
-     "name": "Profile"
+      "from": "00000000-0000-0000-0007-000000000002",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000009",
+      "input": 3
     },
     {
-     "name": "Material"
+      "from": "00000000-0000-0000-0007-000000000003",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000009",
+      "input": 4
     },
     {
-     "name": "Class",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "4"
-       }
-      ]
-     }
+      "from": "00000000-0000-0000-0007-000000000004",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000009",
+      "input": 5
     },
     {
-     "name": "Name",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "STUETZE"
-       }
-      ]
-     }
+      "from": "00000000-0000-0000-0007-000000000005",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000009",
+      "input": 6
     },
     {
-     "name": "Part Prefix"
+      "from": "00000000-0000-0000-0007-000000000006",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000009",
+      "input": 7
     },
     {
-     "name": "Assembly Prefix"
+      "from": "00000000-0000-0000-0007-000000000008",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000009",
+      "input": 12
     },
     {
-     "name": "Finish"
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 17,
+      "to": "00000000-0000-0000-0007-000000000010",
+      "input": 0
     },
     {
-     "name": "Position Plane"
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000017",
+      "input": 0
     },
     {
-     "name": "Plane Offset"
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 1,
+      "to": "00000000-0000-0000-0007-000000000017",
+      "input": 1
     },
     {
-     "name": "Rotation"
+      "from": "00000000-0000-0000-0007-000000000018",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000017",
+      "input": 2
     },
     {
-     "name": "Rotation Offset"
+      "from": "00000000-0000-0000-0007-000000000011",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000017",
+      "input": 3
     },
     {
-     "name": "Position Depth"
+      "from": "00000000-0000-0000-0007-000000000013",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000017",
+      "input": 8
     },
     {
-     "name": "Depth Offset"
+      "from": "00000000-0000-0000-0007-000000000014",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000017",
+      "input": 15
     },
     {
-     "name": "Run"
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 2,
+      "to": "00000000-0000-0000-0007-000000000019",
+      "input": 0
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 3,
+      "to": "00000000-0000-0000-0007-000000000019",
+      "input": 1
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000020",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000019",
+      "input": 2
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000011",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000019",
+      "input": 3
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000013",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000019",
+      "input": 8
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000014",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000019",
+      "input": 15
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 4,
+      "to": "00000000-0000-0000-0007-000000000021",
+      "input": 0
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 5,
+      "to": "00000000-0000-0000-0007-000000000021",
+      "input": 1
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000022",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000021",
+      "input": 2
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000011",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000021",
+      "input": 3
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000013",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000021",
+      "input": 8
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000014",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000021",
+      "input": 15
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 8,
+      "to": "00000000-0000-0000-0007-000000000023",
+      "input": 0
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 9,
+      "to": "00000000-0000-0000-0007-000000000023",
+      "input": 1
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000024",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000023",
+      "input": 2
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000011",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000023",
+      "input": 3
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000013",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000023",
+      "input": 8
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000014",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000023",
+      "input": 15
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 6,
+      "to": "00000000-0000-0000-0007-000000000025",
+      "input": 0
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 7,
+      "to": "00000000-0000-0000-0007-000000000025",
+      "input": 2
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000012",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000025",
+      "input": 3
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000013",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000025",
+      "input": 8
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000014",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000025",
+      "input": 11
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 16,
+      "to": "00000000-0000-0000-0007-000000000026",
+      "input": 0
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 7,
+      "to": "00000000-0000-0000-0007-000000000026",
+      "input": 2
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000012",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000026",
+      "input": 3
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000013",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000026",
+      "input": 8
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000014",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000026",
+      "input": 11
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 10,
+      "to": "00000000-0000-0000-0007-000000000027",
+      "input": 0
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 11,
+      "to": "00000000-0000-0000-0007-000000000027",
+      "input": 1
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000028",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000027",
+      "input": 2
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000012",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000027",
+      "input": 3
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000013",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000027",
+      "input": 8
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000014",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000027",
+      "input": 15
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 12,
+      "to": "00000000-0000-0000-0007-000000000029",
+      "input": 0
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 13,
+      "to": "00000000-0000-0000-0007-000000000029",
+      "input": 1
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000030",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000029",
+      "input": 2
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000012",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000029",
+      "input": 3
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000013",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000029",
+      "input": 8
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000014",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000029",
+      "input": 15
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 14,
+      "to": "00000000-0000-0000-0007-000000000031",
+      "input": 0
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 15,
+      "to": "00000000-0000-0000-0007-000000000031",
+      "input": 1
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000032",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000031",
+      "input": 2
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000012",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000031",
+      "input": 3
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000013",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000031",
+      "input": 8
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000014",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000031",
+      "input": 15
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000017",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000033",
+      "input": 0
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000019",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000033",
+      "input": 1
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000021",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000033",
+      "input": 2
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000023",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000033",
+      "input": 3
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000025",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000033",
+      "input": 4
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000026",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000033",
+      "input": 5
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000027",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000033",
+      "input": 6
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000029",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000033",
+      "input": 7
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000031",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000033",
+      "input": 8
     }
-   ]
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000018",
-   "type": "core.input.textbox",
-   "x": 820,
-   "y": 700,
-   "label": "Profil Stuetzen",
-   "state": {
-    "text": "HEA200",
-    "multiline": "0"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000019",
-   "type": "tekla.model.beam",
-   "x": 1300,
-   "y": 430,
-   "label": "Podesttraeger",
-   "inputs": [
-    {
-     "name": "Start"
-    },
-    {
-     "name": "End"
-    },
-    {
-     "name": "Profile"
-    },
-    {
-     "name": "Material"
-    },
-    {
-     "name": "Class",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "3"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Name",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "PODESTTRAEGER"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Part Prefix"
-    },
-    {
-     "name": "Assembly Prefix"
-    },
-    {
-     "name": "Finish"
-    },
-    {
-     "name": "Position Plane"
-    },
-    {
-     "name": "Plane Offset"
-    },
-    {
-     "name": "Rotation",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "FRONT"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Rotation Offset"
-    },
-    {
-     "name": "Position Depth",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "BEHIND"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Depth Offset"
-    },
-    {
-     "name": "Run"
-    }
-   ]
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000020",
-   "type": "core.input.textbox",
-   "x": 820,
-   "y": 810,
-   "label": "Profil Podesttraeger",
-   "state": {
-    "text": "UPE200",
-    "multiline": "0"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000021",
-   "type": "tekla.model.beam",
-   "x": 1300,
-   "y": 860,
-   "label": "Treppenwangen",
-   "inputs": [
-    {
-     "name": "Start"
-    },
-    {
-     "name": "End"
-    },
-    {
-     "name": "Profile"
-    },
-    {
-     "name": "Material"
-    },
-    {
-     "name": "Class",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "6"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Name",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "TREPPENWANGE"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Part Prefix"
-    },
-    {
-     "name": "Assembly Prefix"
-    },
-    {
-     "name": "Finish"
-    },
-    {
-     "name": "Position Plane"
-    },
-    {
-     "name": "Plane Offset"
-    },
-    {
-     "name": "Rotation",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "FRONT"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Rotation Offset"
-    },
-    {
-     "name": "Position Depth",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "BEHIND"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Depth Offset"
-    },
-    {
-     "name": "Run"
-    }
-   ]
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000022",
-   "type": "core.input.textbox",
-   "x": 820,
-   "y": 920,
-   "label": "Profil Treppenwangen",
-   "state": {
-    "text": "UPE200",
-    "multiline": "0"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000023",
-   "type": "tekla.model.beam",
-   "x": 1300,
-   "y": 1290,
-   "label": "Verbaende",
-   "inputs": [
-    {
-     "name": "Start"
-    },
-    {
-     "name": "End"
-    },
-    {
-     "name": "Profile"
-    },
-    {
-     "name": "Material"
-    },
-    {
-     "name": "Class",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "8"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Name",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "VERBAND"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Part Prefix"
-    },
-    {
-     "name": "Assembly Prefix"
-    },
-    {
-     "name": "Finish"
-    },
-    {
-     "name": "Position Plane"
-    },
-    {
-     "name": "Plane Offset"
-    },
-    {
-     "name": "Rotation"
-    },
-    {
-     "name": "Rotation Offset"
-    },
-    {
-     "name": "Position Depth"
-    },
-    {
-     "name": "Depth Offset"
-    },
-    {
-     "name": "Run"
-    }
-   ]
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000024",
-   "type": "core.input.textbox",
-   "x": 820,
-   "y": 1030,
-   "label": "Profil Verbaende",
-   "state": {
-    "text": "L70*7",
-    "multiline": "0"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000025",
-   "type": "tekla.model.contourplate",
-   "x": 1300,
-   "y": 1720,
-   "label": "Stufen",
-   "inputs": [
-    {
-     "name": "Outline"
-    },
-    {
-     "name": "Chamfer"
-    },
-    {
-     "name": "Profile"
-    },
-    {
-     "name": "Material"
-    },
-    {
-     "name": "Class",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "10"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Name",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "STUFE"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Part Prefix"
-    },
-    {
-     "name": "Assembly Prefix"
-    },
-    {
-     "name": "Finish"
-    },
-    {
-     "name": "Position Depth",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "BEHIND"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Depth Offset"
-    },
-    {
-     "name": "Run"
-    }
-   ]
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000026",
-   "type": "tekla.model.contourplate",
-   "x": 1300,
-   "y": 2150,
-   "label": "Podestbelag",
-   "inputs": [
-    {
-     "name": "Outline"
-    },
-    {
-     "name": "Chamfer"
-    },
-    {
-     "name": "Profile"
-    },
-    {
-     "name": "Material"
-    },
-    {
-     "name": "Class",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "11"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Name",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "GITTERROST"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Part Prefix"
-    },
-    {
-     "name": "Assembly Prefix"
-    },
-    {
-     "name": "Finish"
-    },
-    {
-     "name": "Position Depth",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "BEHIND"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Depth Offset"
-    },
-    {
-     "name": "Run"
-    }
-   ]
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000027",
-   "type": "tekla.model.beam",
-   "x": 1300,
-   "y": 2580,
-   "label": "Handlauf",
-   "inputs": [
-    {
-     "name": "Start"
-    },
-    {
-     "name": "End"
-    },
-    {
-     "name": "Profile"
-    },
-    {
-     "name": "Material"
-    },
-    {
-     "name": "Class",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "12"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Name",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "HANDLAUF"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Part Prefix"
-    },
-    {
-     "name": "Assembly Prefix"
-    },
-    {
-     "name": "Finish"
-    },
-    {
-     "name": "Position Plane"
-    },
-    {
-     "name": "Plane Offset"
-    },
-    {
-     "name": "Rotation"
-    },
-    {
-     "name": "Rotation Offset"
-    },
-    {
-     "name": "Position Depth"
-    },
-    {
-     "name": "Depth Offset"
-    },
-    {
-     "name": "Run"
-    }
-   ]
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000028",
-   "type": "core.input.textbox",
-   "x": 820,
-   "y": 1140,
-   "label": "Profil Handlauf",
-   "state": {
-    "text": "RO42.4*3.2",
-    "multiline": "0"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000029",
-   "type": "tekla.model.beam",
-   "x": 1300,
-   "y": 3010,
-   "label": "Knieleiste",
-   "inputs": [
-    {
-     "name": "Start"
-    },
-    {
-     "name": "End"
-    },
-    {
-     "name": "Profile"
-    },
-    {
-     "name": "Material"
-    },
-    {
-     "name": "Class",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "12"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Name",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "KNIELEISTE"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Part Prefix"
-    },
-    {
-     "name": "Assembly Prefix"
-    },
-    {
-     "name": "Finish"
-    },
-    {
-     "name": "Position Plane"
-    },
-    {
-     "name": "Plane Offset"
-    },
-    {
-     "name": "Rotation"
-    },
-    {
-     "name": "Rotation Offset"
-    },
-    {
-     "name": "Position Depth"
-    },
-    {
-     "name": "Depth Offset"
-    },
-    {
-     "name": "Run"
-    }
-   ]
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000030",
-   "type": "core.input.textbox",
-   "x": 820,
-   "y": 1250,
-   "label": "Profil Knieleiste",
-   "state": {
-    "text": "RO33.7*3.2",
-    "multiline": "0"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000031",
-   "type": "tekla.model.column",
-   "x": 1300,
-   "y": 3440,
-   "label": "Pfosten",
-   "inputs": [
-    {
-     "name": "Base"
-    },
-    {
-     "name": "Height"
-    },
-    {
-     "name": "Profile"
-    },
-    {
-     "name": "Material"
-    },
-    {
-     "name": "Class",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "12"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Name",
-     "data": {
-      "{0}": [
-       {
-        "t": "str",
-        "v": "PFOSTEN"
-       }
-      ]
-     }
-    },
-    {
-     "name": "Part Prefix"
-    },
-    {
-     "name": "Assembly Prefix"
-    },
-    {
-     "name": "Finish"
-    },
-    {
-     "name": "Position Plane"
-    },
-    {
-     "name": "Plane Offset"
-    },
-    {
-     "name": "Rotation"
-    },
-    {
-     "name": "Rotation Offset"
-    },
-    {
-     "name": "Position Depth"
-    },
-    {
-     "name": "Depth Offset"
-    },
-    {
-     "name": "Run"
-    }
-   ]
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000032",
-   "type": "core.input.textbox",
-   "x": 820,
-   "y": 1360,
-   "label": "Profil Pfosten",
-   "state": {
-    "text": "RO42.4*3.2",
-    "multiline": "0"
-   }
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000033",
-   "type": "std.tree.combine",
-   "x": 1800,
-   "y": 1600,
-   "label": "Alle Teile",
-   "inputCount": 9
-  },
-  {
-   "id": "00000000-0000-0000-0007-000000000034",
-   "type": "tekla.model.setuda",
-   "x": 2150,
-   "y": 1600,
-   "label": "Ausfuehrungsklasse setzen"
-  }
- ],
- "wires": [
-  {
-   "from": "00000000-0000-0000-0007-000000000001",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000009",
-   "input": 2
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000002",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000009",
-   "input": 3
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000003",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000009",
-   "input": 4
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000004",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000009",
-   "input": 5
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000005",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000009",
-   "input": 6
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000006",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000009",
-   "input": 7
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000007",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000009",
-   "input": 1
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000008",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000009",
-   "input": 12
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 17,
-   "to": "00000000-0000-0000-0007-000000000010",
-   "input": 0
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000018",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000017",
-   "input": 2
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000017",
-   "input": 0
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 1,
-   "to": "00000000-0000-0000-0007-000000000017",
-   "input": 1
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000011",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000017",
-   "input": 3
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000013",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000017",
-   "input": 8
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000014",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000017",
-   "input": 15
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000020",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000019",
-   "input": 2
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 2,
-   "to": "00000000-0000-0000-0007-000000000019",
-   "input": 0
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 3,
-   "to": "00000000-0000-0000-0007-000000000019",
-   "input": 1
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000011",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000019",
-   "input": 3
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000013",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000019",
-   "input": 8
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000014",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000019",
-   "input": 15
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000022",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000021",
-   "input": 2
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 4,
-   "to": "00000000-0000-0000-0007-000000000021",
-   "input": 0
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 5,
-   "to": "00000000-0000-0000-0007-000000000021",
-   "input": 1
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000011",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000021",
-   "input": 3
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000013",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000021",
-   "input": 8
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000014",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000021",
-   "input": 15
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000024",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000023",
-   "input": 2
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 8,
-   "to": "00000000-0000-0000-0007-000000000023",
-   "input": 0
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 9,
-   "to": "00000000-0000-0000-0007-000000000023",
-   "input": 1
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000011",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000023",
-   "input": 3
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000013",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000023",
-   "input": 8
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000014",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000023",
-   "input": 15
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 6,
-   "to": "00000000-0000-0000-0007-000000000025",
-   "input": 0
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 7,
-   "to": "00000000-0000-0000-0007-000000000025",
-   "input": 2
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000012",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000025",
-   "input": 3
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000013",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000025",
-   "input": 8
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000014",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000025",
-   "input": 11
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 16,
-   "to": "00000000-0000-0000-0007-000000000026",
-   "input": 0
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 7,
-   "to": "00000000-0000-0000-0007-000000000026",
-   "input": 2
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000012",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000026",
-   "input": 3
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000013",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000026",
-   "input": 8
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000014",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000026",
-   "input": 11
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000028",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000027",
-   "input": 2
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 10,
-   "to": "00000000-0000-0000-0007-000000000027",
-   "input": 0
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 11,
-   "to": "00000000-0000-0000-0007-000000000027",
-   "input": 1
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000012",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000027",
-   "input": 3
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000013",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000027",
-   "input": 8
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000014",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000027",
-   "input": 15
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000030",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000029",
-   "input": 2
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 12,
-   "to": "00000000-0000-0000-0007-000000000029",
-   "input": 0
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 13,
-   "to": "00000000-0000-0000-0007-000000000029",
-   "input": 1
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000012",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000029",
-   "input": 3
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000013",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000029",
-   "input": 8
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000014",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000029",
-   "input": 15
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000032",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000031",
-   "input": 2
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 14,
-   "to": "00000000-0000-0000-0007-000000000031",
-   "input": 0
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000009",
-   "output": 15,
-   "to": "00000000-0000-0000-0007-000000000031",
-   "input": 1
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000012",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000031",
-   "input": 3
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000013",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000031",
-   "input": 8
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000014",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000031",
-   "input": 15
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000017",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000033",
-   "input": 0
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000019",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000033",
-   "input": 1
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000021",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000033",
-   "input": 2
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000023",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000033",
-   "input": 3
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000025",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000033",
-   "input": 4
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000026",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000033",
-   "input": 5
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000027",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000033",
-   "input": 6
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000029",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000033",
-   "input": 7
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000031",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000033",
-   "input": 8
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000033",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000034",
-   "input": 0
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000015",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000034",
-   "input": 1
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000016",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000034",
-   "input": 2
-  },
-  {
-   "from": "00000000-0000-0000-0007-000000000014",
-   "output": 0,
-   "to": "00000000-0000-0000-0007-000000000034",
-   "input": 3
-  }
- ]
+  ]
 }
