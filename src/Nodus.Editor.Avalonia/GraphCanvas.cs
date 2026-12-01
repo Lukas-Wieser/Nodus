@@ -920,7 +920,7 @@ namespace Nodus.Editor.Avalonia
             }
             if (e.ClickCount == 2 && !hit.Header.Contains(world))
             {
-                if (n is ScriptNode sn) { EditScript(sn); return; }
+                if (n is ScriptNodeBase sn) { EditScript(sn); return; }
                 if (n is ComponentNode cn) { ComponentEditRequested?.Invoke(cn); return; }
             }
 
@@ -1397,7 +1397,7 @@ namespace Nodus.Editor.Avalonia
         public event Action<ComponentNode> ComponentEditRequested;
 
         /// <summary>Opens the code editor; every Apply is one undo step.</summary>
-        public ScriptEditorWindow EditScript(ScriptNode node)
+        public ScriptEditorWindow EditScript(ScriptNodeBase node)
         {
             var win = new ScriptEditorWindow(node);
             bool snap = false;
@@ -1615,7 +1615,7 @@ namespace Nodus.Editor.Avalonia
                     });
                 case ParamNode pn when !(pn is DataParamNode) && !pn.Inputs[0].IsConnected:
                     return () => EditTextRequested?.Invoke($"{pn.DisplayName}: stored values (one per line)", ParamText(pn), txt => SetStoredValues(pn.Inputs[0], txt));
-                case ScriptNode sn:
+                case ScriptNodeBase sn:
                     return () => EditScript(sn);
                 case ComponentNode cn:
                     return () => ComponentEditRequested?.Invoke(cn);
@@ -1893,7 +1893,7 @@ namespace Nodus.Editor.Avalonia
                 Item("Create custom node from selection…  (Ctrl+Shift+G)", () => { if (TopLevel.GetTopLevel(this) is Window w) _ = ComponentEditing.CreateFromSelection(w, this); });
                 var grpOf = Graph.GroupOf(node);
                 if (grpOf != null) Item($"Remove from group '{grpOf.Name}'", () => { Snapshot(); grpOf.Members.Remove(node.Id); Graph.Groups.RemoveAll(x => x.Members.Count == 0); Changed(false); });
-                if (node is ScriptNode sn)
+                if (node is ScriptNodeBase sn)
                 {
                     menu.Items.Add(new Separator());
                     Item("Edit code…", () => EditScript(sn));

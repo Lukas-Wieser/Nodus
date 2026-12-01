@@ -8,7 +8,7 @@ texts) in Tekla.
 - One cross-platform app (Avalonia) for Windows and Linux, one active host per session
 - 219 built-in nodes (math, logic, lists, sets, trees, text, geometry, host nodes), see [docs/NODES.md](docs/NODES.md)
 - "Live" objects: re-solving updates the objects created before instead of inserting new ones
-- C# script node, custom nodes without code, plugin DLLs
+- C# and Python script nodes, custom nodes without code, plugin DLLs
 - Import of `.gh` definitions
 - Same `.nodus` file, same result in all hosts
 
@@ -32,7 +32,7 @@ Nodus.sln
 ├─ src/Nodus.Nodes.Standard           netstandard2.0  math, logic, lists, sets, trees, text, geometry (no host dependency)
 ├─ src/Nodus                          net48 + net8.0  the Nodus app: Avalonia editor + all hosts (Tekla only net48/Windows)
 ├─ src/Nodus.Editor.Avalonia          net48 + net8.0  cross-platform editor (Avalonia, Linux/Windows/macOS; frame UI in XAML)
-├─ src/Nodus.Scripting                                C# script node (Roslyn)
+├─ src/Nodus.Scripting                                C# (Roslyn) and Python (IronPython) script nodes
 ├─ src/Nodus.Tekla                    net48           Tekla nodes (model + drawing), object tracking, type conversion
 ├─ src/Nodus.Bridge                   netstandard2.0  shared base for Python bridge hosts: TCP/JSON client, object tracking, node logic
 ├─ src/Nodus.FreeCAD                  netstandard2.0  FreeCAD nodes (IDs/names only, logic from Nodus.Bridge)
@@ -314,6 +314,24 @@ Geometry node: *Geometry › Structures › Stair Tower Layout*; regenerate the 
   blocked (right-click → *Allow this script to run*).
 - **Editing the stair tower:** right-click *Stair Tower Layout* → *Open as editable C# script…* replaces the node by a
   script node with the same code, ports, values and wires.
+
+## Python script node
+
+*Script › Code › Python Script*: same editor, ports, Check/OK, security prompt and wire handling as the C# script node,
+but the code is Python.
+
+- **Engine:** IronPython 3.4 (Apache-2.0), built into Nodus. No Python installation and no host program needed; works
+  the same on Windows and Linux and with Tekla, FreeCAD and Blender. Language level is Python 3.4 (no f-strings).
+- **Code:** inputs are variables, outputs are assigned (`result = a + b`). `print(...)` → output *Log*,
+  `Warn(...)`/`Error(...)` flag the node, `Iteration` is the run index. Inputs are converted to the port type first;
+  List inputs arrive as Python lists, Tree inputs as `DataTree`. A list of lists assigned to a Tree output becomes one
+  branch per sub-list. `Point3`, `Vector3`, `Line3`, `Plane3`, `Polyline3`, `Interval`, `DataTree`, `DataPath` need no
+  import; .NET via `import System` / `import clr`.
+- **Modules:** only the modules built into IronPython work out of the box (`math`, `cmath`, `re`, `time`, `itertools`,
+  `sys`, …). The pure-Python standard library (`json`, `random`, `datetime`, `collections`, `functools`, …; PSF
+  licence) is not shipped: point the environment variable `NODUS_PYTHONPATH` to its `Lib` folder (e.g. from the
+  IronPython 3.4 release) or put modules into a folder `python-lib` next to the Nodus executable. For .NET equivalents
+  use `import System` (e.g. `System.Random`). C extensions such as numpy do not work.
 
 ## Custom nodes (no code)
 
