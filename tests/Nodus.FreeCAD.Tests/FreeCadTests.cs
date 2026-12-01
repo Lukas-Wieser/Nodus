@@ -265,6 +265,57 @@ namespace Nodus.FreeCAD.Tests
         }
 
         [Fact]
+        public void OneMaterialPerGradeIsReused()
+        {
+            if (!Available()) return;
+            FreeCadContext.Call("doc.new", new JsonObject());
+            // another object already carries the label: FreeCAD renames a new material's label, it must still be found again
+            FreeCadContext.Call("python", new JsonObject { ["code"] = "o = doc.addObject('App::FeaturePython', 'Other')\no.Label = 'S355J0'\nresult = 1" });
+            var g = new NodeGraph();
+            var b = g.Add(new FcBeamNode());
+            Set(b, "Start", new object[] { new Point3(0, 0, 0), new Point3(0, 3000, 0), new Point3(0, 6000, 0) });
+            Set(b, "End", new object[] { new Point3(5000, 0, 0), new Point3(5000, 3000, 0), new Point3(4000, 6000, 0) });
+            Set(b, "Material", new object[] { "S355J0", "S355J0", "S235JR" });
+            g.Solve();
+            b.Expire(); g.Solve();
+            var b2 = g.Add(new FcBeamNode());
+            Set(b2, "Start", new Point3(0, 9000, 0)); Set(b2, "End", new Point3(5000, 9000, 0)); Set(b2, "Material", "S355J0");
+            g.Solve();
+            Assert.True(b.Outputs[0].Data.AllData().Count() == 3, Errors(b));
+            var mats = (JsonArray)FreeCadContext.Call("python", new JsonObject { ["code"] =
+                "result = sorted(o.NodusMaterial for o in doc.Objects if 'NodusMaterial' in o.PropertiesList)" });
+            Assert.Equal(new[] { "S235JR", "S355J0" }, mats.Select(m => (string)m).ToArray());
+            g.Remove(b); g.Remove(b2);
+        }
+
+        [Fact]
+        public void PartsAreGroupedPerNodeInTheModelTree()
+        {
+            if (!Available()) return;
+            FreeCadContext.Call("doc.new", new JsonObject());
+            var g = new NodeGraph();
+            var b = g.Add(new FcBeamNode());
+            b.Label = "Podesttraeger";
+            Set(b, "Start", new object[] { new Point3(0, 0, 0), new Point3(0, 3000, 0) });
+            Set(b, "End", new object[] { new Point3(5000, 0, 0), new Point3(5000, 3000, 0) });
+            var c = g.Add(new FcColumnNode());
+            c.Label = "Stuetzen";
+            Set(c, "Base", new Point3(0, 0, 0)); Set(c, "Height", 3000.0);
+            g.Solve();
+            b.Expire(); g.Solve();
+            const string tree = "result = sorted('%s/%s:%d' % (o.getParentGroup().Label if o.getParentGroup() else '-', o.Label, len(o.Group)) " +
+                                "for o in doc.Objects if 'NodusGroupOwner' in o.PropertiesList)";
+            string Tree() => string.Join(", ", ((JsonArray)FreeCadContext.Call("python", new JsonObject { ["code"] = tree })).Select(x => (string)x));
+            Assert.Equal("-/Nodus:2, Nodus/Podesttraeger:2, Nodus/Stuetzen:1", Tree());
+            g.Remove(b);
+            FreeCadContext.Call("doc.recompute");
+            Assert.Equal("-/Nodus:1, Nodus/Stuetzen:1", Tree());
+            g.Remove(c);
+            FreeCadContext.Call("doc.recompute");
+            Assert.Equal("", Tree());
+        }
+
+        [Fact]
         public void PlateBoxAndBooleanCut()
         {
             if (!Available()) return;

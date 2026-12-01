@@ -163,6 +163,7 @@ namespace Nodus.Bridge
             // the host reuses names: the object made for an earlier item may carry the name remembered for this one
             if (!string.IsNullOrEmpty(prev) && !Tracker.UsedNow(prev)) args["name"] = prev;
             args["owner"] = Owner;
+            args["group"] = DisplayName;     // folder of this node's parts in the model tree
             if (!args.ContainsKey("share")) args["share"] = BridgeSettings.ShareIdentical;
             TObj obj;
             try { obj = ParseObject(Connection.Call(Command, args)); }

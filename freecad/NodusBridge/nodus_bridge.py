@@ -27,7 +27,7 @@ import FreeCAD as App
 
 import nodus_profiles as profiles
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -228,22 +228,50 @@ def parse_profile(text):
 _materials = {}
 
 
+def _is_material(o):
+    """Arch/BIM material (the type differs between FreeCAD versions: App::MaterialObjectPython, FeaturePython ...)."""
+    if "Material" in o.TypeId:
+        return True
+    proxy = getattr(o, "Proxy", None)
+    return proxy is not None and "Material" in type(proxy).__name__ and "Material" in o.PropertiesList
+
+
 def material(d, name):
+    """One material object per grade and document, reused by every part and every solution. Found by the hidden
+    property NodusMaterial (the label alone is not reliable: FreeCAD renames a label that is already taken), else by label."""
     if not name:
         return None
     k = (d.Name, name)
     m = _materials.get(k)
     try:
-        if m is not None and d.getObject(m.Name) is m and m.Label == name:
+        if m is not None and d.getObject(m.Name) is m:
             return m
     except Exception:
-        pass
+        pass                                    # deleted meanwhile
+    found = None
     for o in d.Objects:
-        if o.Label == name and o.TypeId.startswith("App::MaterialObject"):
-            _materials[k] = o
-            return o
-    import Arch
-    m = Arch.makeMaterial(name)
+        if "NodusMaterial" in o.PropertiesList:
+            if o.NodusMaterial == name:
+                found = o
+                break
+        elif found is None and o.Label == name and _is_material(o):
+            found = o
+    m = found
+    if m is None:
+        import Arch
+        m = Arch.makeMaterial(name)
+        if m.Label != name:
+            try:
+                m.Label = name
+            except Exception:
+                pass
+    if "NodusMaterial" not in m.PropertiesList:
+        m.addProperty("App::PropertyString", "NodusMaterial", "Nodus", "Material grade this object stands for")
+        try:
+            m.setEditorMode("NodusMaterial", 2)
+        except Exception:
+            pass
+        m.NodusMaterial = name
     _materials[k] = m
     return m
 
@@ -635,7 +663,7 @@ def list_objects(a):
     lab = (a.get("label") or "").strip()
     res = []
     for o in d.Objects:
-        if o.Name == "NodusShared" or "NodusShareKey" in o.PropertiesList or (o.Name.startswith("Profile") and any("NodusShareKey" in x.PropertiesList for x in o.InList)):
+        if o.Name == "NodusShared" or "NodusShareKey" in o.PropertiesList or "NodusGroupOwner" in o.PropertiesList or (o.Name.startswith("Profile") and any("NodusShareKey" in x.PropertiesList for x in o.InList)):
             continue                                  # hidden masters of shared members
         if t:
             ifc = getattr(_target(o), "IfcType", "") or ""
@@ -783,6 +811,66 @@ def _tag(o, owner):
         setattr(o, OWNER, owner)
 
 
+ROOT_GROUP = "Nodus"
+_groups = {}
+
+
+def _node_group(d, owner, title):
+    """Folder of one Nodus node in the model tree (inside the folder "Nodus"), found again by the node id."""
+    g = _groups.get((d.Name, owner))
+    try:
+        if g is not None and d.getObject(g.Name) is g:
+            if title and g.Label != title:
+                g.Label = title
+            return g
+    except Exception:
+        pass                                    # deleted meanwhile
+    for o in d.Objects:
+        if "NodusGroupOwner" in o.PropertiesList and o.NodusGroupOwner == owner:
+            if title and o.Label != title:
+                o.Label = title
+            _groups[(d.Name, owner)] = o
+            return o
+    root = None
+    for o in d.Objects:
+        if "NodusGroupOwner" in o.PropertiesList and o.NodusGroupOwner == "":
+            root = o
+            break
+    if root is None:
+        root = d.addObject("App::DocumentObjectGroup", "NodusParts")
+        root.Label = ROOT_GROUP
+        root.addProperty("App::PropertyString", "NodusGroupOwner", "Nodus", "Folder of the parts made by Nodus")
+        root.setEditorMode("NodusGroupOwner", 2)
+    g = d.addObject("App::DocumentObjectGroup", "NodusGroup")
+    g.Label = title or "Nodus node"
+    g.addProperty("App::PropertyString", "NodusGroupOwner", "Nodus", "Node whose parts this folder holds")
+    g.setEditorMode("NodusGroupOwner", 2)
+    g.NodusGroupOwner = owner
+    root.addObject(g)
+    _groups[(d.Name, owner)] = g
+    return g
+
+
+def _put_in_group(o, owner, title):
+    """New parts go into the folder of their node; a part the user moved into another folder stays there."""
+    try:
+        if o.getParentGroup() is not None:
+            return
+        _node_group(o.Document, owner, title).addObject(o)
+    except Exception:
+        pass                                    # grouping is only for the model tree
+
+
+def cleanup_groups(d):
+    """Removes node folders that became empty (node deleted), and the Nodus folder when it is empty."""
+    for o in list(d.Objects):
+        if "NodusGroupOwner" in o.PropertiesList and o.NodusGroupOwner and not o.Group:
+            d.removeObject(o.Name)
+    for o in list(d.Objects):
+        if "NodusGroupOwner" in o.PropertiesList and not o.NodusGroupOwner and not o.Group:
+            d.removeObject(o.Name)
+
+
 def _owned(fn):
     """Bake command with "owner": the remembered object ("name") is only reused when it belongs to that node."""
     def run(a):
@@ -797,6 +885,7 @@ def _owned(fn):
             o = App.getDocument(r["doc"]).getObject(r["name"])
             if o is not None:
                 _tag(o, owner)
+                _put_in_group(o, owner, a.get("group"))
         return r
     return run
 
@@ -846,6 +935,7 @@ def recompute(a):
     if d is None:
         return 0
     cleanup_masters(d)
+    cleanup_groups(d)
     n = d.recompute()
     if App.GuiUp and a.get("fit"):
         try:
