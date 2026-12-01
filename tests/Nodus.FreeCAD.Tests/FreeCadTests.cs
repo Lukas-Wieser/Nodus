@@ -324,7 +324,7 @@ namespace Nodus.FreeCAD.Tests
             Set(py, "Code", "o = [o for o in doc.Objects if o.Label == x][0]\nresult = [o.getTypeIdOfProperty('USER_FIELD_1'), o.getTypeIdOfProperty('NODUS_OK'), o.getGroupOfProperty('USER_FIELD_1')]");
             Set(py, "x", "STUETZE");
             g.Solve();
-            g.Solve();
+            py.Expire(); g.Solve();     // the Python node has no wire to the beam: read again once it exists
             Assert.True(flag.Outputs[0].Data.FirstItem != null, Errors(set) + Errors(flag));
             Assert.Equal(12.5, Convert.ToDouble(get.Outputs[0].Data.FirstItem), 6);
             Assert.Equal(new object[] { "App::PropertyFloat", "App::PropertyBool", "Nodus" }, py.Outputs[0].Data.AllData().ToArray());
