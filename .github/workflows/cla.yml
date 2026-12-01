@@ -29,4 +29,4 @@ jobs:
           path-to-signatures: 'signatures/cla.json'
           path-to-document: 'https://github.com/${{ github.repository }}/blob/main/CLA.md'
           branch: 'cla-signatures'
-          allowlist: Lukas-Wieser,dependabot[bot],github-actions[bot],claude[bot],Claude
+          allowlist: Lukas-Wieser,dependabot[bot],github-actions[bot],claude[bot],Claude,claude
