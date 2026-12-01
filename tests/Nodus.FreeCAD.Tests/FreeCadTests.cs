@@ -245,6 +245,26 @@ namespace Nodus.FreeCAD.Tests
         }
 
         [Fact]
+        public void RememberedNamesInAnotherOrderDoNotMergeTwoParts()
+        {
+            if (!Available()) return;
+            var d = (string)FreeCadContext.Call("doc.new", new JsonObject())?["name"] ?? (string)FreeCadContext.Call("doc.info")?["name"];
+            var g = new NodeGraph();
+            var b = g.Add(new FcBeamNode());
+            b.ReadState(new Dictionary<string, string> { ["objects"] = $"{d}#Member001;{d}#Member;{d}#Member002" });
+            Set(b, "Start", new object[] { new Point3(0, 0, 0), new Point3(0, 3000, 0) });
+            Set(b, "End", new object[] { new Point3(5000, 0, 0), new Point3(5000, 3000, 0) });
+            g.Solve();
+            Assert.Equal(2, b.Outputs[0].Data.AllData().Cast<FcObject>().Select(o => o.Key).Distinct().Count());
+            b.Expire(); g.Solve();
+            var keys = b.Outputs[0].Data.AllData().Cast<FcObject>().Select(o => o.Key).ToList();
+            Assert.Equal(2, keys.Distinct().Count());
+            var exists = (JsonArray)FreeCadContext.Call("exists", new JsonObject { ["names"] = new JsonArray(keys.Select(k => (JsonNode)k).ToArray()) });
+            Assert.All(exists, e => Assert.True(e.GetValue<bool>()));
+            g.Remove(b);
+        }
+
+        [Fact]
         public void PlateBoxAndBooleanCut()
         {
             if (!Available()) return;
@@ -470,6 +490,7 @@ namespace Nodus.FreeCAD.Tests
             // every part must still be created once and survive further solutions
             if (!Available()) return;
             Host.Current = new FreeCadHost();
+            FreeCadContext.Call("doc.new", new JsonObject { ["name"] = "Unnamed" });   // the document name the file's saved keys use
             var file = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "examples", "stair-tower-exc2.nodus"));
             var g = GraphSerializer.Deserialize(File.ReadAllText(file)).Graph;
             var bakes = g.Nodes.OfType<Nodus.Core.Nodes.IPreviewSource>().Cast<Node>().ToList();

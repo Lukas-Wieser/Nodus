@@ -25,9 +25,17 @@ namespace Nodus.Bridge
         public string Previous => _cursor < _ids.Count ? _ids[_cursor] : null;
         public void Record(string id) { _current.Add(id); _cursor++; }
 
+        /// <summary>True when an earlier item of the running solution already uses this object.</summary>
+        public bool UsedNow(string id) =>
+            !string.IsNullOrEmpty(id) && _current.Any(c => c == id || (c != null && NamePart(c) == NamePart(id)));
+
+        // "Doc#Name" -> "Name" (saved keys may carry another document/scene name)
+        private static string NamePart(string key) { var i = key.IndexOf('#'); return i < 0 ? key : key.Substring(i + 1); }
+
         public List<string> End()
         {
-            var stale = _ids.Skip(_cursor).Where(g => !string.IsNullOrEmpty(g) && !_current.Contains(g)).ToList();
+            // never delete an object an item of this solution uses (also when the saved key has another document name)
+            var stale = _ids.Skip(_cursor).Where(g => !string.IsNullOrEmpty(g) && !UsedNow(g)).ToList();
             _ids.Clear();
             _ids.AddRange(_current);
             return stale;
@@ -152,7 +160,8 @@ namespace Nodus.Bridge
             JsonObject args;
             try { args = BuildArgs(da); }
             catch { Tracker.Record(prev); throw; }
-            if (!string.IsNullOrEmpty(prev)) args["name"] = prev;
+            // the host reuses names: the object made for an earlier item may carry the name remembered for this one
+            if (!string.IsNullOrEmpty(prev) && !Tracker.UsedNow(prev)) args["name"] = prev;
             args["owner"] = Owner;
             if (!args.ContainsKey("share")) args["share"] = BridgeSettings.ShareIdentical;
             TObj obj;

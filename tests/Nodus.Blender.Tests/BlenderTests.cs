@@ -282,6 +282,29 @@ namespace Nodus.Blender.Tests
         }
 
         [Fact]
+        public void RememberedNamesInAnotherOrderDoNotMergeTwoParts()
+        {
+            // saved names of another session: the object created for the first item may get the name the file remembers
+            // for the second item; the second item must not take (and move) it
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var b = g.Add(new BlBeamNode());
+            b.ReadState(new Dictionary<string, string> { ["objects"] = "Scene#Beam HEA300.001;Scene#Beam HEA300;Scene#Beam HEA300.002" });
+            Set(b, "Start", new object[] { new Point3(0, 0, 0), new Point3(0, 3000, 0) });
+            Set(b, "End", new object[] { new Point3(5000, 0, 0), new Point3(5000, 3000, 0) });
+            Set(b, "Profile", "HEA300");
+            g.Solve();
+            var keys = b.Outputs[0].Data.AllData().Cast<BlObject>().Select(o => o.Name).ToList();
+            Assert.Equal(2, keys.Distinct().Count());
+            Assert.Equal(2, Count("Beam"));
+            // the third remembered name is stale; whatever it names now is not deleted when it is in use
+            g.Solve(); b.Expire(); g.Solve();
+            Assert.Equal(2, b.Outputs[0].Data.AllData().Cast<BlObject>().Select(o => o.Name).Distinct().Count());
+            Assert.Equal(2, Count("Beam"));
+            g.Remove(b);
+        }
+
+        [Fact]
         public void PlateBoxAndBooleanCut()
         {
             if (!Available()) return;
