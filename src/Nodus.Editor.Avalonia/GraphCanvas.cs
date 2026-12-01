@@ -1911,6 +1911,7 @@ namespace Nodus.Editor.Avalonia
                 menu.Items.Add(new Separator());
                 menu.Items.Add(AlignMenu());
                 Item("Group selection…", GroupSelection);
+                Item("Create custom node from selection…  (Ctrl+Shift+G)", () => { if (TopLevel.GetTopLevel(this) is Window w) _ = ComponentEditing.CreateFromSelection(w, this); });
                 var grpOf = Graph.GroupOf(node);
                 if (grpOf != null) Item($"Remove from group '{grpOf.Name}'", () => { Snapshot(); grpOf.Members.Remove(node.Id); Graph.Groups.RemoveAll(x => x.Members.Count == 0); Changed(false); });
                 if (node is ScriptNode sn)
