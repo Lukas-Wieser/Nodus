@@ -250,6 +250,38 @@ namespace Nodus.Blender.Tests
         }
 
         [Fact]
+        public void WithoutConnectionTheGraphSolvesAndShowsThePreview()
+        {
+            var conn = BlenderContext.Connection;
+            var port = conn.Client.Port;
+            var l = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            l.Start();
+            var unused = ((System.Net.IPEndPoint)l.LocalEndpoint).Port;
+            l.Stop();
+            conn.Client = new Nodus.Bridge.BridgeClient("127.0.0.1", unused, "Blender") { ConnectTimeoutMs = 200 };
+            try
+            {
+                var g = new NodeGraph();
+                var c = g.Add(new BlColumnNode());
+                Set(c, "Base", new object[] { new Point3(0, 0, 0), new Point3(5000, 0, 0), new Point3(10000, 0, 0) });
+                Set(c, "Height", 3000.0);
+                var objs = g.Add(new BlObjectsNode());
+                var set = g.Add(new BlSetPropertyNode());
+                g.Connect(c.Outputs[0], set.Inputs[0]);
+                Set(set, "Property", "nodus_x"); Set(set, "Value", 1.0);
+                g.Solve();
+                foreach (var n in new Node[] { c, objs, set })
+                {
+                    Assert.DoesNotContain(n.Messages, m => m.Level == MessageLevel.Error);
+                    Assert.NotEqual(NodeState.Error, n.State);
+                }
+                Assert.Contains(c.Messages, m => m.Level == MessageLevel.Warning && m.Text.Contains("preview only"));
+                Assert.Equal(3, ((Nodus.Core.Nodes.IPreviewSource)c).PreviewGeometry.Count());
+            }
+            finally { conn.Client = new Nodus.Bridge.BridgeClient("127.0.0.1", port, "Blender"); }
+        }
+
+        [Fact]
         public void PlateBoxAndBooleanCut()
         {
             if (!Available()) return;

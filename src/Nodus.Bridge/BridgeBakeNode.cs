@@ -90,6 +90,8 @@ namespace Nodus.Bridge
         protected readonly BridgeObjectTracker Tracker = new BridgeObjectTracker();
         private int _runIndex;
         private bool _ranAny, _changed;
+        private bool _offlineIsError;
+        private string _offline;     // null = not checked in this solution, "" = connected, else the reason
         private readonly List<object> _preview = new List<object>();
 
         public bool DeleteOnRemove { get; set; } = true;
@@ -119,6 +121,7 @@ namespace Nodus.Bridge
             _preview.Clear();
             Tracker.Begin();
             _ranAny = _changed = false;
+            _offline = null;
         }
 
         protected override void Solve(SolveAccess da)
@@ -131,15 +134,19 @@ namespace Nodus.Bridge
                 if (!string.IsNullOrEmpty(prev)) da.Set(0, ObjectFromKey(prev));
                 return;
             }
-            if (!Connection.IsConnected)
+            // checked once per solution: an unreachable host costs a connect timeout per check
+            if (_offline == null)
             {
-                Tracker.Record(prev);
-                throw new InvalidOperationException($"Not connected to {Connection.AppName}. " + Connection.LastError);
+                _offlineIsError = Connection.IsConnected;
+                _offline = !_offlineIsError ? $"Not connected to {Connection.AppName} – preview only, nothing created. {Connection.LastError}"
+                    : Connection.VersionProblem ?? "";
             }
-            if (Connection.VersionProblem is string vp)
+            if (_offline.Length > 0)
             {
+                // keep the remembered objects and go on with the next item, so the preview shows all of them
                 Tracker.Record(prev);
-                throw new InvalidOperationException(vp);
+                if (_offlineIsError) da.Error(_offline); else da.Warn(_offline);
+                return;
             }
             _ranAny = true;
             JsonObject args;
