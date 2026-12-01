@@ -46,7 +46,9 @@ namespace Nodus.Bridge
             get
             {
                 if ((DateTime.UtcNow - _checked).TotalSeconds < (_connected ? 1 : 2.5)) return _connected;   // failed connects (up to ConnectTimeoutMs) less often
-                _connected = Client.TryPing(out var info, out var err);
+                JsonNode info = null; string err = null;
+                // a missing host costs the connect timeout: wait like for any host command (the editor stays responsive)
+                _connected = SolveControl.Run(() => Client.TryPing(out info, out err));
                 LastPing = info; LastError = err;
                 _checked = DateTime.UtcNow;
                 return _connected;
@@ -54,7 +56,7 @@ namespace Nodus.Bridge
         }
 
         /// <summary>Bridge addon version this Nodus needs (python: VERSION in nodus_bridge.py / bridge.py). Raise it with every protocol change.</summary>
-        public const string RequiredBridgeVersion = "0.3.0";
+        public const string RequiredBridgeVersion = "0.4.0";
 
         /// <summary>Error text when the connected addon is older than <see cref="RequiredBridgeVersion"/>, else null.</summary>
         public string VersionProblem

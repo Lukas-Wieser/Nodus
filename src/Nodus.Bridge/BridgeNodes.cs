@@ -526,7 +526,16 @@ namespace Nodus.Bridge
     {
         protected static readonly TB Binding = new TB();
         protected static BridgeConnection Connection => Binding.Connection;
-        protected static void Require() => Connection.EnsureConnected();
+        /// <summary>
+        /// False (with a warning, no error) when the host program is not reachable: the rest of the graph still solves and
+        /// shows its preview. An outdated bridge addon stays an error.
+        /// </summary>
+        protected static bool Require(SolveAccess da)
+        {
+            if (!Connection.IsConnected) { da.Warn($"Not connected to {Connection.AppName} – skipped. {Connection.LastError}"); return false; }
+            if (Connection.VersionProblem is string vp) { da.Error(vp); return false; }
+            return true;
+        }
         protected static JsonNode Call(string cmd, JsonObject args = null) => Connection.Call(cmd, args);
         protected static List<TObj> Objects(JsonNode n) => (n as JsonArray)?.Select(Binding.Parse).Where(o => o != null).ToList() ?? new List<TObj>();
         protected static JsonArray Keys(IEnumerable<TObj> objs) => new JsonArray(objs.Where(o => o != null).Select(o => (JsonNode)Binding.KeyOf(o)).ToArray());
@@ -571,7 +580,7 @@ namespace Nodus.Bridge
 
         protected override void Solve(SolveAccess da)
         {
-            Require();
+            if (!Require(da)) return;
             var a = new JsonObject();
             if (da.TryGet<string>(0, out var t) && !string.IsNullOrWhiteSpace(t)) a["type"] = t;
             if (da.TryGet<string>(1, out var l) && !string.IsNullOrWhiteSpace(l)) a["label"] = l;
@@ -589,7 +598,7 @@ namespace Nodus.Bridge
 
         protected override void Solve(SolveAccess da)
         {
-            Require();
+            if (!Require(da)) return;
             da.SetList(0, Objects(Call("selection")));
         }
     }
@@ -613,7 +622,7 @@ namespace Nodus.Bridge
 
         protected override void Solve(SolveAccess da)
         {
-            Require();
+            if (!Require(da)) return;
             var objs = da.GetList<TObj>(0).Where(o => o != null).ToList();
             var res = Call("details", new JsonObject { ["names"] = Keys(objs) }) as JsonArray ?? new JsonArray();
             var cols = Enumerable.Range(0, 10).Select(_ => new List<object>()).ToArray();
@@ -644,7 +653,7 @@ namespace Nodus.Bridge
 
         protected override void Solve(SolveAccess da)
         {
-            Require();
+            if (!Require(da)) return;
             var o = da.Get<TObj>(0);
             var p = da.Get<string>(1);
             var r = Call("props.get", new JsonObject { ["name"] = Binding.KeyOf(o), ["props"] = new JsonArray(p) }) as JsonObject;
@@ -662,45 +671,22 @@ namespace Nodus.Bridge
             AddInput<TObj>("Object", "O", "Object");
             AddInput<string>("Property", "P", "Property name", Access.Item, DefaultProperty);
             AddInput<object>("Value", "V", "New value");
-            AddInput<bool>("Create", "C", "Add a missing property without asking (false: the editor asks once per property name)", Access.Item, false, optional: true);
+            AddInput<bool>("Create", "C", "Not used any more: missing properties are always created (kept so saved files keep their wires)", Access.Item, true, optional: true);
             AddInput<bool>("Run", "Run", "Write to the host", Access.Item, true);
             AddOutput<TObj>("Object", "O", "Changed object");
         }
-
-        // answer of the "create missing property?" question, per property name; kept while the node lives (not saved)
-        private readonly Dictionary<string, bool> _createAnswers = new Dictionary<string, bool>(StringComparer.Ordinal);
 
         protected override void Solve(SolveAccess da)
         {
             var o = da.Get<TObj>(0);
             if (!da.GetOrDefault(4, true)) { da.Set(0, o); return; }
-            Require();
-            var prop = da.Get<string>(1);
+            if (!Require(da)) return;
             var raw = da.GetRaw(2);
-            var create = da.GetOrDefault(3, false) || (prop != null && _createAnswers.TryGetValue(prop, out var yes) && yes);
-            var a = new JsonObject { ["name"] = Binding.KeyOf(o), ["prop"] = prop, ["value"] = ToJson(raw), ["type"] = TypeHint(raw), ["create"] = create };
+            // a missing property is created (type from the value, group "Nodus")
+            var a = new JsonObject { ["name"] = Binding.KeyOf(o), ["prop"] = da.Get<string>(1), ["value"] = ToJson(raw), ["type"] = TypeHint(raw), ["create"] = true };
             try { da.Set(0, Binding.Parse(Call("props.set", a))); }
-            catch (BridgeException ex) when (!create && prop != null && IsMissingProperty(ex))
-            {
-                if (!_createAnswers.TryGetValue(prop, out var ok))
-                {
-                    if (!UserPrompt.Available) { da.Error(Connection.AppName + ": " + ex.Message + " Set 'Create' to true to add it."); return; }
-                    var type = TypeHint(raw);
-                    ok = UserPrompt.Ask("Property missing",
-                        $"'{Binding.LabelOf(o)}' has no property '{prop}'.\n\nCreate it in {Connection.AppName}?\n" +
-                        $"Type: {type}, group 'Nodus'. The answer applies to all objects of this node; set 'Create' to true to never ask.",
-                        "Create", "Don't create") == 0;
-                    _createAnswers[prop] = ok;
-                }
-                if (!ok) { da.Error(Connection.AppName + ": " + ex.Message + " (not created)"); return; }
-                a["create"] = true;
-                try { da.Set(0, Binding.Parse(Call("props.set", a))); }
-                catch (BridgeException ex2) { da.Error(Connection.AppName + ": " + ex2.Message); }
-            }
             catch (BridgeException ex) { da.Error(Connection.AppName + ": " + ex.Message); }
         }
-
-        private static bool IsMissingProperty(BridgeException ex) => ex.Message.IndexOf("has no property '", StringComparison.Ordinal) >= 0;
 
         /// <summary>Property type for a new property, from the Nodus value: Bool, Integer, Float, String, Vector, Placement, Link or StringList.</summary>
         internal static string TypeHint(object v)
@@ -740,7 +726,7 @@ namespace Nodus.Bridge
         protected override void Solve(SolveAccess da)
         {
             if (!da.GetOrDefault(1, false)) { da.Set(0, 0); return; }
-            Require();
+            if (!Require(da)) return;
             var n = Call("delete", new JsonObject { ["names"] = Keys(da.GetList<TObj>(0)) });
             Call("doc.recompute");
             da.Set(0, (int)D(n));
@@ -761,7 +747,7 @@ namespace Nodus.Bridge
         protected override void Solve(SolveAccess da)
         {
             if (!da.GetOrDefault(3, true)) return;
-            Require();
+            if (!Require(da)) return;
             var vars = new JsonObject { ["x"] = ToJson(da.GetRaw(1)), ["y"] = ToJson(da.GetRaw(2)) };
             try
             {
@@ -783,7 +769,7 @@ namespace Nodus.Bridge
 
         protected override void Solve(SolveAccess da)
         {
-            Require();
+            if (!Require(da)) return;
             da.Set(0, (int)D(Call("doc.recompute", new JsonObject { ["fit"] = da.GetOrDefault(1, false) })));
         }
     }
@@ -800,7 +786,7 @@ namespace Nodus.Bridge
         protected override void Solve(SolveAccess da)
         {
             if (!da.GetOrDefault(1, false)) return;
-            Require();
+            if (!Require(da)) return;
             var a = new JsonObject();
             if (da.TryGet<string>(0, out var f) && !string.IsNullOrWhiteSpace(f)) a["file"] = f;
             try { da.Set(0, (string)(Call("doc.save", a) as JsonObject)?["file"]); }

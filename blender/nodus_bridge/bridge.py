@@ -31,7 +31,7 @@ from mathutils import Matrix, Vector
 
 from . import profiles
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 DEFAULT_PORT = 47801
 COLLECTION = "Nodus"
 _server = None
@@ -628,11 +628,43 @@ def set_prop(a):
     return info(o)
 
 
+OWNER = "nodus_owner"
+
+
+def _owns(o, owner):
+    """True when o belongs to the node `owner`: object names are reused (and a saved graph keeps the names of another
+    session's scene), so a remembered name alone may point to an object of another node."""
+    if not owner:
+        return True
+    if OWNER in o.keys():
+        return o[OWNER] == owner
+    return COLLECTION in [c.name for c in o.users_collection]     # older bridge without owner tag: any Nodus object
+
+
+def _owned(fn):
+    """Bake command with "owner": the remembered object ("name") is only reused when it belongs to that node."""
+    def run(a):
+        owner = a.get("owner")
+        if owner and a.get("name"):
+            o = find(a["name"])
+            if o is not None and not _owns(o, owner):
+                a = dict(a)
+                a["name"] = None
+        r = fn(a)
+        if owner and isinstance(r, dict) and r.get("name"):
+            o = find(r["name"])
+            if o is not None and o.get(OWNER) != owner:
+                o[OWNER] = owner
+        return r
+    return run
+
+
 def delete(a):
+    owner = a.get("owner")
     n = 0
     for name in a.get("names", []):
         o = find(name)
-        if o is not None:
+        if o is not None and _owns(o, owner):
             _remove(o)
             n += 1
     return n
@@ -689,12 +721,12 @@ COMMANDS = {
     "doc.empty": lambda a: empty_scene(),
     "doc.save": save_doc,
     "doc.recompute": recompute,
-    "beam": lambda a: member(a, "Beam"),
-    "column": lambda a: member(a, "Column"),
-    "polybeam": polybeam,
-    "plate": plate,
-    "solid": solid,
-    "boolean": boolean,
+    "beam": _owned(lambda a: member(a, "Beam")),
+    "column": _owned(lambda a: member(a, "Column")),
+    "polybeam": _owned(polybeam),
+    "plate": _owned(plate),
+    "solid": _owned(solid),
+    "boolean": _owned(boolean),
     "list": list_objects,
     "details": object_details,
     "props.get": get_props,

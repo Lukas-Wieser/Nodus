@@ -6,6 +6,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -219,6 +220,91 @@ namespace Nodus.Blender.Tests
         }
 
         [Fact]
+        public void RememberedNameOfAnotherNodesObjectIsNotTaken()
+        {
+            // a saved graph remembers object names of another session; in a new document the host gives these names
+            // to objects of other nodes: they must be neither moved nor deleted
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var c = g.Add(new BlColumnNode());
+            Set(c, "Base", new object[] { new Point3(0, 0, 0), new Point3(5000, 0, 0) });
+            Set(c, "Height", 3000.0);
+            g.Solve();
+            Assert.Equal(2, Count("Column"));
+            var cols = c.Outputs[0].Data.AllData().Cast<BlObject>().Select(o => o.Name).ToList();
+
+            var b = g.Add(new BlBeamNode());
+            b.ReadState(new Dictionary<string, string> { ["objects"] = string.Join(";", cols) });
+            Set(b, "Start", new Point3(0, 0, 5000)); Set(b, "End", new Point3(6000, 0, 5000));
+            g.Solve();
+            Assert.True(b.Outputs[0].Data.FirstItem != null, Errors(b));
+            Assert.DoesNotContain(((BlObject)b.Outputs[0].Data.FirstItem).Name, cols);
+            Assert.Equal(2, Count("Column"));
+            Assert.Equal(1, Count("Beam"));
+
+            // the stale second name is not deleted either
+            g.Remove(b);
+            Assert.Equal(2, Count("Column"));
+            Assert.Equal(0, Count("Beam"));
+            g.Remove(c);
+        }
+
+        [Fact]
+        public void WithoutConnectionTheGraphSolvesAndShowsThePreview()
+        {
+            var conn = BlenderContext.Connection;
+            var port = conn.Client.Port;
+            var l = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            l.Start();
+            var unused = ((System.Net.IPEndPoint)l.LocalEndpoint).Port;
+            l.Stop();
+            conn.Client = new Nodus.Bridge.BridgeClient("127.0.0.1", unused, "Blender") { ConnectTimeoutMs = 200 };
+            try
+            {
+                var g = new NodeGraph();
+                var c = g.Add(new BlColumnNode());
+                Set(c, "Base", new object[] { new Point3(0, 0, 0), new Point3(5000, 0, 0), new Point3(10000, 0, 0) });
+                Set(c, "Height", 3000.0);
+                var objs = g.Add(new BlObjectsNode());
+                var set = g.Add(new BlSetPropertyNode());
+                g.Connect(c.Outputs[0], set.Inputs[0]);
+                Set(set, "Property", "nodus_x"); Set(set, "Value", 1.0);
+                g.Solve();
+                foreach (var n in new Node[] { c, objs, set })
+                {
+                    Assert.DoesNotContain(n.Messages, m => m.Level == MessageLevel.Error);
+                    Assert.NotEqual(NodeState.Error, n.State);
+                }
+                Assert.Contains(c.Messages, m => m.Level == MessageLevel.Warning && m.Text.Contains("preview only"));
+                Assert.Equal(3, ((Nodus.Core.Nodes.IPreviewSource)c).PreviewGeometry.Count());
+            }
+            finally { conn.Client = new Nodus.Bridge.BridgeClient("127.0.0.1", port, "Blender"); }
+        }
+
+        [Fact]
+        public void RememberedNamesInAnotherOrderDoNotMergeTwoParts()
+        {
+            // saved names of another session: the object created for the first item may get the name the file remembers
+            // for the second item; the second item must not take (and move) it
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var b = g.Add(new BlBeamNode());
+            b.ReadState(new Dictionary<string, string> { ["objects"] = "Scene#Beam HEA300.001;Scene#Beam HEA300;Scene#Beam HEA300.002" });
+            Set(b, "Start", new object[] { new Point3(0, 0, 0), new Point3(0, 3000, 0) });
+            Set(b, "End", new object[] { new Point3(5000, 0, 0), new Point3(5000, 3000, 0) });
+            Set(b, "Profile", "HEA300");
+            g.Solve();
+            var keys = b.Outputs[0].Data.AllData().Cast<BlObject>().Select(o => o.Name).ToList();
+            Assert.Equal(2, keys.Distinct().Count());
+            Assert.Equal(2, Count("Beam"));
+            // the third remembered name is stale; whatever it names now is not deleted when it is in use
+            g.Solve(); b.Expire(); g.Solve();
+            Assert.Equal(2, b.Outputs[0].Data.AllData().Cast<BlObject>().Select(o => o.Name).Distinct().Count());
+            Assert.Equal(2, Count("Beam"));
+            g.Remove(b);
+        }
+
+        [Fact]
         public void PlateBoxAndBooleanCut()
         {
             if (!Available()) return;
@@ -380,6 +466,43 @@ namespace Nodus.Blender.Tests
             bb = BBox(plate);
             Assert.Equal(new[] { 0.0, 0, -10, 1000, 500, 10 }, bb.Select(v => Math.Round(v, 1)).ToArray());
             Assert.Equal((1000.0 * 500 - 4 * 0.5 * 50 * 50) * 20, Details(plate)["volume"].GetValue<double>(), 100.0);
+        }
+
+        [Fact]
+        public void StairTowerFileCreatesEveryPartAndKeepsThemWhenSolvedAgain()
+        {
+            // the saved file remembers object names of another session (e.g. "Unnamed#Member008"): in a new document
+            // every part must still be created once and survive further solutions
+            if (!Available()) return;
+            Host.Current = new BlenderHost();
+            var file = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "examples", "stair-tower-exc2.nodus"));
+            var g = GraphSerializer.Deserialize(File.ReadAllText(file)).Graph;
+            var bakes = g.Nodes.OfType<Nodus.Core.Nodes.IPreviewSource>().Cast<Node>().ToList();
+            Assert.NotEmpty(bakes);
+            void Check(string when)
+            {
+                var keys = new List<string>();
+                foreach (var n in bakes)
+                {
+                    Assert.True(!n.Messages.Any(m => m.Level == MessageLevel.Error), when + " " + n.DisplayName + ": " + Errors(n));
+                    var objs = n.Outputs[0].Data.AllData().Cast<BlObject>().ToList();
+                    Assert.True(objs.Count == ((Nodus.Core.Nodes.IPreviewSource)n).PreviewGeometry.Count(), when + " " + n.DisplayName + ": " + objs.Count + " objects");
+                    keys.AddRange(objs.Select(o => o.Name));
+                }
+                Assert.True(keys.Distinct().Count() == keys.Count, when + ": two parts share one object");
+                var exists = (JsonArray)Call("exists", new JsonObject { ["names"] = new JsonArray(keys.Select(k => (JsonNode)k).ToArray()) });
+                var missing = keys.Where((k, i) => exists[i]?.GetValue<bool>() != true).ToList();
+                Assert.True(missing.Count == 0, when + ": missing " + string.Join(", ", missing));
+            }
+            g.Nodes.OfType<Nodus.Core.Nodes.ToggleNode>().Single().Value = true;     // "In CAD erzeugen"
+            g.Solve();
+            Check("first solution");
+            g.ExpireAll(); g.Solve();
+            Check("second solution");
+            var slider = g.Nodes.First(n => n.Info.Id == "core.input.slider");
+            slider.Expire(); g.Solve();
+            Check("after slider");
+            foreach (var n in bakes.ToList()) g.Remove(n);
         }
 
         [Fact]
