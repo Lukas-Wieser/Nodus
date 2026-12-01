@@ -671,45 +671,22 @@ namespace Nodus.Bridge
             AddInput<TObj>("Object", "O", "Object");
             AddInput<string>("Property", "P", "Property name", Access.Item, DefaultProperty);
             AddInput<object>("Value", "V", "New value");
-            AddInput<bool>("Create", "C", "Add a missing property without asking (false: the editor asks once per property name)", Access.Item, false, optional: true);
+            AddInput<bool>("Create", "C", "Not used any more: missing properties are always created (kept so saved files keep their wires)", Access.Item, true, optional: true);
             AddInput<bool>("Run", "Run", "Write to the host", Access.Item, true);
             AddOutput<TObj>("Object", "O", "Changed object");
         }
-
-        // answer of the "create missing property?" question, per property name; kept while the node lives (not saved)
-        private readonly Dictionary<string, bool> _createAnswers = new Dictionary<string, bool>(StringComparer.Ordinal);
 
         protected override void Solve(SolveAccess da)
         {
             var o = da.Get<TObj>(0);
             if (!da.GetOrDefault(4, true)) { da.Set(0, o); return; }
             if (!Require(da)) return;
-            var prop = da.Get<string>(1);
             var raw = da.GetRaw(2);
-            var create = da.GetOrDefault(3, false) || (prop != null && _createAnswers.TryGetValue(prop, out var yes) && yes);
-            var a = new JsonObject { ["name"] = Binding.KeyOf(o), ["prop"] = prop, ["value"] = ToJson(raw), ["type"] = TypeHint(raw), ["create"] = create };
+            // a missing property is created (type from the value, group "Nodus")
+            var a = new JsonObject { ["name"] = Binding.KeyOf(o), ["prop"] = da.Get<string>(1), ["value"] = ToJson(raw), ["type"] = TypeHint(raw), ["create"] = true };
             try { da.Set(0, Binding.Parse(Call("props.set", a))); }
-            catch (BridgeException ex) when (!create && prop != null && IsMissingProperty(ex))
-            {
-                if (!_createAnswers.TryGetValue(prop, out var ok))
-                {
-                    if (!UserPrompt.Available) { da.Error(Connection.AppName + ": " + ex.Message + " Set 'Create' to true to add it."); return; }
-                    var type = TypeHint(raw);
-                    ok = UserPrompt.Ask("Property missing",
-                        $"'{Binding.LabelOf(o)}' has no property '{prop}'.\n\nCreate it in {Connection.AppName}?\n" +
-                        $"Type: {type}, group 'Nodus'. The answer applies to all objects of this node; set 'Create' to true to never ask.",
-                        "Create", "Don't create") == 0;
-                    _createAnswers[prop] = ok;
-                }
-                if (!ok) { da.Error(Connection.AppName + ": " + ex.Message + " (not created)"); return; }
-                a["create"] = true;
-                try { da.Set(0, Binding.Parse(Call("props.set", a))); }
-                catch (BridgeException ex2) { da.Error(Connection.AppName + ": " + ex2.Message); }
-            }
             catch (BridgeException ex) { da.Error(Connection.AppName + ": " + ex.Message); }
         }
-
-        private static bool IsMissingProperty(BridgeException ex) => ex.Message.IndexOf("has no property '", StringComparison.Ordinal) >= 0;
 
         /// <summary>Property type for a new property, from the Nodus value: Bool, Integer, Float, String, Vector, Placement, Link or StringList.</summary>
         internal static string TypeHint(object v)

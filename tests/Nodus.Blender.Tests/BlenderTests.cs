@@ -446,6 +446,43 @@ namespace Nodus.Blender.Tests
         }
 
         [Fact]
+        public void StairTowerFileCreatesEveryPartAndKeepsThemWhenSolvedAgain()
+        {
+            // the saved file remembers object names of another session (e.g. "Unnamed#Member008"): in a new document
+            // every part must still be created once and survive further solutions
+            if (!Available()) return;
+            Host.Current = new BlenderHost();
+            var file = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "examples", "stair-tower-exc2.nodus"));
+            var g = GraphSerializer.Deserialize(File.ReadAllText(file)).Graph;
+            var bakes = g.Nodes.OfType<Nodus.Core.Nodes.IPreviewSource>().Cast<Node>().ToList();
+            Assert.NotEmpty(bakes);
+            void Check(string when)
+            {
+                var keys = new List<string>();
+                foreach (var n in bakes)
+                {
+                    Assert.True(!n.Messages.Any(m => m.Level == MessageLevel.Error), when + " " + n.DisplayName + ": " + Errors(n));
+                    var objs = n.Outputs[0].Data.AllData().Cast<BlObject>().ToList();
+                    Assert.True(objs.Count == ((Nodus.Core.Nodes.IPreviewSource)n).PreviewGeometry.Count(), when + " " + n.DisplayName + ": " + objs.Count + " objects");
+                    keys.AddRange(objs.Select(o => o.Name));
+                }
+                Assert.True(keys.Distinct().Count() == keys.Count, when + ": two parts share one object");
+                var exists = (JsonArray)Call("exists", new JsonObject { ["names"] = new JsonArray(keys.Select(k => (JsonNode)k).ToArray()) });
+                var missing = keys.Where((k, i) => exists[i]?.GetValue<bool>() != true).ToList();
+                Assert.True(missing.Count == 0, when + ": missing " + string.Join(", ", missing));
+            }
+            g.Nodes.OfType<Nodus.Core.Nodes.ToggleNode>().Single().Value = true;     // "In CAD erzeugen"
+            g.Solve();
+            Check("first solution");
+            g.ExpireAll(); g.Solve();
+            Check("second solution");
+            var slider = g.Nodes.First(n => n.Info.Id == "core.input.slider");
+            slider.Expire(); g.Solve();
+            Check("after slider");
+            foreach (var n in bakes.ToList()) g.Remove(n);
+        }
+
+        [Fact]
         public void TeklaCheckFileGivesTheExpectedParts()
         {
             if (!Available()) return;

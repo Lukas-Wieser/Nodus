@@ -85,7 +85,7 @@ namespace Nodus.FreeCAD
     [Node("freecad.model.getprop", "Get Property", "FreeCAD", "Query", Description = "Reads a property of FreeCAD objects (Label, Height, Placement, Length, ...).", Keywords = "attribute read value parameter")]
     public sealed class FcGetPropertyNode : BridgeGetPropertyNode<FcObject, FreeCadBinding> { }
 
-    [Node("freecad.model.setprop", "Set Property", "FreeCAD", "Modify", Description = "Writes a property of FreeCAD objects. Missing properties are created after asking (type from the value, group 'Nodus'), or without asking when Create = true.", Keywords = "attribute write value parameter user field")]
+    [Node("freecad.model.setprop", "Set Property", "FreeCAD", "Modify", Description = "Writes a property of FreeCAD objects. Missing properties are created (type from the value, group 'Nodus').", Keywords = "attribute write value parameter user field")]
     public sealed class FcSetPropertyNode : BridgeSetPropertyNode<FcObject, FreeCadBinding> { }
 
     [Node("freecad.model.delete", "Delete Objects", "FreeCAD", "Modify", Description = "Deletes the given FreeCAD objects when Run is true (use a Button).", Keywords = "remove erase")]

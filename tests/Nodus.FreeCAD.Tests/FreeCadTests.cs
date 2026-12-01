@@ -305,55 +305,29 @@ namespace Nodus.FreeCAD.Tests
         }
 
         [Fact]
-        public void MissingPropertyIsCreatedOnlyAfterConfirmation()
+        public void MissingPropertyIsCreatedWithTheTypeOfTheValue()
         {
             if (!Available()) return;
-            var asked = new List<string>();
-            var answer = 1;                                   // "Don't create"
-            Nodus.Core.Hosting.UserPrompt.Handler = (title, text, buttons) => { asked.Add(text); return answer; };
-            try
-            {
-                var g = new NodeGraph();
-                var b = g.Add(new FcBeamNode());
-                Set(b, "Start", new Point3(0, 0, 0)); Set(b, "End", new Point3(3000, 0, 0)); Set(b, "Name", "STUETZE");
-                var set = g.Add(new FcSetPropertyNode());
-                g.Connect(b.Outputs[0], set.Inputs[0]);
-                Set(set, "Property", "USER_FIELD_1"); Set(set, "Value", 12.5);
-                g.Solve();
-                Assert.Single(asked);
-                Assert.Contains("USER_FIELD_1", asked[0]);
-                Assert.Contains("Float", asked[0]);
-                Assert.Contains("not created", Errors(set));
-
-                // a new node (e.g. file opened again) asks again; "Create" adds a typed property
-                var set2 = g.Add(new FcSetPropertyNode());
-                g.Connect(b.Outputs[0], set2.Inputs[0]);
-                Set(set2, "Property", "USER_FIELD_1"); Set(set2, "Value", 12.5);
-                var flag = g.Add(new FcSetPropertyNode());
-                g.Connect(set2.Outputs[0], flag.Inputs[0]);
-                Set(flag, "Property", "NODUS_OK"); Set(flag, "Value", true);
-                var get = g.Add(new FcGetPropertyNode());
-                g.Connect(flag.Outputs[0], get.Inputs[0]);
-                Set(get, "Property", "USER_FIELD_1");
-                answer = 0;
-                asked.Clear();
-                g.Remove(set);
-                g.Solve();
-                Assert.Equal(2, asked.Count);
-                Assert.True(set2.Outputs[0].Data.FirstItem != null, Errors(set2));
-                Assert.Equal(12.5, Convert.ToDouble(get.Outputs[0].Data.FirstItem), 6);
-                var py = g.Add(new FcPythonNode());
-                Set(py, "Code", "o = [o for o in doc.Objects if o.Label == x][0]\nresult = [o.getTypeIdOfProperty('USER_FIELD_1'), o.getTypeIdOfProperty('NODUS_OK'), o.getGroupOfProperty('USER_FIELD_1')]");
-                Set(py, "x", "STUETZE");
-                g.Solve();
-                Assert.Equal(new object[] { "App::PropertyFloat", "App::PropertyBool", "Nodus" }, py.Outputs[0].Data.AllData().ToArray());
-
-                // answered once per property name: solving again does not ask
-                asked.Clear();
-                set2.Expire(); g.Solve();
-                Assert.Empty(asked);
-            }
-            finally { Nodus.Core.Hosting.UserPrompt.Handler = null; }
+            var g = new NodeGraph();
+            var b = g.Add(new FcBeamNode());
+            Set(b, "Start", new Point3(0, 0, 0)); Set(b, "End", new Point3(3000, 0, 0)); Set(b, "Name", "STUETZE");
+            var set = g.Add(new FcSetPropertyNode());
+            g.Connect(b.Outputs[0], set.Inputs[0]);
+            Set(set, "Property", "USER_FIELD_1"); Set(set, "Value", 12.5);
+            var flag = g.Add(new FcSetPropertyNode());
+            g.Connect(set.Outputs[0], flag.Inputs[0]);
+            Set(flag, "Property", "NODUS_OK"); Set(flag, "Value", true);
+            var get = g.Add(new FcGetPropertyNode());
+            g.Connect(flag.Outputs[0], get.Inputs[0]);
+            Set(get, "Property", "USER_FIELD_1");
+            var py = g.Add(new FcPythonNode());
+            Set(py, "Code", "o = [o for o in doc.Objects if o.Label == x][0]\nresult = [o.getTypeIdOfProperty('USER_FIELD_1'), o.getTypeIdOfProperty('NODUS_OK'), o.getGroupOfProperty('USER_FIELD_1')]");
+            Set(py, "x", "STUETZE");
+            g.Solve();
+            g.Solve();
+            Assert.True(flag.Outputs[0].Data.FirstItem != null, Errors(set) + Errors(flag));
+            Assert.Equal(12.5, Convert.ToDouble(get.Outputs[0].Data.FirstItem), 6);
+            Assert.Equal(new object[] { "App::PropertyFloat", "App::PropertyBool", "Nodus" }, py.Outputs[0].Data.AllData().ToArray());
         }
 
         [Fact]
@@ -487,6 +461,43 @@ namespace Nodus.FreeCAD.Tests
             bb = BBox(plate);
             Assert.Equal(new[] { 0.0, 0, -10, 1000, 500, 10 }, bb.Select(v => Math.Round(v, 1)).ToArray());
             Assert.Equal((1000.0 * 500 - 4 * 0.5 * 50 * 50) * 20, Details(plate)["volume"].GetValue<double>(), 100.0);
+        }
+
+        [Fact]
+        public void StairTowerFileCreatesEveryPartAndKeepsThemWhenSolvedAgain()
+        {
+            // the saved file remembers object names of another session (e.g. "Unnamed#Member008"): in a new document
+            // every part must still be created once and survive further solutions
+            if (!Available()) return;
+            Host.Current = new FreeCadHost();
+            var file = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "examples", "stair-tower-exc2.nodus"));
+            var g = GraphSerializer.Deserialize(File.ReadAllText(file)).Graph;
+            var bakes = g.Nodes.OfType<Nodus.Core.Nodes.IPreviewSource>().Cast<Node>().ToList();
+            Assert.NotEmpty(bakes);
+            void Check(string when)
+            {
+                var keys = new List<string>();
+                foreach (var n in bakes)
+                {
+                    Assert.True(!n.Messages.Any(m => m.Level == MessageLevel.Error), when + " " + n.DisplayName + ": " + Errors(n));
+                    var objs = n.Outputs[0].Data.AllData().Cast<FcObject>().ToList();
+                    Assert.True(objs.Count == ((Nodus.Core.Nodes.IPreviewSource)n).PreviewGeometry.Count(), when + " " + n.DisplayName + ": " + objs.Count + " objects");
+                    keys.AddRange(objs.Select(o => o.Key));
+                }
+                Assert.True(keys.Distinct().Count() == keys.Count, when + ": two parts share one object");
+                var exists = (JsonArray)FreeCadContext.Call("exists", new JsonObject { ["names"] = new JsonArray(keys.Select(k => (JsonNode)k).ToArray()) });
+                var missing = keys.Where((k, i) => exists[i]?.GetValue<bool>() != true).ToList();
+                Assert.True(missing.Count == 0, when + ": missing " + string.Join(", ", missing));
+            }
+            g.Nodes.OfType<Nodus.Core.Nodes.ToggleNode>().Single().Value = true;     // "In CAD erzeugen"
+            g.Solve();
+            Check("first solution");
+            g.ExpireAll(); g.Solve();
+            Check("second solution");
+            var slider = g.Nodes.First(n => n.Info.Id == "core.input.slider");
+            slider.Expire(); g.Solve();
+            Check("after slider");
+            foreach (var n in bakes.ToList()) g.Remove(n);
         }
 
         [Fact]
