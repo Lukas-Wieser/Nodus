@@ -258,6 +258,27 @@ namespace Nodus.Editor.Avalonia
         static GraphCanvas()
         {
             SolveControl.Wait = WaitResponsive;
+            Nodus.Core.Hosting.UserPrompt.Handler = AskModal;
+        }
+
+        /// <summary>
+        /// Question from a node during a solution: modal dialog over the active window. The solution runs on the UI thread,
+        /// so it waits in a nested message loop until the dialog is closed (other threads hand it over to the UI thread).
+        /// </summary>
+        private static int AskModal(string title, string text, string[] buttons)
+        {
+            if (!Dispatcher.UIThread.CheckAccess()) return Dispatcher.UIThread.Invoke(() => AskModal(title, text, buttons));
+            var windows = (Application.Current?.ApplicationLifetime as global::Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.Windows;
+            var owner = windows?.FirstOrDefault(w => w.IsActive && w.IsVisible) ?? windows?.FirstOrDefault(w => w.IsVisible);
+            if (owner == null) return -1;
+            var task = Dialogs.Dialog(owner, title, new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Width = 460 }, buttons);
+            if (!task.IsCompleted)
+            {
+                var frame = new DispatcherFrame();
+                task.ContinueWith(_ => Dispatcher.UIThread.Post(() => frame.Continue = false, DispatcherPriority.Send));
+                Dispatcher.UIThread.PushFrame(frame);
+            }
+            return task.GetAwaiter().GetResult();
         }
 
         /// <summary>
