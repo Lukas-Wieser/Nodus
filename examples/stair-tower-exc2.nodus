@@ -201,7 +201,7 @@
       "label": "In CAD erzeugen",
       "inputs": [],
       "state": {
-        "value": "1"
+        "value": "0"
       }
     },
     {
