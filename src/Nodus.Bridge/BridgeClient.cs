@@ -94,7 +94,10 @@ namespace Nodus.Bridge
                         if (_tcp == null || !_tcp.Connected) Open();
                         var id = ++_nextId;
                         var req = new JsonObject { ["id"] = id, ["cmd"] = cmd, ["args"] = args ?? new JsonObject() };
-                        _writer.WriteLine(req.ToJsonString());
+                        string text;
+                        try { text = req.ToJsonString(); }
+                        finally { req.Remove("args"); }   // detach: the caller may send the same args again (retry, "create" after asking)
+                        _writer.WriteLine(text);
                         var line = _reader.ReadLine();
                         if (line == null) throw new IOException($"{AppName} closed the connection.");
                         var resp = JsonNode.Parse(line) as JsonObject ?? throw new IOException($"Invalid answer from {AppName}.");
