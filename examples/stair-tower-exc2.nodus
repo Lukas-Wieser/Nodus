@@ -16,7 +16,7 @@
         "min": "2000",
         "max": "30000",
         "decimals": "0",
-        "value": "9000"
+        "value": "18000"
       }
     },
     {
@@ -30,7 +30,7 @@
         "min": "2",
         "max": "20",
         "decimals": "0",
-        "value": "6"
+        "value": "8"
       }
     },
     {
@@ -44,7 +44,7 @@
         "min": "600",
         "max": "1600",
         "decimals": "0",
-        "value": "1000"
+        "value": "990"
       }
     },
     {
@@ -295,8 +295,8 @@
       "state": {
         "text": "",
         "multiline": "0",
-        "w": "457",
-        "h": "199"
+        "w": "460",
+        "h": "130"
       }
     },
     {
@@ -364,7 +364,7 @@
       "label": "In CAD erzeugen",
       "inputs": [],
       "state": {
-        "value": "0"
+        "value": "1"
       }
     },
     {
@@ -586,183 +586,10 @@
       }
     },
     {
-      "id": "00000000-0000-0000-0007-000000000019",
-      "type": "freecad.bim.beam",
-      "x": 1298,
-      "y": 445,
-      "label": "Podesttraeger",
-      "inputs": [
-        {
-          "name": "Start",
-          "data": {}
-        },
-        {
-          "name": "End",
-          "data": {}
-        },
-        {
-          "name": "Profile",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "HEA300"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Material",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "S355JR"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Class",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "3"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Name",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "PODESTTRAEGER"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Part Prefix",
-          "data": {}
-        },
-        {
-          "name": "Assembly Prefix",
-          "data": {}
-        },
-        {
-          "name": "Finish",
-          "data": {}
-        },
-        {
-          "name": "Position Plane",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "MIDDLE"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Plane Offset",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "0"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Rotation",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "TOP"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Rotation Offset",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "0"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Position Depth",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "BEHIND"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Depth Offset",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "0"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Run",
-          "data": {
-            "{0}": [
-              {
-                "t": "bool",
-                "v": "1"
-              }
-            ]
-          }
-        }
-      ],
-      "state": {
-        "objects": "Unnamed#Member008;Unnamed#Member009;Unnamed#Member010;Unnamed#Member011;Unnamed#Member012;Unnamed#Member013;Unnamed#Member014;Unnamed#Member015;Unnamed#Member016;Unnamed#Member017;Unnamed#Member018;Unnamed#Member019;Unnamed#Member020;Unnamed#Member021;Unnamed#Member022;Unnamed#Member023;Unnamed#Member024;Unnamed#Member025;Unnamed#Member026;Unnamed#Member027;Unnamed#Member028;Unnamed#Member029;Unnamed#Member030;Unnamed#Member031;Unnamed#Member032;Unnamed#Member033;Unnamed#Member034;Unnamed#Member035",
-        "deleteOnRemove": "1"
-      }
-    },
-    {
-      "id": "00000000-0000-0000-0007-000000000020",
-      "type": "core.input.textbox",
-      "x": 820,
-      "y": 494,
-      "label": "Profil Podesttraeger",
-      "inputs": [
-        {
-          "name": "Input",
-          "data": {}
-        }
-      ],
-      "state": {
-        "text": "UPE200",
-        "multiline": "0",
-        "w": "164",
-        "h": "28"
-      }
-    },
-    {
       "id": "00000000-0000-0000-0007-000000000021",
       "type": "freecad.bim.beam",
-      "x": 1631,
-      "y": -15,
+      "x": 1810,
+      "y": -24,
       "label": "Treppenwangen",
       "inputs": [
         {
@@ -908,7 +735,7 @@
         }
       ],
       "state": {
-        "objects": "Unnamed#Member036;Unnamed#Member037;Unnamed#Member038;Unnamed#Member039;Unnamed#Member040;Unnamed#Member041;Unnamed#Member042;Unnamed#Member043;Unnamed#Member044;Unnamed#Member045;Unnamed#Member046;Unnamed#Member047",
+        "objects": "Unnamed#Member372;Unnamed#Member373;Unnamed#Member374;Unnamed#Member375;Unnamed#Member262;Unnamed#Member263;Unnamed#Member264;Unnamed#Member265;Unnamed#Member044;Unnamed#Member045;Unnamed#Member046;Unnamed#Member047;Unnamed#Member226;Unnamed#Member227;Unnamed#Member298;Unnamed#Member299",
         "deleteOnRemove": "1"
       }
     },
@@ -934,8 +761,8 @@
     {
       "id": "00000000-0000-0000-0007-000000000023",
       "type": "freecad.bim.beam",
-      "x": 1631,
-      "y": 494,
+      "x": 1681,
+      "y": 471,
       "label": "Verbaende",
       "inputs": [
         {
@@ -1081,7 +908,7 @@
         }
       ],
       "state": {
-        "objects": "Unnamed#Member048;Unnamed#Member049;Unnamed#Member050;Unnamed#Member051;Unnamed#Member052;Unnamed#Member053;Unnamed#Member054;Unnamed#Member055;Unnamed#Member056;Unnamed#Member057;Unnamed#Member058;Unnamed#Member059;Unnamed#Member060;Unnamed#Member061;Unnamed#Member062;Unnamed#Member063;Unnamed#Member064;Unnamed#Member065;Unnamed#Member066;Unnamed#Member067;Unnamed#Member068;Unnamed#Member069;Unnamed#Member070;Unnamed#Member071;Unnamed#Member072;Unnamed#Member073;Unnamed#Member074;Unnamed#Member075;Unnamed#Member076;Unnamed#Member077;Unnamed#Member078;Unnamed#Member079;Unnamed#Member080;Unnamed#Member081;Unnamed#Member082;Unnamed#Member083;Unnamed#Member084;Unnamed#Member085;Unnamed#Member086;Unnamed#Member087;Unnamed#Member088;Unnamed#Member089",
+        "objects": "Unnamed#Member044;Unnamed#Member045;Unnamed#Member046;Unnamed#Member047;Unnamed#Member048;Unnamed#Member049;Unnamed#Member050;Unnamed#Member051;Unnamed#Member052;Unnamed#Member053;Unnamed#Member054;Unnamed#Member055;Unnamed#Member056;Unnamed#Member057;Unnamed#Member058;Unnamed#Member059;Unnamed#Member060;Unnamed#Member061;Unnamed#Member062;Unnamed#Member063;Unnamed#Member064;Unnamed#Member065;Unnamed#Member066;Unnamed#Member067;Unnamed#Member068;Unnamed#Member069;Unnamed#Member070;Unnamed#Member071;Unnamed#Member072;Unnamed#Member073;Unnamed#Member074;Unnamed#Member075;Unnamed#Member076;Unnamed#Member077;Unnamed#Member078;Unnamed#Member079;Unnamed#Member080;Unnamed#Member081;Unnamed#Member082;Unnamed#Member083;Unnamed#Member084;Unnamed#Member085;Unnamed#Member086;Unnamed#Member087;Unnamed#Member088;Unnamed#Member089;Unnamed#Member090;Unnamed#Member091;Unnamed#Member270;Unnamed#Member271;Unnamed#Member272;Unnamed#Member273;Unnamed#Member274;Unnamed#Member275",
         "deleteOnRemove": "1"
       }
     },
@@ -1107,7 +934,7 @@
     {
       "id": "00000000-0000-0000-0007-000000000025",
       "type": "freecad.bim.plate",
-      "x": 1325,
+      "x": 1330,
       "y": 1050,
       "label": "Stufen",
       "inputs": [
@@ -1217,15 +1044,15 @@
         }
       ],
       "state": {
-        "objects": "Unnamed#Structure004;Unnamed#Structure005;Unnamed#Structure006;Unnamed#Structure007;Unnamed#Structure008;Unnamed#Structure009;Unnamed#Structure010;Unnamed#Structure011;Unnamed#Structure012;Unnamed#Structure013;Unnamed#Structure014;Unnamed#Structure015;Unnamed#Structure016;Unnamed#Structure017;Unnamed#Structure018;Unnamed#Structure019;Unnamed#Structure020;Unnamed#Structure021;Unnamed#Structure022;Unnamed#Structure023;Unnamed#Structure024;Unnamed#Structure025;Unnamed#Structure026;Unnamed#Structure027;Unnamed#Structure028;Unnamed#Structure029;Unnamed#Structure030;Unnamed#Structure031;Unnamed#Structure032;Unnamed#Structure033;Unnamed#Structure034;Unnamed#Structure035;Unnamed#Structure036;Unnamed#Structure037;Unnamed#Structure038;Unnamed#Structure039;Unnamed#Structure040;Unnamed#Structure041;Unnamed#Structure042;Unnamed#Structure043;Unnamed#Structure044;Unnamed#Structure045",
+        "objects": "Unnamed#Structure003;Unnamed#Structure004;Unnamed#Structure005;Unnamed#Structure006;Unnamed#Structure007;Unnamed#Structure008;Unnamed#Structure009;Unnamed#Structure010;Unnamed#Structure131;Unnamed#Structure132;Unnamed#Structure133;Unnamed#Structure134;Unnamed#Structure135;Unnamed#Structure136;Unnamed#Structure137;Unnamed#Structure138;Unnamed#Structure139;Unnamed#Structure140;Unnamed#Structure141;Unnamed#Structure142;Unnamed#Structure143;Unnamed#Structure144;Unnamed#Structure145;Unnamed#Structure146;Unnamed#Structure147;Unnamed#Structure148;Unnamed#Structure149;Unnamed#Structure150;Unnamed#Structure151;Unnamed#Structure152;Unnamed#Structure153;Unnamed#Structure154;Unnamed#Structure155;Unnamed#Structure156;Unnamed#Structure157;Unnamed#Structure158;Unnamed#Structure159;Unnamed#Structure160;Unnamed#Structure161;Unnamed#Structure162;Unnamed#Structure163;Unnamed#Structure164;Unnamed#Structure165;Unnamed#Structure166;Unnamed#Structure167;Unnamed#Structure168;Unnamed#Structure169;Unnamed#Structure170;Unnamed#Structure171;Unnamed#Structure172;Unnamed#Structure173;Unnamed#Structure174;Unnamed#Structure175;Unnamed#Structure176;Unnamed#Structure177;Unnamed#Structure178;Unnamed#Structure179;Unnamed#Structure180;Unnamed#Structure181;Unnamed#Structure182;Unnamed#Structure183;Unnamed#Structure184;Unnamed#Structure185;Unnamed#Structure186;Unnamed#Structure187;Unnamed#Structure188;Unnamed#Structure189;Unnamed#Structure190;Unnamed#Structure191;Unnamed#Structure192;Unnamed#Structure193;Unnamed#Structure194;Unnamed#Structure195;Unnamed#Structure196;Unnamed#Structure197;Unnamed#Structure198;Unnamed#Structure199;Unnamed#Structure200;Unnamed#Structure201;Unnamed#Structure202;Unnamed#Structure203;Unnamed#Structure204;Unnamed#Structure205;Unnamed#Structure206;Unnamed#Structure207;Unnamed#Structure208;Unnamed#Structure209;Unnamed#Structure210",
         "deleteOnRemove": "1"
       }
     },
     {
       "id": "00000000-0000-0000-0007-000000000026",
       "type": "freecad.bim.plate",
-      "x": 1609,
-      "y": 1035,
+      "x": 1686,
+      "y": 975,
       "label": "Podestbelag",
       "inputs": [
         {
@@ -1334,7 +1161,7 @@
         }
       ],
       "state": {
-        "objects": "Unnamed#Structure058;Unnamed#Structure059;Unnamed#Structure060;Unnamed#Structure061;Unnamed#Structure062;Unnamed#Structure063",
+        "objects": "Unnamed#Structure211;Unnamed#Structure212;Unnamed#Structure213;Unnamed#Structure214;Unnamed#Structure215;Unnamed#Structure216;Unnamed#Structure103;Unnamed#Structure129",
         "deleteOnRemove": "1"
       }
     },
@@ -1488,7 +1315,7 @@
         }
       ],
       "state": {
-        "objects": "Unnamed#Member090;Unnamed#Member091;Unnamed#Member092;Unnamed#Member093;Unnamed#Member094;Unnamed#Member095;Unnamed#Member096;Unnamed#Member097;Unnamed#Member098;Unnamed#Member099;Unnamed#Member100;Unnamed#Member101;Unnamed#Member102;Unnamed#Member103;Unnamed#Member104;Unnamed#Member105;Unnamed#Member106;Unnamed#Member107;Unnamed#Member108;Unnamed#Member109;Unnamed#Member110;Unnamed#Member111;Unnamed#Member112;Unnamed#Member113;Unnamed#Member114;Unnamed#Member115;Unnamed#Member116;Unnamed#Member117;Unnamed#Member118;Unnamed#Member119",
+        "objects": "Unnamed#Member090;Unnamed#Member091;Unnamed#Member246;Unnamed#Member247;Unnamed#Member248;Unnamed#Member249;Unnamed#Member250;Unnamed#Member251;Unnamed#Member098;Unnamed#Member099;Unnamed#Member100;Unnamed#Member101;Unnamed#Member102;Unnamed#Member103;Unnamed#Member104;Unnamed#Member105;Unnamed#Member106;Unnamed#Member107;Unnamed#Member108;Unnamed#Member109;Unnamed#Member110;Unnamed#Member111;Unnamed#Member112;Unnamed#Member113;Unnamed#Member114;Unnamed#Member115;Unnamed#Member116;Unnamed#Member117;Unnamed#Member118;Unnamed#Member119;Unnamed#Member120;Unnamed#Member121;Unnamed#Member122;Unnamed#Member123;Unnamed#Member124;Unnamed#Member276;Unnamed#Member277;Unnamed#Member278;Unnamed#Member279;Unnamed#Member280",
         "deleteOnRemove": "1"
       }
     },
@@ -1661,7 +1488,7 @@
         }
       ],
       "state": {
-        "objects": "Unnamed#Member120;Unnamed#Member121;Unnamed#Member122;Unnamed#Member123;Unnamed#Member124;Unnamed#Member125;Unnamed#Member126;Unnamed#Member127;Unnamed#Member128;Unnamed#Member129;Unnamed#Member130;Unnamed#Member131;Unnamed#Member132;Unnamed#Member133;Unnamed#Member134;Unnamed#Member135;Unnamed#Member136;Unnamed#Member137;Unnamed#Member138;Unnamed#Member139;Unnamed#Member140;Unnamed#Member141;Unnamed#Member142;Unnamed#Member143;Unnamed#Member144;Unnamed#Member145;Unnamed#Member146;Unnamed#Member147;Unnamed#Member148;Unnamed#Member149",
+        "objects": "Unnamed#Member120;Unnamed#Member121;Unnamed#Member122;Unnamed#Member123;Unnamed#Member124;Unnamed#Member252;Unnamed#Member253;Unnamed#Member254;Unnamed#Member255;Unnamed#Member256;Unnamed#Member130;Unnamed#Member131;Unnamed#Member132;Unnamed#Member133;Unnamed#Member134;Unnamed#Member135;Unnamed#Member136;Unnamed#Member137;Unnamed#Member138;Unnamed#Member139;Unnamed#Member140;Unnamed#Member141;Unnamed#Member142;Unnamed#Member143;Unnamed#Member144;Unnamed#Member145;Unnamed#Member146;Unnamed#Member147;Unnamed#Member148;Unnamed#Member149;Unnamed#Member150;Unnamed#Member151;Unnamed#Member152;Unnamed#Member153;Unnamed#Member154;Unnamed#Member281;Unnamed#Member282;Unnamed#Member283;Unnamed#Member284;Unnamed#Member285",
         "deleteOnRemove": "1"
       }
     },
@@ -1841,7 +1668,7 @@
         }
       ],
       "state": {
-        "objects": "Unnamed#Member150;Unnamed#Member151;Unnamed#Member152;Unnamed#Member153;Unnamed#Member154;Unnamed#Member155;Unnamed#Member156;Unnamed#Member157;Unnamed#Member158;Unnamed#Member159;Unnamed#Member160;Unnamed#Member161;Unnamed#Member162;Unnamed#Member163;Unnamed#Member164;Unnamed#Member165;Unnamed#Member166;Unnamed#Member167;Unnamed#Member168;Unnamed#Member169;Unnamed#Member170;Unnamed#Member171;Unnamed#Member172;Unnamed#Member173;Unnamed#Member174;Unnamed#Member175;Unnamed#Member176;Unnamed#Member177;Unnamed#Member178;Unnamed#Member179;Unnamed#Member180;Unnamed#Member181;Unnamed#Member182;Unnamed#Member183;Unnamed#Member184;Unnamed#Member185;Unnamed#Member186;Unnamed#Member187;Unnamed#Member188;Unnamed#Member189;Unnamed#Member190;Unnamed#Member191;Unnamed#Member192;Unnamed#Member193;Unnamed#Member194;Unnamed#Member195;Unnamed#Member196;Unnamed#Member197;Unnamed#Member198;Unnamed#Member199;Unnamed#Member200;Unnamed#Member201;Unnamed#Member202;Unnamed#Member203;Unnamed#Member204;Unnamed#Member205;Unnamed#Member206;Unnamed#Member207;Unnamed#Member208;Unnamed#Member209",
+        "objects": "Unnamed#Member150;Unnamed#Member151;Unnamed#Member152;Unnamed#Member153;Unnamed#Member154;Unnamed#Member257;Unnamed#Member258;Unnamed#Member259;Unnamed#Member260;Unnamed#Member261;Unnamed#Member160;Unnamed#Member161;Unnamed#Member162;Unnamed#Member163;Unnamed#Member164;Unnamed#Member165;Unnamed#Member166;Unnamed#Member167;Unnamed#Member168;Unnamed#Member169;Unnamed#Member170;Unnamed#Member171;Unnamed#Member172;Unnamed#Member173;Unnamed#Member174;Unnamed#Member175;Unnamed#Member176;Unnamed#Member177;Unnamed#Member178;Unnamed#Member179;Unnamed#Member180;Unnamed#Member181;Unnamed#Member182;Unnamed#Member183;Unnamed#Member184;Unnamed#Member185;Unnamed#Member186;Unnamed#Member187;Unnamed#Member188;Unnamed#Member189;Unnamed#Member190;Unnamed#Member191;Unnamed#Member192;Unnamed#Member193;Unnamed#Member194;Unnamed#Member195;Unnamed#Member196;Unnamed#Member197;Unnamed#Member198;Unnamed#Member199;Unnamed#Member200;Unnamed#Member201;Unnamed#Member202;Unnamed#Member203;Unnamed#Member204;Unnamed#Member205;Unnamed#Member206;Unnamed#Member207;Unnamed#Member208;Unnamed#Member209;Unnamed#Member210;Unnamed#Member211;Unnamed#Member212;Unnamed#Member213;Unnamed#Member214;Unnamed#Member215;Unnamed#Member216;Unnamed#Member217;Unnamed#Member218;Unnamed#Member219;Unnamed#Member220;Unnamed#Member221;Unnamed#Member222;Unnamed#Member223;Unnamed#Member224;Unnamed#Member225;Unnamed#Member226;Unnamed#Member227;Unnamed#Member228;Unnamed#Member229;Unnamed#Member230;Unnamed#Member231;Unnamed#Member232;Unnamed#Member233;Unnamed#Member286;Unnamed#Member287;Unnamed#Member288;Unnamed#Member289;Unnamed#Member290;Unnamed#Member291;Unnamed#Member292;Unnamed#Member293;Unnamed#Member294;Unnamed#Member295;Unnamed#Member296;Unnamed#Member297",
         "deleteOnRemove": "1"
       }
     },
@@ -1867,7 +1694,7 @@
     {
       "id": "00000000-0000-0000-0007-000000000033",
       "type": "std.tree.combine",
-      "x": 2130,
+      "x": 2147,
       "y": 804,
       "label": "Alle Teile",
       "inputCount": 9,
@@ -1909,6 +1736,103 @@
           "data": {}
         }
       ]
+    },
+    {
+      "id": "a097a6bb-03df-4df9-b633-e1beed6b2ace",
+      "type": "freecad.model.setprop",
+      "x": 2514,
+      "y": 713,
+      "inputs": [
+        {
+          "name": "Object",
+          "data": {}
+        },
+        {
+          "name": "Property",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "Label"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Value",
+          "data": {}
+        },
+        {
+          "name": "Create",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "9d179560-9ed4-45c8-87f1-15ac9c652251",
+      "type": "custom.podesttr\u00E4ger.d40f30",
+      "x": 1313,
+      "y": 494,
+      "inputs": [
+        {
+          "name": "Start",
+          "data": {}
+        },
+        {
+          "name": "End",
+          "data": {}
+        },
+        {
+          "name": "Run",
+          "data": {}
+        },
+        {
+          "name": "Material",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        }
+      ],
+      "state": {
+        "inner": "{\u00222bcbf014-b7fb-406b-9798-9acecdb39ac6\u0022:{\u0022min\u0022:\u00220\u0022,\u0022max\u0022:\u002216\u0022,\u0022decimals\u0022:\u00220\u0022,\u0022value\u0022:\u00227\u0022},\u002207caabf6-1811-45ef-b18f-4c70548226cc\u0022:{\u0022text\u0022:\u0022PODESTRAEGER\u0022,\u0022multiline\u0022:\u00220\u0022,\u0022w\u0022:\u002296\u0022,\u0022h\u0022:\u002228\u0022},\u002269905804-249a-4fc7-afd3-003ff2d3fe8f\u0022:{\u0022selected\u0022:\u00222\u0022},\u002215d89a6a-d93b-45f0-8bef-dd47c3bf013f\u0022:{\u0022selected\u0022:\u00220\u0022},\u00229ee7ef3b-c797-4b2f-b4fc-b6814ecd2b12\u0022:{\u0022selected\u0022:\u00223\u0022},\u0022c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc\u0022:{\u0022objects\u0022:\u0022Unnamed#Member300;Unnamed#Member301;Unnamed#Member302;Unnamed#Member303;Unnamed#Member304;Unnamed#Member305;Unnamed#Member306;Unnamed#Member307;Unnamed#Member308;Unnamed#Member309;Unnamed#Member310;Unnamed#Member311;Unnamed#Member312;Unnamed#Member313;Unnamed#Member314;Unnamed#Member315;Unnamed#Member316;Unnamed#Member317;Unnamed#Member318;Unnamed#Member319;Unnamed#Member320;Unnamed#Member321;Unnamed#Member322;Unnamed#Member323;Unnamed#Member324;Unnamed#Member325;Unnamed#Member326;Unnamed#Member327;Unnamed#Member328;Unnamed#Member329;Unnamed#Member330;Unnamed#Member331;Unnamed#Member332;Unnamed#Member333;Unnamed#Member334;Unnamed#Member335\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u002200000000-0000-0000-0007-000000000020\u0022:{\u0022text\u0022:\u0022UPE200\u0022,\u0022multiline\u0022:\u00220\u0022,\u0022w\u0022:\u0022164\u0022,\u0022h\u0022:\u002228\u0022}}",
+        "revision": "2"
+      }
+    },
+    {
+      "id": "e107a795-8e47-45d3-95c5-2e5218699176",
+      "type": "custom.tw-position.6ae854",
+      "x": 1556,
+      "y": 278,
+      "inputs": [
+        {
+          "name": "List",
+          "data": {}
+        }
+      ],
+      "state": {
+        "inner": "{\u00224ac7bbb5-38f4-4692-b32e-22184d2b8b8e\u0022:{\u0022selected\u0022:\u00223\u0022},\u00227d20a831-cf55-4a0c-89ac-1714b613239b\u0022:{\u0022selected\u0022:\u00221\u0022},\u0022773241d9-c3de-495c-9c83-6bfee3fba638\u0022:{\u0022revision\u0022:\u00223\u0022}}",
+        "revision": "1"
+      }
     }
   ],
   "wires": [
@@ -2004,42 +1928,6 @@
     },
     {
       "from": "00000000-0000-0000-0007-000000000009",
-      "output": 2,
-      "to": "00000000-0000-0000-0007-000000000019",
-      "input": 0
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000009",
-      "output": 3,
-      "to": "00000000-0000-0000-0007-000000000019",
-      "input": 1
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000020",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000019",
-      "input": 2
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000011",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000019",
-      "input": 3
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000013",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000019",
-      "input": 8
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000014",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000019",
-      "input": 15
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000009",
       "output": 4,
       "to": "00000000-0000-0000-0007-000000000021",
       "input": 0
@@ -2067,6 +1955,12 @@
       "output": 0,
       "to": "00000000-0000-0000-0007-000000000021",
       "input": 8
+    },
+    {
+      "from": "e107a795-8e47-45d3-95c5-2e5218699176",
+      "output": 0,
+      "to": "00000000-0000-0000-0007-000000000021",
+      "input": 11
     },
     {
       "from": "00000000-0000-0000-0007-000000000014",
@@ -2285,7 +2179,7 @@
       "input": 0
     },
     {
-      "from": "00000000-0000-0000-0007-000000000019",
+      "from": "9d179560-9ed4-45c8-87f1-15ac9c652251",
       "output": 0,
       "to": "00000000-0000-0000-0007-000000000033",
       "input": 1
@@ -2331,6 +2225,976 @@
       "output": 0,
       "to": "00000000-0000-0000-0007-000000000033",
       "input": 8
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000033",
+      "output": 0,
+      "to": "a097a6bb-03df-4df9-b633-e1beed6b2ace",
+      "input": 0
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000015",
+      "output": 0,
+      "to": "a097a6bb-03df-4df9-b633-e1beed6b2ace",
+      "input": 1
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000016",
+      "output": 0,
+      "to": "a097a6bb-03df-4df9-b633-e1beed6b2ace",
+      "input": 2
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 2,
+      "to": "9d179560-9ed4-45c8-87f1-15ac9c652251",
+      "input": 0
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 3,
+      "to": "9d179560-9ed4-45c8-87f1-15ac9c652251",
+      "input": 1
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000014",
+      "output": 0,
+      "to": "9d179560-9ed4-45c8-87f1-15ac9c652251",
+      "input": 2
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000011",
+      "output": 0,
+      "to": "9d179560-9ed4-45c8-87f1-15ac9c652251",
+      "input": 3
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000013",
+      "output": 0,
+      "to": "9d179560-9ed4-45c8-87f1-15ac9c652251",
+      "input": 4
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000009",
+      "output": 4,
+      "to": "e107a795-8e47-45d3-95c5-2e5218699176",
+      "input": 0
+    }
+  ],
+  "components": [
+    {
+      "format": "nodus-component",
+      "id": "custom.podesttr\u00E4ger.d40f30",
+      "name": "Podesttr\u00E4ger",
+      "category": "Custom",
+      "subcategory": "",
+      "description": "",
+      "keywords": "",
+      "symbol": "",
+      "revision": 2,
+      "kind": "component",
+      "graph": {
+        "format": "nodus-graph",
+        "version": 1,
+        "meta": {
+          "description": "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). Geometrie ueber Slider, Profile/Material als Text. \u0027In Tekla erzeugen\u0027 einschalten, um die Teile anzulegen; Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. Nur Geometrie: ersetzt weder Statik noch Normpruefung (EN 1090-2, EN ISO 14122-3); Anschluesse, Schweissnaehte und Fussplatten sind nicht enthalten."
+        },
+        "nodes": [
+          {
+            "id": "c664cc44-f57c-431c-90db-562415e527e5",
+            "type": "freecad.part.attributes",
+            "x": 348,
+            "y": 1033,
+            "inputs": [
+              {
+                "name": "Name",
+                "data": {}
+              },
+              {
+                "name": "Profile",
+                "data": {}
+              },
+              {
+                "name": "Material",
+                "data": {}
+              },
+              {
+                "name": "Finish",
+                "data": {}
+              },
+              {
+                "name": "Class",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "str",
+                      "v": "8"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "Phase",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "int",
+                      "v": "0"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "User Attributes",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "2bcbf014-b7fb-406b-9798-9acecdb39ac6",
+            "type": "core.input.slider",
+            "x": -16,
+            "y": 1358,
+            "inputs": [],
+            "state": {
+              "min": "0",
+              "max": "16",
+              "decimals": "0",
+              "value": "7"
+            }
+          },
+          {
+            "id": "07caabf6-1811-45ef-b18f-4c70548226cc",
+            "type": "core.input.textbox",
+            "x": -16,
+            "y": 1021,
+            "label": "Name Podesttr\u00E4ger",
+            "inputs": [
+              {
+                "name": "Input",
+                "data": {}
+              }
+            ],
+            "state": {
+              "text": "PODESTRAEGER",
+              "multiline": "0",
+              "w": "96",
+              "h": "28"
+            }
+          },
+          {
+            "id": "28a3c024-0410-494e-b8a5-92cd4d730576",
+            "type": "freecad.part.positionsettings",
+            "x": 348,
+            "y": 719,
+            "inputs": [
+              {
+                "name": "Plane",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "str",
+                      "v": "MIDDLE"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "Plane Offset",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "num",
+                      "v": "0"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "Rotation",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "str",
+                      "v": "TOP"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "Rotation Offset",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "num",
+                      "v": "0"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "Depth",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "str",
+                      "v": "MIDDLE"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "Depth Offset",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "num",
+                      "v": "0"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "69905804-249a-4fc7-afd3-003ff2d3fe8f",
+            "type": "freecad.preset.depth",
+            "x": -14,
+            "y": 860,
+            "inputs": [],
+            "state": {
+              "selected": "2"
+            }
+          },
+          {
+            "id": "15d89a6a-d93b-45f0-8bef-dd47c3bf013f",
+            "type": "freecad.preset.plane",
+            "x": -16,
+            "y": 582,
+            "inputs": [],
+            "state": {
+              "selected": "0"
+            }
+          },
+          {
+            "id": "9ee7ef3b-c797-4b2f-b4fc-b6814ecd2b12",
+            "type": "freecad.preset.rotation",
+            "x": -16,
+            "y": 719,
+            "inputs": [],
+            "state": {
+              "selected": "3"
+            }
+          },
+          {
+            "id": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
+            "type": "freecad.bim.beamfromline",
+            "x": 812,
+            "y": 505,
+            "inputs": [
+              {
+                "name": "Line",
+                "data": {}
+              },
+              {
+                "name": "Profile",
+                "data": {}
+              },
+              {
+                "name": "Attributes",
+                "data": {}
+              },
+              {
+                "name": "Position",
+                "data": {}
+              },
+              {
+                "name": "Run",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "bool",
+                      "v": "1"
+                    }
+                  ]
+                }
+              }
+            ],
+            "state": {
+              "deleteOnRemove": "1"
+            }
+          },
+          {
+            "id": "00000000-0000-0000-0007-000000000020",
+            "type": "core.input.textbox",
+            "x": 258,
+            "y": 380,
+            "label": "Profil Podesttr\u00E4ger",
+            "inputs": [
+              {
+                "name": "Input",
+                "data": {}
+              }
+            ],
+            "state": {
+              "text": "UPE200",
+              "multiline": "0",
+              "w": "164",
+              "h": "28"
+            }
+          },
+          {
+            "id": "01fd9c06-ac89-4ab5-b308-1fa5719f7903",
+            "type": "std.geo.line",
+            "x": 467,
+            "y": 168,
+            "inputs": [
+              {
+                "name": "Start",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "pt",
+                      "v": "0;0;0"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "End",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "pt",
+                      "v": "1000;0;0"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "a6dad11c-daea-4bda-80eb-5c401456de60",
+            "type": "core.component.input",
+            "x": 166,
+            "y": 123,
+            "label": "Start",
+            "inputs": [
+              {
+                "name": "Default",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "eb217b24-f2fd-43a0-bf9f-68e853f05ed7",
+            "type": "core.component.input",
+            "x": 166,
+            "y": 232,
+            "label": "End",
+            "inputs": [
+              {
+                "name": "Default",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "28145229-1a02-4127-bb6b-8a369a787b73",
+            "type": "core.component.input",
+            "x": 312,
+            "y": 505,
+            "label": "Run",
+            "inputs": [
+              {
+                "name": "Default",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "bfba2aee-2c00-4512-b3c7-666ae6df03c6",
+            "type": "core.component.input",
+            "x": -16,
+            "y": 1131,
+            "label": "Material",
+            "inputs": [
+              {
+                "name": "Default",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "eddb2c27-503e-4492-9948-5552511da644",
+            "type": "core.component.input",
+            "x": -16,
+            "y": 1242,
+            "label": "Finish",
+            "inputs": [
+              {
+                "name": "Default",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "e7e7bc6d-70c7-40e0-8206-1c95e28fdee6",
+            "type": "core.component.output",
+            "x": 1150,
+            "y": 555,
+            "label": "Beam",
+            "inputs": [
+              {
+                "name": "Data",
+                "data": {}
+              }
+            ]
+          }
+        ],
+        "wires": [
+          {
+            "from": "07caabf6-1811-45ef-b18f-4c70548226cc",
+            "output": 0,
+            "to": "c664cc44-f57c-431c-90db-562415e527e5",
+            "input": 0
+          },
+          {
+            "from": "bfba2aee-2c00-4512-b3c7-666ae6df03c6",
+            "output": 0,
+            "to": "c664cc44-f57c-431c-90db-562415e527e5",
+            "input": 2
+          },
+          {
+            "from": "eddb2c27-503e-4492-9948-5552511da644",
+            "output": 0,
+            "to": "c664cc44-f57c-431c-90db-562415e527e5",
+            "input": 3
+          },
+          {
+            "from": "2bcbf014-b7fb-406b-9798-9acecdb39ac6",
+            "output": 0,
+            "to": "c664cc44-f57c-431c-90db-562415e527e5",
+            "input": 4
+          },
+          {
+            "from": "15d89a6a-d93b-45f0-8bef-dd47c3bf013f",
+            "output": 0,
+            "to": "28a3c024-0410-494e-b8a5-92cd4d730576",
+            "input": 0
+          },
+          {
+            "from": "9ee7ef3b-c797-4b2f-b4fc-b6814ecd2b12",
+            "output": 0,
+            "to": "28a3c024-0410-494e-b8a5-92cd4d730576",
+            "input": 2
+          },
+          {
+            "from": "69905804-249a-4fc7-afd3-003ff2d3fe8f",
+            "output": 0,
+            "to": "28a3c024-0410-494e-b8a5-92cd4d730576",
+            "input": 4
+          },
+          {
+            "from": "01fd9c06-ac89-4ab5-b308-1fa5719f7903",
+            "output": 0,
+            "to": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
+            "input": 0
+          },
+          {
+            "from": "00000000-0000-0000-0007-000000000020",
+            "output": 0,
+            "to": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
+            "input": 1
+          },
+          {
+            "from": "c664cc44-f57c-431c-90db-562415e527e5",
+            "output": 0,
+            "to": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
+            "input": 2
+          },
+          {
+            "from": "28a3c024-0410-494e-b8a5-92cd4d730576",
+            "output": 0,
+            "to": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
+            "input": 3
+          },
+          {
+            "from": "28145229-1a02-4127-bb6b-8a369a787b73",
+            "output": 0,
+            "to": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
+            "input": 4
+          },
+          {
+            "from": "a6dad11c-daea-4bda-80eb-5c401456de60",
+            "output": 0,
+            "to": "01fd9c06-ac89-4ab5-b308-1fa5719f7903",
+            "input": 0
+          },
+          {
+            "from": "eb217b24-f2fd-43a0-bf9f-68e853f05ed7",
+            "output": 0,
+            "to": "01fd9c06-ac89-4ab5-b308-1fa5719f7903",
+            "input": 1
+          },
+          {
+            "from": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
+            "output": 0,
+            "to": "e7e7bc6d-70c7-40e0-8206-1c95e28fdee6",
+            "input": 0
+          }
+        ]
+      }
+    },
+    {
+      "format": "nodus-component",
+      "id": "custom.tw-position.6ae854",
+      "name": "TW-Position",
+      "category": "Custom",
+      "subcategory": "",
+      "description": "",
+      "keywords": "",
+      "symbol": "",
+      "revision": 1,
+      "kind": "component",
+      "graph": {
+        "format": "nodus-graph",
+        "version": 1,
+        "meta": {
+          "description": "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). Geometrie ueber Slider, Profile/Material als Text. \u0027In Tekla erzeugen\u0027 einschalten, um die Teile anzulegen; Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. Nur Geometrie: ersetzt weder Statik noch Normpruefung (EN 1090-2, EN ISO 14122-3); Anschluesse, Schweissnaehte und Fussplatten sind nicht enthalten."
+        },
+        "nodes": [
+          {
+            "id": "4ac7bbb5-38f4-4692-b32e-22184d2b8b8e",
+            "type": "freecad.preset.rotation",
+            "x": 1581,
+            "y": -37,
+            "inputs": [],
+            "state": {
+              "selected": "3"
+            }
+          },
+          {
+            "id": "7d20a831-cf55-4a0c-89ac-1714b613239b",
+            "type": "freecad.preset.rotation",
+            "x": 1581,
+            "y": 91,
+            "inputs": [],
+            "state": {
+              "selected": "1"
+            }
+          },
+          {
+            "id": "b865d891-ea5a-436e-9beb-43815f6bfe07",
+            "type": "std.list.repeatto",
+            "x": 2137,
+            "y": 73,
+            "inputs": [
+              {
+                "name": "Data",
+                "data": {}
+              },
+              {
+                "name": "Length",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "int",
+                      "v": "10"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "2462bec1-560a-426b-9179-6f1c7efaf155",
+            "type": "std.list.count",
+            "x": 1854,
+            "y": 127,
+            "inputs": [
+              {
+                "name": "List",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "773241d9-c3de-495c-9c83-6bfee3fba638",
+            "type": "custom.combine-reverse-combine.e3d435",
+            "x": 1832,
+            "y": 18,
+            "label": "Cmbn\u0026Rvs\u0026Cmbn",
+            "inputs": [
+              {
+                "name": "D1",
+                "data": {}
+              },
+              {
+                "name": "D2",
+                "data": {}
+              }
+            ],
+            "state": {
+              "revision": "3"
+            }
+          },
+          {
+            "id": "11171b5f-dc25-49ef-b7a9-e05635f810d1",
+            "type": "core.component.input",
+            "x": 1321,
+            "y": 127,
+            "label": "List",
+            "inputs": [
+              {
+                "name": "Default",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "4a2b8326-1dec-495e-ac88-bafd41de0756",
+            "type": "core.component.output",
+            "x": 2417,
+            "y": 73,
+            "label": "Data",
+            "inputs": [
+              {
+                "name": "Data",
+                "data": {}
+              }
+            ]
+          }
+        ],
+        "wires": [
+          {
+            "from": "773241d9-c3de-495c-9c83-6bfee3fba638",
+            "output": 0,
+            "to": "b865d891-ea5a-436e-9beb-43815f6bfe07",
+            "input": 0
+          },
+          {
+            "from": "2462bec1-560a-426b-9179-6f1c7efaf155",
+            "output": 0,
+            "to": "b865d891-ea5a-436e-9beb-43815f6bfe07",
+            "input": 1
+          },
+          {
+            "from": "11171b5f-dc25-49ef-b7a9-e05635f810d1",
+            "output": 0,
+            "to": "2462bec1-560a-426b-9179-6f1c7efaf155",
+            "input": 0
+          },
+          {
+            "from": "4ac7bbb5-38f4-4692-b32e-22184d2b8b8e",
+            "output": 0,
+            "to": "773241d9-c3de-495c-9c83-6bfee3fba638",
+            "input": 0
+          },
+          {
+            "from": "7d20a831-cf55-4a0c-89ac-1714b613239b",
+            "output": 0,
+            "to": "773241d9-c3de-495c-9c83-6bfee3fba638",
+            "input": 1
+          },
+          {
+            "from": "b865d891-ea5a-436e-9beb-43815f6bfe07",
+            "output": 0,
+            "to": "4a2b8326-1dec-495e-ac88-bafd41de0756",
+            "input": 0
+          }
+        ],
+        "components": [
+          {
+            "format": "nodus-component",
+            "id": "custom.combine-reverse-combine.e3d435",
+            "name": "Cmbn\u0026Rvs\u0026Cmbn",
+            "category": "Custom",
+            "subcategory": "",
+            "description": "",
+            "keywords": "",
+            "symbol": "",
+            "revision": 3,
+            "kind": "component",
+            "graph": {
+              "format": "nodus-graph",
+              "version": 1,
+              "meta": {
+                "description": "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). Geometrie ueber Slider, Profile/Material als Text. \u0027In Tekla erzeugen\u0027 einschalten, um die Teile anzulegen; Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. Nur Geometrie: ersetzt weder Statik noch Normpruefung (EN 1090-2, EN ISO 14122-3); Anschluesse, Schweissnaehte und Fussplatten sind nicht enthalten."
+              },
+              "nodes": [
+                {
+                  "id": "05693c30-d4c6-4474-a98f-256cbebe1ede",
+                  "type": "std.list.reverseorder",
+                  "x": 1721,
+                  "y": -360,
+                  "inputs": [
+                    {
+                      "name": "List",
+                      "data": {}
+                    }
+                  ]
+                },
+                {
+                  "id": "6d052e62-232a-445e-bd4f-3c2e8a1a6ca3",
+                  "type": "std.tree.combine",
+                  "x": 1413,
+                  "y": -447,
+                  "inputCount": 2,
+                  "inputs": [
+                    {
+                      "name": "D1",
+                      "data": {}
+                    },
+                    {
+                      "name": "D2",
+                      "data": {}
+                    }
+                  ]
+                },
+                {
+                  "id": "1815e79d-1120-4de2-b29e-c87c40f937b8",
+                  "type": "std.tree.combine",
+                  "x": 1984,
+                  "y": -447,
+                  "inputCount": 2,
+                  "inputs": [
+                    {
+                      "name": "D1",
+                      "data": {}
+                    },
+                    {
+                      "name": "D2",
+                      "data": {}
+                    }
+                  ]
+                },
+                {
+                  "id": "53b4c1be-6563-4876-bce1-5f5a21a2bb97",
+                  "type": "core.component.input",
+                  "x": 1153,
+                  "y": -447,
+                  "label": "D1",
+                  "inputs": [
+                    {
+                      "name": "Default",
+                      "data": {}
+                    }
+                  ]
+                },
+                {
+                  "id": "179052ad-c8af-45f1-8e04-ac7274e3f161",
+                  "type": "core.component.input",
+                  "x": 1153,
+                  "y": -437,
+                  "label": "D2",
+                  "inputs": [
+                    {
+                      "name": "Default",
+                      "data": {}
+                    }
+                  ]
+                },
+                {
+                  "id": "2a7f8a02-39cd-41e2-94f0-4d637b181bcd",
+                  "type": "core.component.output",
+                  "x": 2264,
+                  "y": -447,
+                  "label": "Result",
+                  "inputs": [
+                    {
+                      "name": "Data",
+                      "data": {}
+                    }
+                  ]
+                }
+              ],
+              "wires": [
+                {
+                  "from": "6d052e62-232a-445e-bd4f-3c2e8a1a6ca3",
+                  "output": 0,
+                  "to": "05693c30-d4c6-4474-a98f-256cbebe1ede",
+                  "input": 0
+                },
+                {
+                  "from": "53b4c1be-6563-4876-bce1-5f5a21a2bb97",
+                  "output": 0,
+                  "to": "6d052e62-232a-445e-bd4f-3c2e8a1a6ca3",
+                  "input": 0
+                },
+                {
+                  "from": "179052ad-c8af-45f1-8e04-ac7274e3f161",
+                  "output": 0,
+                  "to": "6d052e62-232a-445e-bd4f-3c2e8a1a6ca3",
+                  "input": 1
+                },
+                {
+                  "from": "6d052e62-232a-445e-bd4f-3c2e8a1a6ca3",
+                  "output": 0,
+                  "to": "1815e79d-1120-4de2-b29e-c87c40f937b8",
+                  "input": 0
+                },
+                {
+                  "from": "05693c30-d4c6-4474-a98f-256cbebe1ede",
+                  "output": 0,
+                  "to": "1815e79d-1120-4de2-b29e-c87c40f937b8",
+                  "input": 1
+                },
+                {
+                  "from": "1815e79d-1120-4de2-b29e-c87c40f937b8",
+                  "output": 0,
+                  "to": "2a7f8a02-39cd-41e2-94f0-4d637b181bcd",
+                  "input": 0
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "format": "nodus-component",
+      "id": "custom.combine-reverse-combine.e3d435",
+      "name": "Cmbn\u0026Rvs\u0026Cmbn",
+      "category": "Custom",
+      "subcategory": "",
+      "description": "",
+      "keywords": "",
+      "symbol": "",
+      "revision": 3,
+      "kind": "component",
+      "graph": {
+        "format": "nodus-graph",
+        "version": 1,
+        "meta": {
+          "description": "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). Geometrie ueber Slider, Profile/Material als Text. \u0027In Tekla erzeugen\u0027 einschalten, um die Teile anzulegen; Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. Nur Geometrie: ersetzt weder Statik noch Normpruefung (EN 1090-2, EN ISO 14122-3); Anschluesse, Schweissnaehte und Fussplatten sind nicht enthalten."
+        },
+        "nodes": [
+          {
+            "id": "05693c30-d4c6-4474-a98f-256cbebe1ede",
+            "type": "std.list.reverseorder",
+            "x": 1721,
+            "y": -360,
+            "inputs": [
+              {
+                "name": "List",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "6d052e62-232a-445e-bd4f-3c2e8a1a6ca3",
+            "type": "std.tree.combine",
+            "x": 1413,
+            "y": -447,
+            "inputCount": 2,
+            "inputs": [
+              {
+                "name": "D1",
+                "data": {}
+              },
+              {
+                "name": "D2",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "1815e79d-1120-4de2-b29e-c87c40f937b8",
+            "type": "std.tree.combine",
+            "x": 1984,
+            "y": -447,
+            "inputCount": 2,
+            "inputs": [
+              {
+                "name": "D1",
+                "data": {}
+              },
+              {
+                "name": "D2",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "53b4c1be-6563-4876-bce1-5f5a21a2bb97",
+            "type": "core.component.input",
+            "x": 1153,
+            "y": -447,
+            "label": "D1",
+            "inputs": [
+              {
+                "name": "Default",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "179052ad-c8af-45f1-8e04-ac7274e3f161",
+            "type": "core.component.input",
+            "x": 1153,
+            "y": -437,
+            "label": "D2",
+            "inputs": [
+              {
+                "name": "Default",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "2a7f8a02-39cd-41e2-94f0-4d637b181bcd",
+            "type": "core.component.output",
+            "x": 2264,
+            "y": -447,
+            "label": "Result",
+            "inputs": [
+              {
+                "name": "Data",
+                "data": {}
+              }
+            ]
+          }
+        ],
+        "wires": [
+          {
+            "from": "6d052e62-232a-445e-bd4f-3c2e8a1a6ca3",
+            "output": 0,
+            "to": "05693c30-d4c6-4474-a98f-256cbebe1ede",
+            "input": 0
+          },
+          {
+            "from": "53b4c1be-6563-4876-bce1-5f5a21a2bb97",
+            "output": 0,
+            "to": "6d052e62-232a-445e-bd4f-3c2e8a1a6ca3",
+            "input": 0
+          },
+          {
+            "from": "179052ad-c8af-45f1-8e04-ac7274e3f161",
+            "output": 0,
+            "to": "6d052e62-232a-445e-bd4f-3c2e8a1a6ca3",
+            "input": 1
+          },
+          {
+            "from": "6d052e62-232a-445e-bd4f-3c2e8a1a6ca3",
+            "output": 0,
+            "to": "1815e79d-1120-4de2-b29e-c87c40f937b8",
+            "input": 0
+          },
+          {
+            "from": "05693c30-d4c6-4474-a98f-256cbebe1ede",
+            "output": 0,
+            "to": "1815e79d-1120-4de2-b29e-c87c40f937b8",
+            "input": 1
+          },
+          {
+            "from": "1815e79d-1120-4de2-b29e-c87c40f937b8",
+            "output": 0,
+            "to": "2a7f8a02-39cd-41e2-94f0-4d637b181bcd",
+            "input": 0
+          }
+        ]
+      }
     }
   ]
 }
