@@ -20,10 +20,11 @@ using Nodus.Scripting;
 
 namespace Nodus.Editor.Avalonia
 {
-    /// <summary>Code editor for a C# Script node: code with highlighting, inputs/outputs, compile check (same features as the WPF editor).</summary>
+    /// <summary>Code editor for a script node (C# or Python): code with highlighting, inputs/outputs, compile check.</summary>
     public sealed class ScriptEditorWindow : Window
     {
         private readonly TextEditor _editor = new TextEditor();
+        private readonly ScriptNodeBase _node;
         private readonly List<ScriptParam> _ins, _outs;
         private readonly StackPanel _inRows = new StackPanel { Spacing = 3 }, _outRows = new StackPanel { Spacing = 3 };
         private readonly StackPanel _errors = new StackPanel { Spacing = 2 };
@@ -33,9 +34,10 @@ namespace Nodus.Editor.Avalonia
         /// <summary>code, inputs, outputs</summary>
         public event Action<string, List<ScriptParam>, List<ScriptParam>> Applied;
 
-        public ScriptEditorWindow(ScriptNode node)
+        public ScriptEditorWindow(ScriptNodeBase node)
         {
-            Title = $"C# Script – {node.DisplayName}";
+            _node = node;
+            Title = $"{node.Language} Script – {node.DisplayName}";
             Width = 1100; Height = 720;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Background = EditorTheme.Panel;
@@ -48,7 +50,7 @@ namespace Nodus.Editor.Avalonia
             _editor.FontFamily = Mono;
             _editor.FontSize = 13;
             _editor.ShowLineNumbers = true;
-            _editor.SyntaxHighlighting = HighlightingManager.Instance.GetDefinition("C#");
+            _editor.SyntaxHighlighting = HighlightingManager.Instance.GetDefinition(node.HighlightingName);
             _editor.Options.ConvertTabsToSpaces = true;
             _editor.Options.IndentationSize = 4;
             _editor.Background = Brushes.White;
@@ -66,11 +68,7 @@ namespace Nodus.Editor.Avalonia
             ports.Children.Add(new TextBlock
             {
                 Foreground = EditorTheme.TextDim, TextWrapping = TextWrapping.Wrap, FontSize = 11, Margin = new Thickness(0, 10, 0, 0),
-                Text = "Type: object, double, int, bool, string, Point3, Vector3, Line3, Plane3, Polyline3, Interval or a full .NET name.\n" +
-                       "Access: Item = one value per run, List = List<T>, Tree = DataTree.\n\n" +
-                       "In the code: inputs are variables, outputs are assigned (result = …). Print(…) writes to Log, Warn(…)/Error(…) mark the node. " +
-                       "Using lines at the top are allowed. Helper methods/classes go below a line '// ---- members ----'.\n\n" +
-                       "The code runs with full rights on this computer (files, model).",
+                Text = node.EditorHelp,
             });
             var left = new ScrollViewer { Width = 360, Margin = new Thickness(8, 8, 4, 8), Content = ports };
             RebuildRows(_ins, _inRows);
@@ -78,7 +76,7 @@ namespace Nodus.Editor.Avalonia
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 6, Margin = new Thickness(0, 6, 8, 8) };
             void B(string text, string tip, Action a) { var b = new Button { Content = text }; ToolTip.SetTip(b, tip); b.Click += (s, e) => a(); buttons.Children.Add(b); }
-            B("Check (F5)", "Compile and show errors without closing", () => Check());
+            B("Check (F5)", "Check the code and show errors without closing", () => Check());
             B("Apply", "Apply to the node and run", () => Apply(false));
             B("OK", "Apply and close (Ctrl+Enter)", () => Apply(true));
             B("Cancel", "Discard changes", Close);
@@ -163,16 +161,16 @@ namespace Nodus.Editor.Avalonia
         }
 
         private void UpdateSignature() =>
-            _signature.Text = "void Run(" + string.Join(", ", _ins.Select(i => $"{ScriptCompiler.CSharpType(i)} {i.Name}")) + ")   →   " +
-                              string.Join(", ", _outs.Select(o => o.Name)) + (_outs.Count > 0 ? ", " : "") + "Log";
+            _signature.Text = _node.Signature(_ins, _outs);
 
         private string Validate()
         {
             var names = _ins.Select(i => i.Name).Concat(_outs.Select(o => o.Name)).ToList();
-            foreach (var n in names) { var err = ScriptCompiler.IsValidIdentifier(n); if (err != null) return err; }
+            foreach (var n in names) { var err = _node.ValidateName(n); if (err != null) return err; }
             var dup = names.GroupBy(n => n).FirstOrDefault(g => g.Count() > 1);
             if (dup != null) return $"The name '{dup.Key}' is used twice.";
-            if (names.Contains("Log") || names.Contains("Print") || names.Contains("Warn") || names.Contains("Error")) return "Log, Print, Warn and Error are reserved names.";
+            var reserved = names.FirstOrDefault(n => _node.ReservedNames.Contains(n));
+            if (reserved != null) return $"'{reserved}' is a reserved name ({string.Join(", ", _node.ReservedNames)}).";
             foreach (var p in _ins.Concat(_outs))
                 if (p.Access != Access.Tree && ScriptCompiler.ResolveType(p.Type) == null) return $"Unknown type '{p.Type}' ({p.Name}).";
             return null;
@@ -195,10 +193,10 @@ namespace Nodus.Editor.Avalonia
             _errors.Children.Clear();
             var v = Validate();
             if (v != null) { Line(v, EditorTheme.Error); return false; }
-            var res = ScriptCompiler.Compile(ScriptCompiler.BuildSource(_editor.Text, _ins, _outs));
+            var res = _node.Check(_editor.Text, _ins, _outs);
             foreach (var d in res.Diagnostics.OrderBy(d => d.IsError ? 0 : 1).ThenBy(d => d.Line))
                 Line((d.Line > 0 ? $"Line {d.Line}, col {d.Column}: " : "") + d.Message, d.IsError ? EditorTheme.Error : EditorTheme.Warning, d.Line);
-            if (res.Ok && !res.Diagnostics.Any()) Line("✓ Compiled without errors.", EditorTheme.PortOut);
+            if (res.Ok && !res.Diagnostics.Any()) Line(_node is PythonScriptNode ? "✓ No syntax errors." : "✓ Compiled without errors.", EditorTheme.PortOut);
             return res.Ok;
         }
 

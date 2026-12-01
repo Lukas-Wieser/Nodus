@@ -226,6 +226,34 @@ namespace Nodus.Editor.Avalonia.Tests
         }
 
         [AvaloniaFact]
+        public void Python_editor_checks_applies_and_renders()
+        {
+            var (win, canvas) = Open();
+            var sn = (Nodus.Scripting.PythonScriptNode)Add(canvas, "script.python");
+            sn.Inputs[0].SetPersistentValue(2.0);
+            sn.Inputs[1].SetPersistentValue(3.0);
+            canvas.SolveNow();
+            Assert.Equal(5.0, sn.Outputs[0].Data.FirstItem);
+
+            var ed = canvas.EditScript(sn);
+            Assert.True(ed.Check());
+            ed.Code = "result = a * (b +\n";
+            Assert.False(ed.Check());                         // syntax error
+            ed.Code = "import math\nresult = a * b + math.floor(0.5)\n";
+            var frame = ed.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            Shot(frame, "python-editor.png");
+            Assert.True(ed.Apply(close: true));
+            canvas.SolveNow();
+            Assert.Equal(6.0, sn.Outputs[0].Data.FirstItem);
+
+            canvas.Undo();
+            var restored = canvas.Graph.Nodes.OfType<Nodus.Scripting.PythonScriptNode>().Single();
+            Assert.Contains("a + b", restored.Code);
+            canvas.IsDirty = false;
+        }
+
+        [AvaloniaFact]
         public void Custom_node_from_selection_edit_and_unpack()
         {
             var (win, canvas) = Open();

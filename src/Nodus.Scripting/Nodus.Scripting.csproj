@@ -8,6 +8,8 @@
     <ProjectReference Include="..\Nodus.Core\Nodus.Core.csproj" />
     <!-- Roslyn compiler (MIT) – compiles the C# Script nodes at runtime -->
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" />
+    <!-- IronPython 3.4 (Apache-2.0) – runs the Python Script nodes in-process, no Python installation needed -->
+    <PackageReference Include="IronPython" Version="3.4.2" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Templates\*.script.txt" />

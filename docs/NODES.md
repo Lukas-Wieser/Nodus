@@ -272,3 +272,4 @@ Gesamt: **219 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Gruppe | Node | Id | Beschreibung |
 |---|---|---|---|
 | Code | C# Script | `script.csharp` | Runs your own C# code. Inputs and outputs are defined in the code editor (double-click the node). |
+| Code | Python Script | `script.python` | Runs your own Python code (IronPython 3.4, built in – no Python installation needed). Inputs and outputs are defined in the code editor (double-click the node). |
