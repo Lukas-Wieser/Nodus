@@ -118,169 +118,6 @@
       }
     },
     {
-      "id": "00000000-0000-0000-0007-000000000009",
-      "type": "std.struct.stairtower",
-      "x": 420,
-      "y": 300,
-      "label": "Treppenturm Geometrie",
-      "inputs": [
-        {
-          "name": "Origin",
-          "data": {
-            "{0}": [
-              {
-                "t": "pt",
-                "v": "0;0;0"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Rotation",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "0"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Height",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "9000"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Flights",
-          "data": {
-            "{0}": [
-              {
-                "t": "int",
-                "v": "6"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Flight Width",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "1000"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Flight Gap",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "200"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Landing Depth",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "1200"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Target Rise",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "190"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Step Rule",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "630"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Tread Thickness",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "30"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Handrail Height",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "1100"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Stair Handrail Height",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "1000"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Post Spacing",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "1500"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Brace Every",
-          "data": {
-            "{0}": [
-              {
-                "t": "int",
-                "v": "1"
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
       "id": "00000000-0000-0000-0007-000000000010",
       "type": "core.input.textbox",
       "x": 411,
@@ -735,7 +572,7 @@
         }
       ],
       "state": {
-        "objects": "Unnamed#Member372;Unnamed#Member373;Unnamed#Member374;Unnamed#Member375;Unnamed#Member262;Unnamed#Member263;Unnamed#Member264;Unnamed#Member265;Unnamed#Member044;Unnamed#Member045;Unnamed#Member046;Unnamed#Member047;Unnamed#Member226;Unnamed#Member227;Unnamed#Member298;Unnamed#Member299",
+        "objects": "Unnamed#Member274;Unnamed#Member275;Unnamed#Member276;Unnamed#Member277;Unnamed#Member278;Unnamed#Member279;Unnamed#Member280;Unnamed#Member281;Unnamed#Member282;Unnamed#Member283;Unnamed#Member284;Unnamed#Member285;Unnamed#Member286;Unnamed#Member287;Unnamed#Member288;Unnamed#Member289",
         "deleteOnRemove": "1"
       }
     },
@@ -908,7 +745,7 @@
         }
       ],
       "state": {
-        "objects": "Unnamed#Member044;Unnamed#Member045;Unnamed#Member046;Unnamed#Member047;Unnamed#Member048;Unnamed#Member049;Unnamed#Member050;Unnamed#Member051;Unnamed#Member052;Unnamed#Member053;Unnamed#Member054;Unnamed#Member055;Unnamed#Member056;Unnamed#Member057;Unnamed#Member058;Unnamed#Member059;Unnamed#Member060;Unnamed#Member061;Unnamed#Member062;Unnamed#Member063;Unnamed#Member064;Unnamed#Member065;Unnamed#Member066;Unnamed#Member067;Unnamed#Member068;Unnamed#Member069;Unnamed#Member070;Unnamed#Member071;Unnamed#Member072;Unnamed#Member073;Unnamed#Member074;Unnamed#Member075;Unnamed#Member076;Unnamed#Member077;Unnamed#Member078;Unnamed#Member079;Unnamed#Member080;Unnamed#Member081;Unnamed#Member082;Unnamed#Member083;Unnamed#Member084;Unnamed#Member085;Unnamed#Member086;Unnamed#Member087;Unnamed#Member088;Unnamed#Member089;Unnamed#Member090;Unnamed#Member091;Unnamed#Member270;Unnamed#Member271;Unnamed#Member272;Unnamed#Member273;Unnamed#Member274;Unnamed#Member275",
+        "objects": "Unnamed#Member044;Unnamed#Member045;Unnamed#Member046;Unnamed#Member047;Unnamed#Member048;Unnamed#Member049;Unnamed#Member050;Unnamed#Member051;Unnamed#Member052;Unnamed#Member053;Unnamed#Member054;Unnamed#Member055;Unnamed#Member056;Unnamed#Member057;Unnamed#Member058;Unnamed#Member059;Unnamed#Member060;Unnamed#Member061;Unnamed#Member062;Unnamed#Member063;Unnamed#Member064;Unnamed#Member065;Unnamed#Member066;Unnamed#Member067;Unnamed#Member068;Unnamed#Member069;Unnamed#Member070;Unnamed#Member071;Unnamed#Member072;Unnamed#Member073;Unnamed#Member074;Unnamed#Member075;Unnamed#Member076;Unnamed#Member077;Unnamed#Member078;Unnamed#Member079;Unnamed#Member080;Unnamed#Member081;Unnamed#Member082;Unnamed#Member083;Unnamed#Member084;Unnamed#Member085;Unnamed#Member086;Unnamed#Member087;Unnamed#Member088;Unnamed#Member089;Unnamed#Member090;Unnamed#Member091;Unnamed#Member092;Unnamed#Member093;Unnamed#Member094;Unnamed#Member095;Unnamed#Member096;Unnamed#Member097",
         "deleteOnRemove": "1"
       }
     },
@@ -1044,7 +881,7 @@
         }
       ],
       "state": {
-        "objects": "Unnamed#Structure003;Unnamed#Structure004;Unnamed#Structure005;Unnamed#Structure006;Unnamed#Structure007;Unnamed#Structure008;Unnamed#Structure009;Unnamed#Structure010;Unnamed#Structure131;Unnamed#Structure132;Unnamed#Structure133;Unnamed#Structure134;Unnamed#Structure135;Unnamed#Structure136;Unnamed#Structure137;Unnamed#Structure138;Unnamed#Structure139;Unnamed#Structure140;Unnamed#Structure141;Unnamed#Structure142;Unnamed#Structure143;Unnamed#Structure144;Unnamed#Structure145;Unnamed#Structure146;Unnamed#Structure147;Unnamed#Structure148;Unnamed#Structure149;Unnamed#Structure150;Unnamed#Structure151;Unnamed#Structure152;Unnamed#Structure153;Unnamed#Structure154;Unnamed#Structure155;Unnamed#Structure156;Unnamed#Structure157;Unnamed#Structure158;Unnamed#Structure159;Unnamed#Structure160;Unnamed#Structure161;Unnamed#Structure162;Unnamed#Structure163;Unnamed#Structure164;Unnamed#Structure165;Unnamed#Structure166;Unnamed#Structure167;Unnamed#Structure168;Unnamed#Structure169;Unnamed#Structure170;Unnamed#Structure171;Unnamed#Structure172;Unnamed#Structure173;Unnamed#Structure174;Unnamed#Structure175;Unnamed#Structure176;Unnamed#Structure177;Unnamed#Structure178;Unnamed#Structure179;Unnamed#Structure180;Unnamed#Structure181;Unnamed#Structure182;Unnamed#Structure183;Unnamed#Structure184;Unnamed#Structure185;Unnamed#Structure186;Unnamed#Structure187;Unnamed#Structure188;Unnamed#Structure189;Unnamed#Structure190;Unnamed#Structure191;Unnamed#Structure192;Unnamed#Structure193;Unnamed#Structure194;Unnamed#Structure195;Unnamed#Structure196;Unnamed#Structure197;Unnamed#Structure198;Unnamed#Structure199;Unnamed#Structure200;Unnamed#Structure201;Unnamed#Structure202;Unnamed#Structure203;Unnamed#Structure204;Unnamed#Structure205;Unnamed#Structure206;Unnamed#Structure207;Unnamed#Structure208;Unnamed#Structure209;Unnamed#Structure210",
+        "objects": "Unnamed#Structure003;Unnamed#Structure004;Unnamed#Structure005;Unnamed#Structure006;Unnamed#Structure007;Unnamed#Structure008;Unnamed#Structure009;Unnamed#Structure010;Unnamed#Structure011;Unnamed#Structure012;Unnamed#Structure013;Unnamed#Structure014;Unnamed#Structure015;Unnamed#Structure016;Unnamed#Structure017;Unnamed#Structure018;Unnamed#Structure019;Unnamed#Structure020;Unnamed#Structure021;Unnamed#Structure022;Unnamed#Structure023;Unnamed#Structure024;Unnamed#Structure025;Unnamed#Structure026;Unnamed#Structure027;Unnamed#Structure028;Unnamed#Structure029;Unnamed#Structure030;Unnamed#Structure031;Unnamed#Structure032;Unnamed#Structure033;Unnamed#Structure034;Unnamed#Structure035;Unnamed#Structure036;Unnamed#Structure037;Unnamed#Structure038;Unnamed#Structure039;Unnamed#Structure040;Unnamed#Structure041;Unnamed#Structure042;Unnamed#Structure043;Unnamed#Structure044;Unnamed#Structure045;Unnamed#Structure046;Unnamed#Structure047;Unnamed#Structure048;Unnamed#Structure049;Unnamed#Structure050;Unnamed#Structure051;Unnamed#Structure052;Unnamed#Structure053;Unnamed#Structure054;Unnamed#Structure055;Unnamed#Structure056;Unnamed#Structure057;Unnamed#Structure058;Unnamed#Structure059;Unnamed#Structure060;Unnamed#Structure061;Unnamed#Structure062;Unnamed#Structure063;Unnamed#Structure064;Unnamed#Structure065;Unnamed#Structure066;Unnamed#Structure067;Unnamed#Structure068;Unnamed#Structure069;Unnamed#Structure070;Unnamed#Structure071;Unnamed#Structure072;Unnamed#Structure073;Unnamed#Structure074;Unnamed#Structure075;Unnamed#Structure076;Unnamed#Structure077;Unnamed#Structure078;Unnamed#Structure079;Unnamed#Structure080;Unnamed#Structure081;Unnamed#Structure082;Unnamed#Structure083;Unnamed#Structure084;Unnamed#Structure085;Unnamed#Structure086;Unnamed#Structure087;Unnamed#Structure088;Unnamed#Structure089;Unnamed#Structure090",
         "deleteOnRemove": "1"
       }
     },
@@ -1161,7 +998,7 @@
         }
       ],
       "state": {
-        "objects": "Unnamed#Structure211;Unnamed#Structure212;Unnamed#Structure213;Unnamed#Structure214;Unnamed#Structure215;Unnamed#Structure216;Unnamed#Structure103;Unnamed#Structure129",
+        "objects": "Unnamed#Structure103;Unnamed#Structure104;Unnamed#Structure105;Unnamed#Structure106;Unnamed#Structure107;Unnamed#Structure108;Unnamed#Structure109;Unnamed#Structure110",
         "deleteOnRemove": "1"
       }
     },
@@ -1315,7 +1152,7 @@
         }
       ],
       "state": {
-        "objects": "Unnamed#Member090;Unnamed#Member091;Unnamed#Member246;Unnamed#Member247;Unnamed#Member248;Unnamed#Member249;Unnamed#Member250;Unnamed#Member251;Unnamed#Member098;Unnamed#Member099;Unnamed#Member100;Unnamed#Member101;Unnamed#Member102;Unnamed#Member103;Unnamed#Member104;Unnamed#Member105;Unnamed#Member106;Unnamed#Member107;Unnamed#Member108;Unnamed#Member109;Unnamed#Member110;Unnamed#Member111;Unnamed#Member112;Unnamed#Member113;Unnamed#Member114;Unnamed#Member115;Unnamed#Member116;Unnamed#Member117;Unnamed#Member118;Unnamed#Member119;Unnamed#Member120;Unnamed#Member121;Unnamed#Member122;Unnamed#Member123;Unnamed#Member124;Unnamed#Member276;Unnamed#Member277;Unnamed#Member278;Unnamed#Member279;Unnamed#Member280",
+        "objects": "Unnamed#Member098;Unnamed#Member099;Unnamed#Member100;Unnamed#Member101;Unnamed#Member102;Unnamed#Member103;Unnamed#Member104;Unnamed#Member105;Unnamed#Member106;Unnamed#Member107;Unnamed#Member108;Unnamed#Member109;Unnamed#Member110;Unnamed#Member111;Unnamed#Member112;Unnamed#Member113;Unnamed#Member114;Unnamed#Member115;Unnamed#Member116;Unnamed#Member117;Unnamed#Member118;Unnamed#Member119;Unnamed#Member120;Unnamed#Member121;Unnamed#Member122;Unnamed#Member123;Unnamed#Member124;Unnamed#Member125;Unnamed#Member126;Unnamed#Member127;Unnamed#Member128;Unnamed#Member129;Unnamed#Member130;Unnamed#Member131;Unnamed#Member132;Unnamed#Member133;Unnamed#Member134;Unnamed#Member135;Unnamed#Member136;Unnamed#Member137",
         "deleteOnRemove": "1"
       }
     },
@@ -1488,7 +1325,7 @@
         }
       ],
       "state": {
-        "objects": "Unnamed#Member120;Unnamed#Member121;Unnamed#Member122;Unnamed#Member123;Unnamed#Member124;Unnamed#Member252;Unnamed#Member253;Unnamed#Member254;Unnamed#Member255;Unnamed#Member256;Unnamed#Member130;Unnamed#Member131;Unnamed#Member132;Unnamed#Member133;Unnamed#Member134;Unnamed#Member135;Unnamed#Member136;Unnamed#Member137;Unnamed#Member138;Unnamed#Member139;Unnamed#Member140;Unnamed#Member141;Unnamed#Member142;Unnamed#Member143;Unnamed#Member144;Unnamed#Member145;Unnamed#Member146;Unnamed#Member147;Unnamed#Member148;Unnamed#Member149;Unnamed#Member150;Unnamed#Member151;Unnamed#Member152;Unnamed#Member153;Unnamed#Member154;Unnamed#Member281;Unnamed#Member282;Unnamed#Member283;Unnamed#Member284;Unnamed#Member285",
+        "objects": "Unnamed#Member138;Unnamed#Member139;Unnamed#Member140;Unnamed#Member141;Unnamed#Member142;Unnamed#Member143;Unnamed#Member144;Unnamed#Member145;Unnamed#Member146;Unnamed#Member147;Unnamed#Member148;Unnamed#Member149;Unnamed#Member150;Unnamed#Member151;Unnamed#Member152;Unnamed#Member153;Unnamed#Member154;Unnamed#Member155;Unnamed#Member156;Unnamed#Member157;Unnamed#Member158;Unnamed#Member159;Unnamed#Member160;Unnamed#Member161;Unnamed#Member162;Unnamed#Member163;Unnamed#Member164;Unnamed#Member165;Unnamed#Member166;Unnamed#Member167;Unnamed#Member168;Unnamed#Member169;Unnamed#Member170;Unnamed#Member171;Unnamed#Member172;Unnamed#Member173;Unnamed#Member174;Unnamed#Member175;Unnamed#Member176;Unnamed#Member177",
         "deleteOnRemove": "1"
       }
     },
@@ -1668,7 +1505,7 @@
         }
       ],
       "state": {
-        "objects": "Unnamed#Member150;Unnamed#Member151;Unnamed#Member152;Unnamed#Member153;Unnamed#Member154;Unnamed#Member257;Unnamed#Member258;Unnamed#Member259;Unnamed#Member260;Unnamed#Member261;Unnamed#Member160;Unnamed#Member161;Unnamed#Member162;Unnamed#Member163;Unnamed#Member164;Unnamed#Member165;Unnamed#Member166;Unnamed#Member167;Unnamed#Member168;Unnamed#Member169;Unnamed#Member170;Unnamed#Member171;Unnamed#Member172;Unnamed#Member173;Unnamed#Member174;Unnamed#Member175;Unnamed#Member176;Unnamed#Member177;Unnamed#Member178;Unnamed#Member179;Unnamed#Member180;Unnamed#Member181;Unnamed#Member182;Unnamed#Member183;Unnamed#Member184;Unnamed#Member185;Unnamed#Member186;Unnamed#Member187;Unnamed#Member188;Unnamed#Member189;Unnamed#Member190;Unnamed#Member191;Unnamed#Member192;Unnamed#Member193;Unnamed#Member194;Unnamed#Member195;Unnamed#Member196;Unnamed#Member197;Unnamed#Member198;Unnamed#Member199;Unnamed#Member200;Unnamed#Member201;Unnamed#Member202;Unnamed#Member203;Unnamed#Member204;Unnamed#Member205;Unnamed#Member206;Unnamed#Member207;Unnamed#Member208;Unnamed#Member209;Unnamed#Member210;Unnamed#Member211;Unnamed#Member212;Unnamed#Member213;Unnamed#Member214;Unnamed#Member215;Unnamed#Member216;Unnamed#Member217;Unnamed#Member218;Unnamed#Member219;Unnamed#Member220;Unnamed#Member221;Unnamed#Member222;Unnamed#Member223;Unnamed#Member224;Unnamed#Member225;Unnamed#Member226;Unnamed#Member227;Unnamed#Member228;Unnamed#Member229;Unnamed#Member230;Unnamed#Member231;Unnamed#Member232;Unnamed#Member233;Unnamed#Member286;Unnamed#Member287;Unnamed#Member288;Unnamed#Member289;Unnamed#Member290;Unnamed#Member291;Unnamed#Member292;Unnamed#Member293;Unnamed#Member294;Unnamed#Member295;Unnamed#Member296;Unnamed#Member297",
+        "objects": "Unnamed#Member178;Unnamed#Member179;Unnamed#Member180;Unnamed#Member181;Unnamed#Member182;Unnamed#Member183;Unnamed#Member184;Unnamed#Member185;Unnamed#Member186;Unnamed#Member187;Unnamed#Member188;Unnamed#Member189;Unnamed#Member190;Unnamed#Member191;Unnamed#Member192;Unnamed#Member193;Unnamed#Member194;Unnamed#Member195;Unnamed#Member196;Unnamed#Member197;Unnamed#Member198;Unnamed#Member199;Unnamed#Member200;Unnamed#Member201;Unnamed#Member202;Unnamed#Member203;Unnamed#Member204;Unnamed#Member205;Unnamed#Member206;Unnamed#Member207;Unnamed#Member208;Unnamed#Member209;Unnamed#Member210;Unnamed#Member211;Unnamed#Member212;Unnamed#Member213;Unnamed#Member214;Unnamed#Member215;Unnamed#Member216;Unnamed#Member217;Unnamed#Member218;Unnamed#Member219;Unnamed#Member220;Unnamed#Member221;Unnamed#Member222;Unnamed#Member223;Unnamed#Member224;Unnamed#Member225;Unnamed#Member226;Unnamed#Member227;Unnamed#Member228;Unnamed#Member229;Unnamed#Member230;Unnamed#Member231;Unnamed#Member232;Unnamed#Member233;Unnamed#Member234;Unnamed#Member235;Unnamed#Member236;Unnamed#Member237;Unnamed#Member238;Unnamed#Member239;Unnamed#Member240;Unnamed#Member241;Unnamed#Member242;Unnamed#Member243;Unnamed#Member244;Unnamed#Member245;Unnamed#Member246;Unnamed#Member247;Unnamed#Member248;Unnamed#Member249;Unnamed#Member250;Unnamed#Member251;Unnamed#Member252;Unnamed#Member253;Unnamed#Member254;Unnamed#Member255;Unnamed#Member256;Unnamed#Member257;Unnamed#Member258;Unnamed#Member259;Unnamed#Member260;Unnamed#Member261;Unnamed#Member262;Unnamed#Member263;Unnamed#Member264;Unnamed#Member265;Unnamed#Member266;Unnamed#Member267;Unnamed#Member268;Unnamed#Member269;Unnamed#Member270;Unnamed#Member271;Unnamed#Member272;Unnamed#Member273",
         "deleteOnRemove": "1"
       }
     },
@@ -1787,6 +1624,22 @@
       ]
     },
     {
+      "id": "e107a795-8e47-45d3-95c5-2e5218699176",
+      "type": "custom.tw-position.6ae854",
+      "x": 1556,
+      "y": 278,
+      "inputs": [
+        {
+          "name": "List",
+          "data": {}
+        }
+      ],
+      "state": {
+        "inner": "{\u00224ac7bbb5-38f4-4692-b32e-22184d2b8b8e\u0022:{\u0022selected\u0022:\u00223\u0022},\u00227d20a831-cf55-4a0c-89ac-1714b613239b\u0022:{\u0022selected\u0022:\u00221\u0022},\u0022773241d9-c3de-495c-9c83-6bfee3fba638\u0022:{\u0022revision\u0022:\u00223\u0022}}",
+        "revision": "1"
+      }
+    },
+    {
       "id": "9d179560-9ed4-45c8-87f1-15ac9c652251",
       "type": "custom.podesttr\u00E4ger.d40f30",
       "x": 1313,
@@ -1814,90 +1667,194 @@
         }
       ],
       "state": {
-        "inner": "{\u00222bcbf014-b7fb-406b-9798-9acecdb39ac6\u0022:{\u0022min\u0022:\u00220\u0022,\u0022max\u0022:\u002216\u0022,\u0022decimals\u0022:\u00220\u0022,\u0022value\u0022:\u00227\u0022},\u002207caabf6-1811-45ef-b18f-4c70548226cc\u0022:{\u0022text\u0022:\u0022PODESTRAEGER\u0022,\u0022multiline\u0022:\u00220\u0022,\u0022w\u0022:\u002296\u0022,\u0022h\u0022:\u002228\u0022},\u002269905804-249a-4fc7-afd3-003ff2d3fe8f\u0022:{\u0022selected\u0022:\u00222\u0022},\u002215d89a6a-d93b-45f0-8bef-dd47c3bf013f\u0022:{\u0022selected\u0022:\u00220\u0022},\u00229ee7ef3b-c797-4b2f-b4fc-b6814ecd2b12\u0022:{\u0022selected\u0022:\u00223\u0022},\u0022c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc\u0022:{\u0022objects\u0022:\u0022Unnamed#Member300;Unnamed#Member301;Unnamed#Member302;Unnamed#Member303;Unnamed#Member304;Unnamed#Member305;Unnamed#Member306;Unnamed#Member307;Unnamed#Member308;Unnamed#Member309;Unnamed#Member310;Unnamed#Member311;Unnamed#Member312;Unnamed#Member313;Unnamed#Member314;Unnamed#Member315;Unnamed#Member316;Unnamed#Member317;Unnamed#Member318;Unnamed#Member319;Unnamed#Member320;Unnamed#Member321;Unnamed#Member322;Unnamed#Member323;Unnamed#Member324;Unnamed#Member325;Unnamed#Member326;Unnamed#Member327;Unnamed#Member328;Unnamed#Member329;Unnamed#Member330;Unnamed#Member331;Unnamed#Member332;Unnamed#Member333;Unnamed#Member334;Unnamed#Member335\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u002200000000-0000-0000-0007-000000000020\u0022:{\u0022text\u0022:\u0022UPE200\u0022,\u0022multiline\u0022:\u00220\u0022,\u0022w\u0022:\u0022164\u0022,\u0022h\u0022:\u002228\u0022}}",
-        "revision": "2"
+        "inner": "{\u00222bcbf014-b7fb-406b-9798-9acecdb39ac6\u0022:{\u0022min\u0022:\u00220\u0022,\u0022max\u0022:\u002216\u0022,\u0022decimals\u0022:\u00220\u0022,\u0022value\u0022:\u00227\u0022},\u002207caabf6-1811-45ef-b18f-4c70548226cc\u0022:{\u0022text\u0022:\u0022PODESTRAEGER\u0022,\u0022multiline\u0022:\u00220\u0022,\u0022w\u0022:\u002296\u0022,\u0022h\u0022:\u002228\u0022},\u002269905804-249a-4fc7-afd3-003ff2d3fe8f\u0022:{\u0022selected\u0022:\u00222\u0022},\u002215d89a6a-d93b-45f0-8bef-dd47c3bf013f\u0022:{\u0022selected\u0022:\u00220\u0022},\u00229ee7ef3b-c797-4b2f-b4fc-b6814ecd2b12\u0022:{\u0022selected\u0022:\u00223\u0022},\u0022c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc\u0022:{\u0022objects\u0022:\u0022Unnamed#Member008;Unnamed#Member009;Unnamed#Member010;Unnamed#Member011;Unnamed#Member012;Unnamed#Member013;Unnamed#Member014;Unnamed#Member015;Unnamed#Member016;Unnamed#Member017;Unnamed#Member018;Unnamed#Member019;Unnamed#Member020;Unnamed#Member021;Unnamed#Member022;Unnamed#Member023;Unnamed#Member024;Unnamed#Member025;Unnamed#Member026;Unnamed#Member027;Unnamed#Member028;Unnamed#Member029;Unnamed#Member030;Unnamed#Member031;Unnamed#Member032;Unnamed#Member033;Unnamed#Member034;Unnamed#Member035;Unnamed#Member036;Unnamed#Member037;Unnamed#Member038;Unnamed#Member039;Unnamed#Member040;Unnamed#Member041;Unnamed#Member042;Unnamed#Member043\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u002200000000-0000-0000-0007-000000000020\u0022:{\u0022text\u0022:\u0022UPE200\u0022,\u0022multiline\u0022:\u00220\u0022,\u0022w\u0022:\u0022164\u0022,\u0022h\u0022:\u002228\u0022}}",
+        "revision": "4"
       }
     },
     {
-      "id": "e107a795-8e47-45d3-95c5-2e5218699176",
-      "type": "custom.tw-position.6ae854",
-      "x": 1556,
-      "y": 278,
+      "id": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
+      "type": "script.csharp",
+      "x": 420,
+      "y": 300,
+      "label": "Treppenturm Geometrie",
       "inputs": [
         {
-          "name": "List",
-          "data": {}
+          "name": "Origin",
+          "data": {
+            "{0}": [
+              {
+                "t": "pt",
+                "v": "0;0;0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Height",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "9000"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Flights",
+          "data": {
+            "{0}": [
+              {
+                "t": "int",
+                "v": "6"
+              }
+            ]
+          }
+        },
+        {
+          "name": "FlightWidth",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "1000"
+              }
+            ]
+          }
+        },
+        {
+          "name": "FlightGap",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "200"
+              }
+            ]
+          }
+        },
+        {
+          "name": "LandingDepth",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "1200"
+              }
+            ]
+          }
+        },
+        {
+          "name": "TargetRise",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "190"
+              }
+            ]
+          }
+        },
+        {
+          "name": "StepRule",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "630"
+              }
+            ]
+          }
+        },
+        {
+          "name": "TreadThickness",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "30"
+              }
+            ]
+          }
+        },
+        {
+          "name": "HandrailHeight",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "1100"
+              }
+            ]
+          }
+        },
+        {
+          "name": "StairHandrailHeight",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "1000"
+              }
+            ]
+          }
+        },
+        {
+          "name": "PostSpacing",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "1500"
+              }
+            ]
+          }
+        },
+        {
+          "name": "BraceEvery",
+          "data": {
+            "{0}": [
+              {
+                "t": "int",
+                "v": "1"
+              }
+            ]
+          }
         }
       ],
       "state": {
-        "inner": "{\u00224ac7bbb5-38f4-4692-b32e-22184d2b8b8e\u0022:{\u0022selected\u0022:\u00223\u0022},\u00227d20a831-cf55-4a0c-89ac-1714b613239b\u0022:{\u0022selected\u0022:\u00221\u0022},\u0022773241d9-c3de-495c-9c83-6bfee3fba638\u0022:{\u0022revision\u0022:\u00223\u0022}}",
-        "revision": "1"
+        "code": "using System.Globalization;\r\n// Stair tower layout as editable C# script (same result as the \u0027Stair Tower Layout\u0027 node).\r\n// Inputs/outputs: see the port lists on the left. Geometry only \u2013 no structural design or code check.\r\nvar origin = Origin;\r\ndouble rot = Rotation * Math.PI / 180.0;\r\ndouble H = Height;\r\nint n = Math.Max(1, Flights);\r\ndouble b = FlightWidth, gap = Math.Max(0, FlightGap), lp = LandingDepth;\r\ndouble rTarget = TargetRise, rule = StepRule, tTread = TreadThickness;\r\ndouble hRail = HandrailHeight, hStairRail = StairHandrailHeight, postMax = Math.Max(300, PostSpacing);\r\nint braceEvery = Math.Max(1, BraceEvery);\r\nif (H \u003C= 0 || b \u003C= 0 || lp \u003C= 0 || rTarget \u003C= 0) { Error(\u0022Height, Flight Width, Landing Depth and Target Rise must be \u003E 0.\u0022); return; }\r\n\r\ndouble h = H / n;                                       // rise of one flight\r\nint steps = Math.Max(2, (int)Math.Round(h / rTarget));  // risers per flight\r\ndouble r = h / steps;\r\ndouble g = rule - 2 * r;\r\nif (g \u003C 150) g = 150;\r\ndouble run = (steps - 1) * g;                           // treads per flight = risers - 1 (landing is the last step)\r\ndouble L = 2 * lp \u002B run, W = 2 * b \u002B gap;\r\n\r\ndouble cos = Math.Cos(rot), sin = Math.Sin(rot);\r\nPoint3 P(double x, double y, double z) =\u003E new Point3(origin.X \u002B x * cos - y * sin, origin.Y \u002B x * sin \u002B y * cos, origin.Z \u002B z);\r\n\r\n// ---- columns: corners \u002B landing edges on both long sides\r\nvar xs = new[] { 0.0, lp, L - lp, L }.Distinct().ToList();\r\nvar colBase = new List\u003CPoint3\u003E();\r\nforeach (var x in xs) { colBase.Add(P(x, 0, 0)); colBase.Add(P(x, W, 0)); }\r\n\r\n// ---- landings: after flight i at z=(i\u002B1)h; even i -\u003E far end (x L-lp..L), odd i -\u003E near end (x 0..lp)\r\nvar beams = new Lines();\r\nvar outlines = new DataTree();\r\nvar nearLevels = new List\u003Cdouble\u003E { 0 }; var farLevels = new List\u003Cdouble\u003E { 0 };\r\nfor (int i = 0; i \u003C n; i\u002B\u002B)\r\n{\r\n    double z = (i \u002B 1) * h;\r\n    bool far = i % 2 == 0;\r\n    double x0 = far ? L - lp : 0, x1 = far ? L : lp;\r\n    (far ? farLevels : nearLevels).Add(z);\r\n    beams.Add(P(x0, 0, z), P(x1, 0, z));\r\n    beams.Add(P(x0, W, z), P(x1, W, z));\r\n    beams.Add(P(x0, 0, z), P(x0, W, z));\r\n    beams.Add(P(x1, 0, z), P(x1, W, z));\r\n    outlines.AddRange(new object[] { P(x0, 0, z), P(x1, 0, z), P(x1, W, z), P(x0, W, z) }, new DataPath(i));\r\n}\r\n// the other end also needs a ring at the top so the columns are tied together\r\nif (!nearLevels.Contains(H)) { beams.Add(P(0, 0, H), P(lp, 0, H)); beams.Add(P(0, W, H), P(lp, W, H)); beams.Add(P(0, 0, H), P(0, W, H)); beams.Add(P(lp, 0, H), P(lp, W, H)); nearLevels.Add(H); }\r\nif (!farLevels.Contains(H)) { beams.Add(P(L - lp, 0, H), P(L, 0, H)); beams.Add(P(L - lp, W, H), P(L, W, H)); beams.Add(P(L - lp, 0, H), P(L - lp, W, H)); beams.Add(P(L, 0, H), P(L, W, H)); farLevels.Add(H); }\r\n\r\n// ---- flights: stringers, treads, stair handrails\r\nvar stringers = new Lines(); var treads = new DataTree(); int tIndex = 0; var rails = new Lines(); var knees = new Lines();\r\nvar posts = new List\u003CPoint3\u003E(); var postH = new List\u003Cdouble\u003E();\r\nvoid Post(double x, double y, double z, double ht) { posts.Add(P(x, y, z)); postH.Add(ht); }\r\nfor (int i = 0; i \u003C n; i\u002B\u002B)\r\n{\r\n    double z0 = i * h, z1 = (i \u002B 1) * h;\r\n    bool up = i % 2 == 0;                                    // even: \u002BX on side y 0..b; odd: -X on side W-b..W\r\n    double xa = up ? lp : L - lp, dir = up ? 1 : -1;\r\n    double ya = up ? 0 : W - b, yb = up ? b : W;\r\n    double xEnd = xa \u002B dir * run;\r\n    // nosing line slope r/g; extended down to the lower level it starts one going before the first nosing\r\n    double xs0 = xa - dir * g, len = run \u002B g;\r\n    foreach (var y in new[] { ya, yb })\r\n    {\r\n        stringers.Add(P(xs0, y, z0), P(xEnd, y, z1));\r\n        rails.Add(P(xs0, y, z0 \u002B hStairRail), P(xEnd, y, z1 \u002B hStairRail));\r\n        knees.Add(P(xs0, y, z0 \u002B hStairRail / 2), P(xEnd, y, z1 \u002B hStairRail / 2));\r\n        int k = Math.Max(1, (int)Math.Ceiling(len / postMax));\r\n        for (int p = 0; p \u003C= k; p\u002B\u002B)\r\n        {\r\n            double f = (double)p / k;\r\n            Post(xs0 \u002B dir * len * f, y, z0 \u002B (z1 - z0) * f, hStairRail);\r\n        }\r\n    }\r\n    for (int j = 1; j \u003C steps; j\u002B\u002B)\r\n    {\r\n        double xf = xa \u002B dir * (j - 1) * g, xr = xa \u002B dir * j * g, z = z0 \u002B j * r;\r\n        treads.AddRange(new object[] { P(xf, ya, z), P(xr, ya, z), P(xr, yb, z), P(xf, yb, z) }, new DataPath(tIndex\u002B\u002B));\r\n    }\r\n}\r\n\r\n// ---- landing railings: outer edges (end face \u002B both long sides of the landing)\r\nvoid LandingRail(double x0, double x1, double y0, double y1, double z)\r\n{\r\n    rails.Add(P(x0, y0, z \u002B hRail), P(x1, y1, z \u002B hRail));\r\n    knees.Add(P(x0, y0, z \u002B hRail / 2), P(x1, y1, z \u002B hRail / 2));\r\n    double len = Math.Sqrt((x1 - x0) * (x1 - x0) \u002B (y1 - y0) * (y1 - y0));\r\n    int k = Math.Max(1, (int)Math.Ceiling(len / postMax));\r\n    for (int p = 0; p \u003C= k; p\u002B\u002B) { double f = (double)p / k; Post(x0 \u002B (x1 - x0) * f, y0 \u002B (y1 - y0) * f, z, hRail); }\r\n}\r\nfor (int i = 0; i \u003C n; i\u002B\u002B)\r\n{\r\n    double z = (i \u002B 1) * h;\r\n    bool far = i % 2 == 0;\r\n    double xe = far ? L : 0, xi = far ? L - lp : lp;\r\n    LandingRail(xi, xe, 0, 0, z);\r\n    LandingRail(xe, xe, 0, W, z);\r\n    LandingRail(xe, xi, W, W, z);\r\n}\r\n// remove duplicate posts (corners)\r\nvar keep = new List\u003Cint\u003E();\r\nfor (int i = 0; i \u003C posts.Count; i\u002B\u002B)\r\n    if (!keep.Any(k =\u003E posts[k].DistanceTo(posts[i]) \u003C 1)) keep.Add(i);\r\nvar postsU = keep.Select(i =\u003E posts[i]).ToList(); var postHU = keep.Select(i =\u003E postH[i]).ToList();\r\n\r\n// ---- vertical X-bracing: end faces (full width) and end bays of the long faces\r\nvar braces = new Lines();\r\nvoid Brace(Func\u003Cdouble, double, double, Point3\u003E face, double u0, double u1, IList\u003Cdouble\u003E levels)\r\n{\r\n    var lv = levels.Distinct().OrderBy(z =\u003E z).ToList();\r\n    var sel = new List\u003Cdouble\u003E();\r\n    for (int i = 0; i \u003C lv.Count; i\u002B\u002B) if (i % braceEvery == 0 || i == lv.Count - 1) sel.Add(lv[i]);\r\n    for (int i = 0; i \u002B 1 \u003C sel.Count; i\u002B\u002B)\r\n    {\r\n        braces.Add(face(u0, 0, sel[i]), face(u1, 0, sel[i \u002B 1]));\r\n        braces.Add(face(u1, 0, sel[i]), face(u0, 0, sel[i \u002B 1]));\r\n    }\r\n}\r\nBrace((u, _, z) =\u003E P(0, u, z), 0, W, nearLevels);\r\nBrace((u, _, z) =\u003E P(L, u, z), 0, W, farLevels);\r\nBrace((u, _, z) =\u003E P(u, 0, z), 0, lp, nearLevels);\r\nBrace((u, _, z) =\u003E P(u, W, z), 0, lp, nearLevels);\r\nBrace((u, _, z) =\u003E P(u, 0, z), L - lp, L, farLevels);\r\nBrace((u, _, z) =\u003E P(u, W, z), L - lp, L, farLevels);\r\n\r\nColumnBase = (colBase);\r\nColumnHeight = (H);\r\nBeamStart = (beams.S); BeamEnd = (beams.E);\r\nStringerStart = (stringers.S); StringerEnd = (stringers.E);\r\nTreadOutline = (treads);\r\nTreadProfile = (string.Format(CultureInfo.InvariantCulture, \u0022PL{0:0}\u0022, tTread));\r\nBraceStart = (braces.S); BraceEnd = (braces.E);\r\nHandrailStart = (rails.S); HandrailEnd = (rails.E);\r\nKneeRailStart = (knees.S); KneeRailEnd = (knees.E);\r\nPostBase = (postsU); PostHeight = (postHU);\r\nLandingOutline = (outlines);\r\n\r\ndouble angle = Math.Atan2(r, g) * 180 / Math.PI;\r\nvar rep = string.Format(CultureInfo.InvariantCulture,\r\n    \u0022Tower {0:0} x {1:0} mm, height {2:0} mm, {3} flights\\n\u0022 \u002B\r\n    \u0022Per flight: rise {4:0} mm, {5} risers of {6:0.0} mm, going {7:0} mm, run {8:0} mm\\n\u0022 \u002B\r\n    \u0022Pitch {9:0.0}\u00B0, 2r\u002Bg = {10:0} mm\\n\u0022 \u002B\r\n    \u0022Columns {11}, landing beams {12}, stringers {13}, treads {14}, braces {15}, posts {16}\u0022,\r\n    L, W, H, n, h, steps, r, g, run, angle, 2 * r \u002B g,\r\n    colBase.Count, beams.S.Count, stringers.S.Count, tIndex, braces.S.Count, postsU.Count);\r\nvar hints = new List\u003Cstring\u003E();\r\nif (angle \u003C 30 || angle \u003E 38) hints.Add($\u0022pitch {angle:0.0}\u00B0 is outside the usual 30\u201338\u00B0 for industrial stairs\u0022);\r\nif (r \u003E 250) hints.Add(\u0022rise \u003E 250 mm\u0022);\r\nif (b \u003C 800) hints.Add(\u0022flight width \u003C 800 mm\u0022);\r\nif (lp \u003C b) hints.Add(\u0022landing depth is smaller than the flight width\u0022);\r\nif (h \u003E 4000) hints.Add(\u0022flight rise \u003E 4 m \u2013 an intermediate landing is usually required\u0022);\r\nif (hints.Count \u003E 0) { rep \u002B= \u0022\\nCheck: \u0022 \u002B string.Join(\u0022; \u0022, hints); Warn(\u0022Check: \u0022 \u002B string.Join(\u0022; \u0022, hints)); }\r\nReport = (rep);\r\n\r\n\r\n// ---- members ----\r\nprivate sealed class Lines\r\n{\r\n    public readonly List\u003CPoint3\u003E S = new List\u003CPoint3\u003E(), E = new List\u003CPoint3\u003E();\r\n    public void Add(Point3 a, Point3 b) { S.Add(a); E.Add(b); }\r\n}\r\n",
+        "inputs": "[{\u0022name\u0022:\u0022Origin\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022Rotation\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022Height\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022Flights\u0022,\u0022type\u0022:\u0022int\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022FlightWidth\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022FlightGap\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022LandingDepth\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022TargetRise\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022StepRule\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022TreadThickness\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022HandrailHeight\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022StairHandrailHeight\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022PostSpacing\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022BraceEvery\u0022,\u0022type\u0022:\u0022int\u0022,\u0022access\u0022:\u0022Item\u0022}]",
+        "outputs": "[{\u0022name\u0022:\u0022ColumnBase\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022ColumnHeight\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022BeamStart\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022BeamEnd\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022StringerStart\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022StringerEnd\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022TreadOutline\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022TreadProfile\u0022,\u0022type\u0022:\u0022string\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022BraceStart\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022BraceEnd\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022HandrailStart\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022HandrailEnd\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022KneeRailStart\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022KneeRailEnd\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022PostBase\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022PostHeight\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022LandingOutline\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022Report\u0022,\u0022type\u0022:\u0022string\u0022,\u0022access\u0022:\u0022Item\u0022}]"
       }
     }
   ],
   "wires": [
     {
-      "from": "00000000-0000-0000-0007-000000000007",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000009",
-      "input": 1
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000001",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000009",
-      "input": 2
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000002",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000009",
-      "input": 3
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000003",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000009",
-      "input": 4
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000004",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000009",
-      "input": 5
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000005",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000009",
-      "input": 6
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000006",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000009",
-      "input": 7
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000008",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000009",
-      "input": 12
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 17,
       "to": "00000000-0000-0000-0007-000000000010",
       "input": 0
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 0,
       "to": "00000000-0000-0000-0007-000000000017",
       "input": 0
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 1,
       "to": "00000000-0000-0000-0007-000000000017",
       "input": 1
@@ -1927,13 +1884,13 @@
       "input": 15
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 4,
       "to": "00000000-0000-0000-0007-000000000021",
       "input": 0
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 5,
       "to": "00000000-0000-0000-0007-000000000021",
       "input": 1
@@ -1969,13 +1926,13 @@
       "input": 15
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 8,
       "to": "00000000-0000-0000-0007-000000000023",
       "input": 0
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 9,
       "to": "00000000-0000-0000-0007-000000000023",
       "input": 1
@@ -2005,13 +1962,13 @@
       "input": 15
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 6,
       "to": "00000000-0000-0000-0007-000000000025",
       "input": 0
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 7,
       "to": "00000000-0000-0000-0007-000000000025",
       "input": 2
@@ -2035,13 +1992,13 @@
       "input": 11
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 16,
       "to": "00000000-0000-0000-0007-000000000026",
       "input": 0
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 7,
       "to": "00000000-0000-0000-0007-000000000026",
       "input": 2
@@ -2065,13 +2022,13 @@
       "input": 11
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 10,
       "to": "00000000-0000-0000-0007-000000000027",
       "input": 0
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 11,
       "to": "00000000-0000-0000-0007-000000000027",
       "input": 1
@@ -2101,13 +2058,13 @@
       "input": 15
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 12,
       "to": "00000000-0000-0000-0007-000000000029",
       "input": 0
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 13,
       "to": "00000000-0000-0000-0007-000000000029",
       "input": 1
@@ -2137,13 +2094,13 @@
       "input": 15
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 14,
       "to": "00000000-0000-0000-0007-000000000031",
       "input": 0
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 15,
       "to": "00000000-0000-0000-0007-000000000031",
       "input": 1
@@ -2245,13 +2202,19 @@
       "input": 2
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
+      "output": 4,
+      "to": "e107a795-8e47-45d3-95c5-2e5218699176",
+      "input": 0
+    },
+    {
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 2,
       "to": "9d179560-9ed4-45c8-87f1-15ac9c652251",
       "input": 0
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 3,
       "to": "9d179560-9ed4-45c8-87f1-15ac9c652251",
       "input": 1
@@ -2275,477 +2238,55 @@
       "input": 4
     },
     {
-      "from": "00000000-0000-0000-0007-000000000009",
-      "output": 4,
-      "to": "e107a795-8e47-45d3-95c5-2e5218699176",
-      "input": 0
+      "from": "00000000-0000-0000-0007-000000000007",
+      "output": 0,
+      "to": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
+      "input": 1
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000001",
+      "output": 0,
+      "to": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
+      "input": 2
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000002",
+      "output": 0,
+      "to": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
+      "input": 3
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000003",
+      "output": 0,
+      "to": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
+      "input": 4
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000004",
+      "output": 0,
+      "to": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
+      "input": 5
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000005",
+      "output": 0,
+      "to": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
+      "input": 6
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000006",
+      "output": 0,
+      "to": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
+      "input": 7
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000008",
+      "output": 0,
+      "to": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
+      "input": 12
     }
   ],
   "components": [
-    {
-      "format": "nodus-component",
-      "id": "custom.podesttr\u00E4ger.d40f30",
-      "name": "Podesttr\u00E4ger",
-      "category": "Custom",
-      "subcategory": "",
-      "description": "",
-      "keywords": "",
-      "symbol": "",
-      "revision": 2,
-      "kind": "component",
-      "graph": {
-        "format": "nodus-graph",
-        "version": 1,
-        "meta": {
-          "description": "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). Geometrie ueber Slider, Profile/Material als Text. \u0027In Tekla erzeugen\u0027 einschalten, um die Teile anzulegen; Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. Nur Geometrie: ersetzt weder Statik noch Normpruefung (EN 1090-2, EN ISO 14122-3); Anschluesse, Schweissnaehte und Fussplatten sind nicht enthalten."
-        },
-        "nodes": [
-          {
-            "id": "c664cc44-f57c-431c-90db-562415e527e5",
-            "type": "freecad.part.attributes",
-            "x": 348,
-            "y": 1033,
-            "inputs": [
-              {
-                "name": "Name",
-                "data": {}
-              },
-              {
-                "name": "Profile",
-                "data": {}
-              },
-              {
-                "name": "Material",
-                "data": {}
-              },
-              {
-                "name": "Finish",
-                "data": {}
-              },
-              {
-                "name": "Class",
-                "data": {
-                  "{0}": [
-                    {
-                      "t": "str",
-                      "v": "8"
-                    }
-                  ]
-                }
-              },
-              {
-                "name": "Phase",
-                "data": {
-                  "{0}": [
-                    {
-                      "t": "int",
-                      "v": "0"
-                    }
-                  ]
-                }
-              },
-              {
-                "name": "User Attributes",
-                "data": {}
-              }
-            ]
-          },
-          {
-            "id": "2bcbf014-b7fb-406b-9798-9acecdb39ac6",
-            "type": "core.input.slider",
-            "x": -16,
-            "y": 1358,
-            "inputs": [],
-            "state": {
-              "min": "0",
-              "max": "16",
-              "decimals": "0",
-              "value": "7"
-            }
-          },
-          {
-            "id": "07caabf6-1811-45ef-b18f-4c70548226cc",
-            "type": "core.input.textbox",
-            "x": -16,
-            "y": 1021,
-            "label": "Name Podesttr\u00E4ger",
-            "inputs": [
-              {
-                "name": "Input",
-                "data": {}
-              }
-            ],
-            "state": {
-              "text": "PODESTRAEGER",
-              "multiline": "0",
-              "w": "96",
-              "h": "28"
-            }
-          },
-          {
-            "id": "28a3c024-0410-494e-b8a5-92cd4d730576",
-            "type": "freecad.part.positionsettings",
-            "x": 348,
-            "y": 719,
-            "inputs": [
-              {
-                "name": "Plane",
-                "data": {
-                  "{0}": [
-                    {
-                      "t": "str",
-                      "v": "MIDDLE"
-                    }
-                  ]
-                }
-              },
-              {
-                "name": "Plane Offset",
-                "data": {
-                  "{0}": [
-                    {
-                      "t": "num",
-                      "v": "0"
-                    }
-                  ]
-                }
-              },
-              {
-                "name": "Rotation",
-                "data": {
-                  "{0}": [
-                    {
-                      "t": "str",
-                      "v": "TOP"
-                    }
-                  ]
-                }
-              },
-              {
-                "name": "Rotation Offset",
-                "data": {
-                  "{0}": [
-                    {
-                      "t": "num",
-                      "v": "0"
-                    }
-                  ]
-                }
-              },
-              {
-                "name": "Depth",
-                "data": {
-                  "{0}": [
-                    {
-                      "t": "str",
-                      "v": "MIDDLE"
-                    }
-                  ]
-                }
-              },
-              {
-                "name": "Depth Offset",
-                "data": {
-                  "{0}": [
-                    {
-                      "t": "num",
-                      "v": "0"
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "id": "69905804-249a-4fc7-afd3-003ff2d3fe8f",
-            "type": "freecad.preset.depth",
-            "x": -14,
-            "y": 860,
-            "inputs": [],
-            "state": {
-              "selected": "2"
-            }
-          },
-          {
-            "id": "15d89a6a-d93b-45f0-8bef-dd47c3bf013f",
-            "type": "freecad.preset.plane",
-            "x": -16,
-            "y": 582,
-            "inputs": [],
-            "state": {
-              "selected": "0"
-            }
-          },
-          {
-            "id": "9ee7ef3b-c797-4b2f-b4fc-b6814ecd2b12",
-            "type": "freecad.preset.rotation",
-            "x": -16,
-            "y": 719,
-            "inputs": [],
-            "state": {
-              "selected": "3"
-            }
-          },
-          {
-            "id": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
-            "type": "freecad.bim.beamfromline",
-            "x": 812,
-            "y": 505,
-            "inputs": [
-              {
-                "name": "Line",
-                "data": {}
-              },
-              {
-                "name": "Profile",
-                "data": {}
-              },
-              {
-                "name": "Attributes",
-                "data": {}
-              },
-              {
-                "name": "Position",
-                "data": {}
-              },
-              {
-                "name": "Run",
-                "data": {
-                  "{0}": [
-                    {
-                      "t": "bool",
-                      "v": "1"
-                    }
-                  ]
-                }
-              }
-            ],
-            "state": {
-              "deleteOnRemove": "1"
-            }
-          },
-          {
-            "id": "00000000-0000-0000-0007-000000000020",
-            "type": "core.input.textbox",
-            "x": 258,
-            "y": 380,
-            "label": "Profil Podesttr\u00E4ger",
-            "inputs": [
-              {
-                "name": "Input",
-                "data": {}
-              }
-            ],
-            "state": {
-              "text": "UPE200",
-              "multiline": "0",
-              "w": "164",
-              "h": "28"
-            }
-          },
-          {
-            "id": "01fd9c06-ac89-4ab5-b308-1fa5719f7903",
-            "type": "std.geo.line",
-            "x": 467,
-            "y": 168,
-            "inputs": [
-              {
-                "name": "Start",
-                "data": {
-                  "{0}": [
-                    {
-                      "t": "pt",
-                      "v": "0;0;0"
-                    }
-                  ]
-                }
-              },
-              {
-                "name": "End",
-                "data": {
-                  "{0}": [
-                    {
-                      "t": "pt",
-                      "v": "1000;0;0"
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
-            "id": "a6dad11c-daea-4bda-80eb-5c401456de60",
-            "type": "core.component.input",
-            "x": 166,
-            "y": 123,
-            "label": "Start",
-            "inputs": [
-              {
-                "name": "Default",
-                "data": {}
-              }
-            ]
-          },
-          {
-            "id": "eb217b24-f2fd-43a0-bf9f-68e853f05ed7",
-            "type": "core.component.input",
-            "x": 166,
-            "y": 232,
-            "label": "End",
-            "inputs": [
-              {
-                "name": "Default",
-                "data": {}
-              }
-            ]
-          },
-          {
-            "id": "28145229-1a02-4127-bb6b-8a369a787b73",
-            "type": "core.component.input",
-            "x": 312,
-            "y": 505,
-            "label": "Run",
-            "inputs": [
-              {
-                "name": "Default",
-                "data": {}
-              }
-            ]
-          },
-          {
-            "id": "bfba2aee-2c00-4512-b3c7-666ae6df03c6",
-            "type": "core.component.input",
-            "x": -16,
-            "y": 1131,
-            "label": "Material",
-            "inputs": [
-              {
-                "name": "Default",
-                "data": {}
-              }
-            ]
-          },
-          {
-            "id": "eddb2c27-503e-4492-9948-5552511da644",
-            "type": "core.component.input",
-            "x": -16,
-            "y": 1242,
-            "label": "Finish",
-            "inputs": [
-              {
-                "name": "Default",
-                "data": {}
-              }
-            ]
-          },
-          {
-            "id": "e7e7bc6d-70c7-40e0-8206-1c95e28fdee6",
-            "type": "core.component.output",
-            "x": 1150,
-            "y": 555,
-            "label": "Beam",
-            "inputs": [
-              {
-                "name": "Data",
-                "data": {}
-              }
-            ]
-          }
-        ],
-        "wires": [
-          {
-            "from": "07caabf6-1811-45ef-b18f-4c70548226cc",
-            "output": 0,
-            "to": "c664cc44-f57c-431c-90db-562415e527e5",
-            "input": 0
-          },
-          {
-            "from": "bfba2aee-2c00-4512-b3c7-666ae6df03c6",
-            "output": 0,
-            "to": "c664cc44-f57c-431c-90db-562415e527e5",
-            "input": 2
-          },
-          {
-            "from": "eddb2c27-503e-4492-9948-5552511da644",
-            "output": 0,
-            "to": "c664cc44-f57c-431c-90db-562415e527e5",
-            "input": 3
-          },
-          {
-            "from": "2bcbf014-b7fb-406b-9798-9acecdb39ac6",
-            "output": 0,
-            "to": "c664cc44-f57c-431c-90db-562415e527e5",
-            "input": 4
-          },
-          {
-            "from": "15d89a6a-d93b-45f0-8bef-dd47c3bf013f",
-            "output": 0,
-            "to": "28a3c024-0410-494e-b8a5-92cd4d730576",
-            "input": 0
-          },
-          {
-            "from": "9ee7ef3b-c797-4b2f-b4fc-b6814ecd2b12",
-            "output": 0,
-            "to": "28a3c024-0410-494e-b8a5-92cd4d730576",
-            "input": 2
-          },
-          {
-            "from": "69905804-249a-4fc7-afd3-003ff2d3fe8f",
-            "output": 0,
-            "to": "28a3c024-0410-494e-b8a5-92cd4d730576",
-            "input": 4
-          },
-          {
-            "from": "01fd9c06-ac89-4ab5-b308-1fa5719f7903",
-            "output": 0,
-            "to": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
-            "input": 0
-          },
-          {
-            "from": "00000000-0000-0000-0007-000000000020",
-            "output": 0,
-            "to": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
-            "input": 1
-          },
-          {
-            "from": "c664cc44-f57c-431c-90db-562415e527e5",
-            "output": 0,
-            "to": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
-            "input": 2
-          },
-          {
-            "from": "28a3c024-0410-494e-b8a5-92cd4d730576",
-            "output": 0,
-            "to": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
-            "input": 3
-          },
-          {
-            "from": "28145229-1a02-4127-bb6b-8a369a787b73",
-            "output": 0,
-            "to": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
-            "input": 4
-          },
-          {
-            "from": "a6dad11c-daea-4bda-80eb-5c401456de60",
-            "output": 0,
-            "to": "01fd9c06-ac89-4ab5-b308-1fa5719f7903",
-            "input": 0
-          },
-          {
-            "from": "eb217b24-f2fd-43a0-bf9f-68e853f05ed7",
-            "output": 0,
-            "to": "01fd9c06-ac89-4ab5-b308-1fa5719f7903",
-            "input": 1
-          },
-          {
-            "from": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
-            "output": 0,
-            "to": "e7e7bc6d-70c7-40e0-8206-1c95e28fdee6",
-            "input": 0
-          }
-        ]
-      }
-    },
     {
       "format": "nodus-component",
       "id": "custom.tw-position.6ae854",
@@ -3191,6 +2732,471 @@
             "from": "1815e79d-1120-4de2-b29e-c87c40f937b8",
             "output": 0,
             "to": "2a7f8a02-39cd-41e2-94f0-4d637b181bcd",
+            "input": 0
+          }
+        ]
+      }
+    },
+    {
+      "format": "nodus-component",
+      "id": "custom.podesttr\u00E4ger.d40f30",
+      "name": "Podesttr\u00E4ger",
+      "category": "Custom",
+      "subcategory": "",
+      "description": "",
+      "keywords": "",
+      "symbol": "",
+      "revision": 4,
+      "kind": "component",
+      "graph": {
+        "format": "nodus-graph",
+        "version": 1,
+        "meta": {
+          "description": "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). Geometrie ueber Slider, Profile/Material als Text. \u0027In Tekla erzeugen\u0027 einschalten, um die Teile anzulegen; Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. Nur Geometrie: ersetzt weder Statik noch Normpruefung (EN 1090-2, EN ISO 14122-3); Anschluesse, Schweissnaehte und Fussplatten sind nicht enthalten."
+        },
+        "nodes": [
+          {
+            "id": "c664cc44-f57c-431c-90db-562415e527e5",
+            "type": "freecad.part.attributes",
+            "x": 348,
+            "y": 1033,
+            "inputs": [
+              {
+                "name": "Name",
+                "data": {}
+              },
+              {
+                "name": "Profile",
+                "data": {}
+              },
+              {
+                "name": "Material",
+                "data": {}
+              },
+              {
+                "name": "Finish",
+                "data": {}
+              },
+              {
+                "name": "Class",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "str",
+                      "v": "8"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "Phase",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "int",
+                      "v": "0"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "User Attributes",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "2bcbf014-b7fb-406b-9798-9acecdb39ac6",
+            "type": "core.input.slider",
+            "x": -16,
+            "y": 1358,
+            "inputs": [],
+            "state": {
+              "min": "0",
+              "max": "16",
+              "decimals": "0",
+              "value": "7"
+            }
+          },
+          {
+            "id": "07caabf6-1811-45ef-b18f-4c70548226cc",
+            "type": "core.input.textbox",
+            "x": -16,
+            "y": 1021,
+            "label": "Name Podesttr\u00E4ger",
+            "inputs": [
+              {
+                "name": "Input",
+                "data": {}
+              }
+            ],
+            "state": {
+              "text": "PODESTRAEGER",
+              "multiline": "0",
+              "w": "96",
+              "h": "28"
+            }
+          },
+          {
+            "id": "28a3c024-0410-494e-b8a5-92cd4d730576",
+            "type": "freecad.part.positionsettings",
+            "x": 348,
+            "y": 719,
+            "inputs": [
+              {
+                "name": "Plane",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "str",
+                      "v": "MIDDLE"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "Plane Offset",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "num",
+                      "v": "0"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "Rotation",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "str",
+                      "v": "TOP"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "Rotation Offset",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "num",
+                      "v": "0"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "Depth",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "str",
+                      "v": "MIDDLE"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "Depth Offset",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "num",
+                      "v": "0"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "69905804-249a-4fc7-afd3-003ff2d3fe8f",
+            "type": "freecad.preset.depth",
+            "x": -14,
+            "y": 860,
+            "inputs": [],
+            "state": {
+              "selected": "2"
+            }
+          },
+          {
+            "id": "15d89a6a-d93b-45f0-8bef-dd47c3bf013f",
+            "type": "freecad.preset.plane",
+            "x": -16,
+            "y": 582,
+            "inputs": [],
+            "state": {
+              "selected": "0"
+            }
+          },
+          {
+            "id": "9ee7ef3b-c797-4b2f-b4fc-b6814ecd2b12",
+            "type": "freecad.preset.rotation",
+            "x": -16,
+            "y": 719,
+            "inputs": [],
+            "state": {
+              "selected": "3"
+            }
+          },
+          {
+            "id": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
+            "type": "freecad.bim.beamfromline",
+            "x": 812,
+            "y": 505,
+            "label": "Podesttraeger",
+            "inputs": [
+              {
+                "name": "Line",
+                "data": {}
+              },
+              {
+                "name": "Profile",
+                "data": {}
+              },
+              {
+                "name": "Attributes",
+                "data": {}
+              },
+              {
+                "name": "Position",
+                "data": {}
+              },
+              {
+                "name": "Run",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "bool",
+                      "v": "1"
+                    }
+                  ]
+                }
+              }
+            ],
+            "state": {
+              "deleteOnRemove": "1"
+            }
+          },
+          {
+            "id": "00000000-0000-0000-0007-000000000020",
+            "type": "core.input.textbox",
+            "x": 258,
+            "y": 380,
+            "label": "Profil Podesttr\u00E4ger",
+            "inputs": [
+              {
+                "name": "Input",
+                "data": {}
+              }
+            ],
+            "state": {
+              "text": "UPE200",
+              "multiline": "0",
+              "w": "164",
+              "h": "28"
+            }
+          },
+          {
+            "id": "01fd9c06-ac89-4ab5-b308-1fa5719f7903",
+            "type": "std.geo.line",
+            "x": 467,
+            "y": 168,
+            "inputs": [
+              {
+                "name": "Start",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "pt",
+                      "v": "0;0;0"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "End",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "pt",
+                      "v": "1000;0;0"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "a6dad11c-daea-4bda-80eb-5c401456de60",
+            "type": "core.component.input",
+            "x": 166,
+            "y": 123,
+            "label": "Start",
+            "inputs": [
+              {
+                "name": "Default",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "eb217b24-f2fd-43a0-bf9f-68e853f05ed7",
+            "type": "core.component.input",
+            "x": 166,
+            "y": 232,
+            "label": "End",
+            "inputs": [
+              {
+                "name": "Default",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "28145229-1a02-4127-bb6b-8a369a787b73",
+            "type": "core.component.input",
+            "x": 312,
+            "y": 505,
+            "label": "Run",
+            "inputs": [
+              {
+                "name": "Default",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "bfba2aee-2c00-4512-b3c7-666ae6df03c6",
+            "type": "core.component.input",
+            "x": -16,
+            "y": 1131,
+            "label": "Material",
+            "inputs": [
+              {
+                "name": "Default",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "eddb2c27-503e-4492-9948-5552511da644",
+            "type": "core.component.input",
+            "x": -16,
+            "y": 1242,
+            "label": "Finish",
+            "inputs": [
+              {
+                "name": "Default",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "e7e7bc6d-70c7-40e0-8206-1c95e28fdee6",
+            "type": "core.component.output",
+            "x": 1150,
+            "y": 555,
+            "label": "Beam",
+            "inputs": [
+              {
+                "name": "Data",
+                "data": {}
+              }
+            ]
+          }
+        ],
+        "wires": [
+          {
+            "from": "07caabf6-1811-45ef-b18f-4c70548226cc",
+            "output": 0,
+            "to": "c664cc44-f57c-431c-90db-562415e527e5",
+            "input": 0
+          },
+          {
+            "from": "bfba2aee-2c00-4512-b3c7-666ae6df03c6",
+            "output": 0,
+            "to": "c664cc44-f57c-431c-90db-562415e527e5",
+            "input": 2
+          },
+          {
+            "from": "eddb2c27-503e-4492-9948-5552511da644",
+            "output": 0,
+            "to": "c664cc44-f57c-431c-90db-562415e527e5",
+            "input": 3
+          },
+          {
+            "from": "2bcbf014-b7fb-406b-9798-9acecdb39ac6",
+            "output": 0,
+            "to": "c664cc44-f57c-431c-90db-562415e527e5",
+            "input": 4
+          },
+          {
+            "from": "15d89a6a-d93b-45f0-8bef-dd47c3bf013f",
+            "output": 0,
+            "to": "28a3c024-0410-494e-b8a5-92cd4d730576",
+            "input": 0
+          },
+          {
+            "from": "9ee7ef3b-c797-4b2f-b4fc-b6814ecd2b12",
+            "output": 0,
+            "to": "28a3c024-0410-494e-b8a5-92cd4d730576",
+            "input": 2
+          },
+          {
+            "from": "69905804-249a-4fc7-afd3-003ff2d3fe8f",
+            "output": 0,
+            "to": "28a3c024-0410-494e-b8a5-92cd4d730576",
+            "input": 4
+          },
+          {
+            "from": "01fd9c06-ac89-4ab5-b308-1fa5719f7903",
+            "output": 0,
+            "to": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
+            "input": 0
+          },
+          {
+            "from": "00000000-0000-0000-0007-000000000020",
+            "output": 0,
+            "to": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
+            "input": 1
+          },
+          {
+            "from": "c664cc44-f57c-431c-90db-562415e527e5",
+            "output": 0,
+            "to": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
+            "input": 2
+          },
+          {
+            "from": "28a3c024-0410-494e-b8a5-92cd4d730576",
+            "output": 0,
+            "to": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
+            "input": 3
+          },
+          {
+            "from": "28145229-1a02-4127-bb6b-8a369a787b73",
+            "output": 0,
+            "to": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
+            "input": 4
+          },
+          {
+            "from": "a6dad11c-daea-4bda-80eb-5c401456de60",
+            "output": 0,
+            "to": "01fd9c06-ac89-4ab5-b308-1fa5719f7903",
+            "input": 0
+          },
+          {
+            "from": "eb217b24-f2fd-43a0-bf9f-68e853f05ed7",
+            "output": 0,
+            "to": "01fd9c06-ac89-4ab5-b308-1fa5719f7903",
+            "input": 1
+          },
+          {
+            "from": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
+            "output": 0,
+            "to": "e7e7bc6d-70c7-40e0-8206-1c95e28fdee6",
             "input": 0
           }
         ]
