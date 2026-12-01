@@ -662,19 +662,64 @@ namespace Nodus.Bridge
             AddInput<TObj>("Object", "O", "Object");
             AddInput<string>("Property", "P", "Property name", Access.Item, DefaultProperty);
             AddInput<object>("Value", "V", "New value");
-            AddInput<bool>("Create", "C", "Add the property if it does not exist", Access.Item, false, optional: true);
+            AddInput<bool>("Create", "C", "Add a missing property without asking (false: the editor asks once per property name)", Access.Item, false, optional: true);
             AddInput<bool>("Run", "Run", "Write to the host", Access.Item, true);
             AddOutput<TObj>("Object", "O", "Changed object");
         }
+
+        // answer of the "create missing property?" question, per property name; kept while the node lives (not saved)
+        private readonly Dictionary<string, bool> _createAnswers = new Dictionary<string, bool>(StringComparer.Ordinal);
 
         protected override void Solve(SolveAccess da)
         {
             var o = da.Get<TObj>(0);
             if (!da.GetOrDefault(4, true)) { da.Set(0, o); return; }
             Require();
-            var a = new JsonObject { ["name"] = Binding.KeyOf(o), ["prop"] = da.Get<string>(1), ["value"] = ToJson(da.GetRaw(2)), ["create"] = da.GetOrDefault(3, false) };
+            var prop = da.Get<string>(1);
+            var raw = da.GetRaw(2);
+            var create = da.GetOrDefault(3, false) || (prop != null && _createAnswers.TryGetValue(prop, out var yes) && yes);
+            var a = new JsonObject { ["name"] = Binding.KeyOf(o), ["prop"] = prop, ["value"] = ToJson(raw), ["type"] = TypeHint(raw), ["create"] = create };
             try { da.Set(0, Binding.Parse(Call("props.set", a))); }
+            catch (BridgeException ex) when (!create && prop != null && IsMissingProperty(ex))
+            {
+                if (!_createAnswers.TryGetValue(prop, out var ok))
+                {
+                    if (!UserPrompt.Available) { da.Error(Connection.AppName + ": " + ex.Message + " Set 'Create' to true to add it."); return; }
+                    var type = TypeHint(raw);
+                    ok = UserPrompt.Ask("Property missing",
+                        $"'{Binding.LabelOf(o)}' has no property '{prop}'.\n\nCreate it in {Connection.AppName}?\n" +
+                        $"Type: {type}, group 'Nodus'. The answer applies to all objects of this node; set 'Create' to true to never ask.",
+                        "Create", "Don't create") == 0;
+                    _createAnswers[prop] = ok;
+                }
+                if (!ok) { da.Error(Connection.AppName + ": " + ex.Message + " (not created)"); return; }
+                a["create"] = true;
+                try { da.Set(0, Binding.Parse(Call("props.set", a))); }
+                catch (BridgeException ex2) { da.Error(Connection.AppName + ": " + ex2.Message); }
+            }
             catch (BridgeException ex) { da.Error(Connection.AppName + ": " + ex.Message); }
+        }
+
+        private static bool IsMissingProperty(BridgeException ex) => ex.Message.IndexOf("has no property '", StringComparison.Ordinal) >= 0;
+
+        /// <summary>Property type for a new property, from the Nodus value: Bool, Integer, Float, String, Vector, Placement, Link or StringList.</summary>
+        internal static string TypeHint(object v)
+        {
+            switch (v)
+            {
+                case bool _: return "Bool";
+                case int _: case long _: case short _: return "Integer";
+                case double _: case float _: case decimal _: return "Float";
+                case Point3 _: case Vector3 _: return "Vector";
+                case Plane3 _: return "Placement";
+                case TObj _: return "Link";
+                case string _: return "String";
+                case System.Collections.IEnumerable e:
+                    var items = e.Cast<object>().ToList();
+                    if (items.Count > 0 && items.All(x => x is TObj)) return "LinkList";
+                    return "StringList";
+            }
+            return "String";
         }
 
         protected override void AfterSolve()

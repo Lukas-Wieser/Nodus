@@ -705,16 +705,54 @@ def set_prop(a):
         raise ValueError("Object '%s' not found" % a["name"])
     p = a["prop"]
     t = _target(o)
+    value = from_json(a.get("value"), d)
     if p not in o.PropertiesList and t is not o and p in t.PropertiesList:
-        # shared member (link): give the link its own value instead of changing every member of the master
-        o.addProperty("App::PropertyString", p, "Nodus", "Own value of this member")
+        # shared member (link): give the link its own value (same type as the master's) instead of changing every member
+        o.addProperty(t.getTypeIdOfProperty(p), p, "Nodus", "Own value of this member")
     if p not in o.PropertiesList:
         if a.get("create"):
-            o.addProperty("App::PropertyString", p, "Nodus", "Added by Nodus")
+            if not p.isidentifier():
+                raise ValueError("'%s' is not a valid property name (letters, digits and '_', no leading digit)" % p)
+            o.addProperty(_prop_type(a.get("type"), value), p, "Nodus", "Added by Nodus")
         else:
             raise ValueError("Object '%s' has no property '%s'" % (o.Label, p))
-    setattr(o, p, from_json(a.get("value"), d))
+    try:
+        setattr(o, p, value)
+    except (TypeError, ValueError):
+        if o.getTypeIdOfProperty(p) not in ("App::PropertyString", "App::PropertyStringList"):
+            raise
+        setattr(o, p, [str(x) for x in value] if isinstance(value, list) else str(value))   # text property: store as text
     return info(o)
+
+
+_PROP_TYPES = {
+    "Bool": "App::PropertyBool", "Integer": "App::PropertyInteger", "Float": "App::PropertyFloat",
+    "String": "App::PropertyString", "Vector": "App::PropertyVector", "Placement": "App::PropertyPlacement",
+    "Link": "App::PropertyLink", "LinkList": "App::PropertyLinkList", "StringList": "App::PropertyStringList",
+}
+
+
+def _prop_type(hint, value):
+    """FreeCAD property type for a new property: from the client's hint, else from the value."""
+    if hint in _PROP_TYPES:
+        return _PROP_TYPES[hint]
+    if isinstance(value, bool):
+        return "App::PropertyBool"
+    if isinstance(value, int):
+        return "App::PropertyInteger"
+    if isinstance(value, float):
+        return "App::PropertyFloat"
+    if isinstance(value, App.Vector):
+        return "App::PropertyVector"
+    if isinstance(value, App.Placement):
+        return "App::PropertyPlacement"
+    if isinstance(value, App.DocumentObject):
+        return "App::PropertyLink"
+    if isinstance(value, list):
+        if value and all(isinstance(x, App.DocumentObject) for x in value):
+            return "App::PropertyLinkList"
+        return "App::PropertyStringList"
+    return "App::PropertyString"
 
 
 def delete(a):

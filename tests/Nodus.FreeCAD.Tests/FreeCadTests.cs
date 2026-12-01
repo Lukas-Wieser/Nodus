@@ -6,6 +6,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -271,6 +272,58 @@ namespace Nodus.FreeCAD.Tests
             g.Solve();
             Assert.Equal(true, doc.Outputs[0].Data.FirstItem);
             Assert.StartsWith("FreeCAD 1.", (string)doc.Outputs[4].Data.FirstItem);
+        }
+
+        [Fact]
+        public void MissingPropertyIsCreatedOnlyAfterConfirmation()
+        {
+            if (!Available()) return;
+            var asked = new List<string>();
+            var answer = 1;                                   // "Don't create"
+            Nodus.Core.Hosting.UserPrompt.Handler = (title, text, buttons) => { asked.Add(text); return answer; };
+            try
+            {
+                var g = new NodeGraph();
+                var b = g.Add(new FcBeamNode());
+                Set(b, "Start", new Point3(0, 0, 0)); Set(b, "End", new Point3(3000, 0, 0)); Set(b, "Name", "STUETZE");
+                var set = g.Add(new FcSetPropertyNode());
+                g.Connect(b.Outputs[0], set.Inputs[0]);
+                Set(set, "Property", "USER_FIELD_1"); Set(set, "Value", 12.5);
+                g.Solve();
+                Assert.Single(asked);
+                Assert.Contains("USER_FIELD_1", asked[0]);
+                Assert.Contains("Float", asked[0]);
+                Assert.Contains("not created", Errors(set));
+
+                // a new node (e.g. file opened again) asks again; "Create" adds a typed property
+                var set2 = g.Add(new FcSetPropertyNode());
+                g.Connect(b.Outputs[0], set2.Inputs[0]);
+                Set(set2, "Property", "USER_FIELD_1"); Set(set2, "Value", 12.5);
+                var flag = g.Add(new FcSetPropertyNode());
+                g.Connect(set2.Outputs[0], flag.Inputs[0]);
+                Set(flag, "Property", "NODUS_OK"); Set(flag, "Value", true);
+                var get = g.Add(new FcGetPropertyNode());
+                g.Connect(flag.Outputs[0], get.Inputs[0]);
+                Set(get, "Property", "USER_FIELD_1");
+                answer = 0;
+                asked.Clear();
+                g.Remove(set);
+                g.Solve();
+                Assert.Equal(2, asked.Count);
+                Assert.True(set2.Outputs[0].Data.FirstItem != null, Errors(set2));
+                Assert.Equal(12.5, Convert.ToDouble(get.Outputs[0].Data.FirstItem), 6);
+                var py = g.Add(new FcPythonNode());
+                Set(py, "Code", "o = [o for o in doc.Objects if o.Label == x][0]\nresult = [o.getTypeIdOfProperty('USER_FIELD_1'), o.getTypeIdOfProperty('NODUS_OK'), o.getGroupOfProperty('USER_FIELD_1')]");
+                Set(py, "x", "STUETZE");
+                g.Solve();
+                Assert.Equal(new object[] { "App::PropertyFloat", "App::PropertyBool", "Nodus" }, py.Outputs[0].Data.AllData().ToArray());
+
+                // answered once per property name: solving again does not ask
+                asked.Clear();
+                set2.Expire(); g.Solve();
+                Assert.Empty(asked);
+            }
+            finally { Nodus.Core.Hosting.UserPrompt.Handler = null; }
         }
 
         [Fact]
