@@ -298,35 +298,43 @@ the nodes and the 3D preview stay drawn in code (`GraphCanvas`, `PreviewView`) f
 Geometry node: *Geometry › Structures › Stair Tower Layout*; regenerate the template with
 `python tools/gen-stair-tower.py examples/stair-tower-exc2.nodus`.
 
-## C# script node
+## Script nodes (C# and Python)
 
-*Script › Code › C# Script*: your own C# code (Roslyn, latest language version). Ctrl+double-click (or right-click →
-*Edit code…*) opens the editor with syntax highlighting:
+*Script › Code › C# Script* and *Python Script* run your own code. Both open the same code editor (Ctrl+double-click,
+F2 or right-click → *Edit code…*):
 
 - **Ports** on the left: name, type (`object`, `double`, `int`, `bool`, `string`, `Point3`, `Vector3`, `Line3`, `Plane3`,
   `Polyline3`, `Interval` or a full .NET name, e.g. `Tekla.Structures.Model.Beam`), access Item/List/Tree. Wires are
   kept by port name when you change them.
-- **Code**: inputs are variables, outputs are assigned (`result = a + b;`). `Print(...)` → output *Log*,
-  `Warn(...)`/`Error(...)` flag the node. `using` lines at the top are allowed; helper methods/classes go below a line
-  `// ---- members ----`.
-- **Check (F5)** compiles and lists errors with line numbers (double-click jumps there); *OK* (Ctrl+Enter) applies.
+- **Code** on the right with syntax highlighting: inputs are variables, outputs are assigned (`result = a + b`).
+  Print → output *Log*, `Warn(...)`/`Error(...)` flag the node.
+- **Check (F5)** lists errors with line numbers (double-click jumps there); *Apply* runs the node, *OK* (Ctrl+Enter)
+  applies and closes. Every *Apply* is one undo step.
 - **Security:** scripts run with full rights. When opening a file with scripts Nodus asks first; with "No" they stay
   blocked (right-click → *Allow this script to run*).
+
+| | C# Script | Python Script |
+|---|---|---|
+| Engine | Roslyn, latest C# version, compiled to .NET | IronPython 3.4, embedded (no Python installation) |
+| Output to Log | `Print(...)` | `print(...)` |
+| List / Tree input | `List<T>` / `DataTree` | Python list / `DataTree` |
+| Extra code | `using` lines at the top; methods/classes below `// ---- members ----` | `import`, `def`, `class` anywhere |
+| Speed | fast (compiled) | slower, fine for small to medium data |
+| Limits | – | Python 3.4 syntax (no f-strings), no numpy, standard library not shipped (see below) |
+
+Both work without a connected host program and on Windows and Linux.
+
+### C# details
+
+- Typed code with the full .NET and host API (e.g. Tekla Open API); errors are found by the compiler before the run.
 - **Editing the stair tower:** right-click *Stair Tower Layout* → *Open as editable C# script…* replaces the node by a
   script node with the same code, ports, values and wires.
 
-## Python script node
+### Python details
 
-*Script › Code › Python Script*: same editor, ports, Check/OK, security prompt and wire handling as the C# script node,
-but the code is Python.
-
-- **Engine:** IronPython 3.4 (Apache-2.0), built into Nodus. No Python installation and no host program needed; works
-  the same on Windows and Linux and with Tekla, FreeCAD and Blender. Language level is Python 3.4 (no f-strings).
-- **Code:** inputs are variables, outputs are assigned (`result = a + b`). `print(...)` → output *Log*,
-  `Warn(...)`/`Error(...)` flag the node, `Iteration` is the run index. Inputs are converted to the port type first;
-  List inputs arrive as Python lists, Tree inputs as `DataTree`. A list of lists assigned to a Tree output becomes one
-  branch per sub-list. `Point3`, `Vector3`, `Line3`, `Plane3`, `Polyline3`, `Interval`, `DataTree`, `DataPath` need no
-  import; .NET via `import System` / `import clr`.
+- `Iteration` is the run index. Inputs are converted to the port type first. A list of lists assigned to a Tree
+  output becomes one branch per sub-list. `Point3`, `Vector3`, `Line3`, `Plane3`, `Polyline3`, `Interval`, `DataTree`,
+  `DataPath` need no import; .NET via `import System` / `import clr`.
 - **Modules:** only the modules built into IronPython work out of the box (`math`, `cmath`, `re`, `time`, `itertools`,
   `sys`, …). The pure-Python standard library (`json`, `random`, `datetime`, `collections`, `functools`, …; PSF
   licence) is not shipped: point the environment variable `NODUS_PYTHONPATH` to its `Lib` folder (e.g. from the
