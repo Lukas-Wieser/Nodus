@@ -59,7 +59,9 @@ namespace Nodus.Scripting
         public MethodInfo Run;
         public List<string> Errors = new List<string>();
         public List<(int Line, int Column, string Message, bool IsError)> Diagnostics = new List<(int, int, string, bool)>();
-        public bool Ok => ScriptType != null;
+        /// <summary>Compiled code of a Python script.</summary>
+        public Microsoft.Scripting.Hosting.CompiledCode Python;
+        public bool Ok => ScriptType != null || Python != null;
     }
 
     /// <summary>Compiles script code with Roslyn. Results are cached by source hash.</summary>
@@ -212,29 +214,41 @@ namespace Nodus.Scripting
         }
     }
 
-    /// <summary>Marker read by the serializer: ports depend on the saved state, so state is restored before input values.</summary>
-    [Node("script.csharp", "C# Script", "Script", "Code",
-        Description = "Runs your own C# code. Inputs and outputs are defined in the code editor (double-click the node). " +
-                      "Outputs are assigned like variables; Print() writes to the Log output. The code runs with full rights on this PC.",
-        Keywords = "code csharp c# program custom formula expression script")]
-    public sealed class ScriptNode : Node, IDynamicPorts
+    /// <summary>Common part of the script nodes (C#, Python): code, user-defined ports, persistence, value conversion.
+    /// Ports depend on the saved state (IDynamicPorts), so the serializer restores the state before input values.</summary>
+    public abstract class ScriptNodeBase : Node, IDynamicPorts
     {
-        public const string DefaultCode =
-            "// Inputs and outputs are variables with the port names.\n" +
-            "// Example: a and b are numbers, result is an output.\n" +
-            "result = a + b;\n" +
-            "Print(\"a + b = \" + result);\n";
-
-        public string Code { get; private set; } = DefaultCode;
+        public string Code { get; private set; }
         public List<ScriptParam> InputDefs { get; } = new List<ScriptParam> { new ScriptParam { Name = "a", Type = "double" }, new ScriptParam { Name = "b", Type = "double" } };
         public List<ScriptParam> OutputDefs { get; } = new List<ScriptParam> { new ScriptParam { Name = "result" } };
 
         /// <summary>Set by the host for scripts from files that were not confirmed by the user.</summary>
         public bool Blocked { get; set; }
 
-        private CompileResult _compiled;
-        public CompileResult LastCompile => _compiled;
-        private readonly StringBuilder _log = new StringBuilder();
+        protected readonly StringBuilder Log = new StringBuilder();
+
+        protected ScriptNodeBase(string defaultCode) { Code = defaultCode; }
+
+        // ---- language specific parts (also used by the code editor)
+
+        /// <summary>Language name shown in titles ("C#", "Python").</summary>
+        public abstract string Language { get; }
+        /// <summary>AvaloniaEdit highlighting definition name.</summary>
+        public abstract string HighlightingName { get; }
+        /// <summary>Short help shown in the editor next to the ports.</summary>
+        public abstract string EditorHelp { get; }
+        /// <summary>One line describing how inputs/outputs appear in the code.</summary>
+        public abstract string Signature(IList<ScriptParam> inputs, IList<ScriptParam> outputs);
+        /// <summary>Null when the name can be used for a port, else the reason.</summary>
+        public abstract string ValidateName(string name);
+        /// <summary>Names a port may not have.</summary>
+        public virtual IReadOnlyCollection<string> ReservedNames => new[] { "Log", "Print", "Warn", "Error" };
+        /// <summary>Compiles the code without running it (editor check).</summary>
+        public abstract CompileResult Check(string code, IList<ScriptParam> inputs, IList<ScriptParam> outputs);
+        /// <summary>Runs the script for one set of inputs.</summary>
+        protected abstract void RunScript(SolveAccess da);
+        /// <summary>Called after code or ports changed (drop cached compilations).</summary>
+        protected virtual void OnScriptChanged() { }
 
         protected override void DefinePorts() => BuildPorts();
 
@@ -243,11 +257,13 @@ namespace Nodus.Scripting
             Inputs.Clear();
             Outputs.Clear();
             foreach (var p in InputDefs ?? new List<ScriptParam> { new ScriptParam { Name = "a", Type = "double" }, new ScriptParam { Name = "b", Type = "double" } })
-                AddInput(PortType(p), p.Name, p.Name, $"{ScriptCompiler.CSharpType(p)} – script input", p.Access, null, optional: true);
+                AddInput(PortType(p), p.Name, p.Name, $"{ParamDescription(p)} – script input", p.Access, null, optional: true);
             foreach (var p in OutputDefs ?? new List<ScriptParam> { new ScriptParam { Name = "result" } })
                 AddOutput(PortType(p), p.Name, p.Name, "Script output", p.Access);
             AddOutput<string>("Log", "Log", "Text written with Print()", Access.Item);
         }
+
+        protected virtual string ParamDescription(ScriptParam p) => ScriptCompiler.CSharpType(p);
 
         private static Type PortType(ScriptParam p) => p.Access == Access.Tree ? typeof(object) : (ScriptCompiler.ResolveType(p.Type) ?? typeof(object));
 
@@ -261,8 +277,10 @@ namespace Nodus.Scripting
             if (g != null) { foreach (var i in Inputs) g.DisconnectAll(i); foreach (var o in Outputs) g.DisconnectAll(o); }
 
             Code = code ?? "";
-            InputDefs.Clear(); InputDefs.AddRange(inputs.Select(p => p.Clone()));
-            OutputDefs.Clear(); OutputDefs.AddRange(outputs.Select(p => p.Clone()));
+            var ins = inputs.Select(p => p.Clone()).ToList();
+            var outs = outputs.Select(p => p.Clone()).ToList();
+            InputDefs.Clear(); InputDefs.AddRange(ins);
+            OutputDefs.Clear(); OutputDefs.AddRange(outs);
             BuildPorts();
             foreach (var i in Inputs) if (persistent.TryGetValue(i.Name, out var pd) && pd != null) i.PersistentData = pd;
             if (g != null)
@@ -270,56 +288,30 @@ namespace Nodus.Scripting
                 foreach (var (src, name) in inWires) { var p = Input(name); if (p != null) g.Connect(src, p); }
                 foreach (var (name, dst) in outWires) { var p = Output(name); if (p != null) g.Connect(p, dst); }
             }
-            _compiled = null;
+            OnScriptChanged();
             Expire();
         }
 
-        public string Source => ScriptCompiler.BuildSource(Code, InputDefs, OutputDefs);
-
-        public CompileResult CompileNow() => _compiled = ScriptCompiler.Compile(Source);
-
-        protected override void BeforeSolve() { _log.Clear(); }
+        protected override void BeforeSolve() { Log.Clear(); }
 
         protected override void Solve(SolveAccess da)
         {
             if (Blocked) { da.Error("Script blocked: this file comes from outside. Right-click → 'Allow this script to run' if you trust it."); return; }
-            if (_compiled == null) CompileNow();
-            if (!_compiled.Ok)
-            {
-                foreach (var e in _compiled.Errors.Take(5)) da.Error(e);
-                return;
-            }
-            var inst = (ScriptBase)Activator.CreateInstance(_compiled.ScriptType);
-            var args = new object[InputDefs.Count];
-            for (int i = 0; i < InputDefs.Count; i++) args[i] = ReadInput(da, i, InputDefs[i]);
-            try { _compiled.Run.Invoke(inst, args); }
-            catch (TargetInvocationException tie)
-            {
-                var ex = tie.InnerException ?? tie;
-                da.Error($"{ex.GetType().Name}: {ex.Message}{ScriptLine(ex)}");
-            }
-            foreach (var w in inst.Warnings) da.Warn(w);
-            foreach (var e in inst.Errors) da.Error(e);
-            for (int o = 0; o < OutputDefs.Count; o++)
-            {
-                var v = _compiled.ScriptType.GetField(OutputDefs[o].Name).GetValue(inst);
-                WriteOutput(da, o, OutputDefs[o], v);
-            }
-            _log.Append(inst.LogText);
-            da.Set(OutputDefs.Count, _log.ToString().TrimEnd());
+            RunScript(da);
         }
 
-        private static string ScriptLine(Exception ex)
+        /// <summary>Appends the log text of this run and sets the Log output.</summary>
+        protected void SetLog(SolveAccess da, string text)
         {
-            var st = new System.Diagnostics.StackTrace(ex, true);
-            var f = st.GetFrames()?.FirstOrDefault(fr => fr.GetFileName() == "script");
-            return f != null ? $" (line {f.GetFileLineNumber()})" : "";
+            Log.Append(text);
+            da.Set(OutputDefs.Count, Log.ToString().TrimEnd());
         }
 
         private static readonly MethodInfo TryGetM = typeof(SolveAccess).GetMethods().First(m => m.Name == "TryGet" && m.IsGenericMethod && m.GetParameters()[0].ParameterType == typeof(int));
         private static readonly MethodInfo GetListM = typeof(SolveAccess).GetMethods().First(m => m.Name == "GetList" && m.IsGenericMethod && m.GetParameters()[0].ParameterType == typeof(int));
 
-        private static object ReadInput(SolveAccess da, int i, ScriptParam p)
+        /// <summary>Reads input i as declared: Item → T, List → List&lt;T&gt;, Tree → DataTree.</summary>
+        protected static object ReadInput(SolveAccess da, int i, ScriptParam p)
         {
             if (p.Access == Access.Tree) return da.GetTree(i) ?? new DataTree();
             var t = ScriptCompiler.ResolveType(p.Type) ?? typeof(object);
@@ -329,14 +321,14 @@ namespace Nodus.Scripting
             return ok ? a[1] : (t.IsValueType ? Activator.CreateInstance(t) : null);
         }
 
-        private static void WriteOutput(SolveAccess da, int o, ScriptParam p, object v)
+        protected static void WriteOutput(SolveAccess da, int o, ScriptParam p, object v)
         {
             if (v == null) return;
             switch (p.Access)
             {
                 case Access.Tree:
                     if (v is DataTree t) da.SetTree(o, t);
-                    else if (v is IEnumerable e && !(v is string)) da.SetTree(o, DataTree.FromList(e.Cast<object>().ToList()));
+                    else if (v is IEnumerable e && !(v is string)) da.SetTree(o, ToTree(e));
                     else da.SetTree(o, DataTree.FromItem(v));
                     break;
                 case Access.List:
@@ -346,6 +338,15 @@ namespace Nodus.Scripting
                     da.Set(o, v);
                     break;
             }
+        }
+
+        /// <summary>A flat sequence becomes one branch; a sequence of sequences becomes one branch per element.</summary>
+        private static DataTree ToTree(IEnumerable e)
+        {
+            var items = e.Cast<object>().ToList();
+            if (items.Count > 0 && items.All(x => x is IEnumerable && !(x is string) && !(x is DataTree)))
+                return DataTree.FromBranches(items.Cast<IEnumerable>());
+            return DataTree.FromList(items);
         }
 
         // ---------------- persistence
@@ -386,14 +387,92 @@ namespace Nodus.Scripting
             return list;
         }
 
-        public static readonly string[] StairTowerInputs = { "Origin:Point3", "Rotation:double", "Height:double", "Flights:int", "FlightWidth:double", "FlightGap:double", "LandingDepth:double", "TargetRise:double", "StepRule:double", "TreadThickness:double", "HandrailHeight:double", "StairHandrailHeight:double", "PostSpacing:double", "BraceEvery:int" };
-        public static readonly string[] StairTowerOutputs = { "ColumnBase:Point3:List", "ColumnHeight:double", "BeamStart:Point3:List", "BeamEnd:Point3:List", "StringerStart:Point3:List", "StringerEnd:Point3:List", "TreadOutline:Point3:Tree", "TreadProfile:string", "BraceStart:Point3:List", "BraceEnd:Point3:List", "HandrailStart:Point3:List", "HandrailEnd:Point3:List", "KneeRailStart:Point3:List", "KneeRailEnd:Point3:List", "PostBase:Point3:List", "PostHeight:double:List", "LandingOutline:Point3:Tree", "Report:string" };
-
         public static List<ScriptParam> ParseParams(IEnumerable<string> specs) => specs.Select(sp =>
         {
             var a = sp.Split(':');
             return new ScriptParam { Name = a[0], Type = a.Length > 1 ? a[1] : "object", Access = a.Length > 2 && Enum.TryParse<Access>(a[2], out var acc) ? acc : Access.Item };
         }).ToList();
+    }
+
+    [Node("script.csharp", "C# Script", "Script", "Code",
+        Description = "Runs your own C# code. Inputs and outputs are defined in the code editor (double-click the node). " +
+                      "Outputs are assigned like variables; Print() writes to the Log output. The code runs with full rights on this PC.",
+        Keywords = "code csharp c# program custom formula expression script")]
+    public sealed class ScriptNode : ScriptNodeBase
+    {
+        public const string DefaultCode =
+            "// Inputs and outputs are variables with the port names.\n" +
+            "// Example: a and b are numbers, result is an output.\n" +
+            "result = a + b;\n" +
+            "Print(\"a + b = \" + result);\n";
+
+        public ScriptNode() : base(DefaultCode) { }
+
+        private CompileResult _compiled;
+        public CompileResult LastCompile => _compiled;
+
+        public override string Language => "C#";
+        public override string HighlightingName => "C#";
+        public override string EditorHelp =>
+            "Type: object, double, int, bool, string, Point3, Vector3, Line3, Plane3, Polyline3, Interval or a full .NET name.\n" +
+            "Access: Item = one value per run, List = List<T>, Tree = DataTree.\n\n" +
+            "In the code: inputs are variables, outputs are assigned (result = …). Print(…) writes to Log, Warn(…)/Error(…) mark the node. " +
+            "Using lines at the top are allowed. Helper methods/classes go below a line '// ---- members ----'.\n\n" +
+            "The code runs with full rights on this computer (files, model).";
+
+        public override string Signature(IList<ScriptParam> ins, IList<ScriptParam> outs) =>
+            "void Run(" + string.Join(", ", ins.Select(i => $"{ScriptCompiler.CSharpType(i)} {i.Name}")) + ")   →   " +
+            string.Join(", ", outs.Select(o => o.Name)) + (outs.Count > 0 ? ", " : "") + "Log";
+
+        public override string ValidateName(string name) => ScriptCompiler.IsValidIdentifier(name);
+
+        public override CompileResult Check(string code, IList<ScriptParam> ins, IList<ScriptParam> outs) =>
+            ScriptCompiler.Compile(ScriptCompiler.BuildSource(code, ins, outs));
+
+        protected override void OnScriptChanged() => _compiled = null;
+
+        public string Source => ScriptCompiler.BuildSource(Code, InputDefs, OutputDefs);
+
+        public CompileResult CompileNow() => _compiled = ScriptCompiler.Compile(Source);
+
+        protected override void RunScript(SolveAccess da)
+        {
+            if (_compiled == null) CompileNow();
+            if (!_compiled.Ok)
+            {
+                foreach (var e in _compiled.Errors.Take(5)) da.Error(e);
+                return;
+            }
+            var inst = (ScriptBase)Activator.CreateInstance(_compiled.ScriptType);
+            inst.Iteration = da.Iteration;
+            var args = new object[InputDefs.Count];
+            for (int i = 0; i < InputDefs.Count; i++) args[i] = ReadInput(da, i, InputDefs[i]);
+            try { _compiled.Run.Invoke(inst, args); }
+            catch (TargetInvocationException tie)
+            {
+                var ex = tie.InnerException ?? tie;
+                da.Error($"{ex.GetType().Name}: {ex.Message}{ScriptLine(ex)}");
+            }
+            foreach (var w in inst.Warnings) da.Warn(w);
+            foreach (var e in inst.Errors) da.Error(e);
+            for (int o = 0; o < OutputDefs.Count; o++)
+            {
+                var v = _compiled.ScriptType.GetField(OutputDefs[o].Name).GetValue(inst);
+                WriteOutput(da, o, OutputDefs[o], v);
+            }
+            SetLog(da, inst.LogText.ToString());
+        }
+
+        private static string ScriptLine(Exception ex)
+        {
+            var st = new System.Diagnostics.StackTrace(ex, true);
+            var f = st.GetFrames()?.FirstOrDefault(fr => fr.GetFileName() == "script");
+            return f != null ? $" (line {f.GetFileLineNumber()})" : "";
+        }
+
+        public static readonly string[] StairTowerInputs = { "Origin:Point3", "Rotation:double", "Height:double", "Flights:int", "FlightWidth:double", "FlightGap:double", "LandingDepth:double", "TargetRise:double", "StepRule:double", "TreadThickness:double", "HandrailHeight:double", "StairHandrailHeight:double", "PostSpacing:double", "BraceEvery:int" };
+        public static readonly string[] StairTowerOutputs = { "ColumnBase:Point3:List", "ColumnHeight:double", "BeamStart:Point3:List", "BeamEnd:Point3:List", "StringerStart:Point3:List", "StringerEnd:Point3:List", "TreadOutline:Point3:Tree", "TreadProfile:string", "BraceStart:Point3:List", "BraceEnd:Point3:List", "HandrailStart:Point3:List", "HandrailEnd:Point3:List", "KneeRailStart:Point3:List", "KneeRailEnd:Point3:List", "PostBase:Point3:List", "PostHeight:double:List", "LandingOutline:Point3:Tree", "Report:string" };
+
 
         /// <summary>Loads an embedded template (e.g. the stair tower code).</summary>
         public static string Template(string name)

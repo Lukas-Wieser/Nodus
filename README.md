@@ -8,7 +8,7 @@ texts) in Tekla.
 - One cross-platform app (Avalonia) for Windows and Linux, one active host per session
 - 219 built-in nodes (math, logic, lists, sets, trees, text, geometry, host nodes), see [docs/NODES.md](docs/NODES.md)
 - "Live" objects: re-solving updates the objects created before instead of inserting new ones
-- C# script node, custom nodes without code, plugin DLLs
+- C# and Python script nodes, custom nodes without code, plugin DLLs
 - Import of `.gh` definitions
 - Same `.nodus` file, same result in all hosts
 
@@ -32,7 +32,7 @@ Nodus.sln
 ├─ src/Nodus.Nodes.Standard           netstandard2.0  math, logic, lists, sets, trees, text, geometry (no host dependency)
 ├─ src/Nodus                          net48 + net8.0  the Nodus app: Avalonia editor + all hosts (Tekla only net48/Windows)
 ├─ src/Nodus.Editor.Avalonia          net48 + net8.0  cross-platform editor (Avalonia, Linux/Windows/macOS; frame UI in XAML)
-├─ src/Nodus.Scripting                                C# script node (Roslyn)
+├─ src/Nodus.Scripting                                C# (Roslyn) and Python (IronPython) script nodes
 ├─ src/Nodus.Tekla                    net48           Tekla nodes (model + drawing), object tracking, type conversion
 ├─ src/Nodus.Bridge                   netstandard2.0  shared base for Python bridge hosts: TCP/JSON client, object tracking, node logic
 ├─ src/Nodus.FreeCAD                  netstandard2.0  FreeCAD nodes (IDs/names only, logic from Nodus.Bridge)
@@ -298,22 +298,48 @@ the nodes and the 3D preview stay drawn in code (`GraphCanvas`, `PreviewView`) f
 Geometry node: *Geometry › Structures › Stair Tower Layout*; regenerate the template with
 `python tools/gen-stair-tower.py examples/stair-tower-exc2.nodus`.
 
-## C# script node
+## Script nodes (C# and Python)
 
-*Script › Code › C# Script*: your own C# code (Roslyn, latest language version). Ctrl+double-click (or right-click →
-*Edit code…*) opens the editor with syntax highlighting:
+*Script › Code › C# Script* and *Python Script* run your own code. Both open the same code editor (Ctrl+double-click,
+F2 or right-click → *Edit code…*):
 
 - **Ports** on the left: name, type (`object`, `double`, `int`, `bool`, `string`, `Point3`, `Vector3`, `Line3`, `Plane3`,
   `Polyline3`, `Interval` or a full .NET name, e.g. `Tekla.Structures.Model.Beam`), access Item/List/Tree. Wires are
   kept by port name when you change them.
-- **Code**: inputs are variables, outputs are assigned (`result = a + b;`). `Print(...)` → output *Log*,
-  `Warn(...)`/`Error(...)` flag the node. `using` lines at the top are allowed; helper methods/classes go below a line
-  `// ---- members ----`.
-- **Check (F5)** compiles and lists errors with line numbers (double-click jumps there); *OK* (Ctrl+Enter) applies.
+- **Code** on the right with syntax highlighting: inputs are variables, outputs are assigned (`result = a + b`).
+  Print → output *Log*, `Warn(...)`/`Error(...)` flag the node.
+- **Check (F5)** lists errors with line numbers (double-click jumps there); *Apply* runs the node, *OK* (Ctrl+Enter)
+  applies and closes. Every *Apply* is one undo step.
 - **Security:** scripts run with full rights. When opening a file with scripts Nodus asks first; with "No" they stay
   blocked (right-click → *Allow this script to run*).
+
+| | C# Script | Python Script |
+|---|---|---|
+| Engine | Roslyn, latest C# version, compiled to .NET | IronPython 3.4, embedded (no Python installation) |
+| Output to Log | `Print(...)` | `print(...)` |
+| List / Tree input | `List<T>` / `DataTree` | Python list / `DataTree` |
+| Extra code | `using` lines at the top; methods/classes below `// ---- members ----` | `import`, `def`, `class` anywhere |
+| Speed | fast (compiled) | slower, fine for small to medium data |
+| Limits | – | Python 3.4 syntax (no f-strings), no numpy, standard library not shipped (see below) |
+
+Both work without a connected host program and on Windows and Linux.
+
+### C# details
+
+- Typed code with the full .NET and host API (e.g. Tekla Open API); errors are found by the compiler before the run.
 - **Editing the stair tower:** right-click *Stair Tower Layout* → *Open as editable C# script…* replaces the node by a
   script node with the same code, ports, values and wires.
+
+### Python details
+
+- `Iteration` is the run index. Inputs are converted to the port type first. A list of lists assigned to a Tree
+  output becomes one branch per sub-list. `Point3`, `Vector3`, `Line3`, `Plane3`, `Polyline3`, `Interval`, `DataTree`,
+  `DataPath` need no import; .NET via `import System` / `import clr`.
+- **Modules:** only the modules built into IronPython work out of the box (`math`, `cmath`, `re`, `time`, `itertools`,
+  `sys`, …). The pure-Python standard library (`json`, `random`, `datetime`, `collections`, `functools`, …; PSF
+  licence) is not shipped: point the environment variable `NODUS_PYTHONPATH` to its `Lib` folder (e.g. from the
+  IronPython 3.4 release) or put modules into a folder `python-lib` next to the Nodus executable. For .NET equivalents
+  use `import System` (e.g. `System.Random`). C extensions such as numpy do not work.
 
 ## Custom nodes (no code)
 

@@ -32,6 +32,7 @@ namespace Nodus.Editor
         {
             // Params / inputs
             ["script.csharp"] = "t:C#",
+            ["script.python"] = "t:Py",
             ["core.remote.sender"] = "s:M8,9 V15 M5.5,6.5 A3.5,3.5 0 0 1 10.5,6.5 M3,4 A7,7 0 0 1 13,4 M7,9 H9",
             ["core.remote.receiver"] = "s:M8,1 V7 M3,7 A5,5 0 0 0 13,7 Z M8,12 V15 M5,15 H11",
             ["core.component.input"] = "s:M1,8 H9 M6,5 L9,8 L6,11 M11,3 H14 V13 H11",

@@ -147,7 +147,7 @@ namespace Nodus.Editor.Avalonia
         private void OnEditCustomNode(object sender, RoutedEventArgs e) { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _ = ComponentEditing.Edit(this, _canvas, cn); }
         private void OnUnpackCustomNode(object sender, RoutedEventArgs e) { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _canvas.Unpack(cn); }
         private void OnExportCustomNode(object sender, RoutedEventArgs e) { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _ = ComponentEditing.Export(this, cn.Definition); }
-        private void OnEditScript(object sender, RoutedEventArgs e) { if (_canvas.Selection.FirstOrDefault() is ScriptNode sn) _canvas.EditScript(sn); }
+        private void OnEditScript(object sender, RoutedEventArgs e) { if (_canvas.Selection.FirstOrDefault() is ScriptNodeBase sn) _canvas.EditScript(sn); }
 
         private void OnZoomToFit(object sender, RoutedEventArgs e) => _canvas.ZoomToFit();
         private void OnToggleSide(object sender, RoutedEventArgs e) { ToggleSide(); SidePanelsItem.IsChecked = _dock.SideVisible; }
@@ -430,7 +430,7 @@ namespace Nodus.Editor.Avalonia
             {
                 var scripts = FindScripts(res.Graph);
                 if (scripts.Count > 0 && askModelWriters &&
-                    !await Ask("Nodus – scripts in file", $"This file contains {scripts.Count} C# script node(s).\n\nScripts run with full rights on this computer and can change files and the {Host.Current.Name} model. " +
+                    !await Ask("Nodus – scripts in file", $"This file contains {scripts.Count} script node(s) ({string.Join(", ", scripts.Select(x => x.Language).Distinct())}).\n\nScripts run with full rights on this computer and can change files and the {Host.Current.Name} model. " +
                                                          "Only run them if you trust the source of the file.\n\nRun the scripts?"))
                     foreach (var sn in scripts) sn.Blocked = true;
                 int writers = CountModelWriters(res.Graph);
@@ -456,9 +456,9 @@ namespace Nodus.Editor.Avalonia
             }
         }
 
-        private static List<ScriptNode> FindScripts(NodeGraph g)
+        private static List<ScriptNodeBase> FindScripts(NodeGraph g)
         {
-            var list = g.Nodes.OfType<ScriptNode>().ToList();
+            var list = g.Nodes.OfType<ScriptNodeBase>().ToList();
             foreach (var c in g.Nodes.OfType<ComponentNode>()) if (c.InnerGraph != null) list.AddRange(FindScripts(c.InnerGraph));
             return list;
         }

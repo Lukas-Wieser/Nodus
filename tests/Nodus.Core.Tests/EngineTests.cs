@@ -764,5 +764,85 @@ namespace Nodus.Core.Tests
                 Assert.Equal(node.Outputs[o].Data.ToDisplayString(5000, 5000), sc.Outputs[o].Data.ToDisplayString(5000, 5000));
         }
     }
+
+    public class PythonScriptTests
+    {
+        public PythonScriptTests() => Fixture.Init();
+
+        [Fact]
+        public void DefaultPythonScriptAddsAndLogs()
+        {
+            var g = new NodeGraph();
+            var sc = g.Add(new Nodus.Scripting.PythonScriptNode());
+            sc.Inputs[0].PersistentData = DataTree.FromList(new object[] { 2.0, 3.0 });
+            sc.Inputs[1].PersistentData = DataTree.FromList(new object[] { 10.0 });
+            g.Solve();
+            Assert.True(sc.LastCompile.Ok, string.Join("\n", sc.LastCompile.Errors));
+            Assert.DoesNotContain(sc.Messages, m => m.Level == MessageLevel.Error);
+            Assert.Equal(new object[] { 12.0, 13.0 }, sc.Outputs[0].Data.AllData().ToArray());
+            Assert.Contains("a + b = 13.0", (string)sc.Outputs[1].Data.AllData().Last());
+        }
+
+        [Fact]
+        public void PythonErrorsHaveScriptLineNumbers()
+        {
+            var g = new NodeGraph();
+            var sc = g.Add(new Nodus.Scripting.PythonScriptNode());
+            sc.SetScript("# comment\nresult = a +\n", sc.InputDefs, sc.OutputDefs);
+            g.Solve();
+            Assert.False(sc.LastCompile.Ok);
+            Assert.Contains(sc.Messages, m => m.Level == MessageLevel.Error && m.Text.StartsWith("Line 2"));
+
+            sc.SetScript("def f(x):\n    return x / 0\n\nresult = f(a)\n", sc.InputDefs, sc.OutputDefs);
+            sc.Inputs[0].PersistentData = DataTree.FromItem(1.0);
+            g.Solve();
+            Assert.Contains(sc.Messages, m => m.Level == MessageLevel.Error && m.Text.Contains("ZeroDivisionError") && m.Text.Contains("(line 2)"));
+        }
+
+        [Fact]
+        public void PythonListsTreesGeometryAndSaveLoad()
+        {
+            var g = new NodeGraph();
+            var sl = g.Add(new SliderNode { Value = 4 });
+            var sc = g.Add(new Nodus.Scripting.PythonScriptNode());
+            var add = g.Add(new AddNode());
+            g.Connect(sl.Outputs[0], sc.Inputs[0]);
+            g.Connect(sc.Outputs[0], add.Inputs[0]);
+            add.Inputs[1].PersistentData = DataTree.FromList(new object[] { 1.0 });
+            sc.SetScript(
+                "import math\n" +
+                "n = int(a)\n" +
+                "squares = [float(i * i) for i in range(1, n + 1)]\n" +
+                "rows = [[i, i * 10] for i in range(3)]\n" +
+                "pt = Point3(1, 2, math.sqrt(9))\n" +
+                "total = sum(values)\n" +
+                "Warn('careful') if n > 3 else None\n" +
+                "result = a * 2\n",
+                new[] { new Nodus.Scripting.ScriptParam { Name = "a", Type = "double" }, new Nodus.Scripting.ScriptParam { Name = "values", Type = "double", Access = Access.List } },
+                new[] {
+                    new Nodus.Scripting.ScriptParam { Name = "result" },
+                    new Nodus.Scripting.ScriptParam { Name = "squares", Type = "double", Access = Access.List },
+                    new Nodus.Scripting.ScriptParam { Name = "rows", Access = Access.Tree },
+                    new Nodus.Scripting.ScriptParam { Name = "pt", Type = "Point3" },
+                    new Nodus.Scripting.ScriptParam { Name = "total", Type = "double" } });
+            sc.Inputs[1].PersistentData = DataTree.FromList(new object[] { 1.5, 2.5 });
+            Assert.Contains(sc.Inputs[0], sl.Outputs[0].Targets);
+            g.Solve();
+            Assert.DoesNotContain(sc.Messages, m => m.Level == MessageLevel.Error);
+            Assert.Contains(sc.Messages, m => m.Level == MessageLevel.Warning && m.Text == "careful");
+            Assert.Equal(9.0, add.Outputs[0].Data.FirstItem);
+            Assert.Equal(new object[] { 1.0, 4.0, 9.0, 16.0 }, sc.Outputs[1].Data.AllData().ToArray());
+            Assert.Equal(3, sc.Outputs[2].Data.BranchCount);
+            Assert.Equal(new Point3(1, 2, 3), sc.Outputs[3].Data.FirstItem);
+            Assert.Equal(4.0, sc.Outputs[4].Data.FirstItem);
+
+            var g2 = GraphSerializer.Deserialize(GraphSerializer.Serialize(g)).Graph;
+            var sc2 = g2.Nodes.OfType<Nodus.Scripting.PythonScriptNode>().Single();
+            Assert.Equal(6, sc2.Outputs.Count);   // 5 + Log
+            Assert.Contains("math.sqrt", sc2.Code);
+            g2.Solve();
+            Assert.Equal(9.0, g2.Nodes.OfType<AddNode>().Single().Outputs[0].Data.FirstItem);
+        }
+    }
 }
 }
