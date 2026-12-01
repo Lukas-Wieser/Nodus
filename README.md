@@ -9,7 +9,7 @@ texts) in Tekla.
 - 219 built-in nodes (math, logic, lists, sets, trees, text, geometry, host nodes), see [docs/NODES.md](docs/NODES.md)
 - "Live" objects: re-solving updates the objects created before instead of inserting new ones
 - C# and Python script nodes, custom nodes without code, plugin DLLs
-- Import of `.gh` definitions
+- Import of `.gh`-file definitions - not fully supported yet
 - Same `.nodus` file, same result in all hosts
 
 ## Quick start
@@ -253,50 +253,6 @@ Drawing nodes only create when `Run = true` (e.g. with a *Button*) and replace t
 Required inputs: filled port and `*`; if one is missing it is red and the node footer shows "Needs: …". Optional inputs:
 hollow port, italic. Port colours: white = item, blue = list, orange = tree; dashed wire = several branches. Header
 orange/red = warning/error (tooltip on the header).
-
-### Changing the editor UI (XAML)
-
-The frame of the editor is XAML with designer preview in Visual Studio (Avalonia extension) and Rider; the canvas,
-the nodes and the 3D preview stay drawn in code (`GraphCanvas`, `PreviewView`) for speed.
-
-| File (`src/Nodus.Editor.Avalonia/`) | What |
-|---|---|
-| `Themes/NodusTheme.axaml` | colours of dark and light mode (`Nodus.Panel`, `Nodus.Text`, …), ribbon sizes, styles of ribbon, panes, status bar, dialogs |
-| `App.axaml` | application: Fluent theme, code editor styles, NodusTheme |
-| `MainWindow.axaml` | menu, ribbon, status bar (canvas and panes are put into `MainArea` by code) |
-| `NodeRibbon.axaml` | category tabs, node groups, node buttons (templates), search box |
-| `ComponentEditorWindow.axaml` | custom node editor |
-| `PaneHeader.axaml` | title bar of the dockable panes (3D preview, Info) |
-| `Dialogs/*.axaml` | start window (host choice), generic dialog, node search, custom node properties, custom colours, colour palette, UI sizes, shortcuts |
-
-- Use `{DynamicResource Nodus.…}` for colours: a colour mode switch then shows at once. Colours computed from the
-  canvas/node colour (custom mode, grid, node text) are set by `EditorTheme.cs`.
-- Designer: build once, then open an `.axaml` file; the previewer starts the app through `Program.BuildAvaloniaApp()`
-  in `src/Nodus` (pick `Nodus` as executable project if asked). Windows created by the designer show sample data
-  (`DesignData.cs`, parameterless constructors).
-- Hot reload: run the **Debug** build of `Nodus` for **net8.0** (HotAvalonia, MIT, not part of Release builds), edit an
-  `.axaml` file and save; the running app updates. Code-behind changes still need a restart.
-
-## Template: stair tower (EN 1090-2 EXC2)
-
-`examples/stair-tower-exc2.nodus`: dog-leg stair tower, landings alternating at both ends.
-
-- **Sliders:** height, number of flights, flight width, stair well, landing depth, target riser, rotation, post spacing.
-  Riser/tread follow from height and the step rule 2r + g = 630 mm; the "Check" text box shows risers, tread, pitch
-  and hints (e.g. pitch outside 30–38°).
-- **Parts:** columns (HEA200), landing beams and stringers (UPE200), X bracing on all four faces (L70*7), steps and
-  landing deck (PL30 as a placeholder for grating), handrail 1100/1000 mm, knee rail, posts. Profiles, material
-  (S355J2 / S235JR), finish, class and name can be changed as text.
-- **EXC2:** *Set User Attribute* writes `USER_FIELD_1 = "EN 1090-2 EXC2"` to all parts; adapt UDA name and value to your
-  environment (must exist in `objects.inp`).
-- **Create:** switch on the toggle "Create in Tekla". When off, it only computes.
-- **Not included:** connections, welds, base plates/anchors, toe boards, load assumptions. Check profile placement and
-  catalogue names (e.g. `RO42.4*3.2`) in your environment.
-
-> The template only creates geometry. It replaces neither structural analysis nor code checks (EN 1090-2, EN 1993, EN ISO 14122-3).
-
-Geometry node: *Geometry › Structures › Stair Tower Layout*; regenerate the template with
-`python tools/gen-stair-tower.py examples/stair-tower-exc2.nodus`.
 
 ## Script nodes (C# and Python)
 
