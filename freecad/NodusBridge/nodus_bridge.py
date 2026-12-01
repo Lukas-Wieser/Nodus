@@ -27,7 +27,7 @@ import FreeCAD as App
 
 import nodus_profiles as profiles
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -688,7 +688,7 @@ def get_props(a):
     if o is None:
         raise ValueError("Object '%s' not found" % a["name"])
     t = _target(o)
-    names = a.get("props") or (o.PropertiesList + [n for n in t.PropertiesList if n not in o.PropertiesList and n != "NodusShareKey"])
+    names = a.get("props") or [n for n in o.PropertiesList if n != OWNER] + [n for n in t.PropertiesList if n not in o.PropertiesList and n not in ("NodusShareKey", OWNER)]
     def val(n):
         if n in o.PropertiesList:
             return to_json(getattr(o, n))
@@ -755,12 +755,59 @@ def _prop_type(hint, value):
     return "App::PropertyString"
 
 
+OWNER = "NodusOwner"
+
+
+def _owns(o, owner):
+    """True when o belongs to the node `owner`. Object names are reused by FreeCAD (and a saved graph keeps the names of
+    another session's document), so a remembered name alone may point to an object of another node or to a shared master."""
+    if not owner:
+        return True
+    if OWNER in o.PropertiesList:
+        return o.getPropertyByName(OWNER) == owner
+    # object of an older bridge without owner tag: only a top-level part, never a master, profile or boolean input
+    return "NodusShareKey" not in o.PropertiesList and all(
+        x.TypeId == "App::DocumentObjectGroup" and x.Name != "NodusShared" for x in o.InList)
+
+
+def _tag(o, owner):
+    if not owner:
+        return
+    if OWNER not in o.PropertiesList:
+        o.addProperty("App::PropertyString", OWNER, "Nodus", "Node that created this object")
+        try:
+            o.setEditorMode(OWNER, 2)       # hidden in the property view
+        except Exception:
+            pass
+    if o.getPropertyByName(OWNER) != owner:
+        setattr(o, OWNER, owner)
+
+
+def _owned(fn):
+    """Bake command with "owner": the remembered object ("name") is only reused when it belongs to that node."""
+    def run(a):
+        owner = a.get("owner")
+        if owner and a.get("name"):
+            o = find(doc(a), a["name"])
+            if o is not None and not _owns(o, owner):
+                a = dict(a)
+                a["name"] = None
+        r = fn(a)
+        if owner and isinstance(r, dict) and r.get("name"):
+            o = App.getDocument(r["doc"]).getObject(r["name"])
+            if o is not None:
+                _tag(o, owner)
+        return r
+    return run
+
+
 def delete(a):
     d = doc(a, create=False)
+    owner = a.get("owner")
     n = 0
     for name in a.get("names", []):
         o = find(d, name)
-        if o is not None:
+        if o is not None and _owns(o, owner):
             _remove(d, o)
             n += 1
     return n
@@ -831,13 +878,13 @@ COMMANDS = {
     "doc.new": new_doc,
     "doc.save": save_doc,
     "doc.recompute": recompute,
-    "beam": lambda a: member(a, "Beam"),
-    "column": lambda a: member(a, "Column"),
-    "member": lambda a: member(a, "Beam"),
-    "polybeam": polybeam,
-    "plate": plate,
-    "solid": solid,
-    "boolean": boolean,
+    "beam": _owned(lambda a: member(a, "Beam")),
+    "column": _owned(lambda a: member(a, "Column")),
+    "member": _owned(lambda a: member(a, "Beam")),
+    "polybeam": _owned(polybeam),
+    "plate": _owned(plate),
+    "solid": _owned(solid),
+    "boolean": _owned(boolean),
     "list": list_objects,
     "details": object_details,
     "props.get": get_props,

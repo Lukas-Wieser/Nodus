@@ -54,7 +54,7 @@ namespace Nodus.Bridge
         }
 
         /// <summary>Bridge addon version this Nodus needs (python: VERSION in nodus_bridge.py / bridge.py). Raise it with every protocol change.</summary>
-        public const string RequiredBridgeVersion = "0.3.0";
+        public const string RequiredBridgeVersion = "0.4.0";
 
         /// <summary>Error text when the connected addon is older than <see cref="RequiredBridgeVersion"/>, else null.</summary>
         public string VersionProblem

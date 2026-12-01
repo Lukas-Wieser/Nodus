@@ -146,6 +146,7 @@ namespace Nodus.Bridge
             try { args = BuildArgs(da); }
             catch { Tracker.Record(prev); throw; }
             if (!string.IsNullOrEmpty(prev)) args["name"] = prev;
+            args["owner"] = Owner;
             if (!args.ContainsKey("share")) args["share"] = BridgeSettings.ShareIdentical;
             TObj obj;
             try { obj = ParseObject(Connection.Call(Command, args)); }
@@ -174,7 +175,13 @@ namespace Nodus.Bridge
         }
 
         private void Delete(IEnumerable<string> keys) =>
-            Connection.Call("delete", new JsonObject { ["names"] = new JsonArray(keys.Select(k => (JsonNode)k).ToArray()) });
+            Connection.Call("delete", new JsonObject { ["names"] = new JsonArray(keys.Select(k => (JsonNode)k).ToArray()), ["owner"] = Owner });
+
+        /// <summary>
+        /// Tag of this node on its host objects. The host reuses object names (and a saved graph remembers the names of
+        /// another session's document), so the bridge only updates or deletes a remembered object carrying this tag.
+        /// </summary>
+        protected string Owner => Id.ToString("N");
 
         public void DeleteCreatedObjects()
         {

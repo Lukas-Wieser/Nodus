@@ -6,6 +6,7 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -216,6 +217,36 @@ namespace Nodus.Blender.Tests
 
             g.Remove(c);
             Assert.Equal(0, Count("Column"));
+        }
+
+        [Fact]
+        public void RememberedNameOfAnotherNodesObjectIsNotTaken()
+        {
+            // a saved graph remembers object names of another session; in a new document the host gives these names
+            // to objects of other nodes: they must be neither moved nor deleted
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var c = g.Add(new BlColumnNode());
+            Set(c, "Base", new object[] { new Point3(0, 0, 0), new Point3(5000, 0, 0) });
+            Set(c, "Height", 3000.0);
+            g.Solve();
+            Assert.Equal(2, Count("Column"));
+            var cols = c.Outputs[0].Data.AllData().Cast<BlObject>().Select(o => o.Name).ToList();
+
+            var b = g.Add(new BlBeamNode());
+            b.ReadState(new Dictionary<string, string> { ["objects"] = string.Join(";", cols) });
+            Set(b, "Start", new Point3(0, 0, 5000)); Set(b, "End", new Point3(6000, 0, 5000));
+            g.Solve();
+            Assert.True(b.Outputs[0].Data.FirstItem != null, Errors(b));
+            Assert.DoesNotContain(((BlObject)b.Outputs[0].Data.FirstItem).Name, cols);
+            Assert.Equal(2, Count("Column"));
+            Assert.Equal(1, Count("Beam"));
+
+            // the stale second name is not deleted either
+            g.Remove(b);
+            Assert.Equal(2, Count("Column"));
+            Assert.Equal(0, Count("Beam"));
+            g.Remove(c);
         }
 
         [Fact]
