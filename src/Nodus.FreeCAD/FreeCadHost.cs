@@ -59,7 +59,8 @@ namespace Nodus.FreeCAD
     /// <summary>Installs the embedded NodusBridge addon into FreeCAD and finds/starts FreeCAD.</summary>
     public static class BridgeInstaller
     {
-        /// <summary>User Mod folders of FreeCAD: 1.0 uses &lt;AppData&gt;/FreeCAD/Mod, 1.1+ &lt;AppData&gt;/FreeCAD/v1-1/Mod; Linux ~/.local/share/FreeCAD/Mod.</summary>
+        /// <summary>User Mod folders of FreeCAD: 1.0 uses &lt;AppData&gt;/FreeCAD/Mod, 1.1+ a folder per version
+        /// (&lt;AppData&gt;/FreeCAD/v1-1/Mod, v26-3/Mod ...); Linux ~/.local/share/FreeCAD/...</summary>
         public static IEnumerable<string> ModFolders()
         {
             var roots = new List<string>();
@@ -70,11 +71,16 @@ namespace Nodus.FreeCAD
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             if (!string.IsNullOrEmpty(home)) roots.Add(Path.Combine(home, ".local", "share", "FreeCAD"));
             foreach (var r in roots.Distinct())
-            {
-                if (!Directory.Exists(r)) continue;
-                yield return Path.Combine(r, "Mod");
-                foreach (var v in Directory.GetDirectories(r, "v1-*")) yield return Path.Combine(v, "Mod");
-            }
+                foreach (var m in ModFoldersIn(r)) yield return m;
+        }
+
+        /// <summary>Mod folders below one FreeCAD user data folder: Mod and every version folder vMAJOR-MINOR/Mod.</summary>
+        public static IEnumerable<string> ModFoldersIn(string root)
+        {
+            if (!Directory.Exists(root)) yield break;
+            yield return Path.Combine(root, "Mod");
+            foreach (var v in Directory.GetDirectories(root, "v*-*").OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
+                if (System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(v), @"^v\d+-\d+$")) yield return Path.Combine(v, "Mod");
         }
 
         /// <summary>Writes the addon files (embedded in this assembly) to <paramref name="modFolder"/>/NodusBridge.</summary>
