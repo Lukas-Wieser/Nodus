@@ -81,10 +81,10 @@ namespace Nodus.Blender
     [Node("blender.object.info", "Object Info", "Blender", "Query", Description = "Name, type, placement, bounding box, volume, profile and material of Blender objects (mm).", Keywords = "properties placement bounding box volume")]
     public sealed class BlObjectInfoNode : BridgeObjectInfoNode<BlObject, BlenderBinding> { }
 
-    [Node("blender.object.getprop", "Get Property", "Blender", "Query", Description = "Reads a property (Label/name, location, rotation_euler, data.name, ...) or custom property of Blender objects.", Keywords = "attribute read value custom property")]
+    [Node("blender.object.getprop", "Get Property", "Blender", "Query", Description = "Reads a property (Label/name, location, rotation_euler, data.name, ...) or custom property of Blender objects. Same ports as Tekla's Get User Attribute.", Keywords = "attribute read value custom property")]
     public sealed class BlGetPropertyNode : BridgeGetPropertyNode<BlObject, BlenderBinding> { }
 
-    [Node("blender.object.setprop", "Set Property", "Blender", "Modify", Description = "Writes a property or custom property of Blender objects. Missing custom properties are created.", Keywords = "attribute write value custom property")]
+    [Node("blender.object.setprop", "Set Property", "Blender", "Modify", Description = "Writes a property or custom property of Blender objects when Run is true. Missing custom properties are created. Same ports as Tekla's Set User Attribute.", Keywords = "attribute write value custom property")]
     public sealed class BlSetPropertyNode : BridgeSetPropertyNode<BlObject, BlenderBinding> { }
 
     [Node("blender.object.delete", "Delete Objects", "Blender", "Modify", Description = "Deletes the given Blender objects when Run is true (use a Button).", Keywords = "remove erase")]

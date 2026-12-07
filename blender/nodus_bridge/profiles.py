@@ -39,7 +39,8 @@ Part placement (member_frame, polybeam_rings, plate_solid) follows the position 
 file gives the same parts in every host. Work plane = global XY. For a member from start to end (x = unit axis):
   depth direction F = global Z made perpendicular to x (vertical members: -X, or +X when pointing down),
   plane direction L = F x x (left of the member, seen from above).
-  Rotation TOP: profile top (+y of the section) = F, FRONT: -L, BACK: +L, BELOW: -F.
+  Rotation TOP: profile top (+y of the section) = F, FRONT: -L, BACK: +L, BELOW: -F. Members use member_section():
+  the section seen from the start point looking to the end, as in Tekla (section +x on the right of the member).
   Position Plane LEFT/RIGHT moves the section by half its extent to +L/-L, Position Depth FRONT/BEHIND to +F/-F;
   Plane Offset adds along +L, Depth Offset along +F. Rotation Offset (degrees, right-handed about x) turns the
   positioned section about the reference line.
@@ -674,6 +675,15 @@ def section(text, corner_segments=4):
         return _ishape(b, h, tw, tf), None
     raise ValueError("Unknown profile '%s' (HEA200, IPE300, UPN200, L100x10, CFRHS100x5, CHS114.3x5, C200x70x20x2, ... "
                      "or R200x100, PL20*200, RHS200x100x8, D60, I300x150x7x10)" % text)
+
+
+def member_section(text, corner_segments=4):
+    """section() as placed on a member (beam, column, polybeam) in the member_frame: mirrored in x, because Tekla shows
+    the section as seen from the start point looking to the end (the frame's u axis points to the left of that view).
+    With TOP the web of a U lies on the left of the member (+L), the flanges open to the right."""
+    outer, inner = section(text, corner_segments)
+    m = lambda loop: [(-x, y) for x, y in reversed(loop)] if loop else loop
+    return m(outer), m(inner)
 
 
 def section_name(text):

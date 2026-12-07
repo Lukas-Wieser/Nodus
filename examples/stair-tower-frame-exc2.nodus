@@ -1965,21 +1965,10 @@
      "name": "Object"
     },
     {
-     "name": "Property"
+     "name": "Name"
     },
     {
      "name": "Value"
-    },
-    {
-     "name": "Create",
-     "data": {
-      "{0}": [
-       {
-        "t": "bool",
-        "v": "1"
-       }
-      ]
-     }
     },
     {
      "name": "Run"

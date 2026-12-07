@@ -82,10 +82,10 @@ namespace Nodus.FreeCAD
     [Node("freecad.model.info", "Object Info", "FreeCAD", "Query", Description = "Name, label, type, placement, bounding box, volume and BIM data of FreeCAD objects.", Keywords = "properties placement bounding box volume length profile material")]
     public sealed class FcObjectInfoNode : BridgeObjectInfoNode<FcObject, FreeCadBinding> { }
 
-    [Node("freecad.model.getprop", "Get Property", "FreeCAD", "Query", Description = "Reads a property of FreeCAD objects (Label, Height, Placement, Length, ...).", Keywords = "attribute read value parameter")]
+    [Node("freecad.model.getprop", "Get Property", "FreeCAD", "Query", Description = "Reads a property of FreeCAD objects (Label, Height, Placement, Length, user attributes, ...). Same ports as Tekla's Get User Attribute.", Keywords = "attribute read value parameter")]
     public sealed class FcGetPropertyNode : BridgeGetPropertyNode<FcObject, FreeCadBinding> { }
 
-    [Node("freecad.model.setprop", "Set Property", "FreeCAD", "Modify", Description = "Writes a property of FreeCAD objects. Missing properties are created (type from the value, group 'Nodus').", Keywords = "attribute write value parameter user field")]
+    [Node("freecad.model.setprop", "Set Property", "FreeCAD", "Modify", Description = "Writes a property of FreeCAD objects when Run is true. Missing properties are created (type from the value, group 'Nodus'). Same ports as Tekla's Set User Attribute.", Keywords = "attribute write value parameter user field")]
     public sealed class FcSetPropertyNode : BridgeSetPropertyNode<FcObject, FreeCadBinding> { }
 
     [Node("freecad.model.delete", "Delete Objects", "FreeCAD", "Modify", Description = "Deletes the given FreeCAD objects when Run is true (use a Button).", Keywords = "remove erase")]

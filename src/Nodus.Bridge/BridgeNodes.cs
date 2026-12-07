@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json.Nodes;
+using Nodus.Core.Data;
 using Nodus.Core.Geometry;
 using Nodus.Core.Graph;
 using Nodus.Core.Hosting;
@@ -641,14 +642,16 @@ namespace Nodus.Bridge
         }
     }
 
+    // Get/Set Property have the ports of Tekla's Get/Set User Attribute (HostNodes): the same .nodus file works in every host.
     public abstract class BridgeGetPropertyNode<TObj, TB> : BridgeNode<TObj, TB> where TObj : class where TB : IBridgeBinding<TObj>, new()
     {
-        protected virtual string DefaultProperty => "Label";
         protected override void DefinePorts()
         {
             AddInput<TObj>("Object", "O", "Object");
-            AddInput<string>("Property", "P", "Property name (case sensitive; Blender: also paths like data.name or custom properties)", Access.Item, DefaultProperty);
+            AddInput<string>("Name", "N", "Property name (case sensitive; Blender: also paths like data.name or custom properties)", Access.Item, "comment");
+            AddInput<PropertyKind>("Kind", "K", "Text, Number, Integer (placements, vectors and lists are returned as they are)", Access.Item, "Text");
             AddOutput<object>("Value", "V", "Value (lengths in mm, placements as plane, vectors as point)");
+            AddOutput<bool>("Found", "F", "Property has a value");
         }
 
         protected override void Solve(SolveAccess da)
@@ -658,34 +661,56 @@ namespace Nodus.Bridge
             var p = da.Get<string>(1);
             var r = Call("props.get", new JsonObject { ["name"] = Binding.KeyOf(o), ["props"] = new JsonArray(p) }) as JsonObject;
             var v = r?[p];
-            if (v == null) { da.Warn($"'{Binding.LabelOf(o)}' has no property '{p}' or it is empty."); return; }
-            da.Set(0, FromJson(v));
+            if (v == null) { da.Set(1, false); return; }
+            var val = Convert(FromJson(v), da.Get<PropertyKind>(2));
+            if (val == null) { da.Set(1, false); return; }
+            da.Set(0, val);
+            da.Set(1, true);
+        }
+
+        /// <summary>Value as the requested kind; null if it cannot be converted (as Tekla: attribute not found).</summary>
+        internal static object Convert(object v, PropertyKind kind)
+        {
+            var simple = v is string || v is bool || v is double || v is float || v is int || v is long || v is decimal;
+            if (!simple) return v;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            switch (kind)
+            {
+                case PropertyKind.Number:
+                    if (v is bool b0) return b0 ? 1.0 : 0.0;
+                    return double.TryParse(System.Convert.ToString(v, inv), System.Globalization.NumberStyles.Float, inv, out var d) ? (object)d : null;
+                case PropertyKind.Integer:
+                    if (v is bool b1) return b1 ? 1 : 0;
+                    return double.TryParse(System.Convert.ToString(v, inv), System.Globalization.NumberStyles.Float, inv, out var n) ? (object)(int)Math.Round(n) : null;
+                default:
+                    return v is string ? v : DisplayFormatter.Format(v);
+            }
         }
     }
 
     public abstract class BridgeSetPropertyNode<TObj, TB> : BridgeNode<TObj, TB> where TObj : class where TB : IBridgeBinding<TObj>, new()
     {
-        protected virtual string DefaultProperty => "Label";
         protected override void DefinePorts()
         {
             AddInput<TObj>("Object", "O", "Object");
-            AddInput<string>("Property", "P", "Property name", Access.Item, DefaultProperty);
-            AddInput<object>("Value", "V", "New value");
-            AddInput<bool>("Create", "C", "Not used any more: missing properties are always created (kept so saved files keep their wires)", Access.Item, true, optional: true);
-            AddInput<bool>("Run", "Run", "Write to the host", Access.Item, true);
+            AddInput<string>("Name", "N", "Property name (a missing property is created, type from the value)", Access.Item, "comment");
+            AddInput<object>("Value", "V", "Value (int, number, text, ...)");
+            AddInput<bool>("Run", "Run", "Write when true", Access.Item, false);
             AddOutput<TObj>("Object", "O", "Changed object");
+            AddOutput<bool>("Success", "S", "Value written");
         }
 
         protected override void Solve(SolveAccess da)
         {
             var o = da.Get<TObj>(0);
-            if (!da.GetOrDefault(4, true)) { da.Set(0, o); return; }
+            da.Set(0, o);
+            if (!da.GetOrDefault(3, false)) return;
             if (!Require(da)) return;
             var raw = da.GetRaw(2);
             // a missing property is created (type from the value, group "Nodus")
             var a = new JsonObject { ["name"] = Binding.KeyOf(o), ["prop"] = da.Get<string>(1), ["value"] = ToJson(raw), ["type"] = TypeHint(raw), ["create"] = true };
-            try { da.Set(0, Binding.Parse(Call("props.set", a))); }
-            catch (BridgeException ex) { da.Error(Connection.AppName + ": " + ex.Message); }
+            try { da.Set(0, Binding.Parse(Call("props.set", a))); da.Set(1, true); }
+            catch (BridgeException ex) { da.Set(1, false); da.Error(Connection.AppName + ": " + ex.Message); }
         }
 
         /// <summary>Property type for a new property, from the Nodus value: Bool, Integer, Float, String, Vector, Placement, Link or StringList.</summary>
