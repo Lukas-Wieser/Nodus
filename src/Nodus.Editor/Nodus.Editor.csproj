@@ -24,7 +24,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Nodus.Core\Nodus.Core.csproj" />
     <!-- Code-Editor mit Syntax-Highlighting (MIT) -->
-    <PackageReference Include="AvalonEdit" Version="6.3.0.90" />
+    <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
     <ProjectReference Include="..\Nodus.Nodes.Standard\Nodus.Nodes.Standard.csproj" />
     <ProjectReference Include="..\Nodus.Scripting\Nodus.Scripting.csproj" />
   </ItemGroup>
