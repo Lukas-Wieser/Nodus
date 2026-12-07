@@ -16,7 +16,7 @@ namespace Nodus.GhImport
     /// <summary>Archive type codes used by the writer.</summary>
     public static class ArchiveType
     {
-        public const int Bool = 1, Int = 3, Long = 4, Double = 6, Date = 8, Guid = 9, String = 10, Bytes = 20,
+        public const int Bool = 1, Int = 3, Long = 4, Float = 5, Double = 6, Decimal = 7, Date = 8, Guid = 9, String = 10, Bytes = 20, Point = 30,
                          PointF = 31, RectangleF = 35, Colour = 36, Point3D = 51, Interval = 60, Version = 80;
     }
 
@@ -43,13 +43,16 @@ namespace Nodus.GhImport
                 case bool _: return ArchiveType.Bool;
                 case int _: return ArchiveType.Int;
                 case long _: return ArchiveType.Long;
+                case float _: return ArchiveType.Float;
                 case double _: return ArchiveType.Double;
+                case decimal _: return ArchiveType.Decimal;
                 case Guid _: return ArchiveType.Guid;
                 case string _: return ArchiveType.String;
                 case byte[] _: return ArchiveType.Bytes;
                 case float[] f when f.Length == 2: return ArchiveType.PointF;
                 case float[] f when f.Length == 4: return ArchiveType.RectangleF;
                 case double[] d when d.Length == 3: return ArchiveType.Point3D;
+                case int[] i when i.Length == 2: return ArchiveType.Point;
                 case int[] i when i.Length == 3: return ArchiveType.Version;
             }
             throw new ArgumentException($"No archive type for {v?.GetType().Name ?? "null"}.");
@@ -113,7 +116,9 @@ namespace Nodus.GhImport
                 case ArchiveType.Bool: w.Write((byte)((bool)v ? 1 : 0)); return;
                 case ArchiveType.Int: w.Write(Convert.ToInt32(v, CultureInfo.InvariantCulture)); return;
                 case ArchiveType.Long: case ArchiveType.Date: w.Write(Convert.ToInt64(v, CultureInfo.InvariantCulture)); return;
+                case ArchiveType.Float: w.Write(Convert.ToSingle(v, CultureInfo.InvariantCulture)); return;
                 case ArchiveType.Double: w.Write(Convert.ToDouble(v, CultureInfo.InvariantCulture)); return;
+                case ArchiveType.Decimal: w.Write(Convert.ToDecimal(v, CultureInfo.InvariantCulture)); return;   // lo, mid, hi, flags
                 case ArchiveType.Guid: w.Write(AsGuid(v).ToByteArray()); return;
                 case ArchiveType.String: Str7(w, (string)v); return;
                 case ArchiveType.Bytes: { var b = (byte[])v; w.Write(b.Length); w.Write(b); return; }
@@ -127,7 +132,7 @@ namespace Nodus.GhImport
                         return;
                     }
                 case ArchiveType.Point3D: case ArchiveType.Interval: foreach (var d in (double[])v) w.Write(d); return;
-                case ArchiveType.Version: foreach (var i in (int[])v) w.Write(i); return;
+                case ArchiveType.Point: case ArchiveType.Version: foreach (var i in (int[])v) w.Write(i); return;
             }
             throw new ArgumentException($"Archive type {t} cannot be written.");
         }

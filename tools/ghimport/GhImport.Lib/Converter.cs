@@ -491,8 +491,8 @@ namespace Nodus.GhImport
 
         // ------------------------------------------------------------ converters
         // quick switch of the Tekla Position component ("Left, Top"): Plane and Depth when the input has no wire and no stored value
-        private static readonly Dictionary<string, string> SwitchPlane = new Dictionary<string, string> { ["Left"] = "LEFT", ["Center"] = "MIDDLE", ["Right"] = "RIGHT" };
-        private static readonly Dictionary<string, string> SwitchDepth = new Dictionary<string, string> { ["Top"] = "FRONT", ["Mid"] = "MIDDLE", ["Bottom"] = "BEHIND" };
+        internal static readonly Dictionary<string, string> SwitchPlane = new Dictionary<string, string> { ["Left"] = "LEFT", ["Center"] = "MIDDLE", ["Right"] = "RIGHT" };
+        internal static readonly Dictionary<string, string> SwitchDepth = new Dictionary<string, string> { ["Top"] = "FRONT", ["Mid"] = "MIDDLE", ["Bottom"] = "BEHIND" };
 
         private static void TeklaPositionSwitch(Ctx ctx, GObj o, string n)
         {

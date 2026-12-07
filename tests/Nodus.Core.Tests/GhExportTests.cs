@@ -96,7 +96,8 @@ namespace Nodus.Core.Tests
             root.Set("b", true).Set("i", 42).Set("d", 1.5).Set("s", "Äpfel ü").Set("g", g, ArchiveType.Guid).Set("v", new[] { 0, 2, 2 })
                 .Set("p", new[] { 1f, 2f }).Set("r", new[] { 1f, 2f, 3f, 4f }).Set("pt", new[] { 1.0, 2.0, 3.0 })
                 .Set("iv", new[] { 0.5, 9.0 }, ArchiveType.Interval).Set("c", "#2940C5", ArchiveType.Colour).Set("raw", new byte[] { 1, 2, 3 })
-                .Set("x", "idx", null, 3).Set("t", 638000000000000000L, ArchiveType.Date);
+                .Set("x", "idx", null, 3).Set("t", 638000000000000000L, ArchiveType.Date)
+                .Set("f", 0.25f).Set("ip", new[] { 570, -222 }).Set("dec", 0.6m);
             root.Add("Child", 7).Set("n", new string('a', 300));
             var back = ArchiveReader.Read(ArchiveWriter.Write(root));
             var m = back.Map();
@@ -114,6 +115,10 @@ namespace Nodus.Core.Tests
             Assert.Equal(new byte[] { 1, 2, 3 }, (byte[])m["raw"]);
             Assert.Equal("idx", m["x[3]"]);
             Assert.Equal(638000000000000000L, m["t"]);
+            Assert.Equal(0.25, m["f"]);
+            Assert.Equal(new[] { 570, -222 }, (int[])m["ip"]);
+            Assert.Equal("decimal", m["dec"]);
+            Assert.Equal("ip", back.Items[back.Items.FindIndex(i => i.Name == "dec") - 1].Name);   // 16 bytes read, next item intact
             var child = back.Chunks.Single();
             Assert.Equal(("Child", 7), (child.Name, child.Index));
             Assert.Equal(300, ((string)child.Map()["n"]).Length);
@@ -182,6 +187,73 @@ namespace Nodus.Core.Tests
             Assert.False((bool)b["enabled"]);
             Assert.False((bool)b["preview"]);
             Assert.Equal("Neg", (string)b["label"]);
+        }
+
+        // ------------------------------------------------------------ structure the reader of the format needs
+        private static void AssertDocument(ArchiveChunk d, bool fixedDate)
+        {
+            var p = d.First("DefinitionProperties");
+            Assert.NotNull(p);
+            var date = (long)p.Map()["Date"];
+            if (fixedDate) Assert.Equal(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).Ticks, date);
+            var pr = p.First("Projection");
+            Assert.NotNull(pr);
+            Assert.Equal(2, ((int[])pr.Map()["Target"]).Length);
+            Assert.IsType<double>(pr.Map()["Zoom"]);
+            Assert.NotNull(p.First("Revisions"));
+            Assert.NotNull(p.First("Views"));
+            var a = d.First("Author");
+            Assert.NotNull(a);
+            foreach (var k in new[] { "Company", "Copyright", "EMail", "Name", "Website" }) Assert.True(a.Map().ContainsKey(k), k);
+            foreach (var k in new[] { "DocumentHeader", "RcpLayout", "GHALibraries", "DefinitionObjects" }) Assert.NotNull(d.First(k));
+        }
+
+        private static IEnumerable<ArchiveChunk> Params(ArchiveChunk container) =>
+            container.Chunks.Where(c => c.Name == "param_input" || c.Name == "param_output")
+                .Concat(container.First("ParameterData")?.Chunks ?? new List<ArchiveChunk>());
+
+        [Fact]
+        public void DocumentsCarryEverySectionTheReaderNeeds()
+        {
+            var json = Graph(new[]
+            {
+                Node(Id(1), "core.param.number", 0, 0, "N", null, In(("num", "3.0"))),
+                Node(Id(2), "custom.times.1", 300, 0, null, null, new JsonObject(), In(("num", "2.0"))),
+            }, new[] { Wire(Id(1), 0, Id(2), 0) }, components: new JsonArray(Definition()));
+            var ex = Exporter.ExportFile(json, "t.gh", Ports);
+            var root = ArchiveReader.Read(ex.Data);
+            AssertDocument(root.First("Definition"), false);
+            var cluster = Objects(ex.Data).Single(o => ObjName(o) == "Cluster").First("Container");
+            Assert.NotNull(cluster.First("Author"));
+            AssertDocument(ArchiveReader.Read((byte[])cluster.Map()["ClusterDocument"]), true);
+        }
+
+        [Fact]
+        public void ParametersCarryAccessAndVariableOnesMutable()
+        {
+            var m = Node(Id(2), "std.tree.combine", 300, 0, null, null, new JsonObject(), new JsonObject(), new JsonObject(), new JsonObject(), new JsonObject());
+            m["inputCount"] = 5;   // more inputs than the catalog knows: the added ones copy the settings
+            var json = Graph(new[] { Node(Id(1), "core.param.number", 0, 0, null, null, In(("num", "1.0"))), m,
+                                     Node(Id(3), "std.list.getitem", 600, 0, null, null, new JsonObject(), In(("int", "0")), new JsonObject()) },
+                             Enumerable.Range(0, 5).Select(k => Wire(Id(1), 0, Id(2), k)).Append(Wire(Id(2), 0, Id(3), 0)));
+            var ex = Exporter.ExportFile(json, "t.gh", Ports);
+            var merge = Objects(ex.Data).Single(o => ObjName(o) == "Merge").First("Container");
+            var ins = merge.First("ParameterData").Chunks.Where(c => c.Name == "InputParam").ToList();
+            Assert.Equal(5, ins.Count);
+            foreach (var p in ins)
+            {
+                Assert.Equal(2, p.Map()["Access"]);
+                Assert.Equal(false, p.Map()["Mutable"]);
+            }
+            Assert.Equal(2, merge.First("ParameterData").First("OutputParam").Map()["Access"]);
+            var item = Objects(ex.Data).Single(o => ObjName(o) == "List Item").First("Container");
+            // as in the files the catalog was built from: list input with Access, output with Mutable, index and wrap without
+            var ps = Params(item).ToList();
+            Assert.Equal(1, ps[0].Map()["Access"]);
+            Assert.False(ps[1].Map().ContainsKey("Access"));
+            Assert.Equal(false, ps.Single(p => p.Name == "OutputParam").Map()["Mutable"]);
+            // every item appears once
+            Assert.All(Objects(ex.Data), o => Assert.Equal(o.First("Container").Items.Count, o.First("Container").Items.Select(i => (i.Name, i.Index)).Distinct().Count()));
         }
 
         [Fact]
@@ -496,6 +568,24 @@ namespace Nodus.Core.Tests
                 Assert.Contains(other, x => Wires((JsonObject)x["graph"]).Count == Wires((JsonObject)d["graph"]).Count
                                             && Types((JsonObject)x["graph"]).OrderBy(k => k.Key).SequenceEqual(Types((JsonObject)d["graph"]).OrderBy(k => k.Key)));
             }
+            // every setting the original always writes for a parameter of a type is written by the export too
+            Dictionary<string, HashSet<string>> Always(byte[] file)
+            {
+                var r = new Dictionary<string, HashSet<string>>();
+                foreach (var o in Objects(file))
+                    foreach (var p in Params(o.First("Container")))
+                    {
+                        var key = (string)o.Map()["GUID"] + "/" + p.Name + "/" + p.Map()["Name"];
+                        var names = new HashSet<string>(p.Items.Where(i => i.Index < 0).Select(i => i.Name));
+                        if (r.TryGetValue(key, out var h)) h.IntersectWith(names); else r[key] = names;
+                    }
+                return r;
+            }
+            var orig = Always(File.ReadAllBytes(Sample));
+            var mine = Always(ex.Data);
+            var optional = new HashSet<string> { "Hidden", "WireDisplay", "Mapping", "ReverseData", "SimplifyData", "InvertBooleans", "Locked" };
+            foreach (var kv in mine.Where(kv => orig.ContainsKey(kv.Key) && !kv.Key.StartsWith(GhCatalog.ClusterGuid)))
+                Assert.Empty(orig[kv.Key].Except(kv.Value).Except(optional).Select(x => kv.Key + ": " + x));
             // every plugin library of the original is used again
             var libsA = ArchiveReader.Read(File.ReadAllBytes(Sample)).First("Definition").First("GHALibraries").Chunks.Select(l => l.Map()["Id"] as string).ToList();
             var libsB = ArchiveReader.Read(ex.Data).First("Definition").First("GHALibraries").Chunks.Select(l => l.Map()["Id"] as string).ToList();
