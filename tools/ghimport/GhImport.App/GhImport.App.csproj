@@ -12,6 +12,6 @@
   </ItemGroup>
   <!-- converter sources compiled in, so gh2nodus.exe is a single file -->
   <ItemGroup>
-    <Compile Include="..\GhImport.Lib\*.cs" Link="Lib\%(Filename)%(Extension)" />
+    <Compile Include="..\GhImport.Lib\*.cs" Exclude="..\GhImport.Lib\Exporter.cs" Link="Lib\%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

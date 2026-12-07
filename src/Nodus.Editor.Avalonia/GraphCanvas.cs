@@ -421,8 +421,8 @@ namespace Nodus.Editor.Avalonia
                 return l;
             }
             double w = Math.Max(MinW, Txt(n.DisplayName, HeaderFont, null, FontWeight.SemiBold).Width + 24 + IconW + 4 + MarkW(n));
-            double inW = n.Inputs.Count == 0 ? 0 : n.Inputs.Max(p => Txt(p.DisplayName, 11, null).Width);
-            double outW = n.Outputs.Count == 0 ? 0 : n.Outputs.Max(p => Txt(p.DisplayName, 11, null).Width);
+            double inW = n.Inputs.Count == 0 ? 0 : n.Inputs.Max(p => Txt(p.DisplayName + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •") + (p.Modifier != PortModifier.None ? " ⁕" : ""), 11, null).Width);
+            double outW = n.Outputs.Count == 0 ? 0 : n.Outputs.Max(p => Txt((p.Modifier != PortModifier.None ? "⁕ " : "") + p.DisplayName, 11, null).Width);
             w = Math.Max(w, inW + outW + 40);
             if (n is PanelNode pn)
             {
@@ -717,7 +717,7 @@ namespace Nodus.Editor.Avalonia
                     if (wireOver && st.Brush != null) ctx.DrawEllipse(Glow(st.Brush), null, pos, r + (st.Hot ? 5 : 3), r + (st.Hot ? 5 : 3));
                     ctx.DrawEllipse(fill, new Pen(EditorTheme.Background, 1), pos, r, r);
                     if (!detail || n is PanelNode) continue;
-                    var t = Txt(p.DisplayName, 11, wireOver && st.Brush != null ? st.Brush : EditorTheme.BodyText, hp ? FontWeight.Bold : FontWeight.Normal);
+                    var t = Txt((p.Modifier != PortModifier.None ? "⁕ " : "") + p.DisplayName, 11, wireOver && st.Brush != null ? st.Brush : EditorTheme.BodyText, hp ? FontWeight.Bold : FontWeight.Normal);
                     ctx.DrawText(t, new Point(pos.X - 8 - t.Width, pos.Y - 7.5));
                 }
                 finally { pushed?.Dispose(); }
@@ -1901,6 +1901,26 @@ namespace Nodus.Editor.Avalonia
                 return;
             }
 
+            // data tree modifiers of a port: collapse or separate, plus compact and reverse (each switches on/off)
+            void ModifierItems(PortModifier cur, Action<PortModifier> set)
+            {
+                menu.Items.Add(new Separator());
+                foreach (var (flag, text) in new[] { (PortModifier.Collapse, "Collapse – one list"), (PortModifier.Separate, "Separate – one branch per item"),
+                                                     (PortModifier.Compact, "Compact paths"), (PortModifier.Reverse, "Reverse lists") })
+                {
+                    var f = flag;
+                    bool on = (cur & f) != 0;
+                    Item((on ? "✓ " : "   ") + text, () =>
+                    {
+                        var m = on ? cur & ~f : cur | f;
+                        if (!on && f == PortModifier.Collapse) m &= ~PortModifier.Separate;
+                        if (!on && f == PortModifier.Separate) m &= ~PortModifier.Collapse;
+                        set(m);
+                    });
+                }
+                Item("   No modifier", () => set(PortModifier.None), cur != PortModifier.None);
+            }
+
             if (port != null)
             {
                 var pp = port;
@@ -1925,17 +1945,14 @@ namespace Nodus.Editor.Avalonia
                 }
                 menu.Items.Add(wd);
                 Item("Disconnect", () => { Snapshot(); Graph.DisconnectAll(ip); Changed(); }, ip.IsConnected);
-                foreach (var mod in new[] { PortModifier.None, PortModifier.Collapse, PortModifier.Separate, PortModifier.Compact, PortModifier.Reverse })
-                {
-                    var m = mod;
-                    Item((ip.Modifier == m ? "● " : "   ") + m, () => { Snapshot(); ip.SetModifier(m); ip.Owner.Expire(); Changed(); });
-                }
+                ModifierItems(ip.Modifier, m => { Snapshot(); ip.SetModifier(m); ip.Owner.Expire(); Changed(); });
             }
             else if (port is OutputPort op)
             {
                 Item("Make remote connection", () => MakeRemoteConnection(op), !(op.Owner is RemoteNodeBase));
                 Item("Copy data as text", () => TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(op.Data?.ToDisplayString(10000, 10000) ?? ""));
                 Item("Disconnect all", () => { Snapshot(); Graph.DisconnectAll(op); Changed(); }, Graph.Wires.Any(w => w.Source == op));
+                ModifierItems(op.Modifier, m => { Snapshot(); op.SetModifier(m); op.Owner.Expire(); Changed(); });
             }
             else if (node != null)
             {

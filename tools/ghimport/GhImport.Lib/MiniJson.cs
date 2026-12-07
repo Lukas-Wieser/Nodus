@@ -105,5 +105,92 @@ namespace Nodus.GhImport
             }
             sb.Append('"');
         }
+
+        /// <summary>Parses JSON: objects as ordered dictionaries, arrays as lists, numbers as double.</summary>
+        public static object Parse(string text)
+        {
+            int p = 0;
+            var v = Value(text, ref p);
+            Ws(text, ref p);
+            if (p != text.Length) throw new FormatException("Unexpected text after JSON value.");
+            return v;
+        }
+
+        private static void Ws(string s, ref int p) { while (p < s.Length && char.IsWhiteSpace(s[p])) p++; }
+
+        private static object Value(string s, ref int p)
+        {
+            Ws(s, ref p);
+            if (p >= s.Length) throw new FormatException("Unexpected end of JSON.");
+            char c = s[p];
+            if (c == '{')
+            {
+                var d = new Dictionary<string, object>();
+                p++; Ws(s, ref p);
+                if (p < s.Length && s[p] == '}') { p++; return d; }
+                while (true)
+                {
+                    Ws(s, ref p);
+                    if (p >= s.Length || s[p] != '"') throw new FormatException("Key expected.");
+                    var k = Text(s, ref p);
+                    Ws(s, ref p);
+                    if (p >= s.Length || s[p] != ':') throw new FormatException("':' expected.");
+                    p++;
+                    d[k] = Value(s, ref p);
+                    Ws(s, ref p);
+                    if (p < s.Length && s[p] == ',') { p++; continue; }
+                    if (p < s.Length && s[p] == '}') { p++; return d; }
+                    throw new FormatException("',' or '}' expected.");
+                }
+            }
+            if (c == '[')
+            {
+                var l = new List<object>();
+                p++; Ws(s, ref p);
+                if (p < s.Length && s[p] == ']') { p++; return l; }
+                while (true)
+                {
+                    l.Add(Value(s, ref p));
+                    Ws(s, ref p);
+                    if (p < s.Length && s[p] == ',') { p++; continue; }
+                    if (p < s.Length && s[p] == ']') { p++; return l; }
+                    throw new FormatException("',' or ']' expected.");
+                }
+            }
+            if (c == '"') return Text(s, ref p);
+            if (string.CompareOrdinal(s, p, "true", 0, 4) == 0) { p += 4; return true; }
+            if (string.CompareOrdinal(s, p, "false", 0, 5) == 0) { p += 5; return false; }
+            if (string.CompareOrdinal(s, p, "null", 0, 4) == 0) { p += 4; return null; }
+            int st = p;
+            while (p < s.Length && "+-0123456789.eE".IndexOf(s[p]) >= 0) p++;
+            if (p == st) throw new FormatException($"Unexpected character '{c}'.");
+            return double.Parse(s.Substring(st, p - st), NumberStyles.Float, CultureInfo.InvariantCulture);
+        }
+
+        private static string Text(string s, ref int p)
+        {
+            var sb = new StringBuilder();
+            p++;
+            while (p < s.Length && s[p] != '"')
+            {
+                char c = s[p++];
+                if (c != '\\') { sb.Append(c); continue; }
+                if (p >= s.Length) break;
+                char e = s[p++];
+                switch (e)
+                {
+                    case 'n': sb.Append('\n'); break;
+                    case 'r': sb.Append('\r'); break;
+                    case 't': sb.Append('\t'); break;
+                    case 'b': sb.Append('\b'); break;
+                    case 'f': sb.Append('\f'); break;
+                    case 'u': sb.Append((char)Convert.ToInt32(s.Substring(p, 4), 16)); p += 4; break;
+                    default: sb.Append(e); break;
+                }
+            }
+            if (p >= s.Length) throw new FormatException("Unterminated string.");
+            p++;
+            return sb.ToString();
+        }
     }
 }

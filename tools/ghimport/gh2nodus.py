@@ -85,9 +85,9 @@ def modifier(p):
 
 
 def colour(c):
-    # 'aarrggbb' -> '#RRGGBB'
+    # stored as Int32 ARGB, little endian: bytes 'bbggrraa' -> '#RRGGBB'
     if isinstance(c, str) and len(c) == 8:
-        return '#' + c[2:].upper()
+        return '#' + (c[4:6] + c[2:4] + c[0:2]).upper()
     return '#5B8DEF'
 
 
@@ -179,22 +179,18 @@ class Ctx:
                 self.set_data(n, i, pdata_json(p.get('pdata')))
 
     def output(self, o, p, n, idx):
-        """Registers a GH output; output modifiers become extra nodes."""
-        chain = []
-        # same order as input modifiers in the engine: mapping, simplify, reverse
-        if p.get('mapping') == 1: chain.append(('std.tree.collapse', 'Flatten'))
-        if p.get('mapping') == 2: chain.append(('std.tree.separate', 'Graft'))
-        if p.get('simplify'): chain.append(('std.tree.stripprefix', 'Simplify'))
-        if p.get('reverse'): chain.append(('std.list.reverseorder', 'Reverse'))
+        """Registers a GH output; output flags become the modifier of the node output (same order: mapping, simplify, reverse)."""
         cur = (n, idx)
         for (m, mi) in self.value_chain(p, 'out'):
             self.wire(cur[0], cur[1], m, mi)
             cur = (m, 0)
-        for k, (t, lab) in enumerate(chain):
-            m = self.node(o, t, suffix=f'out{p["guid"]}{k}', label=lab, dx=230 + 160 * k)
-            self.wire(cur[0], cur[1], m, 0)
-            cur = (m, 0)
-            stats['output modifier nodes'] += 1
+        mod = modifier(p)
+        if mod:
+            outs = self.byid[cur[0]].setdefault('outputs', [])
+            while len(outs) <= cur[1]:
+                outs.append({})
+            outs[cur[1]]['modifier'] = mod
+            stats['output modifiers'] += 1
         self.src[p['guid']] = cur
 
     def resolve(self):
@@ -620,10 +616,59 @@ def conv_component(ctx, o):
         ctx.output(o, outs[0], n, 0)
         return
     if t == 'Cluster' and 'cluster' in o:
+        if restore_node(ctx, o):
+            return
         conv_cluster(ctx, o)
         return
     stats['mapped'] -= 1
     placeholder(ctx, o)
+
+
+def placeholder_json(o):
+    """Marker JSON of a node that an export wrote as placeholder cluster (panel text 'nodus-node:{...}'), else None."""
+    for io in o.get('cluster') or []:
+        text = (io.get('items') or {}).get('UserText')
+        if io.get('type') != 'Panel' or not isinstance(text, str):
+            continue
+        text = text.replace('\r\n', '\n')
+        if text.startswith('nodus-node:'):
+            return text[len('nodus-node:'):].split('\n')[0]
+    return None
+
+
+def restore_node(ctx, o):
+    """Placeholder cluster of an export: the original node again, its ports in the order of the cluster's params."""
+    js = placeholder_json(o)
+    if js is None:
+        return False
+    try:
+        info = json.loads(js)
+    except ValueError:
+        return False
+    type_ = info.get('type') if isinstance(info, dict) else None
+    if not isinstance(type_, str):
+        return False
+    st = info.get('state')
+    key = st['original'] if type_ == 'core.import.placeholder' and isinstance(st, dict) and isinstance(st.get('original'), str) else type_
+    n = ctx.node(o, type_, state={k: v if isinstance(v, str) else str(v) for k, v in st.items()} if st else None,
+                 inputCount=int(info['inputCount']) if isinstance(info.get('inputCount'), (int, float)) else None,
+                 collapse=int(info['collapse']) if isinstance(info.get('collapse'), (int, float)) else None)
+    nd = ctx.byid[n]
+    # import placeholders always carry the name (see placeholder); other nodes only a name of their own
+    if not o.get('nick') or (o.get('nick') == key and type_ != 'core.import.placeholder'):
+        nd.pop('label', None)
+    else:
+        nd['label'] = o['nick']
+    if isinstance(info.get('lacing'), str):
+        nd['lacing'] = info['lacing']
+    if isinstance(info.get('outputs'), list):
+        nd['outputs'] = info['outputs']
+    for k, p in enumerate(o['cin']):
+        ctx.connect_param(p, [(n, k)])
+    for k, p in enumerate(o['cout']):
+        ctx.output(o, p, n, k)
+    stats['restored nodes'] += 1
+    return True
 
 
 def conv_cluster(ctx, o):
@@ -808,7 +853,7 @@ def main():
     lines = [f'# Import report: {os.path.basename(a.input)}', '',
              f'- objects read: {stats["objects"]}', f'- top-level nodes: {len(top.nodes)}, wires: {len(top.wires)}, groups: {len(top.groups)}',
              f'- cluster definitions: {stats["cluster definitions"]}, cluster instances: {stats["cluster instances"]}',
-             f'- remote nodes: {stats["remote"]}, inserted output-modifier nodes: {stats["output modifier nodes"]}', '',
+             f'- remote nodes: {stats["remote"]}, output modifiers: {stats["output modifiers"]}', '',
              '## Placeholders (no Nodus counterpart)'] + [f'- {k}: {v}' for k, v in placeholders.most_common()] + \
             ['', '## Approximations (check results)'] + [f'- {k}: {v}' for k, v in approx.most_common()] + \
             ['', f'## Problems ({len(problems)})'] + [f'- {p}' for p in problems[:200]]

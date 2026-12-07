@@ -9,7 +9,7 @@ texts) in Tekla.
 - 219 built-in nodes (math, logic, lists, sets, trees, text, geometry, host nodes), see [docs/NODES.md](docs/NODES.md)
 - "Live" objects: re-solving updates the objects created before instead of inserting new ones
 - C# and Python script nodes, custom nodes without code, plugin DLLs
-- Import of `.gh`-file definitions - not fully supported yet
+- Import and export of `.gh`-file definitions (export: custom nodes become clusters) - not fully supported yet
 - Same `.nodus` file, same result in all hosts
 
 ## Quick start
@@ -209,8 +209,19 @@ Without Tekla the editor still starts; all non-Tekla nodes work, Tekla nodes rep
 - **Matching** (per node, context menu "Matching"): *Repeat last* (repeat the last item, default), *Stop at shortest*,
   *All combinations*. Branches are matched the same way; the output path comes from the input with the most branches.
   List outputs are fanned out to `{path;i}` automatically when there are several item iterations.
-- **Input modifiers** (right-click a port): Collapse (everything into one branch), Separate (each item its own branch),
-  Compact (remove the common path prefix), Reverse.
+- **Port modifiers** (right-click an input or output): change the data tree on its way into the node (input) or out of
+  it (output, applied before the data goes on to every connected node). Collapse and Separate exclude each other;
+  Compact and Reverse can be added to either. Order: Collapse/Separate → Compact → Reverse. A port with a modifier
+  shows `⁕`.
+
+  | Modifier | Effect | Example |
+  |---|---|---|
+  | **Collapse** | All items of all branches into one list in branch `{0}`, in branch order | `{0}: a, b` · `{1}: c` → `{0}: a, b, c` |
+  | **Separate** | Every item gets its own branch: index of the item appended to its path (empty branches stay, null items get a branch too) | `{0}: a, b` → `{0;0}: a` · `{0;1}: b` |
+  | **Compact** | Removes path indices that are the same in all branches; at least one index remains, a single branch keeps its first index. The result depends on the whole tree: one more branch can change the other paths | `{0;2;0}`, `{0;2;1}` → `{0}`, `{1}` · single `{1;0}` → `{1}` |
+  | **Reverse** | Reverses the item order in every branch (paths stay) | `{0}: a, b, c` → `{0}: c, b, a` |
+
+  The behaviour follows the .gh file format exactly, so imported and exported files give the same trees.
 - **Stored values**: unconnected inputs keep persistent values (right-click → "Set value(s)…").
 - **Type conversion** centrally via `ValueConverter` (text → number, point ↔ vector, Tekla point ↔ Point3, GUID → ModelObject, enum from text, …).
 
@@ -342,7 +353,7 @@ public sealed class OffsetPointsNode : Node
 `Get<T>` skips the iteration with a warning when a required input is missing. For Tekla objects with tracking, derive
 from `TeklaBakeNode<T>` and implement only `DefineInputs()` + `Build()`. Put the compiled DLL into `plugins/`.
 
-## Importing .gh definitions
+## Importing and exporting .gh definitions
 
 In Nodus: *File → Import .gh file…* (Ctrl+I) converts the file and opens it as a new, unsaved graph (report optionally
 next to the .gh file). A .gh path as start argument imports as well. The imported part nodes (Beam From Line, Part
@@ -355,10 +366,26 @@ same file as the Python script (checked byte for byte); change the mapping in bo
 
 `python3 tools/ghimport/gh2nodus.py file.gh file.nodus --report report.md` reads the binary format with its own parser
 and builds a Nodus graph: clusters become embedded custom nodes; remote senders/receivers, groups, panels, sliders,
-value lists and path mappers are taken over; input/output modifiers become port modifiers or inserted nodes. Functions
+value lists and path mappers are taken over; input/output flags become port modifiers. Functions
 without a Nodus counterpart become `Placeholder` nodes (ports and wires stay, warning "not available"). Tekla beams
 become `Beam From Line` with **Run = on** (default, as in the original), so the beams appear in the open model as soon
 as the graph solves. Customer files and generated graphs do not belong in the repository.
+
+*File → Export as .gh file…* (Ctrl+Shift+I) writes the current graph as `.gh` definition (`GhImport.Lib/Exporter.cs`,
+optional report next to the file):
+
+- nodes with a counterpart become that object (including plugin objects such as Tekla, TreeSloth, Telepathy, Pufferfish;
+  their library entries are written so a missing plugin is named when the file opens); operator chains (`(A − B) − C`)
+  become one object with more inputs, the three results of Round share one object;
+- custom nodes become clusters with an embedded document (hooks = component inputs/outputs, same port order);
+- port modifiers become the flags of the .gh parameters (flatten, graft, simplify, reverse), stored values, wire
+  display, disabled (locked) and preview (hidden) are kept, groups keep name, colour and members;
+- nodes without counterpart become a placeholder cluster with the same ports; a panel inside names the node. Importing
+  the file again turns the placeholder back into the original node (type, state, ports, wires).
+
+Which object types and port names the export writes comes from `GhImport.Lib/GhCatalog.cs`, generated from real .gh
+files with `python3 tools/ghimport/gen_catalog.py out.cs file.gh …` (type ids and port names only). Import → export →
+import of a real file gives the same graph (tested in `GhExportTests`).
 
 ## Status
 
