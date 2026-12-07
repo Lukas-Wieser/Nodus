@@ -116,12 +116,25 @@ namespace Nodus.Bridge
 
         protected virtual object PreviewOf(SolveAccess da) => null;
 
+        /// <summary>Outputs after the object output (index 1, 2, ...).</summary>
+        protected virtual void DefineOutputs() { }
+
+        /// <summary>The bridge answer of this iteration (for the extra outputs and warnings).</summary>
+        protected virtual void Answered(SolveAccess da, JsonNode answer) { }
+
+        /// <summary>
+        /// Share identical parts (App::Link / shared mesh) for this node: null = setting of the Solution menu. Parts that
+        /// get bolt holes must not be shared (one master shape for all links).
+        /// </summary>
+        public bool? Share { get; set; }
+
         protected sealed override void DefinePorts()
         {
             DefineInputs();
             _runIndex = Inputs.Count;
             AddInput<bool>("Run", "Run", "Create/update objects in FreeCAD (false = keep existing objects unchanged)", Access.Item, true);
             AddOutput<TObj>(OutputName, "O", Connection.AppName + " objects");
+            DefineOutputs();
         }
 
         protected override void BeforeSolve()
@@ -163,10 +176,11 @@ namespace Nodus.Bridge
             // the host reuses names: the object made for an earlier item may carry the name remembered for this one
             if (!string.IsNullOrEmpty(prev) && !Tracker.UsedNow(prev)) args["name"] = prev;
             args["owner"] = Owner;
-            args["group"] = DisplayName;     // folder of this node's parts in the model tree
-            if (!args.ContainsKey("share")) args["share"] = BridgeSettings.ShareIdentical;
+            args["group"] = Graph?.Host != null ? Graph.Host.DisplayName + " – " + DisplayName : DisplayName;     // folder of this node's parts in the model tree
+            if (!args.ContainsKey("share")) args["share"] = Share ?? BridgeSettings.ShareIdentical;
             TObj obj;
-            try { obj = ParseObject(Connection.Call(Command, args)); }
+            JsonNode answer;
+            try { answer = Connection.Call(Command, args); obj = ParseObject(answer); }
             catch (BridgeException ex)
             {
                 Tracker.Record(prev);
@@ -176,6 +190,7 @@ namespace Nodus.Bridge
             _changed = true;
             Tracker.Record(KeyOf(obj));
             da.Set(0, obj);
+            Answered(da, answer);
         }
 
         protected override void AfterSolve()
@@ -197,8 +212,18 @@ namespace Nodus.Bridge
         /// <summary>
         /// Tag of this node on its host objects. The host reuses object names (and a saved graph remembers the names of
         /// another session's document), so the bridge only updates or deletes a remembered object carrying this tag.
+        /// Inside a custom node the ids of the enclosing instances are added: the inner nodes of every instance of the same
+        /// definition have the same ids, but each instance owns its own objects.
         /// </summary>
-        protected string Owner => Id.ToString("N");
+        protected string Owner
+        {
+            get
+            {
+                var s = Id.ToString("N");
+                for (var host = Graph?.Host; host != null; host = host.Graph?.Host) s += "." + host.Id.ToString("N").Substring(0, 12);
+                return s;
+            }
+        }
 
         public void DeleteCreatedObjects()
         {
@@ -217,6 +242,9 @@ namespace Nodus.Bridge
             yield return new NodeCommand($"Delete created {app} objects ({Tracker.Ids.Count})", DeleteCreatedObjects, $"Deletes all objects this node created in {app}.");
             yield return new NodeCommand($"Release {app} objects", ReleaseObjects, "Objects stay but are no longer updated by this node.");
             yield return new NodeCommand(DeleteOnRemove ? "Keep objects when node is deleted" : "Delete objects when node is deleted", () => DeleteOnRemove = !DeleteOnRemove);
+            yield return new NodeCommand(Share == null ? "Share identical parts: as in Solution menu (click: never)" : Share == false ? "Share identical parts: never (click: always)" : "Share identical parts: always (click: as in Solution menu)",
+                () => { Share = Share == null ? false : Share == false ? (bool?)true : null; ExpireAndRequestSolve(); },
+                "Identical parts of this node use one shared shape. Switch off for parts that get bolt holes.");
         }
 
         public override void OnRemoved(NodeGraph graph)
@@ -229,12 +257,14 @@ namespace Nodus.Bridge
         {
             state["objects"] = Tracker.Serialize();
             state["deleteOnRemove"] = DeleteOnRemove ? "1" : "0";
+            if (Share != null) state["share"] = Share.Value ? "1" : "0";
         }
 
         public override void ReadState(IReadOnlyDictionary<string, string> state)
         {
             if (state.TryGetValue("objects", out var s)) Tracker.Deserialize(s);
             if (state.TryGetValue("deleteOnRemove", out var d)) DeleteOnRemove = d == "1";
+            Share = state.TryGetValue("share", out var sh) ? sh == "1" : (bool?)null;
         }
     }
 }

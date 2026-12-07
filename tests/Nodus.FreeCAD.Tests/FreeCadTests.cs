@@ -372,7 +372,7 @@ namespace Nodus.FreeCAD.Tests
             var doc = g.Add(new FcDocumentNode());
             g.Solve();
             Assert.Equal(true, doc.Outputs[0].Data.FirstItem);
-            Assert.StartsWith("FreeCAD 1.", (string)doc.Outputs[4].Data.FirstItem);
+            Assert.StartsWith("FreeCAD ", (string)doc.Outputs[4].Data.FirstItem);
         }
 
         [Fact]

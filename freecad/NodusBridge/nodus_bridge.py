@@ -26,8 +26,9 @@ import fnmatch
 import FreeCAD as App
 
 import nodus_profiles as profiles
+import nodus_aet
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -278,6 +279,9 @@ def material(d, name):
 
 def _remove(d, o):
     if o is None:
+        return
+    if nodus_aet.is_bolt_group(o):
+        nodus_aet.remove(d, o)
         return
     try:
         if hasattr(o, "Base") and o.Base is not None and o.Base.Name.startswith("Profile"):
@@ -983,6 +987,8 @@ COMMANDS = {
     "exists": lambda a: [find(doc(a), n) is not None for n in a.get("names", [])],
     "python": run_python,
     "selection": selection,
+    "aet.info": nodus_aet.available,
+    "aet.bolts": _owned(lambda a: nodus_aet.bolts(a, doc, find, _put_in_group)),
 }
 
 
