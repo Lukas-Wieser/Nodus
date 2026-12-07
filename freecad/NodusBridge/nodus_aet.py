@@ -16,6 +16,7 @@ get their own holes: they are reported, the user switches off sharing for that n
 """
 
 import math
+import time
 
 import FreeCAD as App
 
@@ -131,7 +132,9 @@ def bolts(a, doc_fn, find_fn, put_fn=None, recompute_fn=None):
     # AET measures the clamped parts: all parts need their current shape. Nodus recomputes the document only at the end
     # of a solution, so parts made earlier in this solution are still touched -> one recompute here (the first group of a
     # node; afterwards only AET's own objects are touched). The holes of the BIM parts are applied once per node (flush()).
-    if recompute_fn is not None:
+    if _begin_batch(d, G):
+        _recompute_inputs(d, G)     # batch: AET's own objects wait for flush(), only the parts to clamp are recomputed
+    elif recompute_fn is not None:
         recompute_fn(d)
     if "Touched" in target.State or "Invalid" in target.State or target.Shape.isNull():
         d.recompute([target])
@@ -262,10 +265,92 @@ _pending = {}
 
 def flush(d):
     """Apply the hole solids of all bolt groups changed since the last call to the Subtractions of the drilled parts
-    (called by the bridge before its document recompute)."""
+    and end the AET batch of this solution (called by the bridge before its document recompute)."""
     todo = _pending.pop(d.Name, None)
-    if not todo:
-        return 0
+    n = 0
+    if todo:
+        n = _apply_holes(d, todo)
+    _end_batch(d)
+    return n
+
+
+# --- AET batch: one recompute per solution instead of up to three per bolt group --------------------------------------
+# AET 0.4.0+ (FstGarnitur.beginBatch / endBatch): create() and rebuild() then leave the document recompute to
+# endBatch(), which recomputes once and syncs the copies and helper joints of all changed bolt groups. The batch opens
+# with the first bolt group of a solution and ends in flush() (bridge "doc.recompute" at the end of the solution). A
+# cancelled solution sends no recompute: in the GUI a timer ends a batch after BATCH_IDLE seconds without bolt groups,
+# so the open model never stays without recompute.
+
+BATCH_IDLE = 3.0
+_batch = {}                   # document name -> time of the last bolt group
+
+
+def _begin_batch(d, G):
+    if not hasattr(G, "beginBatch"):
+        return False          # AET before 0.4.0: every bolt group recomputes the document itself
+    if d.Name not in _batch:
+        G.beginBatch(d)
+        if App.GuiUp:
+            _watch_later()
+    _batch[d.Name] = time.time()
+    return True
+
+
+def _end_batch(d):
+    if _batch.pop(d.Name, None) is None:
+        return
+    try:
+        _aet().endBatch(d)
+    except Exception as e:
+        App.Console.PrintWarning("Nodus bridge: AET batch: %s\n" % e)
+
+
+def _watch_later():
+    from PySide import QtCore
+    QtCore.QTimer.singleShot(int(BATCH_IDLE * 1000), _watch)
+
+
+def _watch():
+    now = time.time()
+    for name, last in list(_batch.items()):
+        if now - last < BATCH_IDLE:
+            continue
+        if name in App.listDocuments():
+            d = App.getDocument(name)
+            flush(d)          # also applies pending holes: as if the solution had ended
+            try:
+                d.recompute()
+            except Exception:
+                pass
+        else:
+            _batch.pop(name, None)
+    if _batch:
+        _watch_later()
+
+
+def _aet_object(o, G):
+    """Object made or driven by AET (bolt groups, fasteners, holes, joints): it waits for the end of the batch."""
+    try:
+        if G.isFastener(o) or G.isGarniturPart(o) or is_bolt_group(o):
+            return True
+        if type(getattr(o, "Proxy", None)).__module__ in ("FstGarnitur", "FstHole", "DofCore", "DofPattern", "JointObject"):
+            return True
+        for x in o.InList:
+            if x.TypeId == "Assembly::JointGroup" or is_bolt_group(x):
+                return True
+    except Exception:
+        pass
+    return False
+
+
+def _recompute_inputs(d, G):
+    """Recompute the touched parts Nodus made in this solution (AET measures their shape), not AET's own objects."""
+    todo = [o for o in d.Objects if "Touched" in o.State and not _aet_object(o, G)]
+    if todo:
+        d.recompute(todo)
+
+
+def _apply_holes(d, todo):
     n = 0
     for hname, tnames in todo.items():
         holes = d.getObject(hname)
