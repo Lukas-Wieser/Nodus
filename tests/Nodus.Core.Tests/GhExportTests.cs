@@ -32,7 +32,8 @@ namespace Nodus.Core.Tests
             try
             {
                 var n = NodeRegistry.Create(type);
-                return new PortNames { Inputs = n.Inputs.Select(i => i.Name).ToArray(), Outputs = n.Outputs.Select(o => o.Name).ToArray() };
+                return new PortNames { Inputs = n.Inputs.Select(i => i.Name).ToArray(), Outputs = n.Outputs.Select(o => o.Name).ToArray(),
+                    Defaults = n.Inputs.Select(i => i.IsSetting ? null : Nodus.Core.Serialization.ValueSerializer.Write(i.DefaultValue)).ToArray() };
             }
             catch (Exception) { return null; }
         }
@@ -254,6 +255,23 @@ namespace Nodus.Core.Tests
             Assert.Equal(false, ps.Single(p => p.Name == "OutputParam").Map()["Mutable"]);
             // every item appears once
             Assert.All(Objects(ex.Data), o => Assert.Equal(o.First("Container").Items.Count, o.First("Container").Items.Select(i => (i.Name, i.Index)).Distinct().Count()));
+        }
+
+        [Fact]
+        public void DefaultsOfUnwiredInputsAreWrittenAsValues()
+        {
+            var json = Graph(new[]
+            {
+                Node(Id(1), "core.param.number", 0, 0, null, null, In(("num", "5.0"))),
+                Node(Id(2), "std.geo.vectorxyz", 300, 0),
+            }, new[] { Wire(Id(1), 0, Id(2), 2) });
+            var ex = Exporter.ExportFile(json, "t.gh", Ports);
+            var v = Objects(ex.Data).Single(o => ObjName(o) == "Vector XYZ").First("Container");
+            var ins = v.Chunks.Where(c => c.Name == "param_input").ToList();
+            double? Val(ArchiveChunk p) => p.First("PersistentData")?.First("Branch")?.First("Item")?.Map()["number"] as double?;
+            Assert.Equal(0.0, Val(ins[0]));
+            Assert.Equal(0.0, Val(ins[1]));
+            Assert.Null(ins[2].First("PersistentData"));   // wired: no value
         }
 
         [Fact]

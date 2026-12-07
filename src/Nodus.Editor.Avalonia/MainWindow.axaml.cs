@@ -449,7 +449,8 @@ namespace Nodus.Editor.Avalonia
             try
             {
                 var n = NodeRegistry.Create(type);
-                return new Nodus.GhImport.PortNames { Inputs = n.Inputs.Select(i => i.Name).ToArray(), Outputs = n.Outputs.Select(o => o.Name).ToArray() };
+                return new Nodus.GhImport.PortNames { Inputs = n.Inputs.Select(i => i.Name).ToArray(), Outputs = n.Outputs.Select(o => o.Name).ToArray(),
+                    Defaults = n.Inputs.Select(i => i.IsSetting ? null : Nodus.Core.Serialization.ValueSerializer.Write(i.DefaultValue)).ToArray() };
             }
             catch (Exception) { return null; }
         }
