@@ -391,7 +391,6 @@ import of a real file gives the same graph (tested in `GhExportTests`).
 ## Status
 
 - Core, standard nodes, serialization: 81 tests; editor: 21 headless UI tests; FreeCAD and Blender: integration tests.
-- The Tekla code compiles against Tekla Open API 2026 but is **not yet tested against a running Tekla**.
 - Not included yet: reinforcement (rebar), polygon cuts, drawing lines/symbols, undo for slider moves.
 
 ## Legal notes
