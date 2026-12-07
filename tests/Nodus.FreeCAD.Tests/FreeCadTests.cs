@@ -145,6 +145,53 @@ namespace Nodus.FreeCAD.Tests
             Assert.Equal(300, bb[5] - bb[2], 3);
         }
 
+        [Fact]
+        public void IfcExportCarriesTypeMaterialPropertySetsAndQuantities()
+        {
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var c = g.Add(new FcColumnNode());
+            Set(c, "Base", new List<Point3> { new Point3(0, 0, 0), new Point3(3000, 0, 0) });   // two equal columns: shared
+            Set(c, "Height", 3000.0);
+            Set(c, "Profile", "CHS168.3x8");
+            Set(c, "Material", "S235JR");
+            Set(c, "Name", "COLUMN");
+            var b = g.Add(new FcBeamNode());
+            Set(b, "Start", new Point3(0, 0, 3000)); Set(b, "End", new Point3(3000, 0, 3000)); Set(b, "Profile", "IPE300");
+            g.Solve();
+            Assert.True(c.Outputs[0].Data.DataCount == 2, Errors(c));
+            var path = Path.Combine(Path.GetTempPath(), "nodus-ifc-" + Guid.NewGuid().ToString("N") + ".ifc");
+            var r = (JsonObject)FreeCadContext.Call("ifc.export", new JsonObject { ["path"] = path });
+            Assert.Equal(3, r["objects"].GetValue<int>());      // no hidden shared masters
+            const string code = @"
+import ifcopenshell, ifcopenshell.util.element as ue
+f = ifcopenshell.open(path)
+result = []
+for e in f.by_type('IfcElement'):
+    ps = ue.get_psets(e)
+    m = ue.get_material(e)
+    result.append({'type': e.is_a(), 'name': e.Name, 'geo': bool(e.Representation), 'mat': getattr(m, 'Name', None),
+                   'weight': ps.get('Qto_ColumnBaseQuantities', ps.get('Qto_BeamBaseQuantities', {})).get('NetWeight'),
+                   'ref': ps.get('Pset_ColumnCommon', ps.get('Pset_BeamCommon', {})).get('Reference'),
+                   'length': ps.get('Nodus Quantity', {}).get('Length')})
+";
+            var res = (JsonArray)FreeCadContext.Call("python", new JsonObject { ["code"] = code, ["vars"] = new JsonObject { ["path"] = path } });
+            var cols = res.Where(x => (string)x["type"] == "IfcColumn").ToList();
+            Assert.Equal(2, cols.Count);
+            foreach (var x in cols)
+            {
+                Assert.True((bool)x["geo"], "shared column without geometry");
+                Assert.Equal("COLUMN", (string)x["name"]);
+                Assert.Equal("S235JR", (string)x["mat"]);
+                Assert.Equal("CHS168.3X8", (string)x["ref"]);
+                Assert.Equal(3.0, x["length"].GetValue<double>(), 3);
+                Assert.Equal(31.6 * 3, x["weight"].GetValue<double>(), 0);   // 31.6 kg/m (EN 10210-2)
+            }
+            var beam = res.Single(x => (string)x["type"] == "IfcBeam");
+            Assert.Equal(42.2 * 3, beam["weight"].GetValue<double>(), 0);    // IPE300 42.2 kg/m
+            File.Delete(path);
+        }
+
         [Theory]
         [InlineData("UPN200", "UPN200", 75, 200, 3229.5)]
         [InlineData("UPE200", "UPE200", 80, 200, 2828.0)]
@@ -628,6 +675,9 @@ namespace Nodus.FreeCAD.Tests
             var fc = File.ReadAllText(Path.Combine(root, "freecad", "NodusBridge", "nodus_profiles.py"));
             var bl = File.ReadAllText(Path.Combine(root, "blender", "nodus_bridge", "profiles.py"));
             Assert.True(fc == bl, "freecad/NodusBridge/nodus_profiles.py and blender/nodus_bridge/profiles.py differ: copy the changed one over the other");
+            var fi = File.ReadAllText(Path.Combine(root, "freecad", "NodusBridge", "nodus_ifc.py"));
+            var bi = File.ReadAllText(Path.Combine(root, "blender", "nodus_bridge", "ifc.py"));
+            Assert.True(fi == bi, "freecad/NodusBridge/nodus_ifc.py and blender/nodus_bridge/ifc.py differ: copy the changed one over the other");
         }
 
         [Fact]
@@ -648,7 +698,7 @@ namespace Nodus.FreeCAD.Tests
             var dir = Path.Combine(Path.GetTempPath(), "nodus-mod-" + Guid.NewGuid().ToString("N"));
             BridgeInstaller.InstallTo(dir);
             var files = Directory.GetFiles(Path.Combine(dir, "NodusBridge")).Select(Path.GetFileName).OrderBy(x => x).ToArray();
-            Assert.Equal(new[] { "Init.py", "InitGui.py", "nodus_aet.py", "nodus_bridge.py", "nodus_bridge_gui.py", "nodus_profiles.py" }.OrderBy(x => x).ToArray(), files);
+            Assert.Equal(new[] { "Init.py", "InitGui.py", "nodus_aet.py", "nodus_bridge.py", "nodus_bridge_gui.py", "nodus_ifc.py", "nodus_profiles.py" }.OrderBy(x => x).ToArray(), files);
             Directory.Delete(dir, true);
         }
 

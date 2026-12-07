@@ -91,6 +91,17 @@ Extrude, Polyline, Boolean, Objects, Selected Objects, Object Info, Get/Set Prop
 Document, Recompute, Save Document. Created objects are tracked as in Tekla: re-solving updates the same objects,
 surplus ones are deleted, `Run = false` leaves them unchanged.
 
+**IFC:** Beam, Column, Poly Beam and Contour Plate carry IFC data (shared table `nodus_ifc.py`, Blender copy `ifc.py`):
+IFC type (IfcBeam/IfcColumn/IfcPlate), material, `Pset_BeamCommon`/`Pset_ColumnCommon`/`Pset_PlateCommon` (Reference =
+profile, LoadBearing), `Nodus Common` (Name, Profile, Material, Class, Finish, Phase, prefixes, user attributes) and
+`Nodus Quantity` (Length, Height, Width, CrossSectionArea, OuterSurfaceArea, GrossSurfaceArea, Volume, Density, Weight;
+SI units; weight from the table cross-section incl. root radii and the density of the grade). Export with
+*File → Export → "IFC with Nodus quantities (\*.ifc)"*: FreeCAD's IFC export without Nodus' hidden helper objects,
+shared members (App::Link) as clones of their master, plus `Qto_*BaseQuantities` and the part name as IFC Name.
+FreeCAD's plain "IFC" export type writes no geometry or material for App::Links ("share equal beams" in the Solution
+menu); use the Nodus export type or switch sharing off. In Blender the same sets are custom properties of the object
+(`ifc_type`, one dictionary per set).
+
 ### Blender setup
 
 1. Start Nodus with host Blender, then *Solution → Blender: install bridge addon* (copies `blender/nodus_bridge` to
