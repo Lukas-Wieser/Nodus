@@ -281,7 +281,7 @@ Drawing nodes only create when `Run = true` (e.g. with a *Button*) and replace t
 | Pan / zoom | middle/right drag or Space+drag / mouse wheel; zooming out hides texts and enlarges group titles |
 | Edit | Ctrl+C/V/D, Del, Ctrl+Z/Y, Ctrl+A, F5 = recompute everything |
 | Port options | right-click: modifiers, stored values, *Store current data as value*, *Wires* (normal/faint/hidden), disconnect; tooltip shows data |
-| Node options | right-click: rename (F2), matching, enable/disable (Ctrl+E), preview (Ctrl+H), inputs +/−, size *Full/Compact/Symbol only*, host options |
+| Node options | right-click: rename (F2), matching, enable/disable (Ctrl+E), preview (Ctrl+H), inputs +/−, size *Full/Compact/Symbol only* (also double-click on the node symbol), host options |
 | Slider value | double-click the slider; values outside min/max extend the range, decimals are taken over |
 | Remote connections | right-click a node or output → **Make remote connection**: replaces the wires by a *Remote Sender* and one *Remote Receiver* per target (manually: *Params › Remote*); same name = connected; selecting one shows dashed lines to all partners |
 | Groups | select nodes → Ctrl+G; drag the title = move, double-click = rename, right-click = colour, add nodes, ungroup |
