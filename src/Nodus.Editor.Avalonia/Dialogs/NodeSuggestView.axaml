@@ -16,10 +16,13 @@
     <ListBox x:Name="Results" MaxHeight="330">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="local:NodeSuggestion">
-          <StackPanel Spacing="0">
-            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-            <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{DynamicResource Nodus.TextDim}" TextTrimming="CharacterEllipsis" />
-          </StackPanel>
+          <Grid ColumnDefinitions="Auto,*">
+            <local:NodeIconView Info="{Binding Info}" Size="18" VerticalAlignment="Center" Margin="0,0,8,0" />
+            <StackPanel Grid.Column="1" Spacing="0">
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{DynamicResource Nodus.TextDim}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Grid>
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>
