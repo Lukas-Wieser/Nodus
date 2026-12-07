@@ -307,6 +307,7 @@ namespace Nodus.Core.Serialization
             }
 
             var map = new Dictionary<string, Node>();
+            var remap = new Dictionary<string, int[]>();     // saved input index -> input index, for nodes whose ports changed
             foreach (var jn in (root["nodes"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
             {
                 var type = (string)jn["type"];
@@ -349,10 +350,13 @@ namespace Nodus.Core.Serialization
 
                 if (jn["inputs"] is JsonArray ins)
                 {
-                    for (int i = 0; i < ins.Count && i < node.Inputs.Count; i++)
+                    var inputMap = MapInputs(ins, node);
+                    if (inputMap != null) remap[id] = inputMap;
+                    for (int k = 0; k < ins.Count; k++)
                     {
-                        var ji = ins[i] as JsonObject;
-                        if (ji == null) continue;
+                        var ji = ins[k] as JsonObject;
+                        int i = inputMap != null ? inputMap[k] : k;
+                        if (ji == null || i < 0 || i >= node.Inputs.Count) continue;
                         var port = node.Inputs[i];
                         if (ji["label"] != null) port.Label = (string)ji["label"];
                         if (ji["modifier"] != null && Enum.TryParse<PortModifier>(((string)ji["modifier"]).Replace("Flatten", "Collapse").Replace("Graft", "Separate").Replace("Simplify", "Compact"), out var mod)) port.Modifier = mod;
@@ -391,6 +395,15 @@ namespace Nodus.Core.Serialization
             {
                 if (!map.TryGetValue((string)jw["from"], out var src) || !map.TryGetValue((string)jw["to"], out var dst)) continue;
                 int o = (int)jw["output"], i = (int)jw["input"];
+                if (remap.TryGetValue((string)jw["to"], out var im))
+                {
+                    if (i < im.Length && im[i] < 0)
+                    {
+                        res.Warnings.Add($"Wire {src.DisplayName}[{o}] -> {dst.DisplayName}[{i}] skipped (input no longer exists).");
+                        continue;
+                    }
+                    if (i < im.Length) i = im[i];
+                }
                 if (o >= src.Outputs.Count || i >= dst.Inputs.Count)
                 {
                     res.Warnings.Add($"Wire {src.DisplayName}[{o}] -> {dst.DisplayName}[{i}] skipped (port missing).");
@@ -407,6 +420,27 @@ namespace Nodus.Core.Serialization
                 if (g.Members.Count > 0) res.Graph.Groups.Add(g);
             }
             return res;
+        }
+
+        /// <summary>
+        /// Saved input index -> input index of <paramref name="node"/>, or null when the saved inputs are the node's inputs.
+        /// Inputs are matched by name, so a node whose inputs were removed or moved (or the same node of another host with
+        /// another order) keeps its values and wires. A saved input whose name the node does not have keeps its index if the
+        /// node's input there is not matched by name (renamed input), otherwise it is dropped (-1).
+        /// </summary>
+        internal static int[] MapInputs(JsonArray saved, Node node)
+        {
+            var names = saved.Select(j => (string)(j as JsonObject)?["name"]).ToList();
+            var mine = node.Inputs.Select(p => p.Name).ToList();
+            if (names.Count == 0 || names.Any(n => n == null)) return null;
+            if (names.SequenceEqual(mine)) return null;
+            if (names.Distinct().Count() != names.Count || mine.Distinct().Count() != mine.Count) return null;   // ambiguous: by index
+            var map = new int[names.Count];
+            var taken = new HashSet<int>();
+            for (int k = 0; k < names.Count; k++) { map[k] = mine.IndexOf(names[k]); if (map[k] >= 0) taken.Add(map[k]); }
+            for (int k = 0; k < names.Count; k++)
+                if (map[k] < 0 && k < mine.Count && !taken.Contains(k) && !names.Contains(mine[k])) { map[k] = k; taken.Add(k); }
+            return map;
         }
 
         public static void Save(NodeGraph graph, string file) => File.WriteAllText(file, Serialize(graph));

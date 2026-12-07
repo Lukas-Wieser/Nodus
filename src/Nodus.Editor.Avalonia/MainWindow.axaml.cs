@@ -278,7 +278,7 @@ namespace Nodus.Editor.Avalonia
                 Dispatcher.UIThread.Post(() =>
                 {
                     _checking = false;
-                    HostText.Text = $"{host.Name}: " + (ok ? detail : "not connected");
+                    HostText.Text = $"{host.Name}: " + (ok ? (string.IsNullOrWhiteSpace(detail) ? "connected" : detail) : "not connected");
                     HostText.Foreground = ok ? EditorTheme.PortOut : EditorTheme.Warning;
                     ToolTip.SetTip(HostText, ok ? null : detail);
                 });

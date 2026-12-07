@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Measures how Tekla Structures places a member for each Position setting (rotation, plane, depth) and writes the
+    start-face outline of every test part as JSON. tools/tekla-orientation-compare.py compares the result with
+    member_frame of the bridge profiles (FreeCAD/Blender). Needs a running Tekla Structures with an open (test) model;
+    the test parts are deleted again. Tekla DLLs are loaded from the running Tekla (any version from 2023 on).
+    Run: dotnet run -c Release -p:Platform=x64 -> tekla-orientation.json
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Tekla.Structures.Model" Version="2023.0.1" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

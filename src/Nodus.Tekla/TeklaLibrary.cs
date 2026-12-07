@@ -134,6 +134,43 @@ namespace Nodus.Tekla
             }
         }
 
+        /// <summary>Text for the status bar when connected: Tekla version and model, e.g. "2026.0, model Hall_A".</summary>
+        public static string ConnectionInfo()
+        {
+            var parts = new List<string>();
+            try { var v = TeklaStructuresInfo.GetCurrentProgramVersion(); if (!string.IsNullOrWhiteSpace(v)) parts.Add(v.Trim()); } catch { }
+            try
+            {
+                var name = Model.GetInfo()?.ModelName;
+                parts.Add(string.IsNullOrWhiteSpace(name) ? "no model open" : "model " + System.IO.Path.GetFileNameWithoutExtension(name));
+            }
+            catch { }
+            return parts.Count == 0 ? "connected" : string.Join(", ", parts);
+        }
+
+        /// <summary>Version and file of the loaded Tekla Open API (the DLLs of one Tekla installation).</summary>
+        public static string ApiInfo()
+        {
+            var a = typeof(TSM.Model).Assembly;
+            string loc;
+            try { loc = a.Location; } catch { loc = "?"; }
+            return $"{a.GetName().Version} ({loc})";
+        }
+
+        /// <summary>
+        /// Problem text when the loaded Open API belongs to another Tekla version than the running Tekla (no connection then),
+        /// otherwise null.
+        /// </summary>
+        public static string VersionMismatch(string runningVersion)
+        {
+            var api = typeof(TSM.Model).Assembly.GetName().Version;
+            if (api == null || string.IsNullOrWhiteSpace(runningVersion)) return null;
+            var m = System.Text.RegularExpressions.Regex.Match(runningVersion, @"(\d{4})(?:\.(\d+))?");
+            if (!m.Success) return null;
+            if (int.Parse(m.Groups[1].Value) == api.Major) return null;
+            return $"Nodus has loaded the Open API of Tekla {api.Major}.{api.Minor}, but Tekla {m.Value} is running. Close Nodus and start it again while Tekla {m.Value} is running.";
+        }
+
         public static void EnsureConnected()
         {
             if (!IsConnected) throw new InvalidOperationException("No connection to Tekla Structures. Start Tekla and open a model.");

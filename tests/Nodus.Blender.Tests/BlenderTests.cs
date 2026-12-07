@@ -268,7 +268,7 @@ namespace Nodus.Blender.Tests
                 var objs = g.Add(new BlObjectsNode());
                 var set = g.Add(new BlSetPropertyNode());
                 g.Connect(c.Outputs[0], set.Inputs[0]);
-                Set(set, "Property", "nodus_x"); Set(set, "Value", 1.0);
+                Set(set, "Name", "nodus_x"); Set(set, "Run", true); Set(set, "Value", 1.0);
                 g.Solve();
                 foreach (var n in new Node[] { c, objs, set })
                 {
@@ -341,13 +341,13 @@ namespace Nodus.Blender.Tests
             g.Connect(objs.Outputs[0], info.Inputs[0]);
             var set = g.Add(new BlSetPropertyNode());
             g.Connect(b.Outputs[0], set.Inputs[0]);
-            Set(set, "Property", "phase"); Set(set, "Value", "Montage 1"); Set(set, "Create", true);
+            Set(set, "Name", "phase"); Set(set, "Value", "Montage 1"); Set(set, "Run", true);
             var get = g.Add(new BlGetPropertyNode());
             g.Connect(set.Outputs[0], get.Inputs[0]);
-            Set(get, "Property", "phase");
+            Set(get, "Name", "phase");
             var loc = g.Add(new BlGetPropertyNode());
             g.Connect(b.Outputs[0], loc.Inputs[0]);
-            Set(loc, "Property", "location");
+            Set(loc, "Name", "location");
             var py = g.Add(new BlPythonNode());
             Set(py, "Code", "result = [o.name for o in scene.objects if o.get('nodus_kind') == x]");
             Set(py, "x", "Beam");
@@ -390,6 +390,31 @@ namespace Nodus.Blender.Tests
         }
 
         // ------------------------------------------------------------------ same file, same parts in every host
+
+        [Fact]
+        public void OldSetPropertyFileKeepsValuesAndWires()
+        {
+            // FreeCAD file from before Set Property had Tekla's ports: Object, Property, Value, Create, Run
+            var g = new NodeGraph();
+            var txt = g.Add(new Nodus.Core.Nodes.TextParamNode());
+            var tog = g.Add(new Nodus.Core.Nodes.DataParamNode());
+            var sp = g.Add(new BlSetPropertyNode());
+            g.Connect(txt.Outputs[0], sp.Inputs[1]); g.Connect(txt.Outputs[0], sp.Inputs[2]); g.Connect(tog.Outputs[0], sp.Inputs[3]);
+            Set(sp, "Run", true);
+            var root = JsonNode.Parse(GraphSerializer.Serialize(g)).AsObject();
+            var js = root["nodes"].AsArray().Single(n => (string)n["type"] == "blender.object.setprop").AsObject();
+            js["type"] = "freecad.model.setprop";
+            var ins = js["inputs"].AsArray();
+            ins[1]["name"] = "Property";
+            ins.Insert(3, new JsonObject { ["name"] = "Create", ["data"] = ins[3]["data"].DeepClone() });
+            foreach (var w in root["wires"].AsArray()) if ((int)w["input"] == 3) w["input"] = 4;
+            Host.Current = new BlenderHost();
+            var res = GraphSerializer.Deserialize(root.ToJsonString());
+            var node = res.Graph.Nodes.Single(n => n.Info.Id == "blender.object.setprop");
+            Assert.Equal(new[] { "Object", "Name", "Value", "Run" }, node.Inputs.Select(i => i.Name));
+            Assert.Equal(new[] { "Name", "Run", "Value" }, res.Graph.Wires.Where(w => w.Target.Owner == node).Select(w => w.Target.Name).OrderBy(x => x));
+            Assert.Equal(true, node.Inputs[3].PersistentData.AllData().Single());
+        }
 
         /// <summary>Graph saved with Tekla node ids (as Nodus writes it), loaded here.</summary>
         private static NodeGraph AsTeklaFile(NodeGraph g)
@@ -578,8 +603,7 @@ namespace Nodus.Blender.Tests
                 try { NodeRegistry.Register(System.Reflection.Assembly.LoadFrom(tekla)); } catch { tekla = null; }
             }
             NodeRegistry.Register(typeof(Nodus.FreeCAD.FcBeamNode).Assembly);
-            foreach (var id in new[] { "blender.struct.beam", "blender.struct.column", "blender.struct.polybeam", "blender.struct.plate",
-                                       "blender.preset.plane", "blender.preset.rotation", "blender.preset.depth", "blender.preset.position", "blender.preset.class" })
+            foreach (var id in HostNodes.AllGroups.Select(g => g.First(e => e.StartsWith("blender."))))
             {
                 var others = HostNodes.Equivalents(id).Where(e => e != id && NodeRegistry.Find(e) != null).ToList();
                 Assert.Contains(others, e => e.StartsWith("freecad."));

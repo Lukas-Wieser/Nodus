@@ -16,6 +16,7 @@ using Tekla.Structures;
 using T3D = Tekla.Structures.Geometry3d;
 using TSM = Tekla.Structures.Model;
 using TSMUI = Tekla.Structures.Model.UI;
+using PropertyKind = Nodus.Core.Hosting.PropertyKind;
 
 namespace Nodus.Tekla
 {
@@ -334,7 +335,6 @@ namespace Nodus.Tekla
         }
     }
 
-    public enum PropertyKind { Text, Number, Integer }
 
     [Node("tekla.model.reportproperty", "Report Property", "Tekla Model", "Properties", Description = "Reads a report property (template attribute) such as LENGTH, WEIGHT, ASSEMBLY_POS.", Keywords = "template attribute length weight position read")]
     public sealed class ReportPropertyNode : TeklaReadNode

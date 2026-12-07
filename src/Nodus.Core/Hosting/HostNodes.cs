@@ -21,6 +21,9 @@ namespace Nodus.Core.Hosting
     /// <summary>At depth position of a part (same names and values as the Tekla API).</summary>
     public enum PartDepth { MIDDLE = 0, FRONT = 1, BEHIND = 2 }
 
+    /// <summary>Value type of a user attribute / property read by 'Get User Attribute' (every host).</summary>
+    public enum PropertyKind { Text, Number, Integer }
+
     /// <summary>
     /// Nodes that exist in every host program with the same ports (same order, names, defaults) and the same result,
     /// e.g. Beam: tekla.model.beam / freecad.bim.beam / blender.struct.beam. A file saved with one host loads in the
@@ -42,6 +45,8 @@ namespace Nodus.Core.Hosting
             new[] { "tekla.model.beamfromline", "freecad.bim.beamfromline", "blender.struct.beamfromline" },
             new[] { "tekla.part.attributes", "freecad.part.attributes", "blender.part.attributes" },
             new[] { "tekla.part.positionsettings", "freecad.part.positionsettings", "blender.part.positionsettings" },
+            new[] { "tekla.model.getuda", "freecad.model.getprop", "blender.object.getprop" },
+            new[] { "tekla.model.setuda", "freecad.model.setprop", "blender.object.setprop" },
         };
 
         /// <summary>All ids that mean the same node as <paramref name="id"/> (including itself), or just the id.</summary>
@@ -61,6 +66,9 @@ namespace Nodus.Core.Hosting
             if (NodeRegistry.Find(id) != null) return id;
             return all.FirstOrDefault(e => NodeRegistry.Find(e) != null) ?? id;
         }
+
+        /// <summary>All groups of equivalent node ids (for tests and tools).</summary>
+        public static IReadOnlyList<IReadOnlyList<string>> AllGroups => Groups.Cast<IReadOnlyList<string>>().ToList();
 
         /// <summary>Registers an extra group (for plugins).</summary>
         public static void AddGroup(params string[] ids) { if (ids != null && ids.Length > 1) Groups.Add(ids); }

@@ -45,7 +45,7 @@ PORTS = {
                           "Position Depth", "Depth Offset", "Run"],
     "freecad.aet.bolts": ["Part", "Point", "Normal", "X Direction", "Spacing X", "Spacing Y", "Size", "Standard", "Hole Clearance",
                           "Holes", "Checking Distance", "Run"],
-    "freecad.model.setprop": ["Object", "Property", "Value", "Create", "Run"],
+    "freecad.model.setprop": ["Object", "Name", "Value", "Run"],
     "std.struct.stairtowerframe": ["Origin", "Rotation", "Height", "Flights", "Landing Levels", "Flight Width", "Flight Gap",
                                    "Landing Depth", "Target Rise", "Step Rule", "Column Clearance", "Column Depth", "Column Web",
                                    "Beam Depth", "Beam Width", "Beam Flange", "Stringer Depth", "Stringer Width", "Floor Thickness",
@@ -375,8 +375,8 @@ COMB = G.add("std.tree.combine", BX + 500, 2000, "Alle Teile", extra={"inputCoun
 for k, p in enumerate(parts):
     G.w(p, 0, COMB, k)
 t = "freecad.model.setprop"
-SP = G.add(t, BX + 800, 2000, "Ausführungsklasse setzen", data={"Create": True})
-G.w(COMB, 0, SP, "Object", t); G.w(EXC_N, 0, SP, "Property", t); G.w(EXC_V, 0, SP, "Value", t); G.w(RUN_T, 0, SP, "Run", t)
+SP = G.add(t, BX + 800, 2000, "Ausführungsklasse setzen")
+G.w(COMB, 0, SP, "Object", t); G.w(EXC_N, 0, SP, "Name", t); G.w(EXC_V, 0, SP, "Value", t); G.w(RUN_T, 0, SP, "Run", t)
 
 desc = ("Vorlage: freistehender Industrie-Treppenturm (zweiläufig gegenläufig) mit Anschlüssen für FreeCAD. "
         "Podesthöhen gleichmäßig (Höhe/Läufe) oder einzeln als Liste. Geometrie und Kontrollen nach EN ISO 14122-3 "

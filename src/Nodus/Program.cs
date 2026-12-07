@@ -64,11 +64,25 @@ namespace NodusApp
         public override bool CheckConnection(out string detail)
         {
             var ok = Nodus.Tekla.TeklaContext.IsConnected;
-            detail = ok ? null : Nodus.Tekla.TeklaContext.LastError;
-            return ok;
+            if (ok) { detail = Nodus.Tekla.TeklaContext.ConnectionInfo(); return true; }
+            detail = Nodus.Tekla.TeklaContext.LastError;
+            // Tekla runs, but the loaded API belongs to another version: say so (a restart of Nodus fixes it)
+            foreach (var r in TeklaAssemblyResolver.Running())
+            {
+                var mismatch = Nodus.Tekla.TeklaContext.VersionMismatch(r.Version);
+                if (mismatch != null) { detail = mismatch; break; }
+            }
+            return false;
         }
 
-        public override string Diagnostics() => TeklaAssemblyResolver.Diagnostics();
+        public override string Diagnostics()
+        {
+            string api;
+            try { api = Nodus.Tekla.TeklaContext.ApiInfo(); } catch (Exception ex) { api = "not loaded: " + ex.Message; }
+            string state;
+            try { state = CheckConnection(out var d) ? "connected – " + d : "not connected – " + d; } catch (Exception ex) { state = ex.Message; }
+            return $"Connection: {state}\nTekla Open API: {api}\n" + TeklaAssemblyResolver.Diagnostics();
+        }
 
         private static bool _installed;
 
