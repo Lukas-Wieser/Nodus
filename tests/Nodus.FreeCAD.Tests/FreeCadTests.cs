@@ -648,7 +648,7 @@ namespace Nodus.FreeCAD.Tests
             var dir = Path.Combine(Path.GetTempPath(), "nodus-mod-" + Guid.NewGuid().ToString("N"));
             BridgeInstaller.InstallTo(dir);
             var files = Directory.GetFiles(Path.Combine(dir, "NodusBridge")).Select(Path.GetFileName).OrderBy(x => x).ToArray();
-            Assert.Equal(new[] { "Init.py", "InitGui.py", "nodus_bridge.py", "nodus_bridge_gui.py", "nodus_profiles.py" }.OrderBy(x => x).ToArray(), files);
+            Assert.Equal(new[] { "Init.py", "InitGui.py", "nodus_aet.py", "nodus_bridge.py", "nodus_bridge_gui.py", "nodus_profiles.py" }.OrderBy(x => x).ToArray(), files);
             Directory.Delete(dir, true);
         }
 
