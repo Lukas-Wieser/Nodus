@@ -582,6 +582,45 @@ for e in f.by_type('IfcElement'):
         }
 
         [Fact]
+        public void RoundPolyBeamSurvivesFreeCadAreaError()
+        {
+            // FreeCAD 26.3 raises ValueError "Null shape" while fusing the projected horizontal faces of some round
+            // poly beams (handrails): the bridge guards that step, the component must stay valid with areas 0
+            if (!Available()) return;
+            FreeCadContext.Call("doc.new", new JsonObject());
+            var g = new NodeGraph();
+            var pb = g.Add(new FcPolyBeamNode());
+            Set(pb, "Points", new object[] { new Point3(0, 0, 0), new Point3(0, 0, 200), new Point3(850, 0, 200), new Point3(850, 0, 0) });
+            Set(pb, "Chamfer Radius", 80.0);
+            Set(pb, "Profile", "CHS48.3X3.2");
+            g.Solve();
+            Assert.True(pb.Outputs[0].Data.FirstItem is FcObject, Errors(pb));
+            const string code = @"
+import importlib
+o = [x for x in doc.Objects if 'NodusProfile' in x.PropertiesList and x.NodusProfile == 'CHS48.3X3.2' and hasattr(x, 'HorizontalArea')][0]
+def boom(faces):
+    raise ValueError('Null shape')
+mods = [importlib.import_module(n) for n in ('ArchComponent', 'BIM.ArchComponent')]
+old = [getattr(m, '_make_projected_horizontal_area_face', None) for m in mods]
+for m in mods:
+    m._make_projected_horizontal_area_face = boom
+try:
+    o.touch()
+    doc.recompute()
+    result = {'invalid': 'Invalid' in o.State, 'faces': len(o.Shape.Faces), 'area': o.HorizontalArea.Value}
+finally:
+    for m, f in zip(mods, old):
+        if f is None:
+            delattr(m, '_make_projected_horizontal_area_face')
+        else:
+            m._make_projected_horizontal_area_face = f
+";
+            var res = (JsonObject)FreeCadContext.Call("python", new JsonObject { ["code"] = code });
+            Assert.False((bool)res["invalid"], res.ToJsonString());
+            Assert.True((int)res["faces"] <= 20, "few smooth faces expected (true circles and torus bends)");
+        }
+
+        [Fact]
         public void StairTowerFileCreatesEveryPartAndKeepsThemWhenSolvedAgain()
         {
             // the saved file remembers object names of another session (e.g. "Unnamed#Member008"): in a new document
