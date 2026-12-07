@@ -770,12 +770,13 @@ def member_frame(start, end, outer, rotation="TOP", rotation_offset=0.0, plane="
     return _add(start, off), u, v, x, length
 
 
-def fillet_points(points, radius, segments=8):
-    """Polyline with arcs of the given radius at the inner points (tangent length limited to half the shorter segment)."""
-    pts = [tuple(float(c) for c in p) for p in points]
+def _fillets(pts, radius):
+    """Arc of the given radius at each inner point (None where there is none: radius 0, straight on or reversing):
+    dict(t1, t2 tangent points, c centre, axis unit, turn deg). The tangent length is limited to half the shorter
+    segment."""
+    res = [None] * len(pts)
     if radius <= 0 or len(pts) < 3:
-        return pts
-    out = [pts[0]]
+        return res
     for i in range(1, len(pts) - 1):
         p, a, b = pts[i], pts[i - 1], pts[i + 1]
         d1, d2 = _sub(p, a), _sub(b, p)
@@ -783,17 +784,28 @@ def fillet_points(points, radius, segments=8):
         d1, d2 = _mul(d1, 1 / l1), _mul(d2, 1 / l2)
         turn = math.acos(max(-1.0, min(1.0, _dot(d1, d2))))
         if turn < 1e-6 or turn > math.pi - 1e-6:
-            out.append(p)
             continue
         r = min(radius, 0.5 * min(l1, l2) / math.tan(turn / 2))
         tl = r * math.tan(turn / 2)
         t1, t2 = _sub(p, _mul(d1, tl)), _add(p, _mul(d2, tl))
         n = _unit(_sub(d2, _mul(d1, _dot(d1, d2))))   # perpendicular to d1 in the bend plane, towards the arc centre
-        c = _add(t1, _mul(n, r))
-        r1 = _sub(t1, c)
-        axis = _unit(_cross(d1, d2))
+        res[i] = dict(t1=t1, t2=t2, c=_add(t1, _mul(n, r)), axis=_unit(_cross(d1, d2)), turn=math.degrees(turn))
+    return res
+
+
+def fillet_points(points, radius, segments=8):
+    """Polyline with arcs of the given radius at the inner points (tangent length limited to half the shorter segment)."""
+    pts = [tuple(float(c) for c in p) for p in points]
+    fil = _fillets(pts, radius)
+    out = [pts[0]]
+    for i in range(1, len(pts) - 1):
+        f = fil[i]
+        if f is None:
+            out.append(pts[i])
+            continue
+        r1 = _sub(f["t1"], f["c"])
         for k in range(segments + 1):
-            out.append(_add(c, _rot(r1, axis, math.degrees(turn) * k / segments)))
+            out.append(_add(f["c"], _rot(r1, f["axis"], f["turn"] * k / segments)))
     out.append(pts[-1])
     return out
 
@@ -820,6 +832,7 @@ def polybeam_rings(points, outer, inner=None, radius=0.0, rotation="TOP", rotati
         if _dot(_sub(p, clean[-1]), _sub(p, clean[-1])) > 1e-12:
             clean.append(p)
     pts = fillet_points(clean, float(radius or 0.0))
+    pts = [p for k, p in enumerate(pts) if k == 0 or _dot(_sub(p, pts[k - 1]), _sub(p, pts[k - 1])) > 1e-12]   # arcs that meet
     if len(pts) < 2:
         raise ValueError("At least 2 different points required")
     # first segment as a beam; the following frames are parallel-transported (rotated by the bend only), so the section
@@ -863,6 +876,88 @@ def polybeam_rings(points, outer, inner=None, radius=0.0, rotation="TOP", rotati
     outer_rings = [ring(outer, k) for k in range(len(pts))]
     inner_rings = [ring(inner, k) for k in range(len(pts))] if inner else None
     return outer_rings, inner_rings
+
+
+def polybeam_pieces(points, outer, radius=0.0, rotation="TOP", rotation_offset=0.0, plane="MIDDLE",
+                    plane_offset=0.0, depth="MIDDLE", depth_offset=0.0):
+    """Exact solid description of a poly beam (same placement as polybeam_rings), for CAD hosts: a list of
+      ("straight", origin, u, v, w, length, start_mitre, end_mitre)  section at origin (x -> u, y -> v) extruded along
+          w by length, cut by the mitre planes (point, normal pointing along the member) or None
+      ("bend", origin, u, v, centre, axis, angle)  section at origin revolved about the arc axis by angle (degrees)."""
+    pts = [tuple(float(c) for c in p) for p in points]
+    clean = [pts[0]]
+    for p in pts[1:]:
+        if _dot(_sub(p, clean[-1]), _sub(p, clean[-1])) > 1e-12:
+            clean.append(p)
+    pts = clean
+    if len(pts) < 2:
+        raise ValueError("At least 2 different points required")
+    fil = _fillets(pts, float(radius or 0.0))
+    o0, u, v, w, _ = member_frame(pts[0], pts[1], outer, rotation, rotation_offset, plane, plane_offset, depth, depth_offset)
+    off = _sub(o0, pts[0])
+    ou, ov = _dot(off, u), _dot(off, v)
+    at = lambda p, u, v: _add(p, _add(_mul(u, ou), _mul(v, ov)))
+    res = []
+    start, mitre = pts[0], None
+    for i in range(1, len(pts)):
+        f = fil[i] if i < len(pts) - 1 else None
+        end = f["t1"] if f else pts[i]
+        d = _sub(end, start)
+        ln = math.sqrt(_dot(d, d))
+        end_mitre = None
+        if i < len(pts) - 1 and f is None:
+            x = _unit(_sub(pts[i + 1], pts[i]))
+            if _dot(w, x) > -1 + 1e-9:
+                n = _unit(_add(w, x))
+                end_mitre = (at(pts[i], u, v), n)
+        if ln > 1e-9:
+            if end_mitre is not None:
+                # mitre through the corner of the offset axes (as polybeam_rings)
+                ax = _cross(w, x)
+                s = math.sqrt(_dot(ax, ax))
+                u2, v2 = (u, v) if s < 1e-12 else (_rot(u, _mul(ax, 1 / s), math.degrees(math.atan2(s, _dot(w, x)))),
+                                                   _rot(v, _mul(ax, 1 / s), math.degrees(math.atan2(s, _dot(w, x)))))
+                end_mitre = (_mitre_vertex(at(pts[i], u, v), w, at(pts[i], u2, v2), x), end_mitre[1])
+            res.append(("straight", at(start, u, v), u, v, w, ln, mitre, end_mitre))
+        if i == len(pts) - 1:
+            break
+        if f is not None:
+            res.append(("bend", at(f["t1"], u, v), u, v, f["c"], f["axis"], f["turn"]))
+            u, v = _rot(u, f["axis"], f["turn"]), _rot(v, f["axis"], f["turn"])
+            w = _unit(_sub(pts[i + 1], pts[i]))
+            start, mitre = f["t2"], None
+        else:
+            x = _unit(_sub(pts[i + 1], pts[i]))
+            ax = _cross(w, x)
+            s = math.sqrt(_dot(ax, ax))
+            if s > 1e-12:
+                ang = math.degrees(math.atan2(s, _dot(w, x)))
+                ax = _mul(ax, 1.0 / s)
+                u, v = _rot(u, ax, ang), _rot(v, ax, ang)
+            elif _dot(w, x) < 0:
+                u = _mul(u, -1)
+            w = x
+            start, mitre = pts[i], end_mitre
+    return res
+
+
+def round_section(text):
+    """(outer diameter, inner diameter or None) for round sections (CHS, RO, PIPE, D, ...), else None: CAD hosts build
+    them from true circles instead of the polygon loops."""
+    import re
+    sec = resolve(text)
+    if sec is not None:
+        return (sec.h, sec.h - 2 * sec.tw) if sec.shape == "CHS" else None
+    key = (text or "").replace(" ", "").upper().replace(",", ".")
+    num = r"(\d+(?:\.\d+)?)"
+    m = re.match(r"^(RO|PIPE|PD)" + num + "[X*]" + num + "$", key)
+    if m:
+        d, t = float(m.group(2)), float(m.group(3))
+        return d, d - 2 * t
+    m = re.match(r"^(D|ROD|RD)" + num + "$", key)
+    if m:
+        return float(m.group(2)), None
+    return None
 
 
 def chamfer_outline(points, chamfers):

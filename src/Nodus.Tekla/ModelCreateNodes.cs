@@ -137,7 +137,7 @@ namespace Nodus.Tekla
             for (int i = 0; i < pts.Count; i++)
             {
                 var ch = r > 0 && i > 0 && i < pts.Count - 1
-                    ? new TSM.Chamfer(r, 0, TSM.Chamfer.ChamferTypeEnum.CHAMFER_ARC)
+                    ? new TSM.Chamfer(r, 0, TSM.Chamfer.ChamferTypeEnum.CHAMFER_ROUNDING)
                     : new TSM.Chamfer();
                 b.AddContourPoint(new TSM.ContourPoint(TeklaLibrary.P(pts[i]), ch));
             }

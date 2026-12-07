@@ -29,7 +29,7 @@ import nodus_profiles as profiles
 import nodus_ifc
 import nodus_aet
 
-VERSION = "0.7.1"
+VERSION = "0.7.2"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -390,8 +390,8 @@ def _section(prof, base):
 
 
 # section geometry version of member profiles: "start" = mirrored as seen from the start point (Tekla), bridge 0.6.1;
-# profile objects and shared masters of older bridges are rebuilt
-SECTION_VIEW = "start"
+# "start-c" = round sections as true circles, bridge 0.7.2; profile objects and shared masters of older bridges are rebuilt
+SECTION_VIEW = "start-c"
 
 
 def _profile_name(base):
@@ -408,15 +408,7 @@ def _make_profile_base(d, prof):
     import Arch
     if prof[3] != "NODUS":
         return Arch.makeProfile(prof)
-    import Part
-    outer, inner = prof[4]
-    def wire(loop):
-        pts = [App.Vector(x, y, 0) for x, y in loop]
-        clean = [p for i, p in enumerate(pts) if (p - pts[i - 1]).Length > 1e-9]
-        return Part.makePolygon(clean + [clean[0]])
-    face = Part.Face(wire(outer))
-    if inner:
-        face = face.cut(Part.Face(wire(inner))).Faces[0]     # hole (wire orientation handled by the boolean)
+    face = _section_face(prof, prof[4], (0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
     o = d.addObject("Part::Feature", "Profile")
     o.Shape = face
     o.addProperty("App::PropertyString", "NodusProfile", "Nodus", "Section name (Nodus section table)")
@@ -571,27 +563,74 @@ def member(a, default_ifc):
     return info(o)
 
 
-def _loft(rings):
+def _section_face(prof, loops, o, u, v, w):
+    """Planar section face in 3D (section x -> u, y -> v at o, normal w): true circles for round sections (smooth
+    surfaces with few edges, like native FreeCAD tubes), else the polygon loops."""
     import Part
-    wires = []
-    for r in rings:
-        pts = [App.Vector(*p) for p in r]
+    rnd = profiles.round_section(prof[2])
+    def wire(loop, dia):
+        if rnd is not None:
+            return Part.Wire(Part.makeCircle(dia / 2.0, App.Vector(*o), App.Vector(*w)))
+        pts = [App.Vector(*profiles._add(o, profiles._add(profiles._mul(u, x), profiles._mul(v, y)))) for x, y in loop]
         clean = [p for i, p in enumerate(pts) if (p - pts[i - 1]).Length > 1e-9]
-        wires.append(Part.makePolygon(clean + [clean[0]]))
-    return Part.makeLoft(wires, True, True)
+        return Part.makePolygon(clean + [clean[0]])
+    outer, inner = loops
+    face = Part.Face(wire(outer, rnd[0] if rnd else None))
+    if inner:
+        face = face.cut(Part.Face(wire(inner, rnd[1] if rnd else None))).Faces[0]
+    return face
+
+
+def _halfspace(point, normal, size):
+    """Large box on the +normal side of the plane through point."""
+    import Part
+    box = Part.makeBox(2 * size, 2 * size, size, App.Vector(-size, -size, 0))
+    box.Placement = App.Placement(App.Vector(*point), App.Rotation(App.Vector(0, 0, 1), App.Vector(*normal))).multiply(box.Placement)
+    return box
+
+
+def polybeam_shape(prof, points, radius, pos):
+    """Poly beam solid from exact pieces (nodus_profiles.polybeam_pieces): straight prisms cut at the mitres and
+    revolved bends (torus segments), fused. Few smooth faces instead of a loft through many facetted rings."""
+    outer, inner = prof[4]
+    pieces = profiles.polybeam_pieces(points, outer, radius, **pos)
+    ext = profiles.extents(outer)
+    big = 4.0 * (ext[0] + ext[1]) + 1.0
+    solids = []
+    for pc in pieces:
+        if pc[0] == "straight":
+            _, o, u, v, w, length, m0, m1 = pc
+            e0 = big if m0 else 0.0
+            e1 = big if m1 else 0.0
+            face = _section_face(prof, (outer, inner), profiles._sub(o, profiles._mul(w, e0)), u, v, w)
+            solid = face.extrude(App.Vector(*profiles._mul(w, length + e0 + e1)))
+            size = 4.0 * (length + 2 * big)
+            if m0:
+                solid = solid.cut(_halfspace(m0[0], profiles._mul(m0[1], -1), size))
+            if m1:
+                solid = solid.cut(_halfspace(m1[0], m1[1], size))
+        else:
+            _, o, u, v, c, axis, ang = pc
+            w = profiles._cross(u, v)
+            face = _section_face(prof, (outer, inner), o, u, v, w)
+            solid = face.revolve(App.Vector(*c), App.Vector(*axis), ang)
+        solids.append(solid)
+    if len(solids) == 1:
+        return solids[0]
+    shape = solids[0].multiFuse(solids[1:]).removeSplitter()
+    if shape.Solids and len(shape.Solids) == 1:
+        return shape.Solids[0]
+    return shape
 
 
 def polybeam(a):
-    """Poly beam: solid through mitred section rings (nodus_profiles.polybeam_rings)."""
+    """Poly beam: exact solid of straight pieces and bends (polybeam_shape, placement by nodus_profiles)."""
     d = doc(a)
     prof = parse_profile(a.get("profile", "HEA300"))
     if prof[3] != "NODUS":
         raise ValueError("Poly Beam needs a profile of the Nodus section table or a parametric profile")
     outer, inner = prof[4]
-    rings, inner_rings = profiles.polybeam_rings([tuple(p) for p in a["points"]], outer, inner, float(a.get("radius", 0.0)), **_position(a))
-    shape = _loft(rings)
-    if inner_rings:
-        shape = shape.cut(_loft(inner_rings))
+    shape = polybeam_shape(prof, [tuple(p) for p in a["points"]], float(a.get("radius", 0.0)), _position(a))
     import Arch
     o = find(d, a.get("name"))
     # Arch component on a hidden shape (a bare Part::Feature had no IFC type or property sets in the IFC export)
