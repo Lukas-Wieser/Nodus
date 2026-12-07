@@ -215,6 +215,7 @@ namespace Nodus.Core.Serialization
                 if (n.Collapse != n.DefaultCollapse) jn["collapse"] = n.Collapse;
                 if (!n.Preview) jn["preview"] = false;
                 if (!string.IsNullOrEmpty(n.Color)) jn["color"] = n.Color;
+                if (!string.IsNullOrEmpty(n.PreviewColor)) jn["previewColor"] = n.PreviewColor;
                 if (!string.IsNullOrEmpty(n.PresetName)) jn["preset"] = n.PresetName;
                 if (n.Lacing != Lacing.RepeatLast) jn["lacing"] = n.Lacing.ToString();
                 if (n is IVariableInputs) jn["inputCount"] = n.Inputs.Count;
@@ -326,6 +327,7 @@ namespace Nodus.Core.Serialization
                 if (jn["enabled"] != null) node.Enabled = (bool)jn["enabled"];
                 if (jn["preview"] != null) node.Preview = (bool)jn["preview"];
                 if (jn["color"] != null) node.Color = (string)jn["color"];
+                if (jn["previewColor"] != null) node.PreviewColor = (string)jn["previewColor"];
                 if (jn["preset"] != null) node.PresetName = (string)jn["preset"];
                 if (jn["collapse"] != null) node.Collapse = Math.Max(0, Math.Min(2, (int)jn["collapse"]));
                 if (jn["lacing"] != null && Enum.TryParse<Lacing>(LegacyLacing((string)jn["lacing"]), out var lac)) node.Lacing = lac;

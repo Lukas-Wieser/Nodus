@@ -74,6 +74,7 @@ namespace Nodus.Editor.Avalonia
             _canvas.Solved += (s, e) => Schedule();
             _canvas.SelectionChanged += (s, e) => Schedule();
             _canvas.PreviewChanged += (s, e) => Schedule();
+            PreviewColors.Changed += () => Schedule();
             PropertyChanged += (s, e) => { if (e.Property == IsVisibleProperty && IsVisible) Schedule(true); };
             AttachedToVisualTree += (s, e) => Schedule(true);
         }
@@ -95,8 +96,7 @@ namespace Nodus.Editor.Avalonia
                 if (!n.Enabled || !n.Preview) continue;
                 bool sel = selected.Contains(n);
                 if (_selectedOnly.IsChecked == true && !sel) continue;
-                var color = EditorTheme.Accent(n.Info?.Category);
-                void Add(object o)
+                void Add(object o, Color color)
                 {
                     switch (o)
                     {
@@ -112,20 +112,8 @@ namespace Nodus.Editor.Avalonia
                         }
                     }
                 }
-                if (n is IPreviewSource ps)
-                {
-                    foreach (var g in ps.PreviewGeometry) Add(g);
-                    continue;   // its outputs are model objects
-                }
-                foreach (var o in n.Outputs)
-                {
-                    int count = 0;
-                    foreach (var d in o.Data.AllData())
-                    {
-                        if (++count > 20000) break;
-                        Add(d);
-                    }
-                }
+                // colours: node's own preview colour > category colour (settings); custom nodes hand down their content's colours
+                foreach (var (g, c) in PreviewColors.GeometryOf(n)) Add(g, c);
             }
             _view.SetItems(items, fit);
         }
@@ -154,7 +142,6 @@ namespace Nodus.Editor.Avalonia
         private enum Mode { None, Orbit, Pan }
         private Mode _mode;
         private bool _everFitted;
-        private static readonly Color SelectedColor = Color.FromRgb(0xFF, 0xB0, 0x30);
         private static Color BackColor => EditorTheme.Light ? Color.FromRgb(0xE9, 0xEC, 0xEF) : Color.FromRgb(0x17, 0x1A, 0x1E);
         private bool _rendering, _dirty;
         private WriteableBitmap _bmp;
@@ -396,7 +383,7 @@ namespace Nodus.Editor.Avalonia
                 foreach (var k in order)
                 {
                     var it = unique[k];
-                    var gk = (it.Selected, it.Selected ? SelectedColor : it.Color);
+                    var gk = (it.Selected, it.Selected ? PreviewColors.Selection : it.Color);
                     if (!groups.TryGetValue(gk, out var g)) groups[gk] = g = (new List<double>(), new List<double>());
                     foreach (var q in it.Points)
                     {

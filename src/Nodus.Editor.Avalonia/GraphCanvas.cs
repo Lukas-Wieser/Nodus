@@ -1560,7 +1560,7 @@ namespace Nodus.Editor.Avalonia
                 sc.Inputs[i].WireDisplay = old.Inputs[i].WireDisplay;
             }
             for (int o = 0; o < old.Outputs.Count && o < sc.Outputs.Count; o++) sc.Outputs[o].Label = old.Outputs[o].Label;
-            sc.Enabled = old.Enabled; sc.Preview = old.Preview;
+            sc.Enabled = old.Enabled; sc.Preview = old.Preview; sc.PreviewColor = old.PreviewColor;
             var inW = g.Wires.Where(w => w.Target.Owner == old).Select(w => (w.Source, w.Target.Index)).ToList();
             var outW = g.Wires.Where(w => w.Source.Owner == old).Select(w => (w.Source.Index, w.Target)).ToList();
             var grp = g.GroupOf(old);
@@ -1719,6 +1719,43 @@ namespace Nodus.Editor.Avalonia
             foreach (var n in nodes) n.Preview = preview;
             Changed(false);
             PreviewChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>Sets the 3D preview colour of nodes (null = automatic: category colour, custom nodes keep their content's colours).</summary>
+        public void SetPreviewColor(IList<Node> nodes, string hex)
+        {
+            if (nodes.Count == 0) return;
+            Snapshot();
+            foreach (var n in nodes) n.PreviewColor = string.IsNullOrWhiteSpace(hex) ? null : hex.Trim();
+            Changed(false);
+            PreviewChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private MenuItem PreviewColorMenu(Node node, IList<Node> targets, string many)
+        {
+            var root = new MenuItem { Header = "Preview colour" + many };
+            var cur = node.PreviewColor;
+            MenuItem Swatch(string header, string hex, Color c)
+            {
+                var mi = new MenuItem { Header = header };
+                mi.Icon = new Border { Width = 12, Height = 12, CornerRadius = new CornerRadius(2), Background = new SolidColorBrush(c) };
+                mi.Click += (s, e) => SetPreviewColor(targets, hex);
+                return mi;
+            }
+            var auto = node is ComponentNode ? "Automatic – colours of the nodes inside" : "Automatic – category colour";
+            root.Items.Add(Swatch((string.IsNullOrEmpty(cur) ? "● " : "   ") + auto, null, PreviewColors.Category(node.Info?.Category)));
+            root.Items.Add(new Separator());
+            foreach (var (name, hex) in GroupColors)
+                root.Items.Add(Swatch((string.Equals(cur, hex, StringComparison.OrdinalIgnoreCase) ? "● " : "   ") + name, hex, Color.Parse(hex)));
+            root.Items.Add(new Separator());
+            var custom = new MenuItem { Header = (!string.IsNullOrEmpty(cur) && !GroupColors.Any(g => string.Equals(g.Hex, cur, StringComparison.OrdinalIgnoreCase)) ? "● " : "   ") + "Custom (#RRGGBB)…" };
+            custom.Click += (s, e) => EditTextRequested?.Invoke("Preview colour (#RRGGBB, empty = automatic)", cur ?? "", txt =>
+            {
+                if (string.IsNullOrWhiteSpace(txt)) { SetPreviewColor(targets, null); return; }
+                if (EditorTheme.TryColor(txt, out _)) SetPreviewColor(targets, txt);
+            });
+            root.Items.Add(custom);
+            return root;
         }
 
         public void RenameNode(Node n) =>
@@ -2071,6 +2108,7 @@ namespace Nodus.Editor.Avalonia
                 if (edit != null) Item("Edit…", edit);
                 Check("Enabled" + many + "  (Ctrl+E)", node.Enabled, () => SetEnabled(targets, !node.Enabled));
                 Check("Preview" + many + "  (Ctrl+H)", node.Preview, () => SetPreview(targets, !node.Preview));
+                menu.Items.Add(PreviewColorMenu(node, targets, many));
                 var size = new MenuItem { Header = "Size" + many };
                 foreach (var (lvl, name) in new[] { (0, "Full"), (1, "Compact – symbol and name"), (2, "Symbol only") })
                 {

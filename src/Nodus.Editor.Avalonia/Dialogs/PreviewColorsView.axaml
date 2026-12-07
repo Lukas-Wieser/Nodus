@@ -1,0 +1,34 @@
+<!--
+  Copyright (c) 2026 Lukas Wieser
+  SPDX-License-Identifier: MPL-2.0
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!-- View > 3D preview colours…: colour per node category and for the selection (#RRGGBB, empty = built-in). -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Nodus.Editor.Avalonia.PreviewColorsView">
+  <UserControl.Styles>
+    <Style Selector="StackPanel.colorRow">
+      <Setter Property="Orientation" Value="Horizontal" />
+      <Setter Property="Spacing" Value="8" />
+    </Style>
+    <Style Selector="StackPanel.colorRow > TextBlock">
+      <Setter Property="Width" Value="230" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.colorRow > TextBox">
+      <Setter Property="Width" Value="110" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="6">
+    <TextBlock Text="Colour of the geometry in the 3D preview per node category. Empty = built-in colour." TextWrapping="Wrap" MaxWidth="400" HorizontalAlignment="Left" />
+    <TextBlock Text="A colour set on a node (right-click › Preview colour) wins. Custom nodes show the colours of the nodes inside unless a colour is set on the custom node." TextWrapping="Wrap" MaxWidth="400" HorizontalAlignment="Left" FontSize="11" Classes="dim" />
+    <!-- one row per key, added by code -->
+    <StackPanel x:Name="Rows" Spacing="4" Margin="0,4,0,0" />
+    <Button x:Name="ResetButton" Content="Reset all to built-in" HorizontalAlignment="Left" Margin="0,6,0,0" />
+  </StackPanel>
+</UserControl>

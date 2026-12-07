@@ -83,6 +83,7 @@
           <MenuItem x:Name="UserModeItem" Header="_Custom colours…" Tag="user" ToggleType="Radio" GroupName="colormode" Click="OnColorMode" />
         </MenuItem>
         <MenuItem Header="_UI sizes (nodes, ribbon)…" Click="OnUiSizes" />
+        <MenuItem Header="3D preview c_olours…" Click="OnPreviewColors" />
       </MenuItem>
 
       <MenuItem x:Name="SolutionMenu" Header="_Solution">
