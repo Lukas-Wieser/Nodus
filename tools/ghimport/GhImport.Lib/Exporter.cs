@@ -363,6 +363,9 @@ namespace Nodus.GhImport
                     if (mods.Contains("Compact")) l.Add(("SimplifyData", true));
                     if (mods.Contains("Reverse")) l.Add(("ReverseData", true));
                 }
+                if (id != null && _json.TryGetValue(id, out var nx) && (nx["outputs"] as JsonArray)?.ElementAtOrDefault(output) is JsonObject je
+                    && !string.IsNullOrEmpty((string)je["expression"]))
+                    l.Add(("InternalExpression", (string)je["expression"]));
                 if (OutFlags.TryGetValue((id, output), out var f))
                     foreach (var x in f) if (!l.Any(y => y.Item1 == x.name)) l.Add(x);
                 return l.Count > 0 ? l : null;
@@ -560,6 +563,7 @@ namespace Nodus.GhImport
             else if (mods.Contains("Separate") || mods.Contains("Graft")) p.Set("Mapping", 2);
             if (mods.Contains("Compact") || mods.Contains("Simplify")) p.Set("SimplifyData", true);
             if (mods.Contains("Reverse")) p.Set("ReverseData", true);
+            if (!string.IsNullOrEmpty((string)ji["expression"])) p.Set("InternalExpression", (string)ji["expression"]);
             var wd = (string)ji["wires"];
             if (wd == "faint") p.Set("WireDisplay", 1);
             else if (wd == "hidden") p.Set("WireDisplay", 2);

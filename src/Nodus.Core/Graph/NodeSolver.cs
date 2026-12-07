@@ -36,7 +36,38 @@ namespace Nodus.Core.Graph
                 tree = new DataTree();
                 foreach (var s in port.Sources) tree.MergeWith(s.Data);
             }
-            return ApplyModifier(tree, port.Modifier);
+            return ApplyExpression(ApplyModifier(tree, port.Modifier), port.Expression);
+        }
+
+        /// <summary>
+        /// Evaluates <paramref name="expression"/> for every item with the item as x (numbers, integers, booleans,
+        /// numeric text). Integers stay integers when the result is whole, booleans stay booleans; null stays null.
+        /// </summary>
+        public static DataTree ApplyExpression(DataTree tree, string expression)
+        {
+            if (string.IsNullOrWhiteSpace(expression)) return tree;
+            var vars = new Dictionary<string, double>();
+            return tree.Select(v =>
+            {
+                if (v == null) return null;
+                double x;
+                switch (v)
+                {
+                    case bool b: x = b ? 1 : 0; break;
+                    case double d: x = d; break;
+                    case float f: x = f; break;
+                    case int i: x = i; break;
+                    case long l: x = l; break;
+                    case decimal m: x = (double)m; break;
+                    case string s when double.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var ds): x = ds; break;
+                    default: throw new FormatException($"Expression '{expression}' needs numbers, got {v.GetType().Name}.");
+                }
+                vars["x"] = x;
+                var r = ExpressionEvaluator.Evaluate(expression, vars);
+                if (v is bool) return Math.Abs(r) > 1e-12;
+                if ((v is int || v is long) && r == Math.Floor(r) && Math.Abs(r) <= int.MaxValue) return v is int ? (object)(int)r : (long)r;
+                return r;
+            });
         }
 
         public static DataTree ApplyModifier(DataTree tree, PortModifier mod)
@@ -104,7 +135,17 @@ namespace Nodus.Core.Graph
             }
             finally
             {
-                for (int o = 0; o < node.Outputs.Count; o++) node.Outputs[o].Data = ApplyModifier(results[o], node.Outputs[o].Modifier);
+                for (int o = 0; o < node.Outputs.Count; o++)
+                {
+                    var data = ApplyModifier(results[o], node.Outputs[o].Modifier);
+                    try { data = ApplyExpression(data, node.Outputs[o].Expression); }
+                    catch (Exception ex) when (!(ex is SolveCancelledException))
+                    {
+                        node.AddMessage(MessageLevel.Error, $"Output '{node.Outputs[o].Name}': {ex.Message}");
+                        data = new DataTree();
+                    }
+                    node.Outputs[o].Data = data;
+                }
                 node.State = !node.Enabled ? NodeState.Disabled
                     : node.Messages.Any(m => m.Level == MessageLevel.Error) ? NodeState.Error
                     : node.Messages.Any(m => m.Level == MessageLevel.Warning) ? NodeState.Warning

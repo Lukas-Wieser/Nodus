@@ -287,13 +287,6 @@ namespace Nodus.GhImport
             {
                 var chain = new List<(string, int)>();
                 var anchor = new GObj { Guid = p.Guid, Pivot = p.Pivot };
-                if (!string.IsNullOrEmpty(p.Expr))
-                {
-                    var f = Node(anchor, "std.math.formula", tag + "expr", p.Expr, tag == "in" ? -170 : 170, inputCount: 3);
-                    SetData(f, 0, One(D("str", p.Expr)));
-                    chain.Add((f, 1));
-                    _cv._stats.Add("param expressions");
-                }
                 if (p.Invert)
                 {
                     var m = Node(anchor, "std.logic.not", tag + "inv", "Invert", tag == "in" ? -90 : 90);
@@ -315,6 +308,7 @@ namespace Nodus.GhImport
                 foreach (var (n, i) in targets)
                 {
                     SetMod(n, i, Modifier(p));
+                    if (!string.IsNullOrEmpty(p.Expr)) { Inp(n, i)["expression"] = p.Expr; _cv._stats.Add("param expressions"); }
                     if (p.Sources.Count > 0 && (p.WireDisplay == 1 || p.WireDisplay == 2)) Inp(n, i)["wires"] = p.WireDisplay == 2 ? "hidden" : "faint";
                     if (p.Sources.Count > 0)
                         foreach (var s in p.Sources) _pending.Add((s, n, i));
@@ -334,13 +328,13 @@ namespace Nodus.GhImport
                     cur = (m, 0);
                 }
                 var mod = Modifier(p);
-                if (mod != null)
+                if (mod != null || !string.IsNullOrEmpty(p.Expr))
                 {
                     var nd = ById[cur.Item1];
                     if (!(nd.TryGetValue("outputs", out var ol) && ol is List<J> outs)) nd["outputs"] = outs = new List<J>();
                     while (outs.Count <= cur.Item2) outs.Add(new J());
-                    outs[cur.Item2]["modifier"] = mod;
-                    _cv._stats.Add("output modifiers");
+                    if (mod != null) { outs[cur.Item2]["modifier"] = mod; _cv._stats.Add("output modifiers"); }
+                    if (!string.IsNullOrEmpty(p.Expr)) { outs[cur.Item2]["expression"] = p.Expr; _cv._stats.Add("param expressions"); }
                 }
                 Src[p.Guid ?? ""] = cur;
             }

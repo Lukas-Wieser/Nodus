@@ -421,8 +421,8 @@ namespace Nodus.Editor.Avalonia
                 return l;
             }
             double w = Math.Max(MinW, Txt(n.DisplayName, HeaderFont, null, FontWeight.SemiBold).Width + 24 + IconW + 4 + MarkW(n));
-            double inW = n.Inputs.Count == 0 ? 0 : n.Inputs.Max(p => Txt(p.DisplayName + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •"), 11, null).Width + ModifiersW(p.Modifier)) + TypeW;
-            double outW = n.Outputs.Count == 0 ? 0 : n.Outputs.Max(p => Txt(p.DisplayName, 11, null).Width + ModifiersW(p.Modifier)) + TypeW;
+            double inW = n.Inputs.Count == 0 ? 0 : n.Inputs.Max(p => Txt(p.DisplayName + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •"), 11, null).Width + ModifiersW(p.Modifier, ExprOf(p))) + TypeW;
+            double outW = n.Outputs.Count == 0 ? 0 : n.Outputs.Max(p => Txt(p.DisplayName, 11, null).Width + ModifiersW(p.Modifier, ExprOf(p))) + TypeW;
             w = Math.Max(w, inW + outW + 40);
             if (n is PanelNode pn)
             {
@@ -703,7 +703,7 @@ namespace Nodus.Editor.Avalonia
                     var it = Txt(label, 11, lb, hp ? FontWeight.Bold : FontWeight.Normal);
                     DrawPortType(ctx, p, pos.X + 8, pos.Y, lb, hp);
                     ctx.DrawText(it, new Point(pos.X + 8 + TypeW, pos.Y - 7.5));
-                    DrawModifiers(ctx, p.Modifier, pos.X + 8 + TypeW + it.Width + ModGap, pos.Y);
+                    DrawModifiers(ctx, p.Modifier, pos.X + 8 + TypeW + it.Width + ModGap, pos.Y, ExprOf(p));
                 }
                 finally { pushed?.Dispose(); }
             }
@@ -724,7 +724,7 @@ namespace Nodus.Editor.Avalonia
                     var t = Txt(p.DisplayName, 11, ob, hp ? FontWeight.Bold : FontWeight.Normal);
                     DrawPortType(ctx, p, pos.X - 8 - PortTypeIcons.Size, pos.Y, ob, hp);
                     ctx.DrawText(t, new Point(pos.X - 8 - TypeW - t.Width, pos.Y - 7.5));
-                    DrawModifiers(ctx, p.Modifier, pos.X - 8 - TypeW - t.Width - ModifiersW(p.Modifier), pos.Y);
+                    DrawModifiers(ctx, p.Modifier, pos.X - 8 - TypeW - t.Width - ModifiersW(p.Modifier, ExprOf(p)), pos.Y, ExprOf(p));
                 }
                 finally { pushed?.Dispose(); }
             }
@@ -771,11 +771,13 @@ namespace Nodus.Editor.Avalonia
         private static readonly PortModifier[] ModifierFlags = { PortModifier.Collapse, PortModifier.Separate, PortModifier.Compact, PortModifier.Reverse };
 
         /// <summary>Width of the modifier badges of a port (incl. the gap to the label), 0 without modifiers.</summary>
-        public static double ModifiersW(PortModifier m)
+        public static double ModifiersW(PortModifier m, bool expression = false)
         {
-            int c = ModifierFlags.Count(f => (m & f) != 0);
+            int c = ModifierFlags.Count(f => (m & f) != 0) + (expression ? 1 : 0);
             return c == 0 ? 0 : c * (ModBadge + ModGap);
         }
+
+        private static bool ExprOf(Port p) => !string.IsNullOrEmpty(p is InputPort ip ? ip.Expression : p is OutputPort op ? op.Expression : null);
 
         private static PortModifier ModOf(Port p) => p is InputPort ip ? ip.Modifier : p is OutputPort op ? op.Modifier : PortModifier.None;
 
@@ -786,10 +788,20 @@ namespace Nodus.Editor.Avalonia
         /// One small badge per active modifier, left to right from <paramref name="x"/> (vertically centred on <paramref name="cy"/>):
         /// Collapse = three lines into one, Separate = one line into three, Compact = two arrows towards a bar, Reverse = two opposite arrows.
         /// </summary>
-        private static void DrawModifiers(DrawingContext ctx, PortModifier m, double x, double cy)
+        private static void DrawModifiers(DrawingContext ctx, PortModifier m, double x, double cy, bool expression = false)
         {
-            if (m == PortModifier.None) return;
+            if (m == PortModifier.None && !expression) return;
             var pen = new Pen(Brushes.White, 1.3, lineCap: PenLineCap.Round);
+            if (expression)
+            {
+                // expression badge: an "f"
+                var box = new Rect(x, cy - ModBadge / 2, ModBadge, ModBadge);
+                ctx.DrawRectangle(ModExpression, null, box, 3, 3);
+                double ox = box.X + 2, oy = box.Y + 2;
+                void Lf(double x0, double y0, double x1, double y1) => ctx.DrawLine(pen, new Point(ox + x0, oy + y0), new Point(ox + x1, oy + y1));
+                Lf(6, 0.6, 4.4, 0.6); Lf(4.4, 0.6, 3.6, 1.8); Lf(3.6, 1.8, 3, 8); Lf(1.4, 3.4, 5.6, 3.4);
+                x += ModBadge + ModGap;
+            }
             foreach (var f in ModifierFlags)
             {
                 if ((m & f) == 0) continue;
@@ -821,7 +833,8 @@ namespace Nodus.Editor.Avalonia
         }
 
         private static readonly IBrush ModCollapse = new SolidColorBrush(Color.Parse("#3D8BFD")), ModSeparate = new SolidColorBrush(Color.Parse("#8E6CEF")),
-            ModCompact = new SolidColorBrush(Color.Parse("#1FA2A8")), ModReverse = new SolidColorBrush(Color.Parse("#E07B39"));
+            ModCompact = new SolidColorBrush(Color.Parse("#1FA2A8")), ModReverse = new SolidColorBrush(Color.Parse("#E07B39")),
+            ModExpression = new SolidColorBrush(Color.Parse("#3FA34D"));
 
         private static IBrush ModifierBrush(PortModifier f) =>
             f == PortModifier.Collapse ? ModCollapse : f == PortModifier.Separate ? ModSeparate : f == PortModifier.Compact ? ModCompact : ModReverse;
@@ -1167,7 +1180,8 @@ namespace Nodus.Editor.Avalonia
         public static string PortTipText(Port p)
         {
             var head = $"{p.DisplayName}" + (string.IsNullOrEmpty(p.Label) ? "" : $" [{p.Name}]") + $" ({PortTypeIcons.Name(PortTypeIcons.KindOf(p.DataType))}{(p.DataType == null || p.DataType == typeof(object) ? "" : ": " + p.DataType.Name)})" + (string.IsNullOrEmpty(p.Description) ? "" : " – " + p.Description)
-                + (ModOf(p) != PortModifier.None ? "\nmodifiers: " + ModifierNames(ModOf(p)) : "");
+                + (ModOf(p) != PortModifier.None ? "\nmodifiers: " + ModifierNames(ModOf(p)) : "")
+                + (ExprOf(p) ? "\nexpression: " + (p is InputPort xi ? xi.Expression : ((OutputPort)p).Expression) : "");
             Nodus.Core.Data.DataTree data;
             string note = "";
             if (p is InputPort ip)
@@ -2063,6 +2077,21 @@ namespace Nodus.Editor.Avalonia
                 Item("   No modifier", () => set(PortModifier.None), cur != PortModifier.None);
             }
 
+            // expression applied to every item of a port (x = the item)
+            void ExpressionItem(string cur, Action<string> set)
+            {
+                Item((string.IsNullOrEmpty(cur) ? "   Expression…" : $"✓ Expression: {cur}…"), () => EditTextRequested?.Invoke(
+                    "Expression for every item, x = the item (e.g. x - 1, x * 2, round(x)); empty = none", cur ?? "", s =>
+                    {
+                        var e = string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+                        if (e != null)
+                            try { Nodus.Core.Data.ExpressionEvaluator.Evaluate(e, new Dictionary<string, double> { ["x"] = 1 }); }
+                            catch (Exception ex) { StatusMessage?.Invoke($"Expression not valid: {ex.Message}"); return; }
+                        set(e);
+                    }));
+                if (!string.IsNullOrEmpty(cur)) Item("   No expression", () => set(null));
+            }
+
             if (port != null)
             {
                 var pp = port;
@@ -2088,6 +2117,7 @@ namespace Nodus.Editor.Avalonia
                 menu.Items.Add(wd);
                 Item("Disconnect", () => { Snapshot(); Graph.DisconnectAll(ip); Changed(); }, ip.IsConnected);
                 ModifierItems(ip.Modifier, m => { Snapshot(); ip.SetModifier(m); ip.Owner.Expire(); Changed(); });
+                ExpressionItem(ip.Expression, e => { Snapshot(); ip.SetExpression(e); Changed(); });
             }
             else if (port is OutputPort op)
             {
@@ -2095,6 +2125,7 @@ namespace Nodus.Editor.Avalonia
                 Item("Copy data as text", () => TopLevel.GetTopLevel(this)?.Clipboard?.SetTextAsync(op.Data?.ToDisplayString(10000, 10000) ?? ""));
                 Item("Disconnect all", () => { Snapshot(); Graph.DisconnectAll(op); Changed(); }, Graph.Wires.Any(w => w.Source == op));
                 ModifierItems(op.Modifier, m => { Snapshot(); op.SetModifier(m); op.Owner.Expire(); Changed(); });
+                ExpressionItem(op.Expression, e => { Snapshot(); op.SetExpression(e); Changed(); });
             }
             else if (node != null)
             {

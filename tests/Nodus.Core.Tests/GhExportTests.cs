@@ -178,6 +178,22 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void PortExpressionsBecomeParameterExpressions()
+        {
+            var cnt = Node(Id(2), "std.list.count", 300, 0, null, null, new JsonObject { ["expression"] = "x+1" });
+            cnt["outputs"] = new JsonArray(new JsonObject { ["name"] = "Count", ["expression"] = "x-2" });
+            var json = Graph(new[] { Node(Id(1), "core.param.number", 0, 0, null, null, In(("num", "1.0"))), cnt }, new[] { Wire(Id(1), 0, Id(2), 0) });
+            var (ex, back) = RoundTrip(json);
+            var c = Objects(ex.Data).Single(o => ObjName(o) == "List Length").First("Container");
+            Assert.Equal("x+1", c.First("param_input").Map()["InternalExpression"]);
+            Assert.Equal("x-2", c.First("param_output").Map()["InternalExpression"]);
+            var b = OfType(back, "std.list.count");
+            Assert.Equal("x+1", (string)b["inputs"][0]["expression"]);
+            Assert.Equal("x-2", (string)b["outputs"][0]["expression"]);
+            Assert.DoesNotContain(Nodes(back), n => (string)n["type"] == "std.math.formula");
+        }
+
+        [Fact]
         public void DisabledAndHiddenNodesStaySo()
         {
             var n = Node(Id(1), "std.math.negate", 0, 0, "Neg", null, new JsonObject());

@@ -145,14 +145,9 @@ class Ctx:
         self.wires.append({'from': a, 'output': ao, 'to': b, 'input': bi})
 
     def value_chain(self, p, tag):
-        """Expression / boolean inversion of a GH param as extra nodes: [(node, input)] first, last node."""
+        """Boolean inversion of a GH param as extra node (expressions go on the port): [(node, input)] first, last node."""
         chain = []
         anchor = {'guid': p['guid'], 'pivot': p.get('pivot'), 'nick': None, 'type': None}
-        if p.get('expr'):
-            f = self.node(anchor, 'std.math.formula', suffix=tag + 'expr', label=p['expr'], dx=-170 if tag == 'in' else 170, inputCount=3)
-            self.set_data(f, 0, {'{0}': [{'t': 'str', 'v': p['expr']}]})
-            chain.append((f, 1))
-            stats['param expressions'] += 1
         if p.get('invert'):
             m = self.node(anchor, 'std.logic.not', suffix=tag + 'inv', label='Invert', dx=-90 if tag == 'in' else 90)
             chain.append((m, 0))
@@ -170,6 +165,9 @@ class Ctx:
             targets = [chain[0]]
         for (n, i) in targets:
             self.set_mod(n, i, modifier(p))
+            if p.get('expr'):
+                self.inp(n, i)['expression'] = p['expr']
+                stats['param expressions'] += 1
             if p['sources'] and p.get('wiredisplay') in (1, 2):
                 self.inp(n, i)['wires'] = 'hidden' if p['wiredisplay'] == 2 else 'faint'
             if p['sources']:
@@ -185,12 +183,16 @@ class Ctx:
             self.wire(cur[0], cur[1], m, mi)
             cur = (m, 0)
         mod = modifier(p)
-        if mod:
+        if mod or p.get('expr'):
             outs = self.byid[cur[0]].setdefault('outputs', [])
             while len(outs) <= cur[1]:
                 outs.append({})
-            outs[cur[1]]['modifier'] = mod
-            stats['output modifiers'] += 1
+            if mod:
+                outs[cur[1]]['modifier'] = mod
+                stats['output modifiers'] += 1
+            if p.get('expr'):
+                outs[cur[1]]['expression'] = p['expr']
+                stats['param expressions'] += 1
         self.src[p['guid']] = cur
 
     def resolve(self):
