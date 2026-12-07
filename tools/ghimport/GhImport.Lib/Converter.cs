@@ -62,7 +62,7 @@ namespace Nodus.GhImport
                 $"# Import report: {fileName}", "",
                 $"- objects read: {_stats["objects"]}", $"- top-level nodes: {top.Nodes.Count}, wires: {top.Wires.Count}, groups: {top.Groups.Count}",
                 $"- cluster definitions: {_stats["cluster definitions"]}, cluster instances: {_stats["cluster instances"]}",
-                $"- remote nodes: {_stats["remote"]}, inserted output-modifier nodes: {_stats["output modifier nodes"]}", "",
+                $"- remote nodes: {_stats["remote"]}, output modifiers: {_stats["output modifiers"]}", "",
                 "## Placeholders (no Nodus counterpart)",
             };
             lines.AddRange(_placeholders.MostCommon().Select(kv => $"- {kv.Key}: {kv.Value}"));
@@ -221,7 +221,8 @@ namespace Nodus.GhImport
             return m.Count > 0 ? string.Join(", ", m) : null;
         }
 
-        private static string Colour(object c) => c is string s && s.Length == 8 ? "#" + s.Substring(2).ToUpperInvariant() : "#5B8DEF";
+        // stored as Int32 ARGB, little endian: bytes "bbggrraa"
+        private static string Colour(object c) => c is string s && s.Length == 8 ? ("#" + s.Substring(4, 2) + s.Substring(2, 2) + s.Substring(0, 2)).ToUpperInvariant() : "#5B8DEF";
 
         // ------------------------------------------------------------ graph context
         private sealed class Ctx
@@ -325,24 +326,21 @@ namespace Nodus.GhImport
 
             public void Output(GObj o, GParam p, string n, int idx)
             {
-                var chain = new List<(string t, string lab)>();
-                var map = AsInt(p.Mapping);
-                if (map == 1) chain.Add(("std.tree.collapse", "Flatten"));
-                if (map == 2) chain.Add(("std.tree.separate", "Graft"));
-                if (p.Simplify) chain.Add(("std.tree.stripprefix", "Simplify"));
-                if (p.Reverse) chain.Add(("std.list.reverseorder", "Reverse"));
+                // output flags become the modifier of the node output (same order: mapping, simplify, reverse)
                 var cur = (n, idx);
                 foreach (var (m, mi) in ValueChain(p, "out"))
                 {
                     Wire(cur.Item1, cur.Item2, m, mi);
                     cur = (m, 0);
                 }
-                for (int k = 0; k < chain.Count; k++)
+                var mod = Modifier(p);
+                if (mod != null)
                 {
-                    var m = Node(o, chain[k].t, "out" + Str(p.Guid) + k.ToString(CultureInfo.InvariantCulture), chain[k].lab, 230 + 160 * k);
-                    Wire(cur.Item1, cur.Item2, m, 0);
-                    cur = (m, 0);
-                    _cv._stats.Add("output modifier nodes");
+                    var nd = ById[cur.Item1];
+                    if (!(nd.TryGetValue("outputs", out var ol) && ol is List<J> outs)) nd["outputs"] = outs = new List<J>();
+                    while (outs.Count <= cur.Item2) outs.Add(new J());
+                    outs[cur.Item2]["modifier"] = mod;
+                    _cv._stats.Add("output modifiers");
                 }
                 Src[p.Guid ?? ""] = cur;
             }
@@ -368,7 +366,7 @@ namespace Nodus.GhImport
         private static int?[] I(int n) => Enumerable.Range(0, n).Select(x => (int?)x).ToArray();
         private static int?[] L(params int?[] a) => a;
 
-        private static readonly Dictionary<string, (string type, int?[] ins, int?[] outs)> Spec = new Dictionary<string, (string, int?[], int?[])>
+        internal static readonly Dictionary<string, (string type, int?[] ins, int?[] outs)> Spec = new Dictionary<string, (string, int?[], int?[])>
         {
             // math
             ["Subtraction"] = ("std.math.subtract", I(2), I(1)),
@@ -470,14 +468,14 @@ namespace Nodus.GhImport
         private static readonly HashSet<string> Approx = new HashSet<string>
             { "Stack Trees", "Sort Duplicate Curves", "Sort Duplicate Points", "Cull Duplicates", "Divide Distance Sequence", "Insert Items", "Dot Product", "Flip Last" };
 
-        private static readonly Dictionary<string, string> VarIn = new Dictionary<string, string>
+        internal static readonly Dictionary<string, string> VarIn = new Dictionary<string, string>
         {
             ["Merge"] = "std.tree.combine", ["Easy Merge"] = "std.tree.combine",
             ["Concatenate"] = "std.text.combine", ["Stream Filter"] = "std.flow.pickstream",
             ["Pick'n'Choose"] = "std.flow.pickpattern", ["Weave"] = "std.list.interleave",
             ["Entwine"] = "std.tree.branchesbyinput", ["Stack Trees"] = "std.tree.branchesbyinput",
         };
-        private static readonly Dictionary<string, string> VarOut = new Dictionary<string, string>
+        internal static readonly Dictionary<string, string> VarOut = new Dictionary<string, string>
             { ["Stream Gate"] = "std.flow.routestream", ["Sift Pattern"] = "std.list.sift", ["Explode Tree"] = "std.tree.branchoutputs", ["Unweave"] = "std.list.deinterleave" };
 
         private static readonly Dictionary<string, string> Params = new Dictionary<string, string>
@@ -859,11 +857,50 @@ namespace Nodus.GhImport
             }
             if (t == "Cluster" && o.Cluster != null)
             {
+                if (RestoreNode(ctx, o)) return;
                 ConvCluster(ctx, o);
                 return;
             }
             _stats.Add("mapped", -1);
             Placeholder(ctx, o);
+        }
+
+        /// <summary>Marker JSON of a node that an export wrote as placeholder cluster (panel text "nodus-node:{...}"), else null.</summary>
+        internal static string PlaceholderJson(GObj o)
+        {
+            const string marker = "nodus-node:";
+            foreach (var io in o.Cluster ?? new List<GObj>())
+            {
+                if (io.Type != "Panel" || !(Get(io.Items, "UserText") is string text)) continue;
+                text = text.Replace("\r\n", "\n");
+                if (!text.StartsWith(marker, StringComparison.Ordinal)) continue;
+                var end = text.IndexOf('\n');
+                return end < 0 ? text.Substring(marker.Length) : text.Substring(marker.Length, end - marker.Length);
+            }
+            return null;
+        }
+
+        /// <summary>Placeholder cluster of an export: the original node again, its ports in the order of the cluster's params.</summary>
+        private bool RestoreNode(Ctx ctx, GObj o)
+        {
+            var json = PlaceholderJson(o);
+            if (json == null) return false;
+            J info;
+            try { info = MiniJson.Parse(json) as J; }
+            catch (FormatException) { return false; }
+            if (info == null || !(Get(info, "type") is string type)) return false;
+            var st = Get(info, "state") as J;
+            var key = type == "core.import.placeholder" && st != null && Get(st, "original") is string orig ? orig : type;
+            var n = ctx.Node(o, type, state: st?.Select(kv => new KeyValuePair<string, object>(kv.Key, kv.Value is string v ? v : Str(kv.Value))),
+                             inputCount: Get(info, "inputCount") is double ic ? (int?)ic : null, collapse: Get(info, "collapse") is double cl ? (int)cl : 0);
+            var nd = ctx.ById[n];
+            if (o.Nick == key || string.IsNullOrEmpty(o.Nick)) nd.Remove("label"); else nd["label"] = o.Nick;
+            if (Get(info, "lacing") is string lac) nd["lacing"] = lac;
+            if (Get(info, "outputs") is List<object> outl) nd["outputs"] = outl.Select(x => x as J ?? new J()).ToList();
+            for (int k = 0; k < o.Cin.Count; k++) ctx.ConnectParam(o.Cin[k], n, k);
+            for (int k = 0; k < o.Cout.Count; k++) ctx.Output(o, o.Cout[k], n, k);
+            _stats.Add("restored nodes");
+            return true;
         }
 
         private void ConvCluster(Ctx ctx, GObj o)

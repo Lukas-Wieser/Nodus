@@ -104,7 +104,7 @@ namespace Nodus.Core.Graph
             }
             finally
             {
-                for (int o = 0; o < node.Outputs.Count; o++) node.Outputs[o].Data = results[o];
+                for (int o = 0; o < node.Outputs.Count; o++) node.Outputs[o].Data = ApplyModifier(results[o], node.Outputs[o].Modifier);
                 node.State = !node.Enabled ? NodeState.Disabled
                     : node.Messages.Any(m => m.Level == MessageLevel.Error) ? NodeState.Error
                     : node.Messages.Any(m => m.Level == MessageLevel.Warning) ? NodeState.Warning

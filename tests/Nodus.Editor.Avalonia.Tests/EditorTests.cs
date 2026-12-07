@@ -97,6 +97,33 @@ namespace Nodus.Editor.Avalonia.Tests
         private static Node Add(GraphCanvas c, string id, double x = 0, double y = 0) => c.AddNode(NodeRegistry.All.First(i => i.Id == id), new Point(x, y));
 
         [AvaloniaFact]
+        public void Export_as_gh_writes_a_file_that_imports_again_with_output_modifiers()
+        {
+            var (win, canvas) = Open();
+            var a = Add(canvas, "core.input.slider", 0, 0);
+            var b = Add(canvas, "std.math.negate", 250, 0);
+            var c = Add(canvas, "std.list.count", 500, 0);
+            canvas.Graph.Connect(a.Outputs[0], b.Inputs[0]);
+            canvas.Graph.Connect(b.Outputs[0], c.Inputs[0]);
+            b.Outputs[0].SetModifier(PortModifier.Separate | PortModifier.Reverse);
+            canvas.SolveNow();
+            Assert.Equal(1, c.Outputs[0].Data.BranchCount);   // separated: one branch per item, counted per branch
+            var path = Path.Combine(Path.GetTempPath(), "nodus-export-test.gh");
+            var task = win.ExportGhFile(path, ask: false);
+            var until = System.DateTime.Now.AddSeconds(30);
+            while (!task.IsCompleted && System.DateTime.Now < until) { global::Avalonia.Threading.Dispatcher.UIThread.RunJobs(); System.Threading.Thread.Sleep(10); }
+            Assert.True(task.IsCompleted);
+            var r = task.Result;
+            Assert.NotNull(r);
+            Assert.True(File.Exists(path));
+            Assert.Equal(0, r.DroppedWires);
+            var back = GraphSerializer.Deserialize(new Nodus.GhImport.Converter().Convert(File.ReadAllBytes(path), "t.gh").Json);
+            var neg = back.Graph.Nodes.Single(n => n.Info.Id == "std.math.negate");
+            Assert.Equal(PortModifier.Separate | PortModifier.Reverse, neg.Outputs[0].Modifier);
+            Assert.Equal(2, back.Graph.Wires.Count());
+        }
+
+        [AvaloniaFact]
         public void Align_and_distribute_selected_nodes_by_menu_and_keys()
         {
             var (win, canvas) = Open();

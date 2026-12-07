@@ -144,6 +144,16 @@ namespace Nodus.Core.Graph
 
         public DataTree Data { get; internal set; } = new DataTree();
 
+        /// <summary>Applied to the result of the node before it is passed on (collapse, separate, compact, reverse).</summary>
+        public PortModifier Modifier { get; set; }
+
+        public void SetModifier(PortModifier mod)
+        {
+            if (Modifier == mod) return;
+            Modifier = mod;
+            Owner?.Expire();
+        }
+
         public IReadOnlyList<InputPort> Targets => _targets;
 
         public override int Index => Owner.Outputs.IndexOf(this);

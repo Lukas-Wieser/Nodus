@@ -51,6 +51,7 @@ namespace Nodus.Editor.Avalonia
             new Shortcut("F5", "Recompute"),
             new Shortcut("Ctrl+N / Ctrl+O / Ctrl+S", "New / open / save"),
             new Shortcut("Ctrl+I", "Import .gh file"),
+            new Shortcut("Ctrl+Shift+I", "Export as .gh file"),
             new Shortcut("3D: left drag", "Rotate"),
             new Shortcut("3D: right drag", "Pan"),
             new Shortcut("3D: wheel", "Zoom"),
