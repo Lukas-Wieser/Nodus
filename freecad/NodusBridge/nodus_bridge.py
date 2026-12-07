@@ -29,7 +29,7 @@ import nodus_profiles as profiles
 import nodus_ifc
 import nodus_aet
 
-VERSION = "0.7.2"
+VERSION = "0.7.3"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -589,6 +589,40 @@ def _halfspace(point, normal, size):
     return box
 
 
+def _guard_arch_areas():
+    """FreeCAD BIM bug workaround (26.3): ArchComponent.AreaCalculator fuses the projected horizontal faces and catches
+    only Part.OCCError, but OCC raises ValueError "Null shape" for tangent circular outlines (round poly beams whose
+    bend sits on a vertical tube end). The recompute of the whole component then fails. Here any error of that step
+    resets the areas with a warning, as FreeCAD does for OCC errors."""
+    import importlib
+    for name in ("ArchComponent", "BIM.ArchComponent"):     # both names can be loaded as separate modules
+        try:
+            _guard_calculator(getattr(importlib.import_module(name), "AreaCalculator", None))
+        except ImportError:
+            pass
+
+
+def _guard_calculator(calc):
+    orig = getattr(calc, "_computeHorizontalAreaAndPerimeter", None)
+    if orig is None or getattr(orig, "_nodus_guard", False):
+        return
+
+    def guarded(self, faces):
+        try:
+            return orig(self, faces)
+        except Exception as e:
+            App.Console.PrintLog("Areas of %s not computed (FreeCAD: %s), set to 0\n" % (self.obj.Label, e))
+            self.resetAreas()
+    guarded._nodus_guard = True
+    calc._computeHorizontalAreaAndPerimeter = guarded
+
+
+try:
+    _guard_arch_areas()
+except Exception:
+    pass
+
+
 def polybeam_shape(prof, points, radius, pos):
     """Poly beam solid from exact pieces (nodus_profiles.polybeam_pieces): straight prisms cut at the mitres and
     revolved bends (torus segments), fused. Few smooth faces instead of a loft through many facetted rings."""
@@ -630,6 +664,7 @@ def polybeam(a):
     if prof[3] != "NODUS":
         raise ValueError("Poly Beam needs a profile of the Nodus section table or a parametric profile")
     outer, inner = prof[4]
+    _guard_arch_areas()
     shape = polybeam_shape(prof, [tuple(p) for p in a["points"]], float(a.get("radius", 0.0)), _position(a))
     import Arch
     o = find(d, a.get("name"))

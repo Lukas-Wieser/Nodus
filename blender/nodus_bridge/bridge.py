@@ -32,7 +32,7 @@ from mathutils import Matrix, Vector
 from . import profiles
 from . import ifc as nodus_ifc
 
-VERSION = "0.7.2"
+VERSION = "0.7.3"
 DEFAULT_PORT = 47801
 COLLECTION = "Nodus"
 _server = None
