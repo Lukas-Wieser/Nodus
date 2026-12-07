@@ -67,6 +67,12 @@ namespace Nodus.Editor.Avalonia
         private SliderNode _sliderNode;
         private Dictionary<Node, Point> _moveStart;
         private Node _movePrimary;
+        /// <summary>Node under the mouse (subtle highlight; ports keep their own highlight).</summary>
+        private Node _hoverNode;
+        /// <summary>Wire dropped on empty canvas while the node suggestions are open: drawn to the drop point.</summary>
+        private Port _pendingFrom;
+        private Point _pendingEnd;
+        private Flyout _suggestFlyout;
         private static readonly IBrush SnapGuide = new SolidColorBrush(Color.FromArgb(0xC0, 0x4F, 0xC3, 0xF7));
         // snap guides (world): vertical line at X from Y0 to Y1, horizontal line at Y from X0 to X1
         private (double At, double From, double To)? _guideV, _guideH;
@@ -472,6 +478,12 @@ namespace Nodus.Editor.Avalonia
                     var pen = new Pen(wb, 2, DashStyle.Dash);
                     if (_wireFrom is OutputPort) Bezier(ctx, pen, from, _wireEnd); else Bezier(ctx, pen, _wireEnd, from);
                 }
+                if (_pendingFrom != null && layouts.ContainsKey(_pendingFrom.Owner))
+                {
+                    var from = PortPos(layouts, _pendingFrom);
+                    var pen = new Pen(EditorTheme.WireActive, 2, DashStyle.Dash);
+                    if (_pendingFrom is OutputPort) Bezier(ctx, pen, from, _pendingEnd); else Bezier(ctx, pen, _pendingEnd, from);
+                }
                 if (_drag == Drag.Box)
                 {
                     var r = new Rect(_boxStart, _wireEnd).Normalize();
@@ -628,7 +640,16 @@ namespace Nodus.Editor.Avalonia
                 : EditorTheme.NodeBorder;
             double bw = Selection.Contains(n) ? 2 : 1.2;
             if (Zoom < 0.5) bw = Math.Min(bw * 1.6 / Math.Max(Zoom, 0.1), Selection.Contains(n) ? 10 : 3);
-            ctx.DrawRectangle(n.Enabled ? EditorTheme.NodeBody : EditorTheme.Disabled, new Pen(border, bw), l.Bounds, 5, 5);
+            IBrush body = n.Enabled ? EditorTheme.NodeBody : EditorTheme.Disabled;
+            if (n == _hoverNode && _drag == Drag.None)
+            {
+                // hover: a soft halo, a slightly lighter body and a stronger border (subtle; selection and state colours stay)
+                var txt = EditorTheme.Text.Color;
+                ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(EditorTheme.Light ? (byte)0x30 : (byte)0x26, txt.R, txt.G, txt.B)), null, l.Bounds.Inflate(2.5), 7, 7);
+                if (body is ISolidColorBrush sb) body = new SolidColorBrush(EditorTheme.Mix(sb.Color, Colors.White, EditorTheme.Light ? 0.5 : 0.05));
+                if (border == EditorTheme.NodeBorder) border = new SolidColorBrush(EditorTheme.Mix(EditorTheme.NodeBorder.Color, txt, 0.35));
+            }
+            ctx.DrawRectangle(body, new Pen(border, bw), l.Bounds, 5, 5);
             var head = !n.Enabled ? EditorTheme.Disabled : string.IsNullOrEmpty(n.Color) ? EditorTheme.Header(n.Info?.Category) : EditorTheme.B(n.Color);
             // header: rounded top corners without a clip (clips are expensive per node)
             ctx.DrawRectangle(head, null, l.Header, 5, 5);
@@ -1085,7 +1106,18 @@ namespace Nodus.Editor.Avalonia
         {
             base.OnPointerExited(e);
             UpdatePortTip(null);
+            SetHoverNode(null);
         }
+
+        private void SetHoverNode(Node n)
+        {
+            if (n == _hoverNode) return;
+            _hoverNode = n;
+            InvalidateVisual();
+        }
+
+        /// <summary>Node under the mouse (highlighted).</summary>
+        public Node HoveredNode => _hoverNode;
 
         protected override void OnPointerMoved(PointerEventArgs e)
         {
@@ -1093,6 +1125,7 @@ namespace Nodus.Editor.Avalonia
             var screen = e.GetPosition(this);
             var world = ToWorld(screen);
             UpdatePortTip(_drag == Drag.None ? HoverPort(world) : null);
+            SetHoverNode(_drag == Drag.None ? HitNode(world)?.Node : null);
             var grip = _drag == Drag.Resize || (_drag == Drag.None && OnGrip(HitNode(world), world));
             if (grip != _gripCursor)
             {
@@ -1199,6 +1232,8 @@ namespace Nodus.Editor.Avalonia
                         }
                         menu.Open(this);
                     }
+                    else if (dropOn.Count == 0 && moved && HitNode(world) == null && _wireFrom != null)
+                        ShowNodeSuggestions(_wireFrom, world);
                     _wireFrom = null;
                     _wireFromAll = new List<Port>();
                     InvalidateVisual();
@@ -1356,6 +1391,7 @@ namespace Nodus.Editor.Avalonia
             Snapshot();
             if (n is RemoteNodeBase) n.Collapse = 1;     // remote nodes are small by default
             Graph.Add(n, Math.Round(world.X), Math.Round(world.Y));
+            NodeUsage.Count(info.Id);
             SetSelection(n);
             Changed();
             return n;
@@ -1652,6 +1688,70 @@ namespace Nodus.Editor.Avalonia
         private static bool IsStorable(object o) =>
             o is double || o is int || o is bool || o is string || o is Nodus.Core.Geometry.Point3 || o is Nodus.Core.Geometry.Vector3 || o is Nodus.Core.Geometry.Interval
             || o is Nodus.Core.Geometry.Plane3 || o is Nodus.Core.Geometry.Line3 || o is DataPath || o.GetType().IsEnum;
+
+        // ------------------------------------------------------------------ node suggestions
+
+        /// <summary>Open node suggestion list (null = closed).</summary>
+        public NodeSuggestView SuggestionsView => _suggestFlyout?.Content as NodeSuggestView;
+
+        /// <summary>Wire dropped on empty canvas: list of fitting nodes (most used first) at the mouse.</summary>
+        public NodeSuggestView ShowNodeSuggestions(Port from, Point world)
+        {
+            _suggestFlyout?.Hide();
+            _pendingFrom = from;
+            _pendingEnd = world;
+            var view = new NodeSuggestView(from);
+            var fly = new Flyout { Content = view, Placement = PlacementMode.Pointer, ShowMode = FlyoutShowMode.Standard };
+            _suggestFlyout = fly;
+            view.Chosen += sg => { fly.Hide(); AddSuggested(from, sg, world); };
+            view.Cancelled += () => fly.Hide();
+            fly.Closed += (s, e) =>
+            {
+                if (_suggestFlyout != fly) return;
+                _suggestFlyout = null;
+                _pendingFrom = null;
+                InvalidateVisual();
+                Focus();
+            };
+            InvalidateVisual();
+            try
+            {
+                fly.ShowAt(this, true);
+            }
+            catch (Exception ex) { Console.Error.WriteLine("Node suggestions: " + ex.Message); _pendingFrom = null; _suggestFlyout = null; }
+            return view;
+        }
+
+        /// <summary>Adds a suggested node so that its port sits at the drop point and connects it to <paramref name="from"/> (one undo step).</summary>
+        public Node AddSuggested(Port from, NodeSuggestion sg, Point world)
+        {
+            _pendingFrom = null;
+            if (from == null || sg == null || !Graph.Nodes.Contains(from.Owner)) { InvalidateVisual(); return null; }
+            Node n;
+            try { n = NodeRegistry.Create(sg.Info.Id); }
+            catch (Exception ex) { StatusMessage?.Invoke($"'{sg.Info.Name}' could not be created: {ex.InnerException?.Message ?? ex.Message}"); return null; }
+            Snapshot();
+            if (n is RemoteNodeBase) n.Collapse = 1;
+            Graph.Add(n, Math.Round(world.X), Math.Round(world.Y));
+            NodeUsage.Count(sg.Info.Id);
+            bool fromOut = from is OutputPort;
+            Port target = fromOut ? (sg.PortIndex >= 0 && sg.PortIndex < n.Inputs.Count ? n.Inputs[sg.PortIndex] : null)
+                                  : (sg.PortIndex >= 0 && sg.PortIndex < n.Outputs.Count ? n.Outputs[sg.PortIndex] : null);
+            if (target != null)
+            {
+                // move the node so that the connected port is where the wire was dropped
+                var l = LayoutOf(n);
+                var pos = fromOut ? l.Ins.FirstOrDefault(x => x.Port == target).Pos : l.Outs.FirstOrDefault(x => x.Port == target).Pos;
+                n.X = Math.Round(n.X + world.X - pos.X);
+                n.Y = Math.Round(n.Y + world.Y - pos.Y);
+                bool ok = fromOut ? Graph.Connect((OutputPort)from, (InputPort)target) : Graph.ConnectExclusive((OutputPort)target, (InputPort)from);
+                if (ok && fromOut && target.Owner is RemoteSenderNode rs) { RenameSender(rs); if (rs.Collapse == 0) rs.Collapse = 1; }
+                if (!ok) StatusMessage?.Invoke($"'{sg.Info.Name}' could not be connected.");
+            }
+            SetSelection(n);
+            Changed();
+            return n;
+        }
 
         private void FinishWire(OutputPort o, InputPort i, KeyModifiers mods, Compatibility c)
         {

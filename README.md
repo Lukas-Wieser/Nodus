@@ -233,6 +233,8 @@ Drawing nodes only create when `Run = true` (e.g. with a *Button*) and replace t
 | Action | How |
 |---|---|
 | Add a node | ribbon at the top (click = centre of view, drag = at position, search box on the right, Ctrl+F), double-click or right-click on empty canvas, Ctrl+Space |
+| Quick operator | in the node search type an operator and a number: `-5` = *Subtract* with B = 5 (input B is named "5"); also `+ * / ^ %` and `< > <= >= = !=` (*Compare*) |
+| Node suggestions | drop a wire on empty canvas: list of nodes that fit the port, most used first (counted in `user-settings.json`, `NodeUsage`); type to search, Enter = add and connect |
 | Node help | hover the node header, a ribbon button or a port: description, required inputs, types, defaults |
 | Connect | drag port to port (Shift = add, Ctrl = disconnect); compatible ports light up green (fits), yellow (depends on value, e.g. text → number) or red (does not fit) |
 | Delete a wire | click the wire, Del |

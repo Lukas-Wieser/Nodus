@@ -23,6 +23,8 @@ namespace Nodus.Editor.Avalonia
         private readonly Point _world;
         private readonly Action<string> _status;
         private List<NodeInfo> _items = new List<NodeInfo>();
+        /// <summary>Quick entry ("-5", "* 2", "&gt; 10" …): operator node with B set to the number; first item of the list.</summary>
+        private QuickOp _quick;
 
         /// <summary>Designer preview with the standard nodes.</summary>
         public AddNodeWindow() : this(null, default, null) { DesignData.EnsureLibraries(); Fill(); }
@@ -49,11 +51,12 @@ namespace Nodus.Editor.Avalonia
         private void Fill()
         {
             var q = Search.Text ?? "";
+            _quick = QuickOp.Parse(q);
             // "//" = text box (the rest is its text)
-            _items = (q.TrimStart().StartsWith("//") ? NodeRegistry.All.Where(i => i.Id == "core.input.textbox")
+            _items = _quick != null ? new List<NodeInfo> { _quick.Info } : (q.TrimStart().StartsWith("//") ? NodeRegistry.All.Where(i => i.Id == "core.input.textbox")
                     : q.Trim().Length == 0 ? NodeRegistry.All.Where(i => !i.Hidden).OrderBy(i => i.Category).ThenBy(i => i.Subcategory).ThenBy(i => i.Name)
                     : NodeRegistry.Search(q)).Take(200).ToList();
-            Results.ItemsSource = _items.Select(i => $"{i.Name}    ·  {i.Category} › {i.Subcategory}").ToList();
+            Results.ItemsSource = _items.Select((i, k) => k == 0 && _quick != null ? _quick.Title : $"{i.Name}    ·  {i.Category} › {i.Subcategory}").ToList();
             if (_items.Count > 0) Results.SelectedIndex = 0;
         }
 
@@ -64,8 +67,56 @@ namespace Nodus.Editor.Avalonia
             Close();
             var n = _canvas.AddNode(_items[i], _world);
             if (n == null) _status?.Invoke($"'{_items[i].Name}' could not be created");
+            if (n != null && i == 0 && _quick != null) { _quick.Apply(n); _canvas.MarkChanged(); return; }
             var q = (Search.Text ?? "").TrimStart();
             if (n is Nodus.Core.Nodes.PanelNode pn && q.StartsWith("//") && q.Length > 2) { pn.Text = q.Substring(2).Trim(); _canvas.MarkChanged(); }
+        }
+    }
+
+    /// <summary>
+    /// Quick entry in the node search: an operator followed by a number creates the operator node with input B set to
+    /// that number and B renamed to it ("-5" = Subtract, B = 5, label "5"). Operators: + - * / ^ % and the comparisons
+    /// &lt; &gt; &lt;= &gt;= = == != (Compare node).
+    /// </summary>
+    public sealed class QuickOp
+    {
+        private static readonly (string Op, string Id, string Sign)[] Ops =
+        {
+            ("<=", "std.logic.compare", "≤"), (">=", "std.logic.compare", "≥"), ("!=", "std.logic.compare", "≠"), ("==", "std.logic.compare", "="),
+            ("<", "std.logic.compare", "<"), (">", "std.logic.compare", ">"), ("=", "std.logic.compare", "="), ("≠", "std.logic.compare", "≠"),
+            ("≤", "std.logic.compare", "≤"), ("≥", "std.logic.compare", "≥"),
+            ("+", "std.math.add", "+"), ("-", "std.math.subtract", "−"), ("−", "std.math.subtract", "−"), ("*", "std.math.multiply", "×"),
+            ("×", "std.math.multiply", "×"), ("/", "std.math.divide", "÷"), ("÷", "std.math.divide", "÷"), ("^", "std.math.power", "^"), ("%", "std.math.modulo", "%"),
+        };
+
+        public NodeInfo Info { get; private set; }
+        public double Value { get; private set; }
+        /// <summary>The number as typed (label of input B).</summary>
+        public string Text { get; private set; }
+        public string Sign { get; private set; }
+        public string Title => $"{Info.Name}    ·  A {Sign} {Text}";
+
+        public static QuickOp Parse(string query)
+        {
+            var q = (query ?? "").Trim();
+            foreach (var (op, id, sign) in Ops)
+            {
+                if (!q.StartsWith(op, StringComparison.Ordinal)) continue;
+                var num = q.Substring(op.Length).Trim().Replace(',', '.');
+                if (num.Length == 0 || !double.TryParse(num, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v)) return null;
+                var info = NodeRegistry.All.FirstOrDefault(i => i.Id == id);
+                return info == null ? null : new QuickOp { Info = info, Value = v, Text = num, Sign = sign };
+            }
+            return null;
+        }
+
+        /// <summary>Sets input B of the new node to the number and names it after the number.</summary>
+        public void Apply(Node n)
+        {
+            var b = n.Inputs.FirstOrDefault(p => p.Name == "B") ?? (n.Inputs.Count > 1 ? n.Inputs[1] : null);
+            if (b == null) return;
+            b.SetPersistentValue(Value);
+            b.Label = Text;
         }
     }
 }

@@ -119,7 +119,7 @@ namespace Nodus.Editor.Avalonia
 
         /// <summary>True when the chrome is light (light mode, or custom mode with a light canvas).</summary>
         public static bool Light { get; private set; }
-        public const string DarkCanvas = "#1E1F22", DarkNode = "#2B2D31", LightCanvas = "#D4D4D4", LightNode = "#E8E8E8";
+        public const string DarkCanvas = "#1E1F22", DarkNode = "#2B2D31", LightCanvas = "#DCE6F0", LightNode = "#F5F8FB", LightRibbon = "#E2E2E2";
 
         /// <summary>Colour mode: "dark", "light" or "user" (own canvas and node colours).</summary>
         public static void ApplyMode(string mode, string userCanvas = null, string userNode = null, string userRibbon = null)
@@ -137,7 +137,8 @@ namespace Nodus.Editor.Avalonia
             foreach (var b in new[] { Selected, PortIn, PortOut, PortMissing, WireActive, Error, Warning, WidgetFill, SelectionBox })
                 b.Color = ThemeColor(KeyOf(b), light, b.Color.ToString());
             Background.Color = canvas;
-            RibbonBack.Color = mode == "user" && TryColor(userRibbon, out var rb) ? rb : canvas;
+            RibbonBack.Color = mode == "user" ? (TryColor(userRibbon, out var rb) ? rb : canvas)
+                : ThemeColor("RibbonBack", Light, Light ? LightRibbon : DarkCanvas);
             GridMinor.Color = Mix(canvas, Light ? Colors.Black : Colors.White, 0.03);
             GridMajor.Color = Mix(canvas, Light ? Colors.Black : Colors.White, 0.07);
             NodeBody.Color = node;

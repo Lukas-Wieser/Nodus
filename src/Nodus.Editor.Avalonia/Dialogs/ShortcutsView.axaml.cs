@@ -25,6 +25,8 @@ namespace Nodus.Editor.Avalonia
         {
             new Shortcut("Double click (canvas)", "Add node"),
             new Shortcut("Ctrl+Space", "Add node"),
+            new Shortcut("-5, *2, >10 (node search)", "Operator node with input B = number"),
+            new Shortcut("Wire dropped on empty canvas", "Fitting nodes, most used first"),
             new Shortcut("Ctrl+F", "Search nodes in the ribbon"),
             new Shortcut("Drag port → port", "Connect (colour shows whether the types fit)"),
             new Shortcut("Shift + drag", "Add a connection"),

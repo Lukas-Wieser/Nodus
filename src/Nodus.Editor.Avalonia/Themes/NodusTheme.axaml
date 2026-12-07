@@ -45,6 +45,8 @@
           <!-- canvas and node body (custom colour mode replaces these two) -->
           <SolidColorBrush x:Key="Nodus.Background" Color="#1E1F22" />
           <SolidColorBrush x:Key="Nodus.NodeBody" Color="#2B2D31" />
+          <!-- background of the node ribbon (custom colour mode: own colour or canvas) -->
+          <SolidColorBrush x:Key="Nodus.RibbonBack" Color="#1E1F22" />
           <!-- frame -->
           <SolidColorBrush x:Key="Nodus.Panel" Color="#25272B" />
           <SolidColorBrush x:Key="Nodus.WidgetBack" Color="#1A1B1E" />
@@ -68,8 +70,9 @@
         </ResourceDictionary>
         <!-- ============================== light mode ============================== -->
         <ResourceDictionary x:Key="Light">
-          <SolidColorBrush x:Key="Nodus.Background" Color="#D4D4D4" />
-          <SolidColorBrush x:Key="Nodus.NodeBody" Color="#E8E8E8" />
+          <SolidColorBrush x:Key="Nodus.Background" Color="#DCE6F0" />
+          <SolidColorBrush x:Key="Nodus.NodeBody" Color="#F5F8FB" />
+          <SolidColorBrush x:Key="Nodus.RibbonBack" Color="#E2E2E2" />
           <SolidColorBrush x:Key="Nodus.Panel" Color="#EDEDED" />
           <SolidColorBrush x:Key="Nodus.WidgetBack" Color="#D5D9DE" />
           <SolidColorBrush x:Key="Nodus.NodeBorder" Color="#A4ACB5" />
@@ -91,7 +94,6 @@
       </ResourceDictionary.ThemeDictionaries>
 
       <!-- brushes computed from canvas / node colour (defaults = dark mode; set by EditorTheme at run time) -->
-      <SolidColorBrush x:Key="Nodus.RibbonBack" Color="#1E1F22" />
       <SolidColorBrush x:Key="Nodus.GridMinor" Color="#26282C" />
       <SolidColorBrush x:Key="Nodus.GridMajor" Color="#2E3035" />
       <SolidColorBrush x:Key="Nodus.BodyText" Color="#E6E6E6" />

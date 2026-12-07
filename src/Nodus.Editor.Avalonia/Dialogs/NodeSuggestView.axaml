@@ -1,0 +1,28 @@
+<!--
+  Copyright (c) 2026 Lukas Wieser
+  SPDX-License-Identifier: MPL-2.0
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!-- Wire dropped on empty canvas: nodes that fit the wire, most used first. Type to search, arrows, Enter; Esc closes. -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Nodus.Editor.Avalonia"
+             x:Class="Nodus.Editor.Avalonia.NodeSuggestView">
+  <StackPanel Spacing="4" Width="320">
+    <TextBox x:Name="Search" Watermark="Search fitting node…" />
+    <ListBox x:Name="Results" MaxHeight="330">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="local:NodeSuggestion">
+          <StackPanel Spacing="0">
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{DynamicResource Nodus.TextDim}" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <TextBlock x:Name="Empty" Text="No fitting node" Foreground="{DynamicResource Nodus.TextDim}" IsVisible="False" Margin="4,2" />
+  </StackPanel>
+</UserControl>

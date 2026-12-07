@@ -31,6 +31,7 @@ namespace Nodus.Editor.Avalonia.Tests
         {
             NodeRegistry.Register(typeof(Nodus.Blender.BlenderHost).Assembly);
             AvaloniaEditor.LoadLibraries();
+            NodeUsage.InMemoryOnly = true;     // tests must not change the user's node usage counts
             return AppBuilder.Configure<TestApp>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
         }
     }
