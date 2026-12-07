@@ -120,9 +120,10 @@
     {
       "id": "07ea5d67-1b4e-569f-91b7-2298aac7f77d",
       "type": "core.input.textbox",
-      "x": 0,
-      "y": 960,
+      "x": -12,
+      "y": 1033,
       "label": "Podesth\u00F6hen einzeln [mm] (leer = gleichm\u00E4\u00DFig), z. B. 2000;4250;6500;9000",
+      "collapse": 1,
       "inputs": [
         {
           "name": "Input",
@@ -135,53 +136,6 @@
         "w": "420",
         "h": "28"
       }
-    },
-    {
-      "id": "0443b2cd-a559-513e-ab6e-6340154db967",
-      "type": "std.text.split",
-      "x": -14,
-      "y": 1132,
-      "label": "Podesth\u00F6hen",
-      "inputs": [
-        {
-          "name": "Text",
-          "data": {}
-        },
-        {
-          "name": "Separators",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": ";"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Remove Empty",
-          "data": {
-            "{0}": [
-              {
-                "t": "bool",
-                "v": "1"
-              }
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "id": "f4ea3fd0-fe67-5d38-b253-d4a7c1176619",
-      "type": "std.text.tonumber",
-      "x": 399,
-      "y": 1236,
-      "inputs": [
-        {
-          "name": "Text",
-          "data": {}
-        }
-      ]
     },
     {
       "id": "fbd9a37e-6e17-5724-ad6e-ebc7018a3002",
@@ -281,7 +235,7 @@
       "label": "Verbindungen erzeugen (Bleche)",
       "inputs": [],
       "state": {
-        "value": "0"
+        "value": "1"
       }
     },
     {
@@ -292,7 +246,7 @@
       "label": "Schrauben erzeugen",
       "inputs": [],
       "state": {
-        "value": "0"
+        "value": "1"
       }
     },
     {
@@ -401,6 +355,7 @@
       "x": 1329,
       "y": 869,
       "label": "Profil Handlauf",
+      "collapse": 1,
       "inputs": [
         {
           "name": "Input",
@@ -440,6 +395,7 @@
       "x": 1341,
       "y": 1070,
       "label": "Profil Pfosten",
+      "collapse": 1,
       "inputs": [
         {
           "name": "Input",
@@ -698,7 +654,7 @@
         }
       ],
       "state": {
-        "inner": "{\u00224fe4363a-d15e-5871-a106-cbd171e44602\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure;Unnamed#Structure001;Unnamed#Structure002;Unnamed#Structure003;Unnamed#Structure004;Unnamed#Structure005;Unnamed#Structure006;Unnamed#Structure007\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022,\u0022share\u0022:\u00220\u0022},\u0022ef557aca-d796-57b7-a196-aacc5aedcea0\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure184;Unnamed#Structure185;Unnamed#Structure186;Unnamed#Structure187;Unnamed#Structure188;Unnamed#Structure189;Unnamed#Structure190;Unnamed#Structure191\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022}}",
+        "inner": "{\u00224fe4363a-d15e-5871-a106-cbd171e44602\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure;Unnamed#Structure001;Unnamed#Structure002;Unnamed#Structure003;Unnamed#Structure004;Unnamed#Structure005;Unnamed#Structure006;Unnamed#Structure007\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022,\u0022share\u0022:\u00220\u0022},\u0022ef557aca-d796-57b7-a196-aacc5aedcea0\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure171;Unnamed#Structure172;Unnamed#Structure173;Unnamed#Structure174;Unnamed#Structure175;Unnamed#Structure176;Unnamed#Structure177;Unnamed#Structure178\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022}}",
         "revision": "1"
       }
     },
@@ -863,7 +819,7 @@
         }
       ],
       "state": {
-        "inner": "{\u002295844e5f-659f-55d1-a13b-d299ef574730\u0022:{\u0022optional\u0022:\u00221\u0022},\u00227ce8b890-5334-5e03-91f3-c0aea13ab8b6\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure008;Unnamed#Structure009;Unnamed#Structure010;Unnamed#Structure011;Unnamed#Structure012;Unnamed#Structure013;Unnamed#Structure014;Unnamed#Structure015;Unnamed#Structure016;Unnamed#Structure017;Unnamed#Structure018;Unnamed#Structure019;Unnamed#Structure020\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022,\u0022share\u0022:\u00220\u0022},\u0022b929bd40-8779-5ae8-a51a-593c674b9cf1\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure192;Unnamed#Structure193;Unnamed#Structure194;Unnamed#Structure195;Unnamed#Structure196;Unnamed#Structure197;Unnamed#Structure198;Unnamed#Structure199;Unnamed#Structure200;Unnamed#Structure201;Unnamed#Structure202;Unnamed#Structure203;Unnamed#Structure204;Unnamed#Structure205;Unnamed#Structure206;Unnamed#Structure207;Unnamed#Structure208;Unnamed#Structure209;Unnamed#Structure210;Unnamed#Structure211;Unnamed#Structure212;Unnamed#Structure213;Unnamed#Structure214;Unnamed#Structure215;Unnamed#Structure216;Unnamed#Structure217\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u0022e8cbea1e-3cb6-560d-bbe1-da786eb1c1fc\u0022:{\u0022objects\u0022:\u0022\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022}}",
+        "inner": "{\u002295844e5f-659f-55d1-a13b-d299ef574730\u0022:{\u0022optional\u0022:\u00221\u0022},\u00227ce8b890-5334-5e03-91f3-c0aea13ab8b6\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure008;Unnamed#Structure009;Unnamed#Structure010;Unnamed#Structure011;Unnamed#Structure012;Unnamed#Structure013;Unnamed#Structure014;Unnamed#Structure015;Unnamed#Structure016;Unnamed#Structure017;Unnamed#Structure018;Unnamed#Structure019;Unnamed#Structure020\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022,\u0022share\u0022:\u00220\u0022},\u0022b929bd40-8779-5ae8-a51a-593c674b9cf1\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure179;Unnamed#Structure180;Unnamed#Structure181;Unnamed#Structure182;Unnamed#Structure183;Unnamed#Structure184;Unnamed#Structure185;Unnamed#Structure186;Unnamed#Structure187;Unnamed#Structure188;Unnamed#Structure189;Unnamed#Structure190;Unnamed#Structure191;Unnamed#Structure192;Unnamed#Structure193;Unnamed#Structure194;Unnamed#Structure195;Unnamed#Structure196;Unnamed#Structure197;Unnamed#Structure198;Unnamed#Structure199;Unnamed#Structure200;Unnamed#Structure201;Unnamed#Structure202;Unnamed#Structure203;Unnamed#Structure204\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u0022e8cbea1e-3cb6-560d-bbe1-da786eb1c1fc\u0022:{\u0022objects\u0022:\u0022Unnamed#Garnitur;Unnamed#Garnitur001;Unnamed#Garnitur002;Unnamed#Garnitur003;Unnamed#Garnitur004;Unnamed#Garnitur005;Unnamed#Garnitur006;Unnamed#Garnitur007;Unnamed#Garnitur008;Unnamed#Garnitur009;Unnamed#Garnitur010;Unnamed#Garnitur011;Unnamed#Garnitur012;Unnamed#Garnitur013;Unnamed#Garnitur014;Unnamed#Garnitur015;Unnamed#Garnitur016;Unnamed#Garnitur017;Unnamed#Garnitur018;Unnamed#Garnitur019;Unnamed#Garnitur020;Unnamed#Garnitur021;Unnamed#Garnitur022;Unnamed#Garnitur023;Unnamed#Garnitur024;Unnamed#Garnitur025\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022}}",
         "revision": "1"
       }
     },
@@ -1028,7 +984,7 @@
         }
       ],
       "state": {
-        "inner": "{\u002295844e5f-659f-55d1-a13b-d299ef574730\u0022:{\u0022optional\u0022:\u00221\u0022},\u00227ce8b890-5334-5e03-91f3-c0aea13ab8b6\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure021;Unnamed#Structure022;Unnamed#Structure023;Unnamed#Structure024;Unnamed#Structure025;Unnamed#Structure026;Unnamed#Structure027;Unnamed#Structure028;Unnamed#Structure029;Unnamed#Structure030;Unnamed#Structure031;Unnamed#Structure032;Unnamed#Structure033;Unnamed#Structure034;Unnamed#Structure035;Unnamed#Structure036\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022,\u0022share\u0022:\u00220\u0022},\u0022b929bd40-8779-5ae8-a51a-593c674b9cf1\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure218;Unnamed#Structure219;Unnamed#Structure220;Unnamed#Structure221;Unnamed#Structure222;Unnamed#Structure223;Unnamed#Structure224;Unnamed#Structure225;Unnamed#Structure226;Unnamed#Structure227;Unnamed#Structure228;Unnamed#Structure229;Unnamed#Structure230;Unnamed#Structure231;Unnamed#Structure232;Unnamed#Structure233;Unnamed#Structure234;Unnamed#Structure235;Unnamed#Structure236;Unnamed#Structure237;Unnamed#Structure238;Unnamed#Structure239;Unnamed#Structure240;Unnamed#Structure241;Unnamed#Structure242;Unnamed#Structure243;Unnamed#Structure244;Unnamed#Structure245;Unnamed#Structure246;Unnamed#Structure247;Unnamed#Structure248;Unnamed#Structure249\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u0022e8cbea1e-3cb6-560d-bbe1-da786eb1c1fc\u0022:{\u0022objects\u0022:\u0022\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022}}",
+        "inner": "{\u002295844e5f-659f-55d1-a13b-d299ef574730\u0022:{\u0022optional\u0022:\u00221\u0022},\u00227ce8b890-5334-5e03-91f3-c0aea13ab8b6\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure021;Unnamed#Structure022;Unnamed#Structure023;Unnamed#Structure024;Unnamed#Structure025;Unnamed#Structure026;Unnamed#Structure027;Unnamed#Structure028;Unnamed#Structure029;Unnamed#Structure030;Unnamed#Structure031;Unnamed#Structure032;Unnamed#Structure033;Unnamed#Structure034;Unnamed#Structure035;Unnamed#Structure036\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022,\u0022share\u0022:\u00220\u0022},\u0022b929bd40-8779-5ae8-a51a-593c674b9cf1\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure205;Unnamed#Structure206;Unnamed#Structure207;Unnamed#Structure208;Unnamed#Structure209;Unnamed#Structure210;Unnamed#Structure211;Unnamed#Structure212;Unnamed#Structure213;Unnamed#Structure214;Unnamed#Structure215;Unnamed#Structure216;Unnamed#Structure217;Unnamed#Structure218;Unnamed#Structure219;Unnamed#Structure220;Unnamed#Structure221;Unnamed#Structure222;Unnamed#Structure223;Unnamed#Structure224;Unnamed#Structure225;Unnamed#Structure226;Unnamed#Structure227;Unnamed#Structure228;Unnamed#Structure229;Unnamed#Structure230;Unnamed#Structure231;Unnamed#Structure232;Unnamed#Structure233;Unnamed#Structure234;Unnamed#Structure235;Unnamed#Structure236\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u0022e8cbea1e-3cb6-560d-bbe1-da786eb1c1fc\u0022:{\u0022objects\u0022:\u0022Unnamed#Garnitur026;Unnamed#Garnitur027;Unnamed#Garnitur028;Unnamed#Garnitur029;Unnamed#Garnitur030;Unnamed#Garnitur031;Unnamed#Garnitur032;Unnamed#Garnitur033;Unnamed#Garnitur034;Unnamed#Garnitur035;Unnamed#Garnitur036;Unnamed#Garnitur037;Unnamed#Garnitur038;Unnamed#Garnitur039;Unnamed#Garnitur040;Unnamed#Garnitur041;Unnamed#Garnitur042;Unnamed#Garnitur043;Unnamed#Garnitur044;Unnamed#Garnitur045;Unnamed#Garnitur046;Unnamed#Garnitur047;Unnamed#Garnitur048;Unnamed#Garnitur049;Unnamed#Garnitur050;Unnamed#Garnitur051;Unnamed#Garnitur052;Unnamed#Garnitur053;Unnamed#Garnitur054;Unnamed#Garnitur055;Unnamed#Garnitur056;Unnamed#Garnitur057\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022}}",
         "revision": "1"
       }
     },
@@ -1193,7 +1149,7 @@
         }
       ],
       "state": {
-        "inner": "{\u002230094b9e-99ed-592c-ab92-a09a6c000503\u0022:{\u0022optional\u0022:\u00221\u0022},\u0022b133de7b-814a-527e-9707-71e9d482eb8b\u0022:{\u0022objects\u0022:\u0022Unnamed#Component;Unnamed#Component001;Unnamed#Component002;Unnamed#Component003;Unnamed#Component004;Unnamed#Component005;Unnamed#Component006;Unnamed#Component007\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022,\u0022share\u0022:\u00220\u0022},\u002244ba0c64-4685-5cb6-8f79-42af3749daf9\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure252;Unnamed#Structure253;Unnamed#Structure254;Unnamed#Structure255;Unnamed#Structure256;Unnamed#Structure257;Unnamed#Structure258;Unnamed#Structure259;Unnamed#Structure260;Unnamed#Structure261;Unnamed#Structure262;Unnamed#Structure263;Unnamed#Structure264;Unnamed#Structure265\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u0022c714b012-db23-5b52-91fe-bbb1a8997922\u0022:{\u0022objects\u0022:\u0022\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022}}",
+        "inner": "{\u002230094b9e-99ed-592c-ab92-a09a6c000503\u0022:{\u0022optional\u0022:\u00221\u0022},\u0022b133de7b-814a-527e-9707-71e9d482eb8b\u0022:{\u0022objects\u0022:\u0022Unnamed#Component;Unnamed#Component001;Unnamed#Component002;Unnamed#Component003;Unnamed#Component004;Unnamed#Component005;Unnamed#Component006;Unnamed#Component007\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022,\u0022share\u0022:\u00220\u0022},\u002244ba0c64-4685-5cb6-8f79-42af3749daf9\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure239;Unnamed#Structure240;Unnamed#Structure241;Unnamed#Structure242;Unnamed#Structure243;Unnamed#Structure244;Unnamed#Structure245;Unnamed#Structure246;Unnamed#Structure247;Unnamed#Structure248;Unnamed#Structure249;Unnamed#Structure250;Unnamed#Structure251;Unnamed#Structure252\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u0022c714b012-db23-5b52-91fe-bbb1a8997922\u0022:{\u0022objects\u0022:\u0022Unnamed#Garnitur058;Unnamed#Garnitur059;Unnamed#Garnitur060;Unnamed#Garnitur061;Unnamed#Garnitur062;Unnamed#Garnitur063;Unnamed#Garnitur064;Unnamed#Garnitur065;Unnamed#Garnitur066;Unnamed#Garnitur067;Unnamed#Garnitur068;Unnamed#Garnitur069;Unnamed#Garnitur070;Unnamed#Garnitur071\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022}}",
         "revision": "1"
       }
     },
@@ -1317,7 +1273,7 @@
         }
       ],
       "state": {
-        "objects": "Unnamed#Structure250;Unnamed#Structure251",
+        "objects": "Unnamed#Structure237;Unnamed#Structure238",
         "deleteOnRemove": "1"
       }
     },
@@ -1738,7 +1694,7 @@
         }
       ],
       "state": {
-        "inner": "{\u0022da839933-44e2-5425-9968-e2110735fcf3\u0022:{\u0022optional\u0022:\u00221\u0022},\u0022fda3d995-8787-5817-9242-5f2b4ded19fd\u0022:{\u0022optional\u0022:\u00221\u0022},\u00229896dfec-4b66-56ae-a630-5013e0478f16\u0022:{\u0022optional\u0022:\u00221\u0022},\u002293f6581d-ca63-5d96-b046-02a52c88d966\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure092;Unnamed#Structure093;Unnamed#Structure094;Unnamed#Structure095;Unnamed#Structure096;Unnamed#Structure097;Unnamed#Structure098;Unnamed#Structure099;Unnamed#Structure100;Unnamed#Structure101;Unnamed#Structure102;Unnamed#Structure103;Unnamed#Structure104;Unnamed#Structure105;Unnamed#Structure106;Unnamed#Structure107;Unnamed#Structure108;Unnamed#Structure109;Unnamed#Structure110;Unnamed#Structure111;Unnamed#Structure112;Unnamed#Structure113;Unnamed#Structure114;Unnamed#Structure115;Unnamed#Structure116;Unnamed#Structure117;Unnamed#Structure118;Unnamed#Structure119;Unnamed#Structure120;Unnamed#Structure121;Unnamed#Structure122;Unnamed#Structure123;Unnamed#Structure124;Unnamed#Structure125;Unnamed#Structure126;Unnamed#Structure127;Unnamed#Structure128;Unnamed#Structure129;Unnamed#Structure130;Unnamed#Structure131;Unnamed#Structure132;Unnamed#Structure133;Unnamed#Structure134;Unnamed#Structure135;Unnamed#Structure136;Unnamed#Structure137;Unnamed#Structure138;Unnamed#Structure139\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022,\u0022share\u0022:\u00220\u0022},\u0022fbed6c57-5fca-57a1-b301-a8e7f8379c2b\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure266;Unnamed#Structure267;Unnamed#Structure268;Unnamed#Structure269;Unnamed#Structure270;Unnamed#Structure271;Unnamed#Structure272;Unnamed#Structure273;Unnamed#Structure274;Unnamed#Structure275;Unnamed#Structure276;Unnamed#Structure277;Unnamed#Structure278;Unnamed#Structure279;Unnamed#Structure280;Unnamed#Structure281;Unnamed#Structure282;Unnamed#Structure283;Unnamed#Structure284;Unnamed#Structure285;Unnamed#Structure286;Unnamed#Structure287;Unnamed#Structure288;Unnamed#Structure289;Unnamed#Structure290;Unnamed#Structure291;Unnamed#Structure292;Unnamed#Structure293;Unnamed#Structure294;Unnamed#Structure295;Unnamed#Structure296;Unnamed#Structure297;Unnamed#Structure298;Unnamed#Structure299;Unnamed#Structure300;Unnamed#Structure301;Unnamed#Structure302;Unnamed#Structure303;Unnamed#Structure304;Unnamed#Structure305;Unnamed#Structure306;Unnamed#Structure307;Unnamed#Structure308;Unnamed#Structure309;Unnamed#Structure310;Unnamed#Structure311;Unnamed#Structure312;Unnamed#Structure313;Unnamed#Structure314;Unnamed#Structure315;Unnamed#Structure316;Unnamed#Structure317;Unnamed#Structure318;Unnamed#Structure319;Unnamed#Structure320;Unnamed#Structure321;Unnamed#Structure322;Unnamed#Structure323;Unnamed#Structure324;Unnamed#Structure325;Unnamed#Structure326;Unnamed#Structure327;Unnamed#Structure328;Unnamed#Structure329;Unnamed#Structure330;Unnamed#Structure331;Unnamed#Structure332;Unnamed#Structure333;Unnamed#Structure334;Unnamed#Structure335;Unnamed#Structure336;Unnamed#Structure337;Unnamed#Structure338;Unnamed#Structure339;Unnamed#Structure340;Unnamed#Structure341;Unnamed#Structure342;Unnamed#Structure343;Unnamed#Structure344;Unnamed#Structure345;Unnamed#Structure346;Unnamed#Structure347;Unnamed#Structure348;Unnamed#Structure349;Unnamed#Structure350;Unnamed#Structure351;Unnamed#Structure352;Unnamed#Structure353;Unnamed#Structure354;Unnamed#Structure355;Unnamed#Structure356;Unnamed#Structure357;Unnamed#Structure358;Unnamed#Structure359;Unnamed#Structure360;Unnamed#Structure361\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u0022ae3d696a-9333-5288-b75a-5a60e358810f\u0022:{\u0022objects\u0022:\u0022\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022}}",
+        "inner": "{\u0022da839933-44e2-5425-9968-e2110735fcf3\u0022:{\u0022optional\u0022:\u00221\u0022},\u0022fda3d995-8787-5817-9242-5f2b4ded19fd\u0022:{\u0022optional\u0022:\u00221\u0022},\u00229896dfec-4b66-56ae-a630-5013e0478f16\u0022:{\u0022optional\u0022:\u00221\u0022},\u002293f6581d-ca63-5d96-b046-02a52c88d966\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure092;Unnamed#Structure093;Unnamed#Structure094;Unnamed#Structure095;Unnamed#Structure096;Unnamed#Structure097;Unnamed#Structure098;Unnamed#Structure099;Unnamed#Structure100;Unnamed#Structure101;Unnamed#Structure102;Unnamed#Structure103;Unnamed#Structure104;Unnamed#Structure105;Unnamed#Structure106;Unnamed#Structure107;Unnamed#Structure108;Unnamed#Structure109;Unnamed#Structure110;Unnamed#Structure111;Unnamed#Structure112;Unnamed#Structure113;Unnamed#Structure114;Unnamed#Structure115;Unnamed#Structure116;Unnamed#Structure117;Unnamed#Structure118;Unnamed#Structure119;Unnamed#Structure120;Unnamed#Structure121;Unnamed#Structure122;Unnamed#Structure123;Unnamed#Structure124;Unnamed#Structure125;Unnamed#Structure126;Unnamed#Structure127;Unnamed#Structure128;Unnamed#Structure129;Unnamed#Structure130;Unnamed#Structure131;Unnamed#Structure132;Unnamed#Structure133;Unnamed#Structure134;Unnamed#Structure135;Unnamed#Structure136;Unnamed#Structure137;Unnamed#Structure138;Unnamed#Structure139\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022,\u0022share\u0022:\u00220\u0022},\u0022fbed6c57-5fca-57a1-b301-a8e7f8379c2b\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure253;Unnamed#Structure254;Unnamed#Structure255;Unnamed#Structure256;Unnamed#Structure257;Unnamed#Structure258;Unnamed#Structure259;Unnamed#Structure260;Unnamed#Structure261;Unnamed#Structure262;Unnamed#Structure263;Unnamed#Structure264;Unnamed#Structure265;Unnamed#Structure266;Unnamed#Structure267;Unnamed#Structure268;Unnamed#Structure269;Unnamed#Structure270;Unnamed#Structure271;Unnamed#Structure272;Unnamed#Structure273;Unnamed#Structure274;Unnamed#Structure275;Unnamed#Structure276;Unnamed#Structure277;Unnamed#Structure278;Unnamed#Structure279;Unnamed#Structure280;Unnamed#Structure281;Unnamed#Structure282;Unnamed#Structure283;Unnamed#Structure284;Unnamed#Structure285;Unnamed#Structure286;Unnamed#Structure287;Unnamed#Structure288;Unnamed#Structure289;Unnamed#Structure290;Unnamed#Structure291;Unnamed#Structure292;Unnamed#Structure293;Unnamed#Structure294;Unnamed#Structure295;Unnamed#Structure296;Unnamed#Structure297;Unnamed#Structure298;Unnamed#Structure299;Unnamed#Structure300;Unnamed#Structure301;Unnamed#Structure302;Unnamed#Structure303;Unnamed#Structure304;Unnamed#Structure305;Unnamed#Structure306;Unnamed#Structure307;Unnamed#Structure308;Unnamed#Structure309;Unnamed#Structure310;Unnamed#Structure311;Unnamed#Structure312;Unnamed#Structure313;Unnamed#Structure314;Unnamed#Structure315;Unnamed#Structure316;Unnamed#Structure317;Unnamed#Structure318;Unnamed#Structure319;Unnamed#Structure320;Unnamed#Structure321;Unnamed#Structure322;Unnamed#Structure323;Unnamed#Structure324;Unnamed#Structure325;Unnamed#Structure326;Unnamed#Structure327;Unnamed#Structure328;Unnamed#Structure329;Unnamed#Structure330;Unnamed#Structure331;Unnamed#Structure332;Unnamed#Structure333;Unnamed#Structure334;Unnamed#Structure335;Unnamed#Structure336;Unnamed#Structure337;Unnamed#Structure338;Unnamed#Structure339;Unnamed#Structure340;Unnamed#Structure341;Unnamed#Structure342;Unnamed#Structure343;Unnamed#Structure344;Unnamed#Structure345;Unnamed#Structure346;Unnamed#Structure347;Unnamed#Structure348\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u0022ae3d696a-9333-5288-b75a-5a60e358810f\u0022:{\u0022objects\u0022:\u0022Unnamed#Garnitur072;Unnamed#Garnitur073;Unnamed#Garnitur074;Unnamed#Garnitur075;Unnamed#Garnitur076;Unnamed#Garnitur077;Unnamed#Garnitur078;Unnamed#Garnitur079;Unnamed#Garnitur080;Unnamed#Garnitur081;Unnamed#Garnitur082;Unnamed#Garnitur083;Unnamed#Garnitur084;Unnamed#Garnitur085;Unnamed#Garnitur086;Unnamed#Garnitur087;Unnamed#Garnitur088;Unnamed#Garnitur089;Unnamed#Garnitur090;Unnamed#Garnitur091;Unnamed#Garnitur092;Unnamed#Garnitur093;Unnamed#Garnitur094;Unnamed#Garnitur095;Unnamed#Garnitur096;Unnamed#Garnitur097;Unnamed#Garnitur098;Unnamed#Garnitur099;Unnamed#Garnitur100;Unnamed#Garnitur101;Unnamed#Garnitur102;Unnamed#Garnitur103;Unnamed#Garnitur104;Unnamed#Garnitur105;Unnamed#Garnitur106;Unnamed#Garnitur107;Unnamed#Garnitur108;Unnamed#Garnitur109;Unnamed#Garnitur110;Unnamed#Garnitur111;Unnamed#Garnitur112;Unnamed#Garnitur113;Unnamed#Garnitur114;Unnamed#Garnitur115;Unnamed#Garnitur116;Unnamed#Garnitur117;Unnamed#Garnitur118;Unnamed#Garnitur119;Unnamed#Garnitur120;Unnamed#Garnitur121;Unnamed#Garnitur122;Unnamed#Garnitur123;Unnamed#Garnitur124;Unnamed#Garnitur125;Unnamed#Garnitur126;Unnamed#Garnitur127;Unnamed#Garnitur128;Unnamed#Garnitur129;Unnamed#Garnitur130;Unnamed#Garnitur131;Unnamed#Garnitur132;Unnamed#Garnitur133;Unnamed#Garnitur134;Unnamed#Garnitur135;Unnamed#Garnitur136;Unnamed#Garnitur137;Unnamed#Garnitur138;Unnamed#Garnitur139;Unnamed#Garnitur140;Unnamed#Garnitur141;Unnamed#Garnitur142;Unnamed#Garnitur143;Unnamed#Garnitur144;Unnamed#Garnitur145;Unnamed#Garnitur146;Unnamed#Garnitur147;Unnamed#Garnitur148;Unnamed#Garnitur149;Unnamed#Garnitur150;Unnamed#Garnitur151;Unnamed#Garnitur152;Unnamed#Garnitur153;Unnamed#Garnitur154;Unnamed#Garnitur155;Unnamed#Garnitur156;Unnamed#Garnitur157;Unnamed#Garnitur158;Unnamed#Garnitur159;Unnamed#Garnitur160;Unnamed#Garnitur161;Unnamed#Garnitur162;Unnamed#Garnitur163;Unnamed#Garnitur164;Unnamed#Garnitur165;Unnamed#Garnitur166;Unnamed#Garnitur167\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022}}",
         "revision": "1"
       }
     },
@@ -1951,7 +1907,7 @@
         }
       ],
       "state": {
-        "inner": "{\u0022da839933-44e2-5425-9968-e2110735fcf3\u0022:{\u0022optional\u0022:\u00221\u0022},\u0022fda3d995-8787-5817-9242-5f2b4ded19fd\u0022:{\u0022optional\u0022:\u00221\u0022},\u00229896dfec-4b66-56ae-a630-5013e0478f16\u0022:{\u0022optional\u0022:\u00221\u0022},\u002293f6581d-ca63-5d96-b046-02a52c88d966\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure140;Unnamed#Structure141;Unnamed#Structure142;Unnamed#Structure143;Unnamed#Structure144;Unnamed#Structure145;Unnamed#Structure146;Unnamed#Structure147\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022,\u0022share\u0022:\u00220\u0022},\u0022fbed6c57-5fca-57a1-b301-a8e7f8379c2b\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure362;Unnamed#Structure363;Unnamed#Structure364;Unnamed#Structure365;Unnamed#Structure366;Unnamed#Structure367;Unnamed#Structure368;Unnamed#Structure369;Unnamed#Structure370;Unnamed#Structure371;Unnamed#Structure372;Unnamed#Structure373;Unnamed#Structure374;Unnamed#Structure375;Unnamed#Structure376;Unnamed#Structure377\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u0022ae3d696a-9333-5288-b75a-5a60e358810f\u0022:{\u0022objects\u0022:\u0022Unnamed#Garnitur168;Unnamed#Garnitur169;Unnamed#Garnitur170;Unnamed#Garnitur171;Unnamed#Garnitur172;Unnamed#Garnitur173;Unnamed#Garnitur174;Unnamed#Garnitur175;Unnamed#Garnitur176;Unnamed#Garnitur177;Unnamed#Garnitur178;Unnamed#Garnitur179;Unnamed#Garnitur180;Unnamed#Garnitur181;Unnamed#Garnitur182;Unnamed#Garnitur183\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022}}",
+        "inner": "{\u0022da839933-44e2-5425-9968-e2110735fcf3\u0022:{\u0022optional\u0022:\u00221\u0022},\u0022fda3d995-8787-5817-9242-5f2b4ded19fd\u0022:{\u0022optional\u0022:\u00221\u0022},\u00229896dfec-4b66-56ae-a630-5013e0478f16\u0022:{\u0022optional\u0022:\u00221\u0022},\u002293f6581d-ca63-5d96-b046-02a52c88d966\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure140;Unnamed#Structure141;Unnamed#Structure142;Unnamed#Structure143;Unnamed#Structure144;Unnamed#Structure145;Unnamed#Structure146;Unnamed#Structure147\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022,\u0022share\u0022:\u00220\u0022},\u0022fbed6c57-5fca-57a1-b301-a8e7f8379c2b\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure349;Unnamed#Structure350;Unnamed#Structure351;Unnamed#Structure352;Unnamed#Structure353;Unnamed#Structure354;Unnamed#Structure355;Unnamed#Structure356;Unnamed#Structure357;Unnamed#Structure358;Unnamed#Structure359;Unnamed#Structure360;Unnamed#Structure361;Unnamed#Structure362;Unnamed#Structure363;Unnamed#Structure364\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u0022ae3d696a-9333-5288-b75a-5a60e358810f\u0022:{\u0022objects\u0022:\u0022Unnamed#Garnitur168;Unnamed#Garnitur169;Unnamed#Garnitur170;Unnamed#Garnitur171;Unnamed#Garnitur172;Unnamed#Garnitur173;Unnamed#Garnitur174;Unnamed#Garnitur175;Unnamed#Garnitur176;Unnamed#Garnitur177;Unnamed#Garnitur178;Unnamed#Garnitur179;Unnamed#Garnitur180;Unnamed#Garnitur181;Unnamed#Garnitur182;Unnamed#Garnitur183\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022}}",
         "revision": "1"
       }
     },
@@ -2111,7 +2067,7 @@
         }
       ],
       "state": {
-        "inner": "{\u00221df47477-800b-5c0e-83d3-22bc59e2573a\u0022:{\u0022objects\u0022:\u0022Unnamed#Component008;Unnamed#Component009;Unnamed#Component010;Unnamed#Component011;Unnamed#Component012;Unnamed#Component013;Unnamed#Component014;Unnamed#Component015;Unnamed#Component016;Unnamed#Component017;Unnamed#Component018;Unnamed#Component019;Unnamed#Component020;Unnamed#Component021;Unnamed#Component022;Unnamed#Component023;Unnamed#Component024;Unnamed#Component025;Unnamed#Component026;Unnamed#Component027;Unnamed#Component028\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u00223b7367b4-50a8-5b07-9436-6099af9af31c\u0022:{\u0022text\u0022:\u0022KNIELEISTE\u0022,\u0022multiline\u0022:\u00220\u0022,\u0022w\u0022:\u0022220\u0022,\u0022h\u0022:\u0022120\u0022},\u0022d7e1cb73-0646-5900-b813-cee922d87de6\u0022:{\u0022text\u0022:\u002212\u0022,\u0022multiline\u0022:\u00220\u0022,\u0022w\u0022:\u0022220\u0022,\u0022h\u0022:\u0022120\u0022},\u0022d1977575-99f8-523c-8e11-a5221c31986f\u0022:{\u0022objects\u0022:\u0022Unnamed#Member068;Unnamed#Member069;Unnamed#Member070;Unnamed#Member071;Unnamed#Member072;Unnamed#Member073;Unnamed#Member074;Unnamed#Member075;Unnamed#Member076;Unnamed#Member077;Unnamed#Member078;Unnamed#Member079;Unnamed#Member080;Unnamed#Member081;Unnamed#Member082;Unnamed#Member083;Unnamed#Member084;Unnamed#Member085;Unnamed#Member086;Unnamed#Member087;Unnamed#Member088\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u00227afcdf22-7947-52df-a781-55fb0887b5ae\u0022:{\u0022objects\u0022:\u0022Unnamed#Member;Unnamed#Member001;Unnamed#Member002;Unnamed#Member003;Unnamed#Member004;Unnamed#Member005;Unnamed#Member006;Unnamed#Member007;Unnamed#Member008;Unnamed#Member009;Unnamed#Member010;Unnamed#Member011;Unnamed#Member012;Unnamed#Member013;Unnamed#Member014;Unnamed#Member015;Unnamed#Member016;Unnamed#Member017;Unnamed#Member018;Unnamed#Member019;Unnamed#Member020;Unnamed#Member021;Unnamed#Member022;Unnamed#Member023;Unnamed#Member024;Unnamed#Member025;Unnamed#Member026;Unnamed#Member027;Unnamed#Member028;Unnamed#Member029;Unnamed#Member030;Unnamed#Member031;Unnamed#Member032;Unnamed#Member033;Unnamed#Member034;Unnamed#Member035;Unnamed#Member036;Unnamed#Member037;Unnamed#Member038;Unnamed#Member039;Unnamed#Member040;Unnamed#Member041;Unnamed#Member042;Unnamed#Member043;Unnamed#Member044;Unnamed#Member045;Unnamed#Member046;Unnamed#Member047;Unnamed#Member048;Unnamed#Member049;Unnamed#Member050;Unnamed#Member051;Unnamed#Member052;Unnamed#Member053;Unnamed#Member054;Unnamed#Member055;Unnamed#Member056;Unnamed#Member057;Unnamed#Member058;Unnamed#Member059;Unnamed#Member060;Unnamed#Member061;Unnamed#Member062;Unnamed#Member063;Unnamed#Member064;Unnamed#Member065;Unnamed#Member066;Unnamed#Member067\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u00228a57a674-c763-5eab-bd43-d62b74a570e6\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure153;Unnamed#Structure154;Unnamed#Structure155;Unnamed#Structure156;Unnamed#Structure157;Unnamed#Structure158;Unnamed#Structure159;Unnamed#Structure160;Unnamed#Structure161;Unnamed#Structure162;Unnamed#Structure163;Unnamed#Structure164;Unnamed#Structure165\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u00229fc7fd8f-aa60-57f4-b7f1-de2010585260\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure378;Unnamed#Structure379;Unnamed#Structure380;Unnamed#Structure381;Unnamed#Structure382;Unnamed#Structure383;Unnamed#Structure384;Unnamed#Structure385;Unnamed#Structure386;Unnamed#Structure387;Unnamed#Structure388;Unnamed#Structure389;Unnamed#Structure390;Unnamed#Structure391;Unnamed#Structure392;Unnamed#Structure393;Unnamed#Structure394;Unnamed#Structure395;Unnamed#Structure396;Unnamed#Structure397;Unnamed#Structure398;Unnamed#Structure399;Unnamed#Structure400;Unnamed#Structure401;Unnamed#Structure402;Unnamed#Structure403;Unnamed#Structure404;Unnamed#Structure405;Unnamed#Structure406;Unnamed#Structure407;Unnamed#Structure408;Unnamed#Structure409;Unnamed#Structure410;Unnamed#Structure411;Unnamed#Structure412;Unnamed#Structure413;Unnamed#Structure414;Unnamed#Structure415;Unnamed#Structure416;Unnamed#Structure417;Unnamed#Structure418;Unnamed#Structure419;Unnamed#Structure420;Unnamed#Structure421;Unnamed#Structure422;Unnamed#Structure423;Unnamed#Structure424;Unnamed#Structure425;Unnamed#Structure426;Unnamed#Structure427;Unnamed#Structure428;Unnamed#Structure429;Unnamed#Structure430;Unnamed#Structure431;Unnamed#Structure432;Unnamed#Structure433;Unnamed#Structure434;Unnamed#Structure435;Unnamed#Structure436;Unnamed#Structure437;Unnamed#Structure438;Unnamed#Structure439;Unnamed#Structure440;Unnamed#Structure441;Unnamed#Structure442;Unnamed#Structure443;Unnamed#Structure444;Unnamed#Structure445\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u0022441aeccc-d7a1-51ef-9d9f-18d79a335392\u0022:{\u0022objects\u0022:\u0022Unnamed#Garnitur184;Unnamed#Garnitur185;Unnamed#Garnitur186;Unnamed#Garnitur187;Unnamed#Garnitur188;Unnamed#Garnitur189;Unnamed#Garnitur190;Unnamed#Garnitur191;Unnamed#Garnitur192;Unnamed#Garnitur193;Unnamed#Garnitur194;Unnamed#Garnitur195;Unnamed#Garnitur196;Unnamed#Garnitur197;Unnamed#Garnitur198;Unnamed#Garnitur199;Unnamed#Garnitur200;Unnamed#Garnitur201;Unnamed#Garnitur202;Unnamed#Garnitur203;Unnamed#Garnitur204;Unnamed#Garnitur205;Unnamed#Garnitur206;Unnamed#Garnitur207;Unnamed#Garnitur208;Unnamed#Garnitur209;Unnamed#Garnitur210;Unnamed#Garnitur211;Unnamed#Garnitur212;Unnamed#Garnitur213;Unnamed#Garnitur214;Unnamed#Garnitur215;Unnamed#Garnitur216;Unnamed#Garnitur217;Unnamed#Garnitur218;Unnamed#Garnitur219;Unnamed#Garnitur220;Unnamed#Garnitur221;Unnamed#Garnitur222;Unnamed#Garnitur223;Unnamed#Garnitur224;Unnamed#Garnitur225;Unnamed#Garnitur226;Unnamed#Garnitur227;Unnamed#Garnitur228;Unnamed#Garnitur229;Unnamed#Garnitur230;Unnamed#Garnitur231;Unnamed#Garnitur232;Unnamed#Garnitur233;Unnamed#Garnitur234;Unnamed#Garnitur235;Unnamed#Garnitur236;Unnamed#Garnitur237;Unnamed#Garnitur238;Unnamed#Garnitur239;Unnamed#Garnitur240;Unnamed#Garnitur241;Unnamed#Garnitur242;Unnamed#Garnitur243;Unnamed#Garnitur244;Unnamed#Garnitur245;Unnamed#Garnitur246;Unnamed#Garnitur247;Unnamed#Garnitur248;Unnamed#Garnitur249;Unnamed#Garnitur250;Unnamed#Garnitur251\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022}}",
+        "inner": "{\u00221df47477-800b-5c0e-83d3-22bc59e2573a\u0022:{\u0022objects\u0022:\u0022Unnamed#Component008;Unnamed#Component009;Unnamed#Component010;Unnamed#Component011;Unnamed#Component012;Unnamed#Component013;Unnamed#Component014;Unnamed#Component015;Unnamed#Component016;Unnamed#Component017;Unnamed#Component018;Unnamed#Component019;Unnamed#Component020;Unnamed#Component021;Unnamed#Component022;Unnamed#Component023;Unnamed#Component024;Unnamed#Component025;Unnamed#Component026;Unnamed#Component027;Unnamed#Component028\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u00223b7367b4-50a8-5b07-9436-6099af9af31c\u0022:{\u0022text\u0022:\u0022KNIELEISTE\u0022,\u0022multiline\u0022:\u00220\u0022,\u0022w\u0022:\u0022220\u0022,\u0022h\u0022:\u0022120\u0022},\u0022d7e1cb73-0646-5900-b813-cee922d87de6\u0022:{\u0022text\u0022:\u002212\u0022,\u0022multiline\u0022:\u00220\u0022,\u0022w\u0022:\u0022220\u0022,\u0022h\u0022:\u0022120\u0022},\u0022d1977575-99f8-523c-8e11-a5221c31986f\u0022:{\u0022objects\u0022:\u0022Unnamed#Member068;Unnamed#Member069;Unnamed#Member070;Unnamed#Member071;Unnamed#Member072;Unnamed#Member073;Unnamed#Member074;Unnamed#Member075;Unnamed#Member076;Unnamed#Member077;Unnamed#Member078;Unnamed#Member079;Unnamed#Member080;Unnamed#Member081;Unnamed#Member082;Unnamed#Member083;Unnamed#Member084;Unnamed#Member085;Unnamed#Member086;Unnamed#Member087;Unnamed#Member088\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u00227afcdf22-7947-52df-a781-55fb0887b5ae\u0022:{\u0022objects\u0022:\u0022Unnamed#Member;Unnamed#Member001;Unnamed#Member002;Unnamed#Member003;Unnamed#Member004;Unnamed#Member005;Unnamed#Member006;Unnamed#Member007;Unnamed#Member008;Unnamed#Member009;Unnamed#Member010;Unnamed#Member011;Unnamed#Member012;Unnamed#Member013;Unnamed#Member014;Unnamed#Member015;Unnamed#Member016;Unnamed#Member017;Unnamed#Member018;Unnamed#Member019;Unnamed#Member020;Unnamed#Member021;Unnamed#Member022;Unnamed#Member023;Unnamed#Member024;Unnamed#Member025;Unnamed#Member026;Unnamed#Member027;Unnamed#Member028;Unnamed#Member029;Unnamed#Member030;Unnamed#Member031;Unnamed#Member032;Unnamed#Member033;Unnamed#Member034;Unnamed#Member035;Unnamed#Member036;Unnamed#Member037;Unnamed#Member038;Unnamed#Member039;Unnamed#Member040;Unnamed#Member041;Unnamed#Member042;Unnamed#Member043;Unnamed#Member044;Unnamed#Member045;Unnamed#Member046;Unnamed#Member047;Unnamed#Member048;Unnamed#Member049;Unnamed#Member050;Unnamed#Member051;Unnamed#Member052;Unnamed#Member053;Unnamed#Member054;Unnamed#Member055;Unnamed#Member056;Unnamed#Member057;Unnamed#Member058;Unnamed#Member059;Unnamed#Member060;Unnamed#Member061;Unnamed#Member062;Unnamed#Member063;Unnamed#Member064;Unnamed#Member065;Unnamed#Member066;Unnamed#Member067\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u00228a57a674-c763-5eab-bd43-d62b74a570e6\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure153;Unnamed#Structure154;Unnamed#Structure155;Unnamed#Structure156;Unnamed#Structure157;Unnamed#Structure158;Unnamed#Structure159;Unnamed#Structure160;Unnamed#Structure161;Unnamed#Structure162;Unnamed#Structure163;Unnamed#Structure164;Unnamed#Structure165\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u00229fc7fd8f-aa60-57f4-b7f1-de2010585260\u0022:{\u0022objects\u0022:\u0022Unnamed#Structure365;Unnamed#Structure366;Unnamed#Structure367;Unnamed#Structure368;Unnamed#Structure369;Unnamed#Structure370;Unnamed#Structure371;Unnamed#Structure372;Unnamed#Structure373;Unnamed#Structure374;Unnamed#Structure375;Unnamed#Structure376;Unnamed#Structure377;Unnamed#Structure378;Unnamed#Structure379;Unnamed#Structure380;Unnamed#Structure381;Unnamed#Structure382;Unnamed#Structure383;Unnamed#Structure384;Unnamed#Structure385;Unnamed#Structure386;Unnamed#Structure387;Unnamed#Structure388;Unnamed#Structure389;Unnamed#Structure390;Unnamed#Structure391;Unnamed#Structure392;Unnamed#Structure393;Unnamed#Structure394;Unnamed#Structure395;Unnamed#Structure396;Unnamed#Structure397;Unnamed#Structure398;Unnamed#Structure399;Unnamed#Structure400;Unnamed#Structure401;Unnamed#Structure402;Unnamed#Structure403;Unnamed#Structure404;Unnamed#Structure405;Unnamed#Structure406;Unnamed#Structure407;Unnamed#Structure408;Unnamed#Structure409;Unnamed#Structure410;Unnamed#Structure411;Unnamed#Structure412;Unnamed#Structure413;Unnamed#Structure414;Unnamed#Structure415;Unnamed#Structure416;Unnamed#Structure417;Unnamed#Structure418;Unnamed#Structure419;Unnamed#Structure420;Unnamed#Structure421;Unnamed#Structure422;Unnamed#Structure423;Unnamed#Structure424;Unnamed#Structure425;Unnamed#Structure426;Unnamed#Structure427;Unnamed#Structure428;Unnamed#Structure429;Unnamed#Structure430;Unnamed#Structure431;Unnamed#Structure432\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u0022441aeccc-d7a1-51ef-9d9f-18d79a335392\u0022:{\u0022objects\u0022:\u0022Unnamed#Garnitur184;Unnamed#Garnitur185;Unnamed#Garnitur186;Unnamed#Garnitur187;Unnamed#Garnitur188;Unnamed#Garnitur189;Unnamed#Garnitur190;Unnamed#Garnitur191;Unnamed#Garnitur192;Unnamed#Garnitur193;Unnamed#Garnitur194;Unnamed#Garnitur195;Unnamed#Garnitur196;Unnamed#Garnitur197;Unnamed#Garnitur198;Unnamed#Garnitur199;Unnamed#Garnitur200;Unnamed#Garnitur201;Unnamed#Garnitur202;Unnamed#Garnitur203;Unnamed#Garnitur204;Unnamed#Garnitur205;Unnamed#Garnitur206;Unnamed#Garnitur207;Unnamed#Garnitur208;Unnamed#Garnitur209;Unnamed#Garnitur210;Unnamed#Garnitur211;Unnamed#Garnitur212;Unnamed#Garnitur213;Unnamed#Garnitur214;Unnamed#Garnitur215;Unnamed#Garnitur216;Unnamed#Garnitur217;Unnamed#Garnitur218;Unnamed#Garnitur219;Unnamed#Garnitur220;Unnamed#Garnitur221;Unnamed#Garnitur222;Unnamed#Garnitur223;Unnamed#Garnitur224;Unnamed#Garnitur225;Unnamed#Garnitur226;Unnamed#Garnitur227;Unnamed#Garnitur228;Unnamed#Garnitur229;Unnamed#Garnitur230;Unnamed#Garnitur231;Unnamed#Garnitur232;Unnamed#Garnitur233;Unnamed#Garnitur234;Unnamed#Garnitur235;Unnamed#Garnitur236;Unnamed#Garnitur237;Unnamed#Garnitur238;Unnamed#Garnitur239;Unnamed#Garnitur240;Unnamed#Garnitur241;Unnamed#Garnitur242;Unnamed#Garnitur243;Unnamed#Garnitur244;Unnamed#Garnitur245;Unnamed#Garnitur246;Unnamed#Garnitur247;Unnamed#Garnitur248;Unnamed#Garnitur249;Unnamed#Garnitur250;Unnamed#Garnitur251\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022}}",
         "revision": "1"
       }
     },
@@ -2551,21 +2507,25 @@
         "inputs": "[{\u0022name\u0022:\u0022Origin\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022Rotation\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022Height\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022Flights\u0022,\u0022type\u0022:\u0022int\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022LandingLevels\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022FlightWidth\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022FlightGap\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022LandingDepth\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022TargetRise\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022StepRule\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022ColumnClearance\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022ColumnDepth\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022ColumnWeb\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022BeamDepth\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022BeamWidth\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022BeamFlange\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022StringerDepth\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022StringerWidth\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022FloorThickness\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022PlateThickness\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022FinPlateThickness\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022BasePlate\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022BasePlateThickness\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022HandrailHeight\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022StairHandrailHeight\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022PostSpacing\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022ToeBoard\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022BraceEvery\u0022,\u0022type\u0022:\u0022int\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022BraceLeg\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022GussetThickness\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022PostPlateThickness\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022}]",
         "outputs": "[{\u0022name\u0022:\u0022ColumnBase\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022ColumnHeight\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022BasePlateOutline\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022MainBeam\u0022,\u0022type\u0022:\u0022Line3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022MainBeamRotation\u0022,\u0022type\u0022:\u0022string\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022EndPlateOutline\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022EndPlateBoltPoint\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022EndPlateBoltNormal\u0022,\u0022type\u0022:\u0022Vector3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022EndPlateBoltX\u0022,\u0022type\u0022:\u0022Vector3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022EdgeBeam\u0022,\u0022type\u0022:\u0022Line3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022EdgeBeamRotation\u0022,\u0022type\u0022:\u0022string\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022FinPlateOutline\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022FinPlateBoltPoint\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022FinPlateBoltNormal\u0022,\u0022type\u0022:\u0022Vector3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022FinPlateBoltX\u0022,\u0022type\u0022:\u0022Vector3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022Stringer\u0022,\u0022type\u0022:\u0022Line3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022StringerRotation\u0022,\u0022type\u0022:\u0022string\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022StringerPlateOutline\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022StringerPlateBoltPoint\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022StringerPlateBoltNormal\u0022,\u0022type\u0022:\u0022Vector3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022StringerPlateBoltX\u0022,\u0022type\u0022:\u0022Vector3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022StringerFootOutline\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022TreadOutline\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022LandingOutline\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022Brace\u0022,\u0022type\u0022:\u0022Line3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022Handrail\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022KneeRail\u0022,\u0022type\u0022:\u0022Line3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022PostBase\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022PostHeight\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022ToeBoardOutline\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022Report\u0022,\u0022type\u0022:\u0022string\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022PlanBrace\u0022,\u0022type\u0022:\u0022Line3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022StringerPolyline\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022StringerPolylineRotation\u0022,\u0022type\u0022:\u0022string\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022BraceRotation\u0022,\u0022type\u0022:\u0022string\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022BracePlaneOffset\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022BraceGussetOutline\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022BraceGussetBoltPoint\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022BraceGussetBoltNormal\u0022,\u0022type\u0022:\u0022Vector3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022BraceGussetBoltX\u0022,\u0022type\u0022:\u0022Vector3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022PlanGussetOutline\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022PlanGussetBoltPoint\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022PlanGussetBoltNormal\u0022,\u0022type\u0022:\u0022Vector3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022PlanGussetBoltX\u0022,\u0022type\u0022:\u0022Vector3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022PostPlateOutline\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022PostPlateBoltPoint\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022PostPlateBoltNormal\u0022,\u0022type\u0022:\u0022Vector3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022PostPlateBoltX\u0022,\u0022type\u0022:\u0022Vector3\u0022,\u0022access\u0022:\u0022Tree\u0022}]"
       }
+    },
+    {
+      "id": "22f91c7a-a08d-4b16-b234-95988f017294",
+      "type": "custom.sting-convert.2afd4c",
+      "x": 419,
+      "y": 1017,
+      "collapse": 2,
+      "inputs": [
+        {
+          "name": "Text",
+          "data": {}
+        }
+      ],
+      "state": {
+        "revision": "1"
+      }
     }
   ],
   "wires": [
-    {
-      "from": "07ea5d67-1b4e-569f-91b7-2298aac7f77d",
-      "output": 0,
-      "to": "0443b2cd-a559-513e-ab6e-6340154db967",
-      "input": 0
-    },
-    {
-      "from": "0443b2cd-a559-513e-ab6e-6340154db967",
-      "output": 0,
-      "to": "f4ea3fd0-fe67-5d38-b253-d4a7c1176619",
-      "input": 0
-    },
     {
       "from": "253da709-ed64-4c5c-b2d1-80a9931be916",
       "output": 30,
@@ -3503,7 +3463,7 @@
       "input": 3
     },
     {
-      "from": "f4ea3fd0-fe67-5d38-b253-d4a7c1176619",
+      "from": "22f91c7a-a08d-4b16-b234-95988f017294",
       "output": 0,
       "to": "253da709-ed64-4c5c-b2d1-80a9931be916",
       "input": 4
@@ -3537,6 +3497,12 @@
       "output": 0,
       "to": "253da709-ed64-4c5c-b2d1-80a9931be916",
       "input": 25
+    },
+    {
+      "from": "07ea5d67-1b4e-569f-91b7-2298aac7f77d",
+      "output": 0,
+      "to": "22f91c7a-a08d-4b16-b234-95988f017294",
+      "input": 0
     }
   ],
   "components": [
@@ -7242,6 +7208,122 @@
             "from": "441aeccc-d7a1-51ef-9d9f-18d79a335392",
             "output": 0,
             "to": "fde2d434-14dd-53ec-91f5-1fc640811a10",
+            "input": 0
+          }
+        ]
+      }
+    },
+    {
+      "format": "nodus-component",
+      "id": "custom.sting-convert.2afd4c",
+      "name": "Sting Convert",
+      "category": "Custom",
+      "subcategory": "",
+      "description": "",
+      "keywords": "",
+      "symbol": "",
+      "revision": 1,
+      "kind": "component",
+      "graph": {
+        "format": "nodus-graph",
+        "version": 1,
+        "meta": {
+          "description": "Vorlage: freistehender Industrie-Treppenturm (zweil\u00E4ufig gegenl\u00E4ufig) mit Anschl\u00FCssen f\u00FCr FreeCAD. Podesth\u00F6hen gleichm\u00E4\u00DFig (H\u00F6he/L\u00E4ufe) oder einzeln als Liste. Geometrie und Kontrollen nach EN ISO 14122-3 (Steigungswinkel 30\u201338\u00B0, 600 \u2264 2s\u002Ba \u2264 660, Lauf \u2264 3 m, lichte Breite \u2265 800, Gel\u00E4nder 1100 mit Knieleiste und Fu\u00DFleiste, Handlauf 1000 \u00FCber Stufenvorderkante, Pfosten \u2264 1500). Anschl\u00FCsse: Podesttr\u00E4ger mit Stirnplatten an den St\u00FCtzenflanschen, Randtr\u00E4ger mit Fahnenblechen an den St\u00FCtzenstegen, Treppenwangen mit Stirnplatten an den Podesttr\u00E4gerstegen, Fu\u00DFplatten. Schrauben M16 8.8 als Garnituren von AET4FreeCAD (ben\u00F6tigt die FreeCAD-Addons AET4FreeCAD und Fasteners), Lochspiel 2 mm (EN 1090-2), Bohrungen werden in alle geklemmten Teile geschnitten. Ausf\u00FChrungsklasse EN 1090-2 EXC2 als Eigenschaft. Profile nach statischer Vorbemessung (docs/stair-tower-statics.md) \u2013 ersetzt keine pr\u00FCff\u00E4hige Statik. Gel\u00E4nderpfosten auf verschraubten Fu\u00DFplatten (M12) auf Wangen und Podesttr\u00E4gern, Handl\u00E4ufe mit Rohrb\u00F6gen in die Endpfosten. Nicht modelliert: Schwei\u00DFn\u00E4hte, Anker."
+        },
+        "nodes": [
+          {
+            "id": "0443b2cd-a559-513e-ab6e-6340154db967",
+            "type": "std.text.split",
+            "x": 263,
+            "y": 1033,
+            "label": "Podesth\u00F6hen",
+            "collapse": 1,
+            "inputs": [
+              {
+                "name": "Text",
+                "data": {}
+              },
+              {
+                "name": "Separators",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "str",
+                      "v": ";"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "Remove Empty",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "bool",
+                      "v": "1"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "f4ea3fd0-fe67-5d38-b253-d4a7c1176619",
+            "type": "std.text.tonumber",
+            "x": 451,
+            "y": 1033,
+            "collapse": 1,
+            "inputs": [
+              {
+                "name": "Text",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "c28814be-fc0f-4bed-81c6-f455f5c193e9",
+            "type": "core.component.input",
+            "x": 3,
+            "y": 1033,
+            "label": "Text",
+            "inputs": [
+              {
+                "name": "Default",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "id": "b3e43c4e-c91f-45be-a817-f277a4fcac03",
+            "type": "core.component.output",
+            "x": 731,
+            "y": 1033,
+            "label": "Number",
+            "inputs": [
+              {
+                "name": "Data",
+                "data": {}
+              }
+            ]
+          }
+        ],
+        "wires": [
+          {
+            "from": "c28814be-fc0f-4bed-81c6-f455f5c193e9",
+            "output": 0,
+            "to": "0443b2cd-a559-513e-ab6e-6340154db967",
+            "input": 0
+          },
+          {
+            "from": "0443b2cd-a559-513e-ab6e-6340154db967",
+            "output": 0,
+            "to": "f4ea3fd0-fe67-5d38-b253-d4a7c1176619",
+            "input": 0
+          },
+          {
+            "from": "f4ea3fd0-fe67-5d38-b253-d4a7c1176619",
+            "output": 0,
+            "to": "b3e43c4e-c91f-45be-a817-f277a4fcac03",
             "input": 0
           }
         ]
