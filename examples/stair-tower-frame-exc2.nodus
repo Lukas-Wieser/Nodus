@@ -220,7 +220,7 @@
       "{0}": [
        {
         "t": "num",
-        "v": "250.0"
+        "v": "235.0"
        }
       ]
      }
@@ -425,6 +425,9 @@
        }
       ]
      }
+    },
+    {
+     "name": "Post Plate Thickness"
     }
    ]
   },
@@ -509,35 +512,29 @@
    "type": "core.input.toggle",
    "x": 1250,
    "y": 360,
-   "label": "Verbindungen & Schrauben erzeugen",
+   "label": "Verbindungen erzeugen (Bleche)",
    "state": {
     "value": "0"
    }
   },
   {
    "id": "08351963-ae5f-54d1-b01b-2d6e5e2ceddf",
-   "type": "core.input.textbox",
+   "type": "core.input.toggle",
    "x": 1250,
    "y": 450,
-   "label": "Schraubengröße (Festigkeitsklasse 8.8)",
+   "label": "Schrauben erzeugen",
    "state": {
-    "text": "M16",
-    "multiline": "0"
-   },
-   "inputs": [
-    {
-     "name": "Input"
-    }
-   ]
+    "value": "0"
+   }
   },
   {
    "id": "987c06fb-4a77-5800-a119-bed211f0238b",
    "type": "core.input.textbox",
    "x": 1250,
    "y": 540,
-   "label": "Profil Stützen",
+   "label": "Schraubengröße (Festigkeitsklasse 8.8)",
    "state": {
-    "text": "HEA200",
+    "text": "M16",
     "multiline": "0"
    },
    "inputs": [
@@ -551,9 +548,9 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 630,
-   "label": "Profil Podestträger",
+   "label": "Profil Stützen",
    "state": {
-    "text": "UPE200",
+    "text": "HEA200",
     "multiline": "0"
    },
    "inputs": [
@@ -567,7 +564,7 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 720,
-   "label": "Profil Treppenwangen",
+   "label": "Profil Podestträger",
    "state": {
     "text": "UPE200",
     "multiline": "0"
@@ -583,9 +580,9 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 810,
-   "label": "Profil Verbände",
+   "label": "Profil Treppenwangen",
    "state": {
-    "text": "L60*6",
+    "text": "UPE200",
     "multiline": "0"
    },
    "inputs": [
@@ -599,9 +596,9 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 900,
-   "label": "Profil Handlauf",
+   "label": "Profil Verbände",
    "state": {
-    "text": "RO42.4*3.2",
+    "text": "L60*6",
     "multiline": "0"
    },
    "inputs": [
@@ -615,9 +612,9 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 990,
-   "label": "Profil Knieleiste",
+   "label": "Profil Handlauf",
    "state": {
-    "text": "RO33.7*3.2",
+    "text": "RO42.4*3.2",
     "multiline": "0"
    },
    "inputs": [
@@ -631,9 +628,9 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 1080,
-   "label": "Profil Pfosten",
+   "label": "Profil Knieleiste",
    "state": {
-    "text": "RO48.3*3.2",
+    "text": "RO33.7*3.2",
     "multiline": "0"
    },
    "inputs": [
@@ -647,9 +644,9 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 1170,
-   "label": "Profil Stirnplatten",
+   "label": "Profil Pfosten",
    "state": {
-    "text": "PL15",
+    "text": "RO48.3*3.2",
     "multiline": "0"
    },
    "inputs": [
@@ -663,9 +660,9 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 1260,
-   "label": "Profil Fahnenbleche",
+   "label": "Profil Stirnplatten",
    "state": {
-    "text": "PL10",
+    "text": "PL15",
     "multiline": "0"
    },
    "inputs": [
@@ -679,9 +676,9 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 1350,
-   "label": "Profil Fußplatten",
+   "label": "Profil Fahnenbleche",
    "state": {
-    "text": "PL20",
+    "text": "PL10",
     "multiline": "0"
    },
    "inputs": [
@@ -695,9 +692,9 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 1440,
-   "label": "Profil Stufen",
+   "label": "Profil Fußplatten",
    "state": {
-    "text": "PL30",
+    "text": "PL20",
     "multiline": "0"
    },
    "inputs": [
@@ -711,7 +708,7 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 1530,
-   "label": "Profil Gitterroste",
+   "label": "Profil Stufen",
    "state": {
     "text": "PL30",
     "multiline": "0"
@@ -727,9 +724,9 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 1620,
-   "label": "Profil Fußleisten",
+   "label": "Profil Gitterroste",
    "state": {
-    "text": "PL5",
+    "text": "PL30",
     "multiline": "0"
    },
    "inputs": [
@@ -743,9 +740,9 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 1710,
-   "label": "Profil Knotenbleche",
+   "label": "Profil Fußleisten",
    "state": {
-    "text": "PL10",
+    "text": "PL5",
     "multiline": "0"
    },
    "inputs": [
@@ -759,9 +756,9 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 1800,
-   "label": "Eigenschaft Ausführungsklasse",
+   "label": "Profil Knotenbleche",
    "state": {
-    "text": "ExecutionClass",
+    "text": "PL10",
     "multiline": "0"
    },
    "inputs": [
@@ -775,6 +772,38 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 1890,
+   "label": "Profil Pfostenplatten",
+   "state": {
+    "text": "PL20",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "076f779b-7bd7-540f-8a83-8789e7f75730",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 1980,
+   "label": "Eigenschaft Ausführungsklasse",
+   "state": {
+    "text": "ExecutionClass",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "52203c7c-a0ab-557c-bae5-54c56a720bbe",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 2070,
    "label": "Wert Ausführungsklasse",
    "state": {
     "text": "EN 1090-2 EXC2",
@@ -787,7 +816,7 @@
    ]
   },
   {
-   "id": "076f779b-7bd7-540f-8a83-8789e7f75730",
+   "id": "e143bc39-5c1c-54ad-8946-807f8e383b49",
    "type": "custom.treppenturm-stuetze.st1",
    "x": 1750,
    "y": 0,
@@ -826,45 +855,13 @@
    ]
   },
   {
-   "id": "52203c7c-a0ab-557c-bae5-54c56a720bbe",
-   "type": "core.input.textbox",
-   "x": 1250,
-   "y": 1980,
-   "label": "Lochbild X Podestträger mit Stirnplatten",
-   "state": {
-    "text": "130",
-    "multiline": "0"
-   },
-   "inputs": [
-    {
-     "name": "Input"
-    }
-   ]
-  },
-  {
-   "id": "e143bc39-5c1c-54ad-8946-807f8e383b49",
-   "type": "core.input.textbox",
-   "x": 1250,
-   "y": 2070,
-   "label": "Lochbild Y Podestträger mit Stirnplatten",
-   "state": {
-    "text": "100",
-    "multiline": "0"
-   },
-   "inputs": [
-    {
-     "name": "Input"
-    }
-   ]
-  },
-  {
    "id": "f64db427-1415-5791-a455-9800362d0c15",
    "type": "core.input.textbox",
    "x": 1250,
    "y": 2160,
-   "label": "Name Podestträger mit Stirnplatten",
+   "label": "Lochbild X Podestträger mit Stirnplatten",
    "state": {
-    "text": "PODESTTRAEGER",
+    "text": "130",
     "multiline": "0"
    },
    "inputs": [
@@ -878,6 +875,38 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 2250,
+   "label": "Lochbild Y Podestträger mit Stirnplatten",
+   "state": {
+    "text": "100",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "e2594e66-f159-50ed-b7d9-56b1277543df",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 2340,
+   "label": "Name Podestträger mit Stirnplatten",
+   "state": {
+    "text": "PODESTTRAEGER",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "89390c98-93b4-5f93-aeb7-fcf2834a8cab",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 2430,
    "label": "Klasse Podestträger mit Stirnplatten",
    "state": {
     "text": "3",
@@ -890,7 +919,7 @@
    ]
   },
   {
-   "id": "e2594e66-f159-50ed-b7d9-56b1277543df",
+   "id": "3869b16a-cece-5497-ba08-41dc1af59d49",
    "type": "custom.treppenturm-traeger-anschluss.st1",
    "x": 1750,
    "y": 700,
@@ -900,10 +929,7 @@
    },
    "inputs": [
     {
-     "name": "Start"
-    },
-    {
-     "name": "End"
+     "name": "Line"
     },
     {
      "name": "Rotation"
@@ -952,38 +978,9 @@
     },
     {
      "name": "Run Connections"
-    }
-   ]
-  },
-  {
-   "id": "89390c98-93b4-5f93-aeb7-fcf2834a8cab",
-   "type": "core.input.textbox",
-   "x": 1250,
-   "y": 2340,
-   "label": "Lochbild X Randträger mit Fahnenblechen",
-   "state": {
-    "text": "70",
-    "multiline": "0"
-   },
-   "inputs": [
+    },
     {
-     "name": "Input"
-    }
-   ]
-  },
-  {
-   "id": "3869b16a-cece-5497-ba08-41dc1af59d49",
-   "type": "core.input.textbox",
-   "x": 1250,
-   "y": 2430,
-   "label": "Lochbild Y Randträger mit Fahnenblechen",
-   "state": {
-    "text": "",
-    "multiline": "0"
-   },
-   "inputs": [
-    {
-     "name": "Input"
+     "name": "Run Bolts"
     }
    ]
   },
@@ -992,9 +989,9 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 2520,
-   "label": "Name Randträger mit Fahnenblechen",
+   "label": "Lochbild X Randträger mit Fahnenblechen",
    "state": {
-    "text": "RANDTRAEGER",
+    "text": "70",
     "multiline": "0"
    },
    "inputs": [
@@ -1008,6 +1005,38 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 2610,
+   "label": "Lochbild Y Randträger mit Fahnenblechen",
+   "state": {
+    "text": "",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "b0a3c513-afbb-523e-81e1-d94eb641881f",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 2700,
+   "label": "Name Randträger mit Fahnenblechen",
+   "state": {
+    "text": "RANDTRAEGER",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "88cfd2cc-e61e-57ed-9dd7-573eb6841c2f",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 2790,
    "label": "Klasse Randträger mit Fahnenblechen",
    "state": {
     "text": "3",
@@ -1020,7 +1049,7 @@
    ]
   },
   {
-   "id": "b0a3c513-afbb-523e-81e1-d94eb641881f",
+   "id": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
    "type": "custom.treppenturm-traeger-anschluss.st1",
    "x": 1750,
    "y": 1400,
@@ -1030,10 +1059,7 @@
    },
    "inputs": [
     {
-     "name": "Start"
-    },
-    {
-     "name": "End"
+     "name": "Line"
     },
     {
      "name": "Rotation"
@@ -1082,38 +1108,9 @@
     },
     {
      "name": "Run Connections"
-    }
-   ]
-  },
-  {
-   "id": "88cfd2cc-e61e-57ed-9dd7-573eb6841c2f",
-   "type": "core.input.textbox",
-   "x": 1250,
-   "y": 2700,
-   "label": "Lochbild X Wangen",
-   "state": {
-    "text": "140",
-    "multiline": "0"
-   },
-   "inputs": [
+    },
     {
-     "name": "Input"
-    }
-   ]
-  },
-  {
-   "id": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
-   "type": "core.input.textbox",
-   "x": 1250,
-   "y": 2790,
-   "label": "Lochbild Y Wangen",
-   "state": {
-    "text": "",
-    "multiline": "0"
-   },
-   "inputs": [
-    {
-     "name": "Input"
+     "name": "Run Bolts"
     }
    ]
   },
@@ -1122,9 +1119,9 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 2880,
-   "label": "Name Wangen",
+   "label": "Lochbild X Wangen",
    "state": {
-    "text": "TREPPENWANGE",
+    "text": "140",
     "multiline": "0"
    },
    "inputs": [
@@ -1138,6 +1135,38 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 2970,
+   "label": "Lochbild Y Wangen",
+   "state": {
+    "text": "",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 3060,
+   "label": "Name Wangen",
+   "state": {
+    "text": "TREPPENWANGE",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "e6cfaadb-8191-5d81-a39c-6c83395b77f7",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 3150,
    "label": "Klasse Wangen",
    "state": {
     "text": "6",
@@ -1150,7 +1179,7 @@
    ]
   },
   {
-   "id": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "id": "f2eae279-2433-5ae4-92fc-0a8767755350",
    "type": "custom.treppenturm-wange.st1",
    "x": 1750,
    "y": 2100,
@@ -1209,11 +1238,14 @@
     },
     {
      "name": "Run Connections"
+    },
+    {
+     "name": "Run Bolts"
     }
    ]
   },
   {
-   "id": "e6cfaadb-8191-5d81-a39c-6c83395b77f7",
+   "id": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
    "type": "freecad.bim.plate",
    "x": 1750,
    "y": 2800,
@@ -1293,7 +1325,7 @@
    ]
   },
   {
-   "id": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "id": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
    "type": "freecad.bim.plate",
    "x": 1750,
    "y": 3250,
@@ -1373,7 +1405,7 @@
    ]
   },
   {
-   "id": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
+   "id": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
    "type": "freecad.bim.plate",
    "x": 1750,
    "y": 3700,
@@ -1453,45 +1485,13 @@
    ]
   },
   {
-   "id": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
-   "type": "core.input.textbox",
-   "x": 1250,
-   "y": 3060,
-   "label": "Lochbild X Verbände",
-   "state": {
-    "text": "60",
-    "multiline": "0"
-   },
-   "inputs": [
-    {
-     "name": "Input"
-    }
-   ]
-  },
-  {
-   "id": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
-   "type": "core.input.textbox",
-   "x": 1250,
-   "y": 3150,
-   "label": "Lochbild Y Verbände",
-   "state": {
-    "text": "",
-    "multiline": "0"
-   },
-   "inputs": [
-    {
-     "name": "Input"
-    }
-   ]
-  },
-  {
    "id": "b6be4d97-cd13-5673-94e7-a04e50dd34f8",
    "type": "core.input.textbox",
    "x": 1250,
    "y": 3240,
-   "label": "Name Verbände",
+   "label": "Lochbild X Verbände",
    "state": {
-    "text": "VERBAND",
+    "text": "60",
     "multiline": "0"
    },
    "inputs": [
@@ -1505,6 +1505,38 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 3330,
+   "label": "Lochbild Y Verbände",
+   "state": {
+    "text": "",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 3420,
+   "label": "Name Verbände",
+   "state": {
+    "text": "VERBAND",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "c5f8161c-7653-5429-90ad-0a6141bfdc20",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 3510,
    "label": "Klasse Verbände",
    "state": {
     "text": "8",
@@ -1517,7 +1549,7 @@
    ]
   },
   {
-   "id": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
+   "id": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
    "type": "custom.treppenturm-verband.st1",
    "x": 1750,
    "y": 4150,
@@ -1527,10 +1559,7 @@
    },
    "inputs": [
     {
-     "name": "Start"
-    },
-    {
-     "name": "End"
+     "name": "Line"
     },
     {
      "name": "Rotation"
@@ -1581,6 +1610,9 @@
      "name": "Run Connections"
     },
     {
+     "name": "Run Bolts"
+    },
+    {
      "name": "Plane Offset"
     },
     {
@@ -1589,45 +1621,13 @@
    ]
   },
   {
-   "id": "c5f8161c-7653-5429-90ad-0a6141bfdc20",
-   "type": "core.input.textbox",
-   "x": 1250,
-   "y": 3420,
-   "label": "Rotation Horizontalverbände",
-   "state": {
-    "text": "BACK",
-    "multiline": "0"
-   },
-   "inputs": [
-    {
-     "name": "Input"
-    }
-   ]
-  },
-  {
-   "id": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
-   "type": "core.input.textbox",
-   "x": 1250,
-   "y": 3510,
-   "label": "Tiefenversatz Horizontalverbände",
-   "state": {
-    "text": "-30",
-    "multiline": "0"
-   },
-   "inputs": [
-    {
-     "name": "Input"
-    }
-   ]
-  },
-  {
    "id": "3af605ce-11e7-5afb-a8f2-4be827b20b75",
    "type": "core.input.textbox",
    "x": 1250,
    "y": 3600,
-   "label": "Lochbild X Horizontalverbände",
+   "label": "Rotation Horizontalverbände",
    "state": {
-    "text": "60",
+    "text": "BACK",
     "multiline": "0"
    },
    "inputs": [
@@ -1641,9 +1641,9 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 3690,
-   "label": "Lochbild Y Horizontalverbände",
+   "label": "Tiefenversatz Horizontalverbände",
    "state": {
-    "text": "",
+    "text": "-30",
     "multiline": "0"
    },
    "inputs": [
@@ -1657,9 +1657,9 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 3780,
-   "label": "Name Horizontalverbände",
+   "label": "Lochbild X Horizontalverbände",
    "state": {
-    "text": "VERBAND",
+    "text": "60",
     "multiline": "0"
    },
    "inputs": [
@@ -1673,6 +1673,38 @@
    "type": "core.input.textbox",
    "x": 1250,
    "y": 3870,
+   "label": "Lochbild Y Horizontalverbände",
+   "state": {
+    "text": "",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "f4279d7d-6847-5e1b-a471-79bd1910e729",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 3960,
+   "label": "Name Horizontalverbände",
+   "state": {
+    "text": "VERBAND",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "413fd3a1-2c07-5f30-add6-d8a79e213fba",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 4050,
    "label": "Klasse Horizontalverbände",
    "state": {
     "text": "8",
@@ -1685,7 +1717,7 @@
    ]
   },
   {
-   "id": "f4279d7d-6847-5e1b-a471-79bd1910e729",
+   "id": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
    "type": "custom.treppenturm-verband.st1",
    "x": 1750,
    "y": 4850,
@@ -1695,10 +1727,7 @@
    },
    "inputs": [
     {
-     "name": "Start"
-    },
-    {
-     "name": "End"
+     "name": "Line"
     },
     {
      "name": "Rotation"
@@ -1749,6 +1778,9 @@
      "name": "Run Connections"
     },
     {
+     "name": "Run Bolts"
+    },
+    {
      "name": "Plane Offset"
     },
     {
@@ -1757,26 +1789,68 @@
    ]
   },
   {
-   "id": "413fd3a1-2c07-5f30-add6-d8a79e213fba",
+   "id": "d840e0ad-3107-5f73-ab3e-7722c877ea2a",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 4140,
+   "label": "Lochbild X Pfosten",
+   "state": {
+    "text": "100",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "d0ff14fe-a6b0-562f-87bd-2f7eeb084430",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 4230,
+   "label": "Schraube Pfosten",
+   "state": {
+    "text": "M12",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "34cb76fe-b0b4-5d8e-9325-cb93fb61e0fa",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 4320,
+   "label": "Biegeradius Handlauf [mm]",
+   "state": {
+    "text": "80",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
    "type": "custom.treppenturm-gelaender.st1",
    "x": 1750,
    "y": 5550,
-   "label": "Geländer",
+   "label": "Geländer mit verschraubten Pfosten",
    "state": {
     "revision": "1"
    },
    "inputs": [
     {
-     "name": "Handrail Start"
+     "name": "Handrail"
     },
     {
-     "name": "Handrail End"
-    },
-    {
-     "name": "Knee Rail Start"
-    },
-    {
-     "name": "Knee Rail End"
+     "name": "Knee Rail"
     },
     {
      "name": "Post Base"
@@ -1786,6 +1860,18 @@
     },
     {
      "name": "Toe Board Outline"
+    },
+    {
+     "name": "Post Plate Outline"
+    },
+    {
+     "name": "Bolt Point"
+    },
+    {
+     "name": "Bolt Normal"
+    },
+    {
+     "name": "Bolt X"
     },
     {
      "name": "Handrail Profile"
@@ -1800,6 +1886,18 @@
      "name": "Toe Board Profile"
     },
     {
+     "name": "Plate Profile"
+    },
+    {
+     "name": "Spacing X"
+    },
+    {
+     "name": "Bolt Size"
+    },
+    {
+     "name": "Bend Radius"
+    },
+    {
      "name": "Material"
     },
     {
@@ -1807,11 +1905,17 @@
     },
     {
      "name": "Run"
+    },
+    {
+     "name": "Run Connections"
+    },
+    {
+     "name": "Run Bolts"
     }
    ]
   },
   {
-   "id": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
+   "id": "84f5d424-d87e-5f21-a4f1-afebfc2e3fb2",
    "type": "std.tree.combine",
    "x": 2250,
    "y": 2000,
@@ -1851,7 +1955,7 @@
    ]
   },
   {
-   "id": "d840e0ad-3107-5f73-ab3e-7722c877ea2a",
+   "id": "f909c9af-42c9-5e5a-a87a-497f3f81ad87",
    "type": "freecad.model.setprop",
    "x": 2550,
    "y": 2000,
@@ -1952,871 +2056,925 @@
   },
   {
    "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 36,
+   "output": 30,
    "to": "fbd9a37e-6e17-5724-ad6e-ebc7018a3002",
    "input": 0
   },
   {
    "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
    "output": 0,
-   "to": "076f779b-7bd7-540f-8a83-8789e7f75730",
+   "to": "e143bc39-5c1c-54ad-8946-807f8e383b49",
    "input": 0
   },
   {
    "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
    "output": 1,
-   "to": "076f779b-7bd7-540f-8a83-8789e7f75730",
+   "to": "e143bc39-5c1c-54ad-8946-807f8e383b49",
    "input": 1
   },
   {
    "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
    "output": 2,
-   "to": "076f779b-7bd7-540f-8a83-8789e7f75730",
+   "to": "e143bc39-5c1c-54ad-8946-807f8e383b49",
    "input": 2
   },
   {
-   "from": "987c06fb-4a77-5800-a119-bed211f0238b",
+   "from": "cf41760e-0211-5e40-bd06-291d79079cf0",
    "output": 0,
-   "to": "076f779b-7bd7-540f-8a83-8789e7f75730",
+   "to": "e143bc39-5c1c-54ad-8946-807f8e383b49",
    "input": 3
   },
   {
-   "from": "a644c0d5-3a10-5738-9084-98fef03d9c69",
+   "from": "0a257287-273b-5d96-9dbf-3d8f35e60393",
    "output": 0,
-   "to": "076f779b-7bd7-540f-8a83-8789e7f75730",
+   "to": "e143bc39-5c1c-54ad-8946-807f8e383b49",
    "input": 4
   },
   {
    "from": "cbc9a303-f320-51c1-a7af-fc5214873a5e",
    "output": 0,
-   "to": "076f779b-7bd7-540f-8a83-8789e7f75730",
+   "to": "e143bc39-5c1c-54ad-8946-807f8e383b49",
    "input": 5
   },
   {
    "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
    "output": 0,
-   "to": "076f779b-7bd7-540f-8a83-8789e7f75730",
+   "to": "e143bc39-5c1c-54ad-8946-807f8e383b49",
    "input": 6
   },
   {
    "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
    "output": 0,
-   "to": "076f779b-7bd7-540f-8a83-8789e7f75730",
+   "to": "e143bc39-5c1c-54ad-8946-807f8e383b49",
    "input": 7
   },
   {
    "from": "3ee79adb-1f12-5070-b96d-4aa0995e4c11",
    "output": 0,
-   "to": "076f779b-7bd7-540f-8a83-8789e7f75730",
+   "to": "e143bc39-5c1c-54ad-8946-807f8e383b49",
    "input": 8
   },
   {
    "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
    "output": 3,
-   "to": "e2594e66-f159-50ed-b7d9-56b1277543df",
+   "to": "3869b16a-cece-5497-ba08-41dc1af59d49",
    "input": 0
   },
   {
    "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
    "output": 4,
-   "to": "e2594e66-f159-50ed-b7d9-56b1277543df",
+   "to": "3869b16a-cece-5497-ba08-41dc1af59d49",
    "input": 1
   },
   {
    "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
    "output": 5,
-   "to": "e2594e66-f159-50ed-b7d9-56b1277543df",
+   "to": "3869b16a-cece-5497-ba08-41dc1af59d49",
    "input": 2
   },
   {
    "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
    "output": 6,
-   "to": "e2594e66-f159-50ed-b7d9-56b1277543df",
+   "to": "3869b16a-cece-5497-ba08-41dc1af59d49",
    "input": 3
   },
   {
    "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
    "output": 7,
-   "to": "e2594e66-f159-50ed-b7d9-56b1277543df",
+   "to": "3869b16a-cece-5497-ba08-41dc1af59d49",
    "input": 4
   },
   {
    "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
    "output": 8,
-   "to": "e2594e66-f159-50ed-b7d9-56b1277543df",
-   "input": 5
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 9,
-   "to": "e2594e66-f159-50ed-b7d9-56b1277543df",
-   "input": 6
-  },
-  {
-   "from": "cf41760e-0211-5e40-bd06-291d79079cf0",
-   "output": 0,
-   "to": "e2594e66-f159-50ed-b7d9-56b1277543df",
-   "input": 7
-  },
-  {
-   "from": "796726b7-0a4c-5f9e-8921-5324a5ba1de3",
-   "output": 0,
-   "to": "e2594e66-f159-50ed-b7d9-56b1277543df",
-   "input": 8
-  },
-  {
-   "from": "52203c7c-a0ab-557c-bae5-54c56a720bbe",
-   "output": 0,
-   "to": "e2594e66-f159-50ed-b7d9-56b1277543df",
-   "input": 9
-  },
-  {
-   "from": "e143bc39-5c1c-54ad-8946-807f8e383b49",
-   "output": 0,
-   "to": "e2594e66-f159-50ed-b7d9-56b1277543df",
-   "input": 10
-  },
-  {
-   "from": "08351963-ae5f-54d1-b01b-2d6e5e2ceddf",
-   "output": 0,
-   "to": "e2594e66-f159-50ed-b7d9-56b1277543df",
-   "input": 11
-  },
-  {
-   "from": "cbc9a303-f320-51c1-a7af-fc5214873a5e",
-   "output": 0,
-   "to": "e2594e66-f159-50ed-b7d9-56b1277543df",
-   "input": 12
-  },
-  {
-   "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
-   "output": 0,
-   "to": "e2594e66-f159-50ed-b7d9-56b1277543df",
-   "input": 13
-  },
-  {
-   "from": "f64db427-1415-5791-a455-9800362d0c15",
-   "output": 0,
-   "to": "e2594e66-f159-50ed-b7d9-56b1277543df",
-   "input": 14
-  },
-  {
-   "from": "ff8eae1f-f5fe-58f2-94cc-76bc18bf18da",
-   "output": 0,
-   "to": "e2594e66-f159-50ed-b7d9-56b1277543df",
-   "input": 15
-  },
-  {
-   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
-   "output": 0,
-   "to": "e2594e66-f159-50ed-b7d9-56b1277543df",
-   "input": 16
-  },
-  {
-   "from": "3ee79adb-1f12-5070-b96d-4aa0995e4c11",
-   "output": 0,
-   "to": "e2594e66-f159-50ed-b7d9-56b1277543df",
-   "input": 17
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 10,
-   "to": "b0a3c513-afbb-523e-81e1-d94eb641881f",
-   "input": 0
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 11,
-   "to": "b0a3c513-afbb-523e-81e1-d94eb641881f",
-   "input": 1
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 12,
-   "to": "b0a3c513-afbb-523e-81e1-d94eb641881f",
-   "input": 2
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 13,
-   "to": "b0a3c513-afbb-523e-81e1-d94eb641881f",
-   "input": 3
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 14,
-   "to": "b0a3c513-afbb-523e-81e1-d94eb641881f",
-   "input": 4
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 15,
-   "to": "b0a3c513-afbb-523e-81e1-d94eb641881f",
-   "input": 5
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 16,
-   "to": "b0a3c513-afbb-523e-81e1-d94eb641881f",
-   "input": 6
-  },
-  {
-   "from": "cf41760e-0211-5e40-bd06-291d79079cf0",
-   "output": 0,
-   "to": "b0a3c513-afbb-523e-81e1-d94eb641881f",
-   "input": 7
-  },
-  {
-   "from": "968bf7dc-e93e-5591-9406-c685cacbb475",
-   "output": 0,
-   "to": "b0a3c513-afbb-523e-81e1-d94eb641881f",
-   "input": 8
-  },
-  {
-   "from": "89390c98-93b4-5f93-aeb7-fcf2834a8cab",
-   "output": 0,
-   "to": "b0a3c513-afbb-523e-81e1-d94eb641881f",
-   "input": 9
-  },
-  {
-   "from": "3869b16a-cece-5497-ba08-41dc1af59d49",
-   "output": 0,
-   "to": "b0a3c513-afbb-523e-81e1-d94eb641881f",
-   "input": 10
-  },
-  {
-   "from": "08351963-ae5f-54d1-b01b-2d6e5e2ceddf",
-   "output": 0,
-   "to": "b0a3c513-afbb-523e-81e1-d94eb641881f",
-   "input": 11
-  },
-  {
-   "from": "cbc9a303-f320-51c1-a7af-fc5214873a5e",
-   "output": 0,
-   "to": "b0a3c513-afbb-523e-81e1-d94eb641881f",
-   "input": 12
-  },
-  {
-   "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
-   "output": 0,
-   "to": "b0a3c513-afbb-523e-81e1-d94eb641881f",
-   "input": 13
-  },
-  {
-   "from": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
-   "output": 0,
-   "to": "b0a3c513-afbb-523e-81e1-d94eb641881f",
-   "input": 14
-  },
-  {
-   "from": "b87e3f91-2918-54f3-b88f-d48d084ceb69",
-   "output": 0,
-   "to": "b0a3c513-afbb-523e-81e1-d94eb641881f",
-   "input": 15
-  },
-  {
-   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
-   "output": 0,
-   "to": "b0a3c513-afbb-523e-81e1-d94eb641881f",
-   "input": 16
-  },
-  {
-   "from": "3ee79adb-1f12-5070-b96d-4aa0995e4c11",
-   "output": 0,
-   "to": "b0a3c513-afbb-523e-81e1-d94eb641881f",
-   "input": 17
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 39,
-   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
-   "input": 0
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 40,
-   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
-   "input": 1
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 20,
-   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
-   "input": 2
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 21,
-   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
-   "input": 3
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 22,
-   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
-   "input": 4
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 23,
-   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "to": "3869b16a-cece-5497-ba08-41dc1af59d49",
    "input": 5
   },
   {
    "from": "2664fce3-bddd-51a8-93a3-f62a756b7871",
    "output": 0,
-   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "to": "3869b16a-cece-5497-ba08-41dc1af59d49",
    "input": 6
   },
   {
-   "from": "796726b7-0a4c-5f9e-8921-5324a5ba1de3",
+   "from": "968bf7dc-e93e-5591-9406-c685cacbb475",
    "output": 0,
-   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "to": "3869b16a-cece-5497-ba08-41dc1af59d49",
    "input": 7
   },
   {
-   "from": "88cfd2cc-e61e-57ed-9dd7-573eb6841c2f",
+   "from": "f64db427-1415-5791-a455-9800362d0c15",
    "output": 0,
-   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "to": "3869b16a-cece-5497-ba08-41dc1af59d49",
    "input": 8
   },
   {
-   "from": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "from": "ff8eae1f-f5fe-58f2-94cc-76bc18bf18da",
    "output": 0,
-   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "to": "3869b16a-cece-5497-ba08-41dc1af59d49",
    "input": 9
   },
   {
-   "from": "08351963-ae5f-54d1-b01b-2d6e5e2ceddf",
+   "from": "987c06fb-4a77-5800-a119-bed211f0238b",
    "output": 0,
-   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "to": "3869b16a-cece-5497-ba08-41dc1af59d49",
    "input": 10
   },
   {
    "from": "cbc9a303-f320-51c1-a7af-fc5214873a5e",
    "output": 0,
-   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "to": "3869b16a-cece-5497-ba08-41dc1af59d49",
    "input": 11
   },
   {
    "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
    "output": 0,
-   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "to": "3869b16a-cece-5497-ba08-41dc1af59d49",
    "input": 12
   },
   {
-   "from": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "from": "e2594e66-f159-50ed-b7d9-56b1277543df",
    "output": 0,
-   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "to": "3869b16a-cece-5497-ba08-41dc1af59d49",
    "input": 13
   },
   {
-   "from": "e62e28f3-1e3a-5a81-af80-f4cbdb093341",
+   "from": "89390c98-93b4-5f93-aeb7-fcf2834a8cab",
    "output": 0,
-   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "to": "3869b16a-cece-5497-ba08-41dc1af59d49",
    "input": 14
   },
   {
    "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
    "output": 0,
-   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "to": "3869b16a-cece-5497-ba08-41dc1af59d49",
    "input": 15
   },
   {
    "from": "3ee79adb-1f12-5070-b96d-4aa0995e4c11",
    "output": 0,
-   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "to": "3869b16a-cece-5497-ba08-41dc1af59d49",
    "input": 16
   },
   {
+   "from": "08351963-ae5f-54d1-b01b-2d6e5e2ceddf",
+   "output": 0,
+   "to": "3869b16a-cece-5497-ba08-41dc1af59d49",
+   "input": 17
+  },
+  {
    "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 24,
-   "to": "e6cfaadb-8191-5d81-a39c-6c83395b77f7",
+   "output": 9,
+   "to": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
    "input": 0
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 10,
+   "to": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "input": 1
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 11,
+   "to": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "input": 2
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 12,
+   "to": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "input": 3
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 13,
+   "to": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "input": 4
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 14,
+   "to": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "input": 5
+  },
+  {
+   "from": "2664fce3-bddd-51a8-93a3-f62a756b7871",
+   "output": 0,
+   "to": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "input": 6
   },
   {
    "from": "a644c0d5-3a10-5738-9084-98fef03d9c69",
    "output": 0,
-   "to": "e6cfaadb-8191-5d81-a39c-6c83395b77f7",
-   "input": 2
+   "to": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "input": 7
+  },
+  {
+   "from": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "output": 0,
+   "to": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "input": 8
+  },
+  {
+   "from": "b87e3f91-2918-54f3-b88f-d48d084ceb69",
+   "output": 0,
+   "to": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "input": 9
+  },
+  {
+   "from": "987c06fb-4a77-5800-a119-bed211f0238b",
+   "output": 0,
+   "to": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "input": 10
   },
   {
    "from": "cbc9a303-f320-51c1-a7af-fc5214873a5e",
    "output": 0,
-   "to": "e6cfaadb-8191-5d81-a39c-6c83395b77f7",
-   "input": 3
+   "to": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "input": 11
   },
   {
    "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
    "output": 0,
-   "to": "e6cfaadb-8191-5d81-a39c-6c83395b77f7",
-   "input": 8
+   "to": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "input": 12
+  },
+  {
+   "from": "b0a3c513-afbb-523e-81e1-d94eb641881f",
+   "output": 0,
+   "to": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "input": 13
+  },
+  {
+   "from": "88cfd2cc-e61e-57ed-9dd7-573eb6841c2f",
+   "output": 0,
+   "to": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "input": 14
+  },
+  {
+   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
+   "output": 0,
+   "to": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "input": 15
   },
   {
    "from": "3ee79adb-1f12-5070-b96d-4aa0995e4c11",
    "output": 0,
-   "to": "e6cfaadb-8191-5d81-a39c-6c83395b77f7",
-   "input": 11
+   "to": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "input": 16
+  },
+  {
+   "from": "08351963-ae5f-54d1-b01b-2d6e5e2ceddf",
+   "output": 0,
+   "to": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "input": 17
   },
   {
    "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 25,
+   "output": 32,
    "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 0
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 33,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 1
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 17,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 2
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 18,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 3
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 19,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 4
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 20,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 5
+  },
+  {
+   "from": "3ff3a83b-6d9a-5c25-b290-ed00962eb0dd",
+   "output": 0,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 6
+  },
+  {
+   "from": "968bf7dc-e93e-5591-9406-c685cacbb475",
+   "output": 0,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 7
+  },
+  {
+   "from": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "output": 0,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 8
+  },
+  {
+   "from": "e62e28f3-1e3a-5a81-af80-f4cbdb093341",
+   "output": 0,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 9
+  },
+  {
+   "from": "987c06fb-4a77-5800-a119-bed211f0238b",
+   "output": 0,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 10
+  },
+  {
+   "from": "cbc9a303-f320-51c1-a7af-fc5214873a5e",
+   "output": 0,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 11
+  },
+  {
+   "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
+   "output": 0,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 12
+  },
+  {
+   "from": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "output": 0,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 13
+  },
+  {
+   "from": "e6cfaadb-8191-5d81-a39c-6c83395b77f7",
+   "output": 0,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 14
+  },
+  {
+   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
+   "output": 0,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 15
+  },
+  {
+   "from": "3ee79adb-1f12-5070-b96d-4aa0995e4c11",
+   "output": 0,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 16
+  },
+  {
+   "from": "08351963-ae5f-54d1-b01b-2d6e5e2ceddf",
+   "output": 0,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 17
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 21,
+   "to": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
    "input": 0
   },
   {
    "from": "0a257287-273b-5d96-9dbf-3d8f35e60393",
    "output": 0,
-   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "to": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
    "input": 2
   },
   {
-   "from": "0a0879fc-d422-5179-8c22-344feacb919f",
+   "from": "cbc9a303-f320-51c1-a7af-fc5214873a5e",
    "output": 0,
-   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "to": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
    "input": 3
   },
   {
    "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
    "output": 0,
-   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "to": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
    "input": 8
   },
   {
-   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
+   "from": "3ee79adb-1f12-5070-b96d-4aa0995e4c11",
    "output": 0,
-   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "to": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
    "input": 11
   },
   {
    "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 26,
-   "to": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
+   "output": 22,
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
    "input": 0
   },
   {
    "from": "15ae3290-7cdb-5a0f-af61-9cd86eb74cc1",
    "output": 0,
-   "to": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
    "input": 2
   },
   {
    "from": "0a0879fc-d422-5179-8c22-344feacb919f",
    "output": 0,
-   "to": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
    "input": 3
   },
   {
    "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
    "output": 0,
-   "to": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
    "input": 8
   },
   {
    "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
    "output": 0,
-   "to": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
    "input": 11
   },
   {
    "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 27,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
+   "output": 23,
+   "to": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
    "input": 0
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 28,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
-   "input": 1
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 41,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
-   "input": 2
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 42,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
-   "input": 18
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 43,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
-   "input": 3
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 44,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
-   "input": 4
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 45,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
-   "input": 5
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 46,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
-   "input": 6
-  },
-  {
-   "from": "3ff3a83b-6d9a-5c25-b290-ed00962eb0dd",
-   "output": 0,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
-   "input": 7
-  },
-  {
-   "from": "a6e6d90c-56b1-5021-90b0-103d18e602d7",
-   "output": 0,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
-   "input": 8
-  },
-  {
-   "from": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
-   "output": 0,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
-   "input": 9
-  },
-  {
-   "from": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
-   "output": 0,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
-   "input": 10
-  },
-  {
-   "from": "08351963-ae5f-54d1-b01b-2d6e5e2ceddf",
-   "output": 0,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
-   "input": 11
-  },
-  {
-   "from": "0a0879fc-d422-5179-8c22-344feacb919f",
-   "output": 0,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
-   "input": 12
-  },
-  {
-   "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
-   "output": 0,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
-   "input": 13
-  },
-  {
-   "from": "b6be4d97-cd13-5673-94e7-a04e50dd34f8",
-   "output": 0,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
-   "input": 14
-  },
-  {
-   "from": "10f9c508-9d58-5f89-b342-50f5319efd69",
-   "output": 0,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
-   "input": 15
-  },
-  {
-   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
-   "output": 0,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
-   "input": 16
-  },
-  {
-   "from": "3ee79adb-1f12-5070-b96d-4aa0995e4c11",
-   "output": 0,
-   "to": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
-   "input": 17
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 37,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 0
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 38,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 1
-  },
-  {
-   "from": "c5f8161c-7653-5429-90ad-0a6141bfdc20",
-   "output": 0,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 2
-  },
-  {
-   "from": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
-   "output": 0,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 19
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 47,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 3
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 48,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 4
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 49,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 5
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 50,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 6
-  },
-  {
-   "from": "3ff3a83b-6d9a-5c25-b290-ed00962eb0dd",
-   "output": 0,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 7
-  },
-  {
-   "from": "a6e6d90c-56b1-5021-90b0-103d18e602d7",
-   "output": 0,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 8
-  },
-  {
-   "from": "3af605ce-11e7-5afb-a8f2-4be827b20b75",
-   "output": 0,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 9
-  },
-  {
-   "from": "44e97d6a-0085-55b3-8100-439440d31fdb",
-   "output": 0,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 10
-  },
-  {
-   "from": "08351963-ae5f-54d1-b01b-2d6e5e2ceddf",
-   "output": 0,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 11
-  },
-  {
-   "from": "0a0879fc-d422-5179-8c22-344feacb919f",
-   "output": 0,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 12
-  },
-  {
-   "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
-   "output": 0,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 13
-  },
-  {
-   "from": "99b2a007-7bdb-5eec-9d22-c7939d76aeda",
-   "output": 0,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 14
-  },
-  {
-   "from": "6e1aff0a-59dc-5c82-b4c2-bc0221886af6",
-   "output": 0,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 15
-  },
-  {
-   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
-   "output": 0,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 16
-  },
-  {
-   "from": "3ee79adb-1f12-5070-b96d-4aa0995e4c11",
-   "output": 0,
-   "to": "f4279d7d-6847-5e1b-a471-79bd1910e729",
-   "input": 17
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 29,
-   "to": "413fd3a1-2c07-5f30-add6-d8a79e213fba",
-   "input": 0
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 30,
-   "to": "413fd3a1-2c07-5f30-add6-d8a79e213fba",
-   "input": 1
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 31,
-   "to": "413fd3a1-2c07-5f30-add6-d8a79e213fba",
-   "input": 2
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 32,
-   "to": "413fd3a1-2c07-5f30-add6-d8a79e213fba",
-   "input": 3
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 33,
-   "to": "413fd3a1-2c07-5f30-add6-d8a79e213fba",
-   "input": 4
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 34,
-   "to": "413fd3a1-2c07-5f30-add6-d8a79e213fba",
-   "input": 5
-  },
-  {
-   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
-   "output": 35,
-   "to": "413fd3a1-2c07-5f30-add6-d8a79e213fba",
-   "input": 6
-  },
-  {
-   "from": "1be55bbb-e54e-5d4a-9745-0aad29e255e2",
-   "output": 0,
-   "to": "413fd3a1-2c07-5f30-add6-d8a79e213fba",
-   "input": 7
-  },
-  {
-   "from": "aee96ae6-cb3a-5c89-96eb-7b735abe4e47",
-   "output": 0,
-   "to": "413fd3a1-2c07-5f30-add6-d8a79e213fba",
-   "input": 8
-  },
-  {
-   "from": "f83077a1-127e-5983-9e81-674bfaed7735",
-   "output": 0,
-   "to": "413fd3a1-2c07-5f30-add6-d8a79e213fba",
-   "input": 9
   },
   {
    "from": "995721b2-f7c8-567c-b9e3-90ba5aa8f470",
    "output": 0,
-   "to": "413fd3a1-2c07-5f30-add6-d8a79e213fba",
+   "to": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
+   "input": 2
+  },
+  {
+   "from": "0a0879fc-d422-5179-8c22-344feacb919f",
+   "output": 0,
+   "to": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
+   "input": 3
+  },
+  {
+   "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
+   "output": 0,
+   "to": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
+   "input": 8
+  },
+  {
+   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
+   "output": 0,
+   "to": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
+   "input": 11
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 24,
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
+   "input": 0
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 34,
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
+   "input": 1
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 35,
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
+   "input": 18
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 36,
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
+   "input": 2
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 37,
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
+   "input": 3
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 38,
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
+   "input": 4
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 39,
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
+   "input": 5
+  },
+  {
+   "from": "1be55bbb-e54e-5d4a-9745-0aad29e255e2",
+   "output": 0,
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
+   "input": 6
+  },
+  {
+   "from": "10101344-a6c7-5a50-8251-1c28a0e52d51",
+   "output": 0,
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
+   "input": 7
+  },
+  {
+   "from": "b6be4d97-cd13-5673-94e7-a04e50dd34f8",
+   "output": 0,
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
+   "input": 8
+  },
+  {
+   "from": "10f9c508-9d58-5f89-b342-50f5319efd69",
+   "output": 0,
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
+   "input": 9
+  },
+  {
+   "from": "987c06fb-4a77-5800-a119-bed211f0238b",
+   "output": 0,
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
    "input": 10
   },
   {
    "from": "0a0879fc-d422-5179-8c22-344feacb919f",
    "output": 0,
-   "to": "413fd3a1-2c07-5f30-add6-d8a79e213fba",
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
    "input": 11
   },
   {
    "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
    "output": 0,
-   "to": "413fd3a1-2c07-5f30-add6-d8a79e213fba",
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
    "input": 12
+  },
+  {
+   "from": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
+   "output": 0,
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
+   "input": 13
+  },
+  {
+   "from": "c5f8161c-7653-5429-90ad-0a6141bfdc20",
+   "output": 0,
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
+   "input": 14
   },
   {
    "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
    "output": 0,
-   "to": "413fd3a1-2c07-5f30-add6-d8a79e213fba",
-   "input": 13
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
+   "input": 15
   },
   {
-   "from": "076f779b-7bd7-540f-8a83-8789e7f75730",
+   "from": "3ee79adb-1f12-5070-b96d-4aa0995e4c11",
    "output": 0,
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
+   "input": 16
+  },
+  {
+   "from": "08351963-ae5f-54d1-b01b-2d6e5e2ceddf",
+   "output": 0,
+   "to": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
+   "input": 17
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 31,
    "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
    "input": 0
   },
   {
-   "from": "e2594e66-f159-50ed-b7d9-56b1277543df",
+   "from": "3af605ce-11e7-5afb-a8f2-4be827b20b75",
    "output": 0,
    "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
    "input": 1
   },
   {
-   "from": "b0a3c513-afbb-523e-81e1-d94eb641881f",
+   "from": "44e97d6a-0085-55b3-8100-439440d31fdb",
    "output": 0,
+   "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
+   "input": 19
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 40,
    "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
    "input": 2
   },
   {
-   "from": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
-   "output": 0,
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 41,
    "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
    "input": 3
   },
   {
-   "from": "e6cfaadb-8191-5d81-a39c-6c83395b77f7",
-   "output": 0,
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 42,
    "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
    "input": 4
   },
   {
-   "from": "f2eae279-2433-5ae4-92fc-0a8767755350",
-   "output": 0,
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 43,
    "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
    "input": 5
   },
   {
-   "from": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
+   "from": "1be55bbb-e54e-5d4a-9745-0aad29e255e2",
    "output": 0,
    "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
    "input": 6
   },
   {
-   "from": "83f047c5-5a5f-56d3-86a0-75b6ca00142a",
+   "from": "10101344-a6c7-5a50-8251-1c28a0e52d51",
    "output": 0,
    "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
    "input": 7
+  },
+  {
+   "from": "99b2a007-7bdb-5eec-9d22-c7939d76aeda",
+   "output": 0,
+   "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
+   "input": 8
+  },
+  {
+   "from": "6e1aff0a-59dc-5c82-b4c2-bc0221886af6",
+   "output": 0,
+   "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
+   "input": 9
+  },
+  {
+   "from": "987c06fb-4a77-5800-a119-bed211f0238b",
+   "output": 0,
+   "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
+   "input": 10
+  },
+  {
+   "from": "0a0879fc-d422-5179-8c22-344feacb919f",
+   "output": 0,
+   "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
+   "input": 11
+  },
+  {
+   "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
+   "output": 0,
+   "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
+   "input": 12
   },
   {
    "from": "f4279d7d-6847-5e1b-a471-79bd1910e729",
    "output": 0,
    "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
-   "input": 8
+   "input": 13
   },
   {
    "from": "413fd3a1-2c07-5f30-add6-d8a79e213fba",
    "output": 0,
    "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
-   "input": 9
+   "input": 14
   },
   {
-   "from": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
+   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
    "output": 0,
-   "to": "d840e0ad-3107-5f73-ab3e-7722c877ea2a",
+   "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
+   "input": 15
+  },
+  {
+   "from": "3ee79adb-1f12-5070-b96d-4aa0995e4c11",
+   "output": 0,
+   "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
+   "input": 16
+  },
+  {
+   "from": "08351963-ae5f-54d1-b01b-2d6e5e2ceddf",
+   "output": 0,
+   "to": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
+   "input": 17
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 25,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
    "input": 0
   },
   {
-   "from": "10101344-a6c7-5a50-8251-1c28a0e52d51",
-   "output": 0,
-   "to": "d840e0ad-3107-5f73-ab3e-7722c877ea2a",
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 26,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
    "input": 1
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 27,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 2
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 28,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 3
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 29,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 4
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 44,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 5
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 45,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 6
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 46,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 7
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 47,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 8
+  },
+  {
+   "from": "aee96ae6-cb3a-5c89-96eb-7b735abe4e47",
+   "output": 0,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 9
+  },
+  {
+   "from": "f83077a1-127e-5983-9e81-674bfaed7735",
+   "output": 0,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 10
+  },
+  {
+   "from": "796726b7-0a4c-5f9e-8921-5324a5ba1de3",
+   "output": 0,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 11
+  },
+  {
+   "from": "a6e6d90c-56b1-5021-90b0-103d18e602d7",
+   "output": 0,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 12
   },
   {
    "from": "baf434ae-abb4-586f-8c86-3007eb92190e",
    "output": 0,
-   "to": "d840e0ad-3107-5f73-ab3e-7722c877ea2a",
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 13
+  },
+  {
+   "from": "d840e0ad-3107-5f73-ab3e-7722c877ea2a",
+   "output": 0,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 14
+  },
+  {
+   "from": "d0ff14fe-a6b0-562f-87bd-2f7eeb084430",
+   "output": 0,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 15
+  },
+  {
+   "from": "34cb76fe-b0b4-5d8e-9325-cb93fb61e0fa",
+   "output": 0,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 16
+  },
+  {
+   "from": "0a0879fc-d422-5179-8c22-344feacb919f",
+   "output": 0,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 17
+  },
+  {
+   "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
+   "output": 0,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 18
+  },
+  {
+   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
+   "output": 0,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 19
+  },
+  {
+   "from": "3ee79adb-1f12-5070-b96d-4aa0995e4c11",
+   "output": 0,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 20
+  },
+  {
+   "from": "08351963-ae5f-54d1-b01b-2d6e5e2ceddf",
+   "output": 0,
+   "to": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "input": 21
+  },
+  {
+   "from": "e143bc39-5c1c-54ad-8946-807f8e383b49",
+   "output": 0,
+   "to": "84f5d424-d87e-5f21-a4f1-afebfc2e3fb2",
+   "input": 0
+  },
+  {
+   "from": "3869b16a-cece-5497-ba08-41dc1af59d49",
+   "output": 0,
+   "to": "84f5d424-d87e-5f21-a4f1-afebfc2e3fb2",
+   "input": 1
+  },
+  {
+   "from": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "output": 0,
+   "to": "84f5d424-d87e-5f21-a4f1-afebfc2e3fb2",
+   "input": 2
+  },
+  {
+   "from": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "output": 0,
+   "to": "84f5d424-d87e-5f21-a4f1-afebfc2e3fb2",
+   "input": 3
+  },
+  {
+   "from": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
+   "output": 0,
+   "to": "84f5d424-d87e-5f21-a4f1-afebfc2e3fb2",
+   "input": 4
+  },
+  {
+   "from": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
+   "output": 0,
+   "to": "84f5d424-d87e-5f21-a4f1-afebfc2e3fb2",
+   "input": 5
+  },
+  {
+   "from": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
+   "output": 0,
+   "to": "84f5d424-d87e-5f21-a4f1-afebfc2e3fb2",
+   "input": 6
+  },
+  {
+   "from": "49cb5ada-8f74-526c-829c-bb5b6ffd10d9",
+   "output": 0,
+   "to": "84f5d424-d87e-5f21-a4f1-afebfc2e3fb2",
+   "input": 7
+  },
+  {
+   "from": "a4ab3239-5105-5ad7-9381-95f1211e9e48",
+   "output": 0,
+   "to": "84f5d424-d87e-5f21-a4f1-afebfc2e3fb2",
+   "input": 8
+  },
+  {
+   "from": "b7cb621d-e7c8-5c28-a9ba-f04d5b939747",
+   "output": 0,
+   "to": "84f5d424-d87e-5f21-a4f1-afebfc2e3fb2",
+   "input": 9
+  },
+  {
+   "from": "84f5d424-d87e-5f21-a4f1-afebfc2e3fb2",
+   "output": 0,
+   "to": "f909c9af-42c9-5e5a-a87a-497f3f81ad87",
+   "input": 0
+  },
+  {
+   "from": "076f779b-7bd7-540f-8a83-8789e7f75730",
+   "output": 0,
+   "to": "f909c9af-42c9-5e5a-a87a-497f3f81ad87",
+   "input": 1
+  },
+  {
+   "from": "52203c7c-a0ab-557c-bae5-54c56a720bbe",
+   "output": 0,
+   "to": "f909c9af-42c9-5e5a-a87a-497f3f81ad87",
    "input": 2
   },
   {
    "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
    "output": 0,
-   "to": "d840e0ad-3107-5f73-ab3e-7722c877ea2a",
+   "to": "f909c9af-42c9-5e5a-a87a-497f3f81ad87",
    "input": 4
   }
  ],
  "meta": {
-  "description": "Vorlage: freistehender Industrie-Treppenturm (zweiläufig gegenläufig) mit Anschlüssen für FreeCAD. Podesthöhen gleichmäßig (Höhe/Läufe) oder einzeln als Liste. Geometrie und Kontrollen nach EN ISO 14122-3 (Steigungswinkel 30–38°, 600 ≤ 2s+a ≤ 660, Lauf ≤ 3 m, lichte Breite ≥ 800, Geländer 1100 mit Knieleiste und Fußleiste, Handlauf 1000 über Stufenvorderkante, Pfosten ≤ 1500). Anschlüsse: Podestträger mit Stirnplatten an den Stützenflanschen, Randträger mit Fahnenblechen an den Stützenstegen, Treppenwangen mit Stirnplatten an den Podestträgerstegen, Fußplatten. Schrauben M16 8.8 als Garnituren von AET4FreeCAD (benötigt die FreeCAD-Addons AET4FreeCAD und Fasteners), Lochspiel 2 mm (EN 1090-2), Bohrungen werden in alle geklemmten Teile geschnitten. Ausführungsklasse EN 1090-2 EXC2 als Eigenschaft. Profile nach statischer Vorbemessung (docs/stair-tower-statics.md) – ersetzt keine prüffähige Statik. Nicht modelliert: Schweißnähte, Knotenbleche der Verbände, Anker."
+  "description": "Vorlage: freistehender Industrie-Treppenturm (zweiläufig gegenläufig) mit Anschlüssen für FreeCAD. Podesthöhen gleichmäßig (Höhe/Läufe) oder einzeln als Liste. Geometrie und Kontrollen nach EN ISO 14122-3 (Steigungswinkel 30–38°, 600 ≤ 2s+a ≤ 660, Lauf ≤ 3 m, lichte Breite ≥ 800, Geländer 1100 mit Knieleiste und Fußleiste, Handlauf 1000 über Stufenvorderkante, Pfosten ≤ 1500). Anschlüsse: Podestträger mit Stirnplatten an den Stützenflanschen, Randträger mit Fahnenblechen an den Stützenstegen, Treppenwangen mit Stirnplatten an den Podestträgerstegen, Fußplatten. Schrauben M16 8.8 als Garnituren von AET4FreeCAD (benötigt die FreeCAD-Addons AET4FreeCAD und Fasteners), Lochspiel 2 mm (EN 1090-2), Bohrungen werden in alle geklemmten Teile geschnitten. Ausführungsklasse EN 1090-2 EXC2 als Eigenschaft. Profile nach statischer Vorbemessung (docs/stair-tower-statics.md) – ersetzt keine prüffähige Statik. Geländerpfosten auf verschraubten Fußplatten (M12) auf Wangen und Podestträgern, Handläufe mit Rohrbögen in die Endpfosten. Nicht modelliert: Schweißnähte, Anker."
  },
  "components": [
   {
@@ -2839,7 +2997,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 0,
-      "label": "Start",
+      "label": "Line",
       "inputs": [
        {
         "name": "Default"
@@ -2851,7 +3009,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 100,
-      "label": "End",
+      "label": "Rotation",
       "inputs": [
        {
         "name": "Default"
@@ -2863,7 +3021,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 200,
-      "label": "Rotation",
+      "label": "Plate Outline",
       "inputs": [
        {
         "name": "Default"
@@ -2875,7 +3033,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 300,
-      "label": "Plate Outline",
+      "label": "Bolt Point",
       "inputs": [
        {
         "name": "Default"
@@ -2887,7 +3045,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 400,
-      "label": "Bolt Point",
+      "label": "Bolt Normal",
       "inputs": [
        {
         "name": "Default"
@@ -2899,7 +3057,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 500,
-      "label": "Bolt Normal",
+      "label": "Bolt X",
       "inputs": [
        {
         "name": "Default"
@@ -2911,7 +3069,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 600,
-      "label": "Bolt X",
+      "label": "Profile",
       "inputs": [
        {
         "name": "Default"
@@ -2923,7 +3081,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 700,
-      "label": "Profile",
+      "label": "Plate Profile",
       "inputs": [
        {
         "name": "Default"
@@ -2935,7 +3093,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 800,
-      "label": "Plate Profile",
+      "label": "Spacing X",
       "inputs": [
        {
         "name": "Default"
@@ -2947,18 +3105,6 @@
       "type": "core.component.input",
       "x": 0,
       "y": 900,
-      "label": "Spacing X",
-      "inputs": [
-       {
-        "name": "Default"
-       }
-      ]
-     },
-     {
-      "id": "2b203590-14a5-54a0-9ad7-48f5ed8424d3",
-      "type": "core.component.input",
-      "x": 0,
-      "y": 1000,
       "label": "Spacing Y",
       "state": {
        "optional": "1"
@@ -2970,11 +3116,23 @@
       ]
      },
      {
+      "id": "2b203590-14a5-54a0-9ad7-48f5ed8424d3",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1000,
+      "label": "Bolt Size",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
       "id": "ddce5f25-2725-59bd-9780-835b84781650",
       "type": "core.component.input",
       "x": 0,
       "y": 1100,
-      "label": "Bolt Size",
+      "label": "Material",
       "inputs": [
        {
         "name": "Default"
@@ -2986,7 +3144,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 1200,
-      "label": "Material",
+      "label": "Finish",
       "inputs": [
        {
         "name": "Default"
@@ -2998,7 +3156,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 1300,
-      "label": "Finish",
+      "label": "Name",
       "inputs": [
        {
         "name": "Default"
@@ -3010,7 +3168,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 1400,
-      "label": "Name",
+      "label": "Class",
       "inputs": [
        {
         "name": "Default"
@@ -3022,7 +3180,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 1500,
-      "label": "Class",
+      "label": "Run",
       "inputs": [
        {
         "name": "Default"
@@ -3034,7 +3192,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 1600,
-      "label": "Run",
+      "label": "Run Connections",
       "inputs": [
        {
         "name": "Default"
@@ -3046,7 +3204,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 1700,
-      "label": "Run Connections",
+      "label": "Run Bolts",
       "inputs": [
        {
         "name": "Default"
@@ -3055,20 +3213,13 @@
      },
      {
       "id": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
-      "type": "freecad.bim.beam",
+      "type": "freecad.part.attributes",
       "x": 500,
-      "y": 0,
-      "label": "Träger",
-      "state": {
-       "share": "0",
-       "deleteOnRemove": "1"
-      },
+      "y": 250,
+      "label": "Attribute Träger",
       "inputs": [
        {
-        "name": "Start"
-       },
-       {
-        "name": "End"
+        "name": "Name"
        },
        {
         "name": "Profile"
@@ -3077,38 +3228,28 @@
         "name": "Material"
        },
        {
-        "name": "Class"
-       },
-       {
-        "name": "Name"
-       },
-       {
-        "name": "Part Prefix",
-        "data": {
-         "{0}": [
-          {
-           "t": "str",
-           "v": "B"
-          }
-         ]
-        }
-       },
-       {
-        "name": "Assembly Prefix",
-        "data": {
-         "{0}": [
-          {
-           "t": "str",
-           "v": "A"
-          }
-         ]
-        }
-       },
-       {
         "name": "Finish"
        },
        {
-        "name": "Position Plane",
+        "name": "Class"
+       },
+       {
+        "name": "Phase"
+       },
+       {
+        "name": "User Attributes"
+       }
+      ]
+     },
+     {
+      "id": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
+      "type": "freecad.part.positionsettings",
+      "x": 500,
+      "y": 450,
+      "label": "Lage Träger",
+      "inputs": [
+       {
+        "name": "Plane",
         "data": {
          "{0}": [
           {
@@ -3128,7 +3269,7 @@
         "name": "Rotation Offset"
        },
        {
-        "name": "Position Depth",
+        "name": "Depth",
         "data": {
          "{0}": [
           {
@@ -3140,6 +3281,31 @@
        },
        {
         "name": "Depth Offset"
+       }
+      ]
+     },
+     {
+      "id": "8ee07381-e7ae-50be-ba8d-936dbade83db",
+      "type": "freecad.bim.beamfromline",
+      "x": 750,
+      "y": 0,
+      "label": "Träger",
+      "state": {
+       "share": "0",
+       "deleteOnRemove": "1"
+      },
+      "inputs": [
+       {
+        "name": "Line"
+       },
+       {
+        "name": "Profile"
+       },
+       {
+        "name": "Attributes"
+       },
+       {
+        "name": "Position"
        },
        {
         "name": "Run"
@@ -3147,7 +3313,7 @@
       ]
      },
      {
-      "id": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
+      "id": "f254bbf1-abcf-52d3-a3a2-13dfbbc8893f",
       "type": "freecad.bim.plate",
       "x": 500,
       "y": 700,
@@ -3227,7 +3393,7 @@
       ]
      },
      {
-      "id": "8ee07381-e7ae-50be-ba8d-936dbade83db",
+      "id": "439694cb-cfed-5d86-a033-e7124c716916",
       "type": "freecad.aet.bolts",
       "x": 950,
       "y": 700,
@@ -3299,7 +3465,7 @@
       ]
      },
      {
-      "id": "f254bbf1-abcf-52d3-a3a2-13dfbbc8893f",
+      "id": "480697a3-eafa-5ac9-bed8-da2897c58484",
       "type": "core.component.output",
       "x": 1400,
       "y": 0,
@@ -3311,7 +3477,7 @@
       ]
      },
      {
-      "id": "439694cb-cfed-5d86-a033-e7124c716916",
+      "id": "6779f24e-8edf-5397-8a3e-c75a020b850c",
       "type": "core.component.output",
       "x": 1400,
       "y": 100,
@@ -3323,7 +3489,7 @@
       ]
      },
      {
-      "id": "480697a3-eafa-5ac9-bed8-da2897c58484",
+      "id": "28a2713a-8bfe-59b7-aebe-16fa3c89ff4a",
       "type": "core.component.output",
       "x": 1400,
       "y": 200,
@@ -3335,7 +3501,7 @@
       ]
      },
      {
-      "id": "6779f24e-8edf-5397-8a3e-c75a020b850c",
+      "id": "7be233ae-7a4c-5ade-9bb2-bb42a43e5677",
       "type": "core.component.output",
       "x": 1400,
       "y": 300,
@@ -3349,25 +3515,19 @@
     ],
     "wires": [
      {
-      "from": "45f77bac-b29d-5cd3-9ee7-3e2f005a304e",
+      "from": "b0ac962b-8c92-54ee-8977-e758b0829971",
       "output": 0,
       "to": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
       "input": 0
      },
      {
-      "from": "e16a3fd3-8ced-58d1-ae0c-d08d931533e9",
+      "from": "8f959a41-c8f8-5a25-bbbd-044c18fb0499",
       "output": 0,
       "to": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
       "input": 1
      },
      {
-      "from": "6383bf11-7e31-5f38-b668-65c072d48263",
-      "output": 0,
-      "to": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
-      "input": 11
-     },
-     {
-      "from": "55ee72b9-bd88-54a2-b067-3dd237b20ce6",
+      "from": "ddce5f25-2725-59bd-9780-835b84781650",
       "output": 0,
       "to": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
       "input": 2
@@ -3377,105 +3537,21 @@
       "output": 0,
       "to": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
       "input": 3
-     },
-     {
-      "from": "b0ac962b-8c92-54ee-8977-e758b0829971",
-      "output": 0,
-      "to": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
-      "input": 8
      },
      {
       "from": "7939f450-35b1-5703-9517-080d0fb5aa45",
       "output": 0,
       "to": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
-      "input": 5
-     },
-     {
-      "from": "5dd74623-dd01-5902-850e-a4ea3d1cfb9b",
-      "output": 0,
-      "to": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
       "input": 4
      },
      {
-      "from": "f4e05fa2-211d-5702-8179-e721f1c1e5e1",
-      "output": 0,
-      "to": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
-      "input": 15
-     },
-     {
-      "from": "b6c031d9-b352-5eb2-a65e-8d42e3b9f12a",
-      "output": 0,
-      "to": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
-      "input": 0
-     },
-     {
-      "from": "8509296d-b8fa-5789-a070-a45a7e717cac",
+      "from": "e16a3fd3-8ced-58d1-ae0c-d08d931533e9",
       "output": 0,
       "to": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
       "input": 2
      },
      {
-      "from": "728187e1-4cba-51c2-a13d-396d249dc42e",
-      "output": 0,
-      "to": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
-      "input": 3
-     },
-     {
-      "from": "b0ac962b-8c92-54ee-8977-e758b0829971",
-      "output": 0,
-      "to": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
-      "input": 8
-     },
-     {
-      "from": "7da1e054-e39d-5d33-a220-e77c32681841",
-      "output": 0,
-      "to": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
-      "input": 11
-     },
-     {
-      "from": "9545a93b-c775-5e2b-a8e9-4007ca0cf682",
-      "output": 0,
-      "to": "8ee07381-e7ae-50be-ba8d-936dbade83db",
-      "input": 1
-     },
-     {
-      "from": "479cb192-1f7c-5046-92ee-fbdff6c8f856",
-      "output": 0,
-      "to": "8ee07381-e7ae-50be-ba8d-936dbade83db",
-      "input": 2
-     },
-     {
-      "from": "8f959a41-c8f8-5a25-bbbd-044c18fb0499",
-      "output": 0,
-      "to": "8ee07381-e7ae-50be-ba8d-936dbade83db",
-      "input": 3
-     },
-     {
-      "from": "64dcc8fa-cb71-5ec6-a801-ed3f9a7e7ef7",
-      "output": 0,
-      "to": "8ee07381-e7ae-50be-ba8d-936dbade83db",
-      "input": 4
-     },
-     {
-      "from": "2b203590-14a5-54a0-9ad7-48f5ed8424d3",
-      "output": 0,
-      "to": "8ee07381-e7ae-50be-ba8d-936dbade83db",
-      "input": 5
-     },
-     {
-      "from": "ddce5f25-2725-59bd-9780-835b84781650",
-      "output": 0,
-      "to": "8ee07381-e7ae-50be-ba8d-936dbade83db",
-      "input": 6
-     },
-     {
-      "from": "7da1e054-e39d-5d33-a220-e77c32681841",
-      "output": 0,
-      "to": "8ee07381-e7ae-50be-ba8d-936dbade83db",
-      "input": 11
-     },
-     {
-      "from": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
+      "from": "45f77bac-b29d-5cd3-9ee7-3e2f005a304e",
       "output": 0,
       "to": "8ee07381-e7ae-50be-ba8d-936dbade83db",
       "input": 0
@@ -3483,11 +3559,95 @@
      {
       "from": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
       "output": 0,
+      "to": "8ee07381-e7ae-50be-ba8d-936dbade83db",
+      "input": 2
+     },
+     {
+      "from": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
+      "output": 0,
+      "to": "8ee07381-e7ae-50be-ba8d-936dbade83db",
+      "input": 3
+     },
+     {
+      "from": "5dd74623-dd01-5902-850e-a4ea3d1cfb9b",
+      "output": 0,
+      "to": "8ee07381-e7ae-50be-ba8d-936dbade83db",
+      "input": 4
+     },
+     {
+      "from": "6383bf11-7e31-5f38-b668-65c072d48263",
+      "output": 0,
       "to": "f254bbf1-abcf-52d3-a3a2-13dfbbc8893f",
       "input": 0
      },
      {
-      "from": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
+      "from": "55ee72b9-bd88-54a2-b067-3dd237b20ce6",
+      "output": 0,
+      "to": "f254bbf1-abcf-52d3-a3a2-13dfbbc8893f",
+      "input": 2
+     },
+     {
+      "from": "ddce5f25-2725-59bd-9780-835b84781650",
+      "output": 0,
+      "to": "f254bbf1-abcf-52d3-a3a2-13dfbbc8893f",
+      "input": 3
+     },
+     {
+      "from": "728187e1-4cba-51c2-a13d-396d249dc42e",
+      "output": 0,
+      "to": "f254bbf1-abcf-52d3-a3a2-13dfbbc8893f",
+      "input": 8
+     },
+     {
+      "from": "f4e05fa2-211d-5702-8179-e721f1c1e5e1",
+      "output": 0,
+      "to": "f254bbf1-abcf-52d3-a3a2-13dfbbc8893f",
+      "input": 11
+     },
+     {
+      "from": "b6c031d9-b352-5eb2-a65e-8d42e3b9f12a",
+      "output": 0,
+      "to": "439694cb-cfed-5d86-a033-e7124c716916",
+      "input": 1
+     },
+     {
+      "from": "9545a93b-c775-5e2b-a8e9-4007ca0cf682",
+      "output": 0,
+      "to": "439694cb-cfed-5d86-a033-e7124c716916",
+      "input": 2
+     },
+     {
+      "from": "479cb192-1f7c-5046-92ee-fbdff6c8f856",
+      "output": 0,
+      "to": "439694cb-cfed-5d86-a033-e7124c716916",
+      "input": 3
+     },
+     {
+      "from": "8509296d-b8fa-5789-a070-a45a7e717cac",
+      "output": 0,
+      "to": "439694cb-cfed-5d86-a033-e7124c716916",
+      "input": 4
+     },
+     {
+      "from": "64dcc8fa-cb71-5ec6-a801-ed3f9a7e7ef7",
+      "output": 0,
+      "to": "439694cb-cfed-5d86-a033-e7124c716916",
+      "input": 5
+     },
+     {
+      "from": "2b203590-14a5-54a0-9ad7-48f5ed8424d3",
+      "output": 0,
+      "to": "439694cb-cfed-5d86-a033-e7124c716916",
+      "input": 6
+     },
+     {
+      "from": "7da1e054-e39d-5d33-a220-e77c32681841",
+      "output": 0,
+      "to": "439694cb-cfed-5d86-a033-e7124c716916",
+      "input": 11
+     },
+     {
+      "from": "f254bbf1-abcf-52d3-a3a2-13dfbbc8893f",
       "output": 0,
       "to": "439694cb-cfed-5d86-a033-e7124c716916",
       "input": 0
@@ -3499,9 +3659,21 @@
       "input": 0
      },
      {
-      "from": "8ee07381-e7ae-50be-ba8d-936dbade83db",
-      "output": 1,
+      "from": "f254bbf1-abcf-52d3-a3a2-13dfbbc8893f",
+      "output": 0,
       "to": "6779f24e-8edf-5397-8a3e-c75a020b850c",
+      "input": 0
+     },
+     {
+      "from": "439694cb-cfed-5d86-a033-e7124c716916",
+      "output": 0,
+      "to": "28a2713a-8bfe-59b7-aebe-16fa3c89ff4a",
+      "input": 0
+     },
+     {
+      "from": "439694cb-cfed-5d86-a033-e7124c716916",
+      "output": 1,
+      "to": "7be233ae-7a4c-5ade-9bb2-bb42a43e5677",
       "input": 0
      }
     ]
@@ -3731,6 +3903,18 @@
      },
      {
       "id": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1700,
+      "label": "Run Bolts",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "939814e9-29d2-5083-b512-b6a9587d7f16",
       "type": "freecad.bim.polybeam",
       "x": 500,
       "y": 0,
@@ -3823,7 +4007,7 @@
       ]
      },
      {
-      "id": "939814e9-29d2-5083-b512-b6a9587d7f16",
+      "id": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
       "type": "freecad.bim.plate",
       "x": 500,
       "y": 700,
@@ -3903,7 +4087,7 @@
       ]
      },
      {
-      "id": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
+      "id": "945aeed4-0eb8-53c1-a7e9-56f4ffcf10ff",
       "type": "freecad.aet.bolts",
       "x": 950,
       "y": 700,
@@ -3975,7 +4159,7 @@
       ]
      },
      {
-      "id": "945aeed4-0eb8-53c1-a7e9-56f4ffcf10ff",
+      "id": "a5d0394f-de50-51ba-8185-015f933ce81c",
       "type": "core.component.output",
       "x": 1400,
       "y": 0,
@@ -3987,7 +4171,7 @@
       ]
      },
      {
-      "id": "a5d0394f-de50-51ba-8185-015f933ce81c",
+      "id": "376cf3ea-0957-5ca4-ba56-c15774a1cb39",
       "type": "core.component.output",
       "x": 1400,
       "y": 100,
@@ -3999,7 +4183,7 @@
       ]
      },
      {
-      "id": "376cf3ea-0957-5ca4-ba56-c15774a1cb39",
+      "id": "8524f8f6-6af7-50fb-9052-cbde1353b7e0",
       "type": "core.component.output",
       "x": 1400,
       "y": 200,
@@ -4011,7 +4195,7 @@
       ]
      },
      {
-      "id": "8524f8f6-6af7-50fb-9052-cbde1353b7e0",
+      "id": "f32efdc5-ec27-56b9-a631-a76eccf47f85",
       "type": "core.component.output",
       "x": 1400,
       "y": 300,
@@ -4027,131 +4211,125 @@
      {
       "from": "9c69f966-20e4-58b4-98dd-fdbeea0bdc95",
       "output": 0,
-      "to": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
+      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
       "input": 0
      },
      {
       "from": "daa87535-10c8-59f1-8214-0264f9ee46f6",
       "output": 0,
-      "to": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
+      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
       "input": 11
      },
      {
       "from": "c173011f-341b-5787-8d09-e159ccff30ed",
       "output": 0,
-      "to": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
+      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
       "input": 2
      },
      {
       "from": "bb48a4a8-4c20-5468-ab90-536db6be0d0e",
       "output": 0,
-      "to": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
+      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
       "input": 3
      },
      {
       "from": "118dbf6d-d84b-52a5-b33f-b91bf40a6b50",
       "output": 0,
-      "to": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
+      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
       "input": 8
      },
      {
       "from": "b8270c43-4ed4-5041-a2a4-1180b4f0c694",
       "output": 0,
-      "to": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
+      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
       "input": 5
      },
      {
       "from": "70c040d7-9427-5091-9298-794a1cbb7610",
       "output": 0,
-      "to": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
+      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
       "input": 4
      },
      {
       "from": "47a8afce-c805-585b-84e8-f3a60075eca1",
       "output": 0,
-      "to": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
+      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
       "input": 15
      },
      {
       "from": "af4c06ab-bbbd-5ff3-98f4-86382cb7f27a",
       "output": 0,
-      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
+      "to": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
       "input": 0
      },
      {
       "from": "34d864d8-b1e3-5291-99ca-b776b582116f",
       "output": 0,
-      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
+      "to": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
       "input": 2
      },
      {
       "from": "bb48a4a8-4c20-5468-ab90-536db6be0d0e",
       "output": 0,
-      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
+      "to": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
       "input": 3
      },
      {
       "from": "118dbf6d-d84b-52a5-b33f-b91bf40a6b50",
       "output": 0,
-      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
+      "to": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
       "input": 8
      },
      {
       "from": "5df258e9-2837-58fc-8346-3178805f559d",
       "output": 0,
-      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
+      "to": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
       "input": 11
      },
      {
       "from": "4e05a66c-4d75-530f-874f-2d9833bb5581",
       "output": 0,
-      "to": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
+      "to": "945aeed4-0eb8-53c1-a7e9-56f4ffcf10ff",
       "input": 1
      },
      {
       "from": "f05fe2bb-0772-560e-8a1d-adce53124f70",
       "output": 0,
-      "to": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
+      "to": "945aeed4-0eb8-53c1-a7e9-56f4ffcf10ff",
       "input": 2
      },
      {
       "from": "0a106828-56d8-50f5-9852-f2698dec1c94",
       "output": 0,
-      "to": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
+      "to": "945aeed4-0eb8-53c1-a7e9-56f4ffcf10ff",
       "input": 3
      },
      {
       "from": "42bb6a74-bfee-5978-9963-bd6137989418",
       "output": 0,
-      "to": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
+      "to": "945aeed4-0eb8-53c1-a7e9-56f4ffcf10ff",
       "input": 4
      },
      {
       "from": "2b267b22-e7f0-5d51-a498-ea53988428d9",
       "output": 0,
-      "to": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
+      "to": "945aeed4-0eb8-53c1-a7e9-56f4ffcf10ff",
       "input": 5
      },
      {
       "from": "39d902f4-8e81-5b9a-a964-c6b83ee27dfe",
       "output": 0,
-      "to": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
+      "to": "945aeed4-0eb8-53c1-a7e9-56f4ffcf10ff",
       "input": 6
      },
      {
-      "from": "5df258e9-2837-58fc-8346-3178805f559d",
+      "from": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
       "output": 0,
-      "to": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
+      "to": "945aeed4-0eb8-53c1-a7e9-56f4ffcf10ff",
       "input": 11
      },
      {
-      "from": "939814e9-29d2-5083-b512-b6a9587d7f16",
-      "output": 0,
-      "to": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
-      "input": 0
-     },
-     {
-      "from": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
+      "from": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
       "output": 0,
       "to": "945aeed4-0eb8-53c1-a7e9-56f4ffcf10ff",
       "input": 0
@@ -4169,9 +4347,15 @@
       "input": 0
      },
      {
-      "from": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
-      "output": 1,
+      "from": "945aeed4-0eb8-53c1-a7e9-56f4ffcf10ff",
+      "output": 0,
       "to": "8524f8f6-6af7-50fb-9052-cbde1353b7e0",
+      "input": 0
+     },
+     {
+      "from": "945aeed4-0eb8-53c1-a7e9-56f4ffcf10ff",
+      "output": 1,
+      "to": "f32efdc5-ec27-56b9-a631-a76eccf47f85",
       "input": 0
      }
     ]
@@ -4197,7 +4381,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 0,
-      "label": "Start",
+      "label": "Line",
       "inputs": [
        {
         "name": "Default"
@@ -4209,7 +4393,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 100,
-      "label": "End",
+      "label": "Rotation",
       "inputs": [
        {
         "name": "Default"
@@ -4221,7 +4405,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 200,
-      "label": "Rotation",
+      "label": "Plate Outline",
       "inputs": [
        {
         "name": "Default"
@@ -4233,7 +4417,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 300,
-      "label": "Plate Outline",
+      "label": "Bolt Point",
       "inputs": [
        {
         "name": "Default"
@@ -4245,7 +4429,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 400,
-      "label": "Bolt Point",
+      "label": "Bolt Normal",
       "inputs": [
        {
         "name": "Default"
@@ -4257,7 +4441,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 500,
-      "label": "Bolt Normal",
+      "label": "Bolt X",
       "inputs": [
        {
         "name": "Default"
@@ -4269,7 +4453,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 600,
-      "label": "Bolt X",
+      "label": "Profile",
       "inputs": [
        {
         "name": "Default"
@@ -4281,7 +4465,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 700,
-      "label": "Profile",
+      "label": "Plate Profile",
       "inputs": [
        {
         "name": "Default"
@@ -4293,7 +4477,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 800,
-      "label": "Plate Profile",
+      "label": "Spacing X",
       "inputs": [
        {
         "name": "Default"
@@ -4305,18 +4489,6 @@
       "type": "core.component.input",
       "x": 0,
       "y": 900,
-      "label": "Spacing X",
-      "inputs": [
-       {
-        "name": "Default"
-       }
-      ]
-     },
-     {
-      "id": "57559995-9943-5730-8e10-62c82fc3f7b4",
-      "type": "core.component.input",
-      "x": 0,
-      "y": 1000,
       "label": "Spacing Y",
       "state": {
        "optional": "1"
@@ -4328,11 +4500,23 @@
       ]
      },
      {
+      "id": "57559995-9943-5730-8e10-62c82fc3f7b4",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1000,
+      "label": "Bolt Size",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
       "id": "ae6e4bb6-aea3-58b3-bc0b-9dbf2d8b92a8",
       "type": "core.component.input",
       "x": 0,
       "y": 1100,
-      "label": "Bolt Size",
+      "label": "Material",
       "inputs": [
        {
         "name": "Default"
@@ -4344,7 +4528,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 1200,
-      "label": "Material",
+      "label": "Finish",
       "inputs": [
        {
         "name": "Default"
@@ -4356,7 +4540,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 1300,
-      "label": "Finish",
+      "label": "Name",
       "inputs": [
        {
         "name": "Default"
@@ -4368,7 +4552,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 1400,
-      "label": "Name",
+      "label": "Class",
       "inputs": [
        {
         "name": "Default"
@@ -4380,7 +4564,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 1500,
-      "label": "Class",
+      "label": "Run",
       "inputs": [
        {
         "name": "Default"
@@ -4392,7 +4576,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 1600,
-      "label": "Run",
+      "label": "Run Connections",
       "inputs": [
        {
         "name": "Default"
@@ -4404,7 +4588,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 1700,
-      "label": "Run Connections",
+      "label": "Run Bolts",
       "inputs": [
        {
         "name": "Default"
@@ -4443,20 +4627,13 @@
      },
      {
       "id": "97d373ad-4286-5e58-818b-5df9253e2b82",
-      "type": "freecad.bim.beam",
+      "type": "freecad.part.attributes",
       "x": 500,
-      "y": 0,
-      "label": "Träger",
-      "state": {
-       "share": "0",
-       "deleteOnRemove": "1"
-      },
+      "y": 250,
+      "label": "Attribute Verbände",
       "inputs": [
        {
-        "name": "Start"
-       },
-       {
-        "name": "End"
+        "name": "Name"
        },
        {
         "name": "Profile"
@@ -4465,38 +4642,28 @@
         "name": "Material"
        },
        {
-        "name": "Class"
-       },
-       {
-        "name": "Name"
-       },
-       {
-        "name": "Part Prefix",
-        "data": {
-         "{0}": [
-          {
-           "t": "str",
-           "v": "V"
-          }
-         ]
-        }
-       },
-       {
-        "name": "Assembly Prefix",
-        "data": {
-         "{0}": [
-          {
-           "t": "str",
-           "v": "A"
-          }
-         ]
-        }
-       },
-       {
         "name": "Finish"
        },
        {
-        "name": "Position Plane",
+        "name": "Class"
+       },
+       {
+        "name": "Phase"
+       },
+       {
+        "name": "User Attributes"
+       }
+      ]
+     },
+     {
+      "id": "a1231fab-a92d-589a-8ace-4e4f65f0930f",
+      "type": "freecad.part.positionsettings",
+      "x": 500,
+      "y": 450,
+      "label": "Lage Verbände",
+      "inputs": [
+       {
+        "name": "Plane",
         "data": {
          "{0}": [
           {
@@ -4516,7 +4683,7 @@
         "name": "Rotation Offset"
        },
        {
-        "name": "Position Depth",
+        "name": "Depth",
         "data": {
          "{0}": [
           {
@@ -4528,6 +4695,31 @@
        },
        {
         "name": "Depth Offset"
+       }
+      ]
+     },
+     {
+      "id": "6a8e9d59-1c7d-509d-8510-4469635fe8ea",
+      "type": "freecad.bim.beamfromline",
+      "x": 750,
+      "y": 0,
+      "label": "Verbände",
+      "state": {
+       "share": "0",
+       "deleteOnRemove": "1"
+      },
+      "inputs": [
+       {
+        "name": "Line"
+       },
+       {
+        "name": "Profile"
+       },
+       {
+        "name": "Attributes"
+       },
+       {
+        "name": "Position"
        },
        {
         "name": "Run"
@@ -4535,7 +4727,7 @@
       ]
      },
      {
-      "id": "a1231fab-a92d-589a-8ace-4e4f65f0930f",
+      "id": "9f655b08-ee23-550f-acb4-4b3d4427412b",
       "type": "freecad.bim.plate",
       "x": 500,
       "y": 700,
@@ -4615,7 +4807,7 @@
       ]
      },
      {
-      "id": "6a8e9d59-1c7d-509d-8510-4469635fe8ea",
+      "id": "44ae2384-b0ee-551f-b35e-402e322617ed",
       "type": "freecad.aet.bolts",
       "x": 950,
       "y": 700,
@@ -4687,7 +4879,7 @@
       ]
      },
      {
-      "id": "9f655b08-ee23-550f-acb4-4b3d4427412b",
+      "id": "1bd4605b-ca6c-51f2-9f28-d7a144e723cc",
       "type": "core.component.output",
       "x": 1400,
       "y": 0,
@@ -4699,7 +4891,7 @@
       ]
      },
      {
-      "id": "44ae2384-b0ee-551f-b35e-402e322617ed",
+      "id": "e480b77a-62fa-5923-acb5-15621ccbde96",
       "type": "core.component.output",
       "x": 1400,
       "y": 100,
@@ -4711,7 +4903,7 @@
       ]
      },
      {
-      "id": "1bd4605b-ca6c-51f2-9f28-d7a144e723cc",
+      "id": "23427a48-003c-5eaa-a71a-9f8e5fe1405b",
       "type": "core.component.output",
       "x": 1400,
       "y": 200,
@@ -4723,7 +4915,7 @@
       ]
      },
      {
-      "id": "e480b77a-62fa-5923-acb5-15621ccbde96",
+      "id": "7d8e2a2e-3581-5064-aaf0-d0beb8412cca",
       "type": "core.component.output",
       "x": 1400,
       "y": 300,
@@ -4737,37 +4929,19 @@
     ],
     "wires": [
      {
-      "from": "d6e01563-08f0-52a6-ad77-f1bd7fb37387",
+      "from": "cd3f090a-473c-54d8-a5ca-29b2cb5f739d",
       "output": 0,
       "to": "97d373ad-4286-5e58-818b-5df9253e2b82",
       "input": 0
      },
      {
-      "from": "001b7da9-8999-533f-bff8-d8425e60e8d9",
+      "from": "e2bdcb99-48e9-597d-bf02-be7e941175e4",
       "output": 0,
       "to": "97d373ad-4286-5e58-818b-5df9253e2b82",
       "input": 1
      },
      {
-      "from": "b2206ff0-b945-55b0-aebe-47e77e8e3e8f",
-      "output": 0,
-      "to": "97d373ad-4286-5e58-818b-5df9253e2b82",
-      "input": 10
-     },
-     {
-      "from": "cb43368e-ac8e-517e-8454-3a5014e4adfa",
-      "output": 0,
-      "to": "97d373ad-4286-5e58-818b-5df9253e2b82",
-      "input": 14
-     },
-     {
-      "from": "1ebf807c-4c87-5fb7-a53d-8b6cdca607d3",
-      "output": 0,
-      "to": "97d373ad-4286-5e58-818b-5df9253e2b82",
-      "input": 11
-     },
-     {
-      "from": "4f45b08e-842a-5229-b253-73aec11721fe",
+      "from": "ae6e4bb6-aea3-58b3-bc0b-9dbf2d8b92a8",
       "output": 0,
       "to": "97d373ad-4286-5e58-818b-5df9253e2b82",
       "input": 2
@@ -4777,105 +4951,33 @@
       "output": 0,
       "to": "97d373ad-4286-5e58-818b-5df9253e2b82",
       "input": 3
-     },
-     {
-      "from": "cd3f090a-473c-54d8-a5ca-29b2cb5f739d",
-      "output": 0,
-      "to": "97d373ad-4286-5e58-818b-5df9253e2b82",
-      "input": 8
      },
      {
       "from": "70bf20d7-be52-58a5-868e-b59f3fc42ea1",
       "output": 0,
       "to": "97d373ad-4286-5e58-818b-5df9253e2b82",
-      "input": 5
-     },
-     {
-      "from": "fb3cfbc2-4765-583a-afe1-95af5ad938f6",
-      "output": 0,
-      "to": "97d373ad-4286-5e58-818b-5df9253e2b82",
       "input": 4
      },
      {
-      "from": "3c56d79d-6e4f-5108-9ed5-885a1813b014",
-      "output": 0,
-      "to": "97d373ad-4286-5e58-818b-5df9253e2b82",
-      "input": 15
-     },
-     {
-      "from": "2e9b26c3-ab1b-5953-ba1d-a89aada49e46",
-      "output": 0,
-      "to": "a1231fab-a92d-589a-8ace-4e4f65f0930f",
-      "input": 0
-     },
-     {
-      "from": "dd8749dd-0a2d-570f-b958-937ed77496a4",
+      "from": "001b7da9-8999-533f-bff8-d8425e60e8d9",
       "output": 0,
       "to": "a1231fab-a92d-589a-8ace-4e4f65f0930f",
       "input": 2
      },
      {
-      "from": "f035bae8-c251-5638-89a8-f5c044599f59",
+      "from": "b2206ff0-b945-55b0-aebe-47e77e8e3e8f",
       "output": 0,
       "to": "a1231fab-a92d-589a-8ace-4e4f65f0930f",
-      "input": 3
-     },
-     {
-      "from": "cd3f090a-473c-54d8-a5ca-29b2cb5f739d",
-      "output": 0,
-      "to": "a1231fab-a92d-589a-8ace-4e4f65f0930f",
-      "input": 8
-     },
-     {
-      "from": "790f4f7d-0236-5c0f-b281-058337c9e3f1",
-      "output": 0,
-      "to": "a1231fab-a92d-589a-8ace-4e4f65f0930f",
-      "input": 11
-     },
-     {
-      "from": "1280279d-6311-51ce-a1f3-453b0607875a",
-      "output": 0,
-      "to": "6a8e9d59-1c7d-509d-8510-4469635fe8ea",
       "input": 1
      },
      {
-      "from": "93d1a997-df24-507a-b107-261541b8a82d",
+      "from": "cb43368e-ac8e-517e-8454-3a5014e4adfa",
       "output": 0,
-      "to": "6a8e9d59-1c7d-509d-8510-4469635fe8ea",
-      "input": 2
-     },
-     {
-      "from": "e2bdcb99-48e9-597d-bf02-be7e941175e4",
-      "output": 0,
-      "to": "6a8e9d59-1c7d-509d-8510-4469635fe8ea",
-      "input": 3
-     },
-     {
-      "from": "adb515a8-733c-5f47-818b-8d9f6bf7a9ef",
-      "output": 0,
-      "to": "6a8e9d59-1c7d-509d-8510-4469635fe8ea",
-      "input": 4
-     },
-     {
-      "from": "57559995-9943-5730-8e10-62c82fc3f7b4",
-      "output": 0,
-      "to": "6a8e9d59-1c7d-509d-8510-4469635fe8ea",
+      "to": "a1231fab-a92d-589a-8ace-4e4f65f0930f",
       "input": 5
      },
      {
-      "from": "ae6e4bb6-aea3-58b3-bc0b-9dbf2d8b92a8",
-      "output": 0,
-      "to": "6a8e9d59-1c7d-509d-8510-4469635fe8ea",
-      "input": 6
-     },
-     {
-      "from": "790f4f7d-0236-5c0f-b281-058337c9e3f1",
-      "output": 0,
-      "to": "6a8e9d59-1c7d-509d-8510-4469635fe8ea",
-      "input": 11
-     },
-     {
-      "from": "a1231fab-a92d-589a-8ace-4e4f65f0930f",
+      "from": "d6e01563-08f0-52a6-ad77-f1bd7fb37387",
       "output": 0,
       "to": "6a8e9d59-1c7d-509d-8510-4469635fe8ea",
       "input": 0
@@ -4883,11 +4985,95 @@
      {
       "from": "97d373ad-4286-5e58-818b-5df9253e2b82",
       "output": 0,
+      "to": "6a8e9d59-1c7d-509d-8510-4469635fe8ea",
+      "input": 2
+     },
+     {
+      "from": "a1231fab-a92d-589a-8ace-4e4f65f0930f",
+      "output": 0,
+      "to": "6a8e9d59-1c7d-509d-8510-4469635fe8ea",
+      "input": 3
+     },
+     {
+      "from": "fb3cfbc2-4765-583a-afe1-95af5ad938f6",
+      "output": 0,
+      "to": "6a8e9d59-1c7d-509d-8510-4469635fe8ea",
+      "input": 4
+     },
+     {
+      "from": "1ebf807c-4c87-5fb7-a53d-8b6cdca607d3",
+      "output": 0,
       "to": "9f655b08-ee23-550f-acb4-4b3d4427412b",
       "input": 0
      },
      {
-      "from": "a1231fab-a92d-589a-8ace-4e4f65f0930f",
+      "from": "4f45b08e-842a-5229-b253-73aec11721fe",
+      "output": 0,
+      "to": "9f655b08-ee23-550f-acb4-4b3d4427412b",
+      "input": 2
+     },
+     {
+      "from": "ae6e4bb6-aea3-58b3-bc0b-9dbf2d8b92a8",
+      "output": 0,
+      "to": "9f655b08-ee23-550f-acb4-4b3d4427412b",
+      "input": 3
+     },
+     {
+      "from": "f035bae8-c251-5638-89a8-f5c044599f59",
+      "output": 0,
+      "to": "9f655b08-ee23-550f-acb4-4b3d4427412b",
+      "input": 8
+     },
+     {
+      "from": "3c56d79d-6e4f-5108-9ed5-885a1813b014",
+      "output": 0,
+      "to": "9f655b08-ee23-550f-acb4-4b3d4427412b",
+      "input": 11
+     },
+     {
+      "from": "2e9b26c3-ab1b-5953-ba1d-a89aada49e46",
+      "output": 0,
+      "to": "44ae2384-b0ee-551f-b35e-402e322617ed",
+      "input": 1
+     },
+     {
+      "from": "1280279d-6311-51ce-a1f3-453b0607875a",
+      "output": 0,
+      "to": "44ae2384-b0ee-551f-b35e-402e322617ed",
+      "input": 2
+     },
+     {
+      "from": "93d1a997-df24-507a-b107-261541b8a82d",
+      "output": 0,
+      "to": "44ae2384-b0ee-551f-b35e-402e322617ed",
+      "input": 3
+     },
+     {
+      "from": "dd8749dd-0a2d-570f-b958-937ed77496a4",
+      "output": 0,
+      "to": "44ae2384-b0ee-551f-b35e-402e322617ed",
+      "input": 4
+     },
+     {
+      "from": "adb515a8-733c-5f47-818b-8d9f6bf7a9ef",
+      "output": 0,
+      "to": "44ae2384-b0ee-551f-b35e-402e322617ed",
+      "input": 5
+     },
+     {
+      "from": "57559995-9943-5730-8e10-62c82fc3f7b4",
+      "output": 0,
+      "to": "44ae2384-b0ee-551f-b35e-402e322617ed",
+      "input": 6
+     },
+     {
+      "from": "790f4f7d-0236-5c0f-b281-058337c9e3f1",
+      "output": 0,
+      "to": "44ae2384-b0ee-551f-b35e-402e322617ed",
+      "input": 11
+     },
+     {
+      "from": "9f655b08-ee23-550f-acb4-4b3d4427412b",
       "output": 0,
       "to": "44ae2384-b0ee-551f-b35e-402e322617ed",
       "input": 0
@@ -4899,9 +5085,21 @@
       "input": 0
      },
      {
-      "from": "6a8e9d59-1c7d-509d-8510-4469635fe8ea",
-      "output": 1,
+      "from": "9f655b08-ee23-550f-acb4-4b3d4427412b",
+      "output": 0,
       "to": "e480b77a-62fa-5923-acb5-15621ccbde96",
+      "input": 0
+     },
+     {
+      "from": "44ae2384-b0ee-551f-b35e-402e322617ed",
+      "output": 0,
+      "to": "23427a48-003c-5eaa-a71a-9f8e5fe1405b",
+      "input": 0
+     },
+     {
+      "from": "44ae2384-b0ee-551f-b35e-402e322617ed",
+      "output": 1,
+      "to": "7d8e2a2e-3581-5064-aaf0-d0beb8412cca",
       "input": 0
      }
     ]
@@ -5338,7 +5536,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 0,
-      "label": "Handrail Start",
+      "label": "Handrail",
       "inputs": [
        {
         "name": "Default"
@@ -5350,7 +5548,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 100,
-      "label": "Handrail End",
+      "label": "Knee Rail",
       "inputs": [
        {
         "name": "Default"
@@ -5362,7 +5560,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 200,
-      "label": "Knee Rail Start",
+      "label": "Post Base",
       "inputs": [
        {
         "name": "Default"
@@ -5374,7 +5572,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 300,
-      "label": "Knee Rail End",
+      "label": "Post Height",
       "inputs": [
        {
         "name": "Default"
@@ -5386,7 +5584,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 400,
-      "label": "Post Base",
+      "label": "Toe Board Outline",
       "inputs": [
        {
         "name": "Default"
@@ -5398,7 +5596,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 500,
-      "label": "Post Height",
+      "label": "Post Plate Outline",
       "inputs": [
        {
         "name": "Default"
@@ -5410,7 +5608,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 600,
-      "label": "Toe Board Outline",
+      "label": "Bolt Point",
       "inputs": [
        {
         "name": "Default"
@@ -5422,7 +5620,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 700,
-      "label": "Handrail Profile",
+      "label": "Bolt Normal",
       "inputs": [
        {
         "name": "Default"
@@ -5434,7 +5632,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 800,
-      "label": "Knee Rail Profile",
+      "label": "Bolt X",
       "inputs": [
        {
         "name": "Default"
@@ -5446,7 +5644,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 900,
-      "label": "Post Profile",
+      "label": "Handrail Profile",
       "inputs": [
        {
         "name": "Default"
@@ -5458,7 +5656,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 1000,
-      "label": "Toe Board Profile",
+      "label": "Knee Rail Profile",
       "inputs": [
        {
         "name": "Default"
@@ -5470,7 +5668,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 1100,
-      "label": "Material",
+      "label": "Post Profile",
       "inputs": [
        {
         "name": "Default"
@@ -5482,7 +5680,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 1200,
-      "label": "Finish",
+      "label": "Toe Board Profile",
       "inputs": [
        {
         "name": "Default"
@@ -5494,7 +5692,7 @@
       "type": "core.component.input",
       "x": 0,
       "y": 1300,
-      "label": "Run",
+      "label": "Plate Profile",
       "inputs": [
        {
         "name": "Default"
@@ -5503,19 +5701,115 @@
      },
      {
       "id": "fcfbd1cd-bfa7-5515-bcbf-3c23a54f7e56",
-      "type": "freecad.bim.beam",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1400,
+      "label": "Spacing X",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "fa7081ef-94b7-5054-b1cb-971ba12c9ddc",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1500,
+      "label": "Bolt Size",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "9fc2935d-5828-5dc0-b2a3-f7eb5f86a7a2",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1600,
+      "label": "Bend Radius",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1700,
+      "label": "Material",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "21ff77c1-b0dc-5e6c-80b1-b2e619552e76",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1800,
+      "label": "Finish",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "8f6fabe5-23ce-5524-b975-9a8003c45973",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1900,
+      "label": "Run",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "9cdc5886-1d1e-58ad-be13-bfcf0a1659b5",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 2000,
+      "label": "Run Connections",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "8eacb976-329a-594c-826f-f76230252027",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 2100,
+      "label": "Run Bolts",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "b40e6d99-d33e-59de-9d27-0a9e67f74359",
+      "type": "freecad.bim.polybeam",
       "x": 500,
       "y": 0,
-      "label": "Handlauf",
+      "label": "Handlauf (Rohrbögen)",
       "state": {
        "deleteOnRemove": "1"
       },
       "inputs": [
        {
-        "name": "Start"
+        "name": "Points"
        },
        {
-        "name": "End"
+        "name": "Chamfer Radius"
        },
        {
         "name": "Profile"
@@ -5557,13 +5851,29 @@
         }
        },
        {
-        "name": "Assembly Prefix"
+        "name": "Assembly Prefix",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "G"
+          }
+         ]
+        }
        },
        {
         "name": "Finish"
        },
        {
-        "name": "Position Plane"
+        "name": "Position Plane",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "MIDDLE"
+          }
+         ]
+        }
        },
        {
         "name": "Plane Offset"
@@ -5575,7 +5885,15 @@
         "name": "Rotation Offset"
        },
        {
-        "name": "Position Depth"
+        "name": "Position Depth",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "MIDDLE"
+          }
+         ]
+        }
        },
        {
         "name": "Depth Offset"
@@ -5586,20 +5904,46 @@
       ]
      },
      {
-      "id": "fa7081ef-94b7-5054-b1cb-971ba12c9ddc",
-      "type": "freecad.bim.beam",
-      "x": 500,
-      "y": 600,
-      "label": "Knieleiste",
+      "id": "1fa5787b-d16d-50dc-abb2-4b5c377bc437",
+      "type": "core.input.textbox",
+      "x": 200,
+      "y": 2500,
+      "label": "Name KNIELEISTE",
       "state": {
-       "deleteOnRemove": "1"
+       "text": "KNIELEISTE",
+       "multiline": "0"
       },
       "inputs": [
        {
-        "name": "Start"
-       },
+        "name": "Input"
+       }
+      ]
+     },
+     {
+      "id": "84fda8d0-981a-58a6-a2b8-4d3ecff11414",
+      "type": "core.input.textbox",
+      "x": 200,
+      "y": 2550,
+      "label": "Klasse KNIELEISTE",
+      "state": {
+       "text": "12",
+       "multiline": "0"
+      },
+      "inputs": [
        {
-        "name": "End"
+        "name": "Input"
+       }
+      ]
+     },
+     {
+      "id": "e3a461cc-778b-5867-b3e6-3f3b4ab0292b",
+      "type": "freecad.part.attributes",
+      "x": 500,
+      "y": 950,
+      "label": "Attribute Knieleiste",
+      "inputs": [
+       {
+        "name": "Name"
        },
        {
         "name": "Profile"
@@ -5608,46 +5952,36 @@
         "name": "Material"
        },
        {
-        "name": "Class",
-        "data": {
-         "{0}": [
-          {
-           "t": "str",
-           "v": "12"
-          }
-         ]
-        }
-       },
-       {
-        "name": "Name",
-        "data": {
-         "{0}": [
-          {
-           "t": "str",
-           "v": "KNIELEISTE"
-          }
-         ]
-        }
-       },
-       {
-        "name": "Part Prefix",
-        "data": {
-         "{0}": [
-          {
-           "t": "str",
-           "v": "R"
-          }
-         ]
-        }
-       },
-       {
-        "name": "Assembly Prefix"
-       },
-       {
         "name": "Finish"
        },
        {
-        "name": "Position Plane"
+        "name": "Class"
+       },
+       {
+        "name": "Phase"
+       },
+       {
+        "name": "User Attributes"
+       }
+      ]
+     },
+     {
+      "id": "2e3f495b-e2fe-5c35-9a59-3f3bdc5a5071",
+      "type": "freecad.part.positionsettings",
+      "x": 500,
+      "y": 1150,
+      "label": "Lage Knieleiste",
+      "inputs": [
+       {
+        "name": "Plane",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "MIDDLE"
+          }
+         ]
+        }
        },
        {
         "name": "Plane Offset"
@@ -5659,10 +5993,42 @@
         "name": "Rotation Offset"
        },
        {
-        "name": "Position Depth"
+        "name": "Depth",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "MIDDLE"
+          }
+         ]
+        }
        },
        {
         "name": "Depth Offset"
+       }
+      ]
+     },
+     {
+      "id": "ce5874b3-e86a-5b7e-a264-e65813b54bf5",
+      "type": "freecad.bim.beamfromline",
+      "x": 750,
+      "y": 700,
+      "label": "Knieleiste",
+      "state": {
+       "deleteOnRemove": "1"
+      },
+      "inputs": [
+       {
+        "name": "Line"
+       },
+       {
+        "name": "Profile"
+       },
+       {
+        "name": "Attributes"
+       },
+       {
+        "name": "Position"
        },
        {
         "name": "Run"
@@ -5670,10 +6036,10 @@
       ]
      },
      {
-      "id": "9fc2935d-5828-5dc0-b2a3-f7eb5f86a7a2",
+      "id": "ca3aba5c-5f98-50da-9457-db7aee73da4a",
       "type": "freecad.bim.column",
       "x": 500,
-      "y": 1200,
+      "y": 1400,
       "label": "Pfosten",
       "state": {
        "deleteOnRemove": "1"
@@ -5754,10 +6120,10 @@
       ]
      },
      {
-      "id": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
+      "id": "6ef51edf-cea0-56be-936a-6da55638710b",
       "type": "freecad.bim.plate",
       "x": 500,
-      "y": 1800,
+      "y": 2000,
       "label": "Fußleisten",
       "state": {
        "deleteOnRemove": "1"
@@ -5834,7 +6200,159 @@
       ]
      },
      {
-      "id": "21ff77c1-b0dc-5e6c-80b1-b2e619552e76",
+      "id": "6976663c-0f09-5798-b162-3d06cf56adb2",
+      "type": "freecad.bim.plate",
+      "x": 500,
+      "y": 2500,
+      "label": "Pfosten-Fußplatten",
+      "state": {
+       "deleteOnRemove": "1"
+      },
+      "inputs": [
+       {
+        "name": "Outline"
+       },
+       {
+        "name": "Chamfer"
+       },
+       {
+        "name": "Profile"
+       },
+       {
+        "name": "Material"
+       },
+       {
+        "name": "Class",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "12"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Name",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "PFOSTENPLATTE"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Part Prefix",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "P"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Assembly Prefix"
+       },
+       {
+        "name": "Finish"
+       },
+       {
+        "name": "Position Depth",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "FRONT"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Depth Offset"
+       },
+       {
+        "name": "Run"
+       }
+      ]
+     },
+     {
+      "id": "b281c3f5-d4a8-51ff-b066-1d16b9bb982c",
+      "type": "freecad.aet.bolts",
+      "x": 950,
+      "y": 2500,
+      "label": "Schrauben Pfosten",
+      "state": {
+       "deleteOnRemove": "1"
+      },
+      "inputs": [
+       {
+        "name": "Part"
+       },
+       {
+        "name": "Point"
+       },
+       {
+        "name": "Normal"
+       },
+       {
+        "name": "X Direction"
+       },
+       {
+        "name": "Spacing X"
+       },
+       {
+        "name": "Spacing Y"
+       },
+       {
+        "name": "Size"
+       },
+       {
+        "name": "Standard",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "ISO4014"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Hole Clearance",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "2"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Holes",
+        "data": {
+         "{0}": [
+          {
+           "t": "bool",
+           "v": "1"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Checking Distance"
+       },
+       {
+        "name": "Run"
+       }
+      ]
+     },
+     {
+      "id": "668affe8-dbbe-5235-b291-ee4818ee490b",
       "type": "std.tree.combine",
       "x": 950,
       "y": 600,
@@ -5856,11 +6374,35 @@
       ]
      },
      {
-      "id": "8f6fabe5-23ce-5524-b975-9a8003c45973",
+      "id": "44bd68e7-8aea-59ee-beb7-96fd0d206465",
       "type": "core.component.output",
       "x": 1300,
       "y": 0,
       "label": "Parts",
+      "inputs": [
+       {
+        "name": "Data"
+       }
+      ]
+     },
+     {
+      "id": "361294de-048b-5b40-b7da-428bbab7aa6e",
+      "type": "core.component.output",
+      "x": 1300,
+      "y": 100,
+      "label": "Plates",
+      "inputs": [
+       {
+        "name": "Data"
+       }
+      ]
+     },
+     {
+      "id": "2c686a15-aa28-51dd-88e7-c6a9e3342fb1",
+      "type": "core.component.output",
+      "x": 1300,
+      "y": 200,
+      "label": "Bolts",
       "inputs": [
        {
         "name": "Data"
@@ -5872,169 +6414,271 @@
      {
       "from": "f321e26e-9ebf-5ae6-a9f2-78ea16d62bb6",
       "output": 0,
-      "to": "fcfbd1cd-bfa7-5515-bcbf-3c23a54f7e56",
+      "to": "b40e6d99-d33e-59de-9d27-0a9e67f74359",
       "input": 0
      },
      {
-      "from": "e8e2c048-4929-5698-9721-ac0011bbd1a4",
+      "from": "9fc2935d-5828-5dc0-b2a3-f7eb5f86a7a2",
       "output": 0,
-      "to": "fcfbd1cd-bfa7-5515-bcbf-3c23a54f7e56",
-      "input": 1
-     },
-     {
-      "from": "fa102637-1388-553d-bc5e-67f11033ca81",
-      "output": 0,
-      "to": "fcfbd1cd-bfa7-5515-bcbf-3c23a54f7e56",
-      "input": 2
-     },
-     {
-      "from": "5fb28d6d-8886-5cf6-b48a-03bef6738074",
-      "output": 0,
-      "to": "fcfbd1cd-bfa7-5515-bcbf-3c23a54f7e56",
-      "input": 3
-     },
-     {
-      "from": "9e7bde9e-0e93-5047-bbac-078c76d03564",
-      "output": 0,
-      "to": "fcfbd1cd-bfa7-5515-bcbf-3c23a54f7e56",
-      "input": 8
-     },
-     {
-      "from": "0a7c8496-1c2f-5221-b6b7-ab25aa929c63",
-      "output": 0,
-      "to": "fcfbd1cd-bfa7-5515-bcbf-3c23a54f7e56",
-      "input": 15
-     },
-     {
-      "from": "49f0c605-10db-53f4-84ff-7d8b97b456ce",
-      "output": 0,
-      "to": "fa7081ef-94b7-5054-b1cb-971ba12c9ddc",
-      "input": 0
-     },
-     {
-      "from": "5cfd3c71-e0d4-5b02-be38-e24484d29cf4",
-      "output": 0,
-      "to": "fa7081ef-94b7-5054-b1cb-971ba12c9ddc",
-      "input": 1
-     },
-     {
-      "from": "e22bbd73-9477-5aab-82ca-cf10d827ee44",
-      "output": 0,
-      "to": "fa7081ef-94b7-5054-b1cb-971ba12c9ddc",
-      "input": 2
-     },
-     {
-      "from": "5fb28d6d-8886-5cf6-b48a-03bef6738074",
-      "output": 0,
-      "to": "fa7081ef-94b7-5054-b1cb-971ba12c9ddc",
-      "input": 3
-     },
-     {
-      "from": "9e7bde9e-0e93-5047-bbac-078c76d03564",
-      "output": 0,
-      "to": "fa7081ef-94b7-5054-b1cb-971ba12c9ddc",
-      "input": 8
-     },
-     {
-      "from": "0a7c8496-1c2f-5221-b6b7-ab25aa929c63",
-      "output": 0,
-      "to": "fa7081ef-94b7-5054-b1cb-971ba12c9ddc",
-      "input": 15
-     },
-     {
-      "from": "dd0f2cc3-16c7-5d1f-8de1-a17bcee12f99",
-      "output": 0,
-      "to": "9fc2935d-5828-5dc0-b2a3-f7eb5f86a7a2",
-      "input": 0
-     },
-     {
-      "from": "90020a30-0a8b-5bd5-88b4-57040024cf68",
-      "output": 0,
-      "to": "9fc2935d-5828-5dc0-b2a3-f7eb5f86a7a2",
+      "to": "b40e6d99-d33e-59de-9d27-0a9e67f74359",
       "input": 1
      },
      {
       "from": "57ad9fae-a91c-509f-9e8d-dd53035e0c7a",
       "output": 0,
-      "to": "9fc2935d-5828-5dc0-b2a3-f7eb5f86a7a2",
-      "input": 2
-     },
-     {
-      "from": "5fb28d6d-8886-5cf6-b48a-03bef6738074",
-      "output": 0,
-      "to": "9fc2935d-5828-5dc0-b2a3-f7eb5f86a7a2",
-      "input": 3
-     },
-     {
-      "from": "9e7bde9e-0e93-5047-bbac-078c76d03564",
-      "output": 0,
-      "to": "9fc2935d-5828-5dc0-b2a3-f7eb5f86a7a2",
-      "input": 8
-     },
-     {
-      "from": "0a7c8496-1c2f-5221-b6b7-ab25aa929c63",
-      "output": 0,
-      "to": "9fc2935d-5828-5dc0-b2a3-f7eb5f86a7a2",
-      "input": 15
-     },
-     {
-      "from": "258b5353-2bcb-5c16-b612-d6d828181517",
-      "output": 0,
-      "to": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
-      "input": 0
-     },
-     {
-      "from": "eacbbbbf-a3d4-525d-8994-03724d2b41c8",
-      "output": 0,
-      "to": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
-      "input": 2
-     },
-     {
-      "from": "5fb28d6d-8886-5cf6-b48a-03bef6738074",
-      "output": 0,
-      "to": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
-      "input": 3
-     },
-     {
-      "from": "9e7bde9e-0e93-5047-bbac-078c76d03564",
-      "output": 0,
-      "to": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
-      "input": 8
-     },
-     {
-      "from": "0a7c8496-1c2f-5221-b6b7-ab25aa929c63",
-      "output": 0,
-      "to": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
-      "input": 11
-     },
-     {
-      "from": "fcfbd1cd-bfa7-5515-bcbf-3c23a54f7e56",
-      "output": 0,
-      "to": "21ff77c1-b0dc-5e6c-80b1-b2e619552e76",
-      "input": 0
-     },
-     {
-      "from": "fa7081ef-94b7-5054-b1cb-971ba12c9ddc",
-      "output": 0,
-      "to": "21ff77c1-b0dc-5e6c-80b1-b2e619552e76",
-      "input": 1
-     },
-     {
-      "from": "9fc2935d-5828-5dc0-b2a3-f7eb5f86a7a2",
-      "output": 0,
-      "to": "21ff77c1-b0dc-5e6c-80b1-b2e619552e76",
+      "to": "b40e6d99-d33e-59de-9d27-0a9e67f74359",
       "input": 2
      },
      {
       "from": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
       "output": 0,
-      "to": "21ff77c1-b0dc-5e6c-80b1-b2e619552e76",
+      "to": "b40e6d99-d33e-59de-9d27-0a9e67f74359",
       "input": 3
      },
      {
       "from": "21ff77c1-b0dc-5e6c-80b1-b2e619552e76",
       "output": 0,
-      "to": "8f6fabe5-23ce-5524-b975-9a8003c45973",
+      "to": "b40e6d99-d33e-59de-9d27-0a9e67f74359",
+      "input": 8
+     },
+     {
+      "from": "8f6fabe5-23ce-5524-b975-9a8003c45973",
+      "output": 0,
+      "to": "b40e6d99-d33e-59de-9d27-0a9e67f74359",
+      "input": 15
+     },
+     {
+      "from": "1fa5787b-d16d-50dc-abb2-4b5c377bc437",
+      "output": 0,
+      "to": "e3a461cc-778b-5867-b3e6-3f3b4ab0292b",
+      "input": 0
+     },
+     {
+      "from": "eacbbbbf-a3d4-525d-8994-03724d2b41c8",
+      "output": 0,
+      "to": "e3a461cc-778b-5867-b3e6-3f3b4ab0292b",
+      "input": 1
+     },
+     {
+      "from": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
+      "output": 0,
+      "to": "e3a461cc-778b-5867-b3e6-3f3b4ab0292b",
+      "input": 2
+     },
+     {
+      "from": "21ff77c1-b0dc-5e6c-80b1-b2e619552e76",
+      "output": 0,
+      "to": "e3a461cc-778b-5867-b3e6-3f3b4ab0292b",
+      "input": 3
+     },
+     {
+      "from": "84fda8d0-981a-58a6-a2b8-4d3ecff11414",
+      "output": 0,
+      "to": "e3a461cc-778b-5867-b3e6-3f3b4ab0292b",
+      "input": 4
+     },
+     {
+      "from": "e8e2c048-4929-5698-9721-ac0011bbd1a4",
+      "output": 0,
+      "to": "ce5874b3-e86a-5b7e-a264-e65813b54bf5",
+      "input": 0
+     },
+     {
+      "from": "e3a461cc-778b-5867-b3e6-3f3b4ab0292b",
+      "output": 0,
+      "to": "ce5874b3-e86a-5b7e-a264-e65813b54bf5",
+      "input": 2
+     },
+     {
+      "from": "2e3f495b-e2fe-5c35-9a59-3f3bdc5a5071",
+      "output": 0,
+      "to": "ce5874b3-e86a-5b7e-a264-e65813b54bf5",
+      "input": 3
+     },
+     {
+      "from": "8f6fabe5-23ce-5524-b975-9a8003c45973",
+      "output": 0,
+      "to": "ce5874b3-e86a-5b7e-a264-e65813b54bf5",
+      "input": 4
+     },
+     {
+      "from": "49f0c605-10db-53f4-84ff-7d8b97b456ce",
+      "output": 0,
+      "to": "ca3aba5c-5f98-50da-9457-db7aee73da4a",
+      "input": 0
+     },
+     {
+      "from": "5cfd3c71-e0d4-5b02-be38-e24484d29cf4",
+      "output": 0,
+      "to": "ca3aba5c-5f98-50da-9457-db7aee73da4a",
+      "input": 1
+     },
+     {
+      "from": "5fb28d6d-8886-5cf6-b48a-03bef6738074",
+      "output": 0,
+      "to": "ca3aba5c-5f98-50da-9457-db7aee73da4a",
+      "input": 2
+     },
+     {
+      "from": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
+      "output": 0,
+      "to": "ca3aba5c-5f98-50da-9457-db7aee73da4a",
+      "input": 3
+     },
+     {
+      "from": "21ff77c1-b0dc-5e6c-80b1-b2e619552e76",
+      "output": 0,
+      "to": "ca3aba5c-5f98-50da-9457-db7aee73da4a",
+      "input": 8
+     },
+     {
+      "from": "8f6fabe5-23ce-5524-b975-9a8003c45973",
+      "output": 0,
+      "to": "ca3aba5c-5f98-50da-9457-db7aee73da4a",
+      "input": 15
+     },
+     {
+      "from": "dd0f2cc3-16c7-5d1f-8de1-a17bcee12f99",
+      "output": 0,
+      "to": "6ef51edf-cea0-56be-936a-6da55638710b",
+      "input": 0
+     },
+     {
+      "from": "9e7bde9e-0e93-5047-bbac-078c76d03564",
+      "output": 0,
+      "to": "6ef51edf-cea0-56be-936a-6da55638710b",
+      "input": 2
+     },
+     {
+      "from": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
+      "output": 0,
+      "to": "6ef51edf-cea0-56be-936a-6da55638710b",
+      "input": 3
+     },
+     {
+      "from": "21ff77c1-b0dc-5e6c-80b1-b2e619552e76",
+      "output": 0,
+      "to": "6ef51edf-cea0-56be-936a-6da55638710b",
+      "input": 8
+     },
+     {
+      "from": "8f6fabe5-23ce-5524-b975-9a8003c45973",
+      "output": 0,
+      "to": "6ef51edf-cea0-56be-936a-6da55638710b",
+      "input": 11
+     },
+     {
+      "from": "90020a30-0a8b-5bd5-88b4-57040024cf68",
+      "output": 0,
+      "to": "6976663c-0f09-5798-b162-3d06cf56adb2",
+      "input": 0
+     },
+     {
+      "from": "0a7c8496-1c2f-5221-b6b7-ab25aa929c63",
+      "output": 0,
+      "to": "6976663c-0f09-5798-b162-3d06cf56adb2",
+      "input": 2
+     },
+     {
+      "from": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
+      "output": 0,
+      "to": "6976663c-0f09-5798-b162-3d06cf56adb2",
+      "input": 3
+     },
+     {
+      "from": "21ff77c1-b0dc-5e6c-80b1-b2e619552e76",
+      "output": 0,
+      "to": "6976663c-0f09-5798-b162-3d06cf56adb2",
+      "input": 8
+     },
+     {
+      "from": "9cdc5886-1d1e-58ad-be13-bfcf0a1659b5",
+      "output": 0,
+      "to": "6976663c-0f09-5798-b162-3d06cf56adb2",
+      "input": 11
+     },
+     {
+      "from": "258b5353-2bcb-5c16-b612-d6d828181517",
+      "output": 0,
+      "to": "b281c3f5-d4a8-51ff-b066-1d16b9bb982c",
+      "input": 1
+     },
+     {
+      "from": "fa102637-1388-553d-bc5e-67f11033ca81",
+      "output": 0,
+      "to": "b281c3f5-d4a8-51ff-b066-1d16b9bb982c",
+      "input": 2
+     },
+     {
+      "from": "e22bbd73-9477-5aab-82ca-cf10d827ee44",
+      "output": 0,
+      "to": "b281c3f5-d4a8-51ff-b066-1d16b9bb982c",
+      "input": 3
+     },
+     {
+      "from": "fcfbd1cd-bfa7-5515-bcbf-3c23a54f7e56",
+      "output": 0,
+      "to": "b281c3f5-d4a8-51ff-b066-1d16b9bb982c",
+      "input": 4
+     },
+     {
+      "from": "fa7081ef-94b7-5054-b1cb-971ba12c9ddc",
+      "output": 0,
+      "to": "b281c3f5-d4a8-51ff-b066-1d16b9bb982c",
+      "input": 6
+     },
+     {
+      "from": "8eacb976-329a-594c-826f-f76230252027",
+      "output": 0,
+      "to": "b281c3f5-d4a8-51ff-b066-1d16b9bb982c",
+      "input": 11
+     },
+     {
+      "from": "6976663c-0f09-5798-b162-3d06cf56adb2",
+      "output": 0,
+      "to": "b281c3f5-d4a8-51ff-b066-1d16b9bb982c",
+      "input": 0
+     },
+     {
+      "from": "b40e6d99-d33e-59de-9d27-0a9e67f74359",
+      "output": 0,
+      "to": "668affe8-dbbe-5235-b291-ee4818ee490b",
+      "input": 0
+     },
+     {
+      "from": "ce5874b3-e86a-5b7e-a264-e65813b54bf5",
+      "output": 0,
+      "to": "668affe8-dbbe-5235-b291-ee4818ee490b",
+      "input": 1
+     },
+     {
+      "from": "ca3aba5c-5f98-50da-9457-db7aee73da4a",
+      "output": 0,
+      "to": "668affe8-dbbe-5235-b291-ee4818ee490b",
+      "input": 2
+     },
+     {
+      "from": "6ef51edf-cea0-56be-936a-6da55638710b",
+      "output": 0,
+      "to": "668affe8-dbbe-5235-b291-ee4818ee490b",
+      "input": 3
+     },
+     {
+      "from": "668affe8-dbbe-5235-b291-ee4818ee490b",
+      "output": 0,
+      "to": "44bd68e7-8aea-59ee-beb7-96fd0d206465",
+      "input": 0
+     },
+     {
+      "from": "6976663c-0f09-5798-b162-3d06cf56adb2",
+      "output": 0,
+      "to": "361294de-048b-5b40-b7da-428bbab7aa6e",
+      "input": 0
+     },
+     {
+      "from": "b281c3f5-d4a8-51ff-b066-1d16b9bb982c",
+      "output": 0,
+      "to": "2c686a15-aa28-51dd-88e7-c6a9e3342fb1",
       "input": 0
      }
     ]

@@ -778,7 +778,7 @@ def fillet_points(points, radius, segments=8):
         r = min(radius, 0.5 * min(l1, l2) / math.tan(turn / 2))
         tl = r * math.tan(turn / 2)
         t1, t2 = _sub(p, _mul(d1, tl)), _add(p, _mul(d2, tl))
-        n = _unit(_sub(d2, d1))                     # towards the arc centre
+        n = _unit(_sub(d2, _mul(d1, _dot(d1, d2))))   # perpendicular to d1 in the bend plane, towards the arc centre
         c = _add(t1, _mul(n, r))
         r1 = _sub(t1, c)
         axis = _unit(_cross(d1, d2))
@@ -800,8 +800,26 @@ def polybeam_rings(points, outer, inner=None, radius=0.0, rotation="TOP", rotati
     pts = fillet_points(clean, float(radius or 0.0))
     if len(pts) < 2:
         raise ValueError("At least 2 different points required")
-    frames = [member_frame(pts[i], pts[i + 1], outer, rotation, rotation_offset, plane, plane_offset, depth, depth_offset)
-              for i in range(len(pts) - 1)]
+    # first segment as a beam; the following frames are parallel-transported (rotated by the bend only), so the section
+    # does not twist between segments (round sections, out-of-plane polylines) and planar polylines keep their side
+    o0, u0, v0, w0, l0 = member_frame(pts[0], pts[1], outer, rotation, rotation_offset, plane, plane_offset, depth, depth_offset)
+    off = _sub(o0, pts[0])
+    ou, ov = _dot(off, u0), _dot(off, v0)
+    frames = [(o0, u0, v0, w0, l0)]
+    for i in range(1, len(pts) - 1):
+        _, u, v, w, _ = frames[-1]
+        d = _sub(pts[i + 1], pts[i])
+        ln = math.sqrt(_dot(d, d))
+        x = _mul(d, 1.0 / ln)
+        ax = _cross(w, x)
+        s = math.sqrt(_dot(ax, ax))
+        if s > 1e-12:
+            ang = math.degrees(math.atan2(s, _dot(w, x)))
+            ax = _mul(ax, 1.0 / s)
+            u, v = _rot(u, ax, ang), _rot(v, ax, ang)
+        elif _dot(w, x) < 0:
+            u = _mul(u, -1)
+        frames.append((_add(pts[i], _add(_mul(u, ou), _mul(v, ov))), u, v, x, ln))
 
     def ring(loop, k):
         if loop is None:

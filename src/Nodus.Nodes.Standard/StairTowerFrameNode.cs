@@ -49,7 +49,7 @@ namespace Nodus.Nodes.Standard
             AddInput<double>("Landing Depth", "Lp", "Landing depth = distance of the column axes in walking direction", Access.Item, 1200.0);
             AddInput<double>("Target Rise", "r", "Wanted rise per step (all steps of a flight are equal)", Access.Item, 190.0);
             AddInput<double>("Step Rule", "2r+g", "Step rule 2r + g (EN ISO 14122-3: 600 … 660)", Access.Item, 630.0);
-            AddInput<double>("Column Clearance", "e", "Distance column axis → axis of the outer stringer", Access.Item, 250.0);
+            AddInput<double>("Column Clearance", "e", "Distance column axis → axis of the outer stringer (railing gap to the column ≤ 120: e ≤ hc/2 + 144)", Access.Item, 235.0);
             AddInput<double>("Column Depth", "hc", "Section depth of the columns (lies along Y), e.g. 190 for HEA200", Access.Item, 190.0);
             AddInput<double>("Column Web", "twc", "Web thickness of the columns, e.g. 6.5 for HEA200", Access.Item, 6.5);
             AddInput<double>("Beam Depth", "hb", "Section depth of the landing beams, e.g. 200 for UPE200", Access.Item, 200.0);
@@ -69,58 +69,56 @@ namespace Nodus.Nodes.Standard
             AddInput<int>("Brace Every", "Bv", "Bracing storey = this many ring levels per end", Access.Item, 1);
             AddInput<double>("Brace Leg", "Bl", "Leg width of the bracing angles, e.g. 60 for L60x6", Access.Item, 60.0);
             AddInput<double>("Gusset Thickness", "tg", "Gusset plates of the bracing", Access.Item, 10.0);
+            AddInput<double>("Post Plate Thickness", "tpp", "Bolted foot plates of the railing posts (landing plates cantilever inwards: 20 mm for M = 1.24 kNm per post)", Access.Item, 20.0);
 
             AddOutput<Point3>("Column Base", "CB", "Column base points (top of the base plates)", Access.List);       // 0
             AddOutput<double>("Column Height", "CH", "Column height", Access.Item);                                     // 1
             AddOutput<Point3>("Base Plate Outline", "BPO", "Base plates (top face), one branch per plate", Access.Tree); // 2
-            AddOutput<Point3>("Main Beam Start", "MS", "Main landing beams (along Y), top of steel", Access.List);       // 3
-            AddOutput<Point3>("Main Beam End", "ME", "", Access.List);                                                  // 4
-            AddOutput<string>("Main Beam Rotation", "MR", "TOP / BELOW: channel web towards the stairs (landing edge) or outwards", Access.List); // 5
-            AddOutput<Point3>("End Plate Outline", "EPO", "End plates of the main beams (column flange side), one branch per plate", Access.Tree); // 6
-            AddOutput<Point3>("End Plate Bolt Point", "EPB", "Bolt pattern centre on the beam side face of the end plate", Access.Tree);         // 7
-            AddOutput<Vector3>("End Plate Bolt Normal", "EPN", "Out of the beam side face", Access.Tree);                                    // 8
-            AddOutput<Vector3>("End Plate Bolt X", "EPX", "Pattern X direction", Access.Tree);                                              // 9
-            AddOutput<Point3>("Edge Beam Start", "XS", "Edge beams (along X), top of steel", Access.List);                // 10
-            AddOutput<Point3>("Edge Beam End", "XE", "", Access.List);                                                    // 11
-            AddOutput<string>("Edge Beam Rotation", "XR", "TOP / BELOW: channel web outwards", Access.List);              // 12
-            AddOutput<Point3>("Fin Plate Outline", "FPO", "Fin plates (welded to the column webs), one branch per plate", Access.Tree); // 13
-            AddOutput<Point3>("Fin Plate Bolt Point", "FPB", "Bolt pattern centre on the outer face of the fin plate", Access.Tree);     // 14
-            AddOutput<Vector3>("Fin Plate Bolt Normal", "FPN", "", Access.Tree);                                         // 15
-            AddOutput<Vector3>("Fin Plate Bolt X", "FPX", "", Access.Tree);                                              // 16
-            AddOutput<Point3>("Stringer Start", "SS", "Stringers, top edge (lower end)", Access.List);                    // 17
-            AddOutput<Point3>("Stringer End", "SE", "Stringers, top edge (upper end)", Access.List);                      // 18
-            AddOutput<string>("Stringer Rotation", "SR", "TOP / BELOW: channel web towards the treads", Access.List);    // 19
-            AddOutput<Point3>("Stringer Plate Outline", "SPO", "End plates of the stringers (on the landing beam web), one branch per plate", Access.Tree); // 20
-            AddOutput<Point3>("Stringer Plate Bolt Point", "SPB", "Bolt pattern centre on the stringer side face", Access.Tree); // 21
-            AddOutput<Vector3>("Stringer Plate Bolt Normal", "SPN", "", Access.Tree);                                          // 22
-            AddOutput<Vector3>("Stringer Plate Bolt X", "SPX", "", Access.Tree);                                               // 23
-            AddOutput<Point3>("Stringer Foot Outline", "SFO", "Foot plates of the stringers on the ground, one branch per plate", Access.Tree); // 24
-            AddOutput<Point3>("Tread Outline", "TO", "Treads (top face), one branch per tread", Access.Tree);             // 25
-            AddOutput<Point3>("Landing Outline", "LO", "Landing gratings (top face, notched at the columns)", Access.Tree); // 26
-            AddOutput<Point3>("Brace Start", "BS", "Vertical X-bracing", Access.List);                                     // 27
-            AddOutput<Point3>("Brace End", "BE", "", Access.List);                                                        // 28
-            AddOutput<Point3>("Handrail Start", "HS", "Handrails", Access.List);                                          // 29
-            AddOutput<Point3>("Handrail End", "HE", "", Access.List);                                                     // 30
-            AddOutput<Point3>("Knee Rail Start", "KS", "Knee rails (clear openings ≤ 500 mm)", Access.List);              // 31
-            AddOutput<Point3>("Knee Rail End", "KE", "", Access.List);                                                    // 32
-            AddOutput<Point3>("Post Base", "PB", "Railing posts – base points", Access.List);                             // 33
-            AddOutput<double>("Post Height", "PH", "Railing posts – heights", Access.List);                               // 34
-            AddOutput<Point3>("Toe Board Outline", "TBO", "Toe boards on the landings, one branch per board", Access.Tree); // 35
-            AddOutput<string>("Report", "Rep", "Step geometry and EN ISO 14122-3 checks", Access.Item);                   // 36
-            AddOutput<Point3>("Plan Brace Start", "PBS", "Horizontal bracing under every ring (one diagonal, below the beams)", Access.List); // 37
-            AddOutput<Point3>("Plan Brace End", "PBE", "", Access.List);                                                  // 38
-            AddOutput<Point3>("Stringer Polyline", "SPL", "Stringers as polybeams (top edge): horizontal piece at each landing, mitred to the raked piece; one branch per stringer", Access.Tree); // 39
-            AddOutput<string>("Stringer Polyline Rotation", "SPR", "Rotation per stringer polyline (same branches)", Access.Tree); // 40
-            AddOutput<string>("Brace Rotation", "BR", "TOP / BELOW per vertical brace: connected leg on the gusset, outstanding leg away from it", Access.List); // 41
-            AddOutput<double>("Brace Plane Offset", "BPO", "Plane offset per vertical brace (gusset/2 + leg/2, sign = side of the gusset)", Access.List); // 42
-            AddOutput<Point3>("Brace Gusset Outline", "BGO", "Gusset plates of the vertical bracing (mid-plane), two per brace", Access.Tree); // 43
-            AddOutput<Point3>("Brace Gusset Bolt Point", "BGB", "Bolt pattern centre on the gusset face opposite the angle", Access.Tree); // 44
-            AddOutput<Vector3>("Brace Gusset Bolt Normal", "BGN", "", Access.Tree);                                        // 45
-            AddOutput<Vector3>("Brace Gusset Bolt X", "BGX", "", Access.Tree);                                             // 46
-            AddOutput<Point3>("Plan Gusset Outline", "PGO", "Gusset plates of the horizontal bracing (under the beams), two per brace", Access.Tree); // 47
-            AddOutput<Point3>("Plan Gusset Bolt Point", "PGB", "", Access.Tree);                                           // 48
-            AddOutput<Vector3>("Plan Gusset Bolt Normal", "PGN", "", Access.Tree);                                         // 49
-            AddOutput<Vector3>("Plan Gusset Bolt X", "PGX", "", Access.Tree);                                              // 50
+            AddOutput<Line3>("Main Beam", "MB", "Main landing beams (along Y), top of steel (start → end)", Access.List);       // 3
+            AddOutput<string>("Main Beam Rotation", "MR", "TOP / BELOW: channel web towards the stairs (landing edge) or outwards", Access.List); // 4
+            AddOutput<Point3>("End Plate Outline", "EPO", "End plates of the main beams (column flange side), one branch per plate", Access.Tree); // 5
+            AddOutput<Point3>("End Plate Bolt Point", "EPB", "Bolt pattern centre on the beam side face of the end plate", Access.Tree);         // 6
+            AddOutput<Vector3>("End Plate Bolt Normal", "EPN", "Out of the beam side face", Access.Tree);                                    // 7
+            AddOutput<Vector3>("End Plate Bolt X", "EPX", "Pattern X direction", Access.Tree);                                              // 8
+            AddOutput<Line3>("Edge Beam", "EB", "Edge beams (along X), top of steel", Access.List);                // 9
+            AddOutput<string>("Edge Beam Rotation", "XR", "TOP / BELOW: channel web outwards", Access.List);              // 10
+            AddOutput<Point3>("Fin Plate Outline", "FPO", "Fin plates (welded to the column webs), one branch per plate", Access.Tree); // 11
+            AddOutput<Point3>("Fin Plate Bolt Point", "FPB", "Bolt pattern centre on the outer face of the fin plate", Access.Tree);     // 12
+            AddOutput<Vector3>("Fin Plate Bolt Normal", "FPN", "", Access.Tree);                                         // 13
+            AddOutput<Vector3>("Fin Plate Bolt X", "FPX", "", Access.Tree);                                              // 14
+            AddOutput<Line3>("Stringer", "S", "Stringers, top edge, lower → upper end (straight; the polybeams: Stringer Polyline)", Access.List);                    // 15
+            AddOutput<string>("Stringer Rotation", "SR", "TOP / BELOW: channel web towards the treads", Access.List);    // 16
+            AddOutput<Point3>("Stringer Plate Outline", "SPO", "End plates of the stringers (on the landing beam web), one branch per plate", Access.Tree); // 17
+            AddOutput<Point3>("Stringer Plate Bolt Point", "SPB", "Bolt pattern centre on the stringer side face", Access.Tree); // 18
+            AddOutput<Vector3>("Stringer Plate Bolt Normal", "SPN", "", Access.Tree);                                          // 19
+            AddOutput<Vector3>("Stringer Plate Bolt X", "SPX", "", Access.Tree);                                               // 20
+            AddOutput<Point3>("Stringer Foot Outline", "SFO", "Foot plates of the stringers on the ground, one branch per plate", Access.Tree); // 21
+            AddOutput<Point3>("Tread Outline", "TO", "Treads (top face), one branch per tread", Access.Tree);             // 22
+            AddOutput<Point3>("Landing Outline", "LO", "Landing gratings (top face, notched at the columns)", Access.Tree); // 23
+            AddOutput<Line3>("Brace", "B", "Vertical X-bracing (axis of the connected leg)", Access.List);                                     // 24
+            AddOutput<Point3>("Handrail", "H", "Handrails as polylines (one branch per run), bent down into the end posts", Access.Tree); // 25
+            AddOutput<Line3>("Knee Rail", "KR", "Knee rails (clear openings ≤ 500 mm)", Access.List);              // 26
+            AddOutput<Point3>("Post Base", "PB", "Railing posts – base points", Access.List);                             // 27
+            AddOutput<double>("Post Height", "PH", "Railing posts – heights", Access.List);                               // 28
+            AddOutput<Point3>("Toe Board Outline", "TBO", "Toe boards on the landings, one branch per board", Access.Tree); // 29
+            AddOutput<string>("Report", "Rep", "Step geometry and EN ISO 14122-3 checks", Access.Item);                   // 30
+            AddOutput<Line3>("Plan Brace", "PB", "Horizontal bracing under every ring (one diagonal, below the gussets)", Access.List); // 31
+            AddOutput<Point3>("Stringer Polyline", "SPL", "Stringers as polybeams (top edge): horizontal piece at each landing, mitred to the raked piece; one branch per stringer", Access.Tree); // 32
+            AddOutput<string>("Stringer Polyline Rotation", "SPR", "Rotation per stringer polyline (same branches)", Access.Tree); // 33
+            AddOutput<string>("Brace Rotation", "BR", "TOP / BELOW per vertical brace: connected leg on the gusset, outstanding leg away from it", Access.List); // 34
+            AddOutput<double>("Brace Plane Offset", "BPO", "Plane offset per vertical brace (gusset/2 + leg/2, sign = side of the gusset)", Access.List); // 35
+            AddOutput<Point3>("Brace Gusset Outline", "BGO", "Gusset plates of the vertical bracing (mid-plane), two per brace", Access.Tree); // 36
+            AddOutput<Point3>("Brace Gusset Bolt Point", "BGB", "Bolt pattern centre on the gusset face opposite the angle", Access.Tree); // 37
+            AddOutput<Vector3>("Brace Gusset Bolt Normal", "BGN", "", Access.Tree);                                        // 38
+            AddOutput<Vector3>("Brace Gusset Bolt X", "BGX", "", Access.Tree);                                             // 39
+            AddOutput<Point3>("Plan Gusset Outline", "PGO", "Gusset plates of the horizontal bracing (under the beams), two per brace", Access.Tree); // 40
+            AddOutput<Point3>("Plan Gusset Bolt Point", "PGB", "", Access.Tree);                                           // 41
+            AddOutput<Vector3>("Plan Gusset Bolt Normal", "PGN", "", Access.Tree);                                         // 42
+            AddOutput<Vector3>("Plan Gusset Bolt X", "PGX", "", Access.Tree);                                              // 43
+            AddOutput<Point3>("Post Plate Outline", "PPO", "Foot plates of the railing posts (on the flange), one branch per plate", Access.Tree); // 44
+            AddOutput<Point3>("Post Plate Bolt Point", "PPB", "Bolt pattern centre on the top face of the foot plate", Access.Tree); // 45
+            AddOutput<Vector3>("Post Plate Bolt Normal", "PPN", "", Access.Tree);                                          // 46
+            AddOutput<Vector3>("Post Plate Bolt X", "PPX", "", Access.Tree);                                               // 47
         }
 
         private sealed class Lines
@@ -128,6 +126,7 @@ namespace Nodus.Nodes.Standard
             public readonly List<Point3> S = new List<Point3>(), E = new List<Point3>();
             public readonly List<string> R = new List<string>();
             public void Add(Point3 a, Point3 b, string rot = null) { S.Add(a); E.Add(b); if (rot != null) R.Add(rot); }
+            public List<Line3> L => S.Zip(E, (a, b) => new Line3(a, b)).ToList();
         }
 
         /// <summary>Bolted plates: outline + bolt pattern frame, same branch index.</summary>
@@ -157,7 +156,7 @@ namespace Nodus.Nodes.Standard
             double bp = da.Get<double>(21), tbp = da.Get<double>(22), hRail = da.Get<double>(23), hStair = da.Get<double>(24);
             double postMax = Math.Max(300, da.Get<double>(25)), toe = Math.Max(0, da.Get<double>(26));
             int braceEvery = Math.Max(1, da.Get<int>(27));
-            double bl = da.Get<double>(28), tg = da.Get<double>(29);
+            double bl = da.Get<double>(28), tg = da.Get<double>(29), tpp = da.Get<double>(30);
             if (b <= 0 || lp <= 0 || rTarget <= 0 || hb <= 0 || hs <= 0) { da.Error("Flight Width, Landing Depth, Target Rise and the section depths must be > 0."); return; }
 
             // ---- landing levels
@@ -230,7 +229,7 @@ namespace Nodus.Nodes.Standard
 
             var mainB = new Lines(); var edgeB = new Lines();
             var endPl = new Plates(); var finPl = new Plates();
-            var landings = new DataTree(); int li = 0;
+            var landings = new DataTree(); var gratings = new List<(int li, double xl, double xr, double zf)>();
             double gauge = Math.Max(bb + 2 * 15 + 2 * 10, 110);       // bolts beside the channel (washer Ø30 + 10 mm)
             double pw = gauge + 60;                                   // end plate width: edge distance 30 mm
             double pitch = Math.Max(70, hb - 100);                    // two bolt rows, edge distance 50 mm
@@ -267,25 +266,37 @@ namespace Nodus.Nodes.Standard
                         finPl.Add(outline, P(bx, yf + outY * tfp, zc), V(0, outY, 0), V(0, 0, 1));
                     }
                 }
-                // grating, notched around the columns
-                if (landing >= 0)
-                {
-                    double zf = z[landing];
-                    double nx = 100 / 2.0 + 5, ny = hc / 2 + 5;     // notch: half column width (HEA b ~ 200) / depth
-                    nx = Math.Max(nx, 105);
-                    var pts = new List<Point3> {
-                        P(xl + nx, 0, zf), P(xr - nx, 0, zf), P(xr - nx, ny, zf), P(xr, ny, zf), P(xr, W - ny, zf), P(xr - nx, W - ny, zf),
-                        P(xr - nx, W, zf), P(xl + nx, W, zf), P(xl + nx, W - ny, zf), P(xl, W - ny, zf), P(xl, ny, zf), P(xl + nx, ny, zf) };
-                    landings.AddRange(pts.Cast<object>(), new DataPath(li++));
-                }
+                if (landing >= 0) gratings.Add((landing, xl, xr, z[landing]));
             }
 
             // ---- flights
             var stringers = new Lines(); var strPl = new Plates(); var footPl = new Plates();
             var strPoly = new DataTree(); var strRot = new DataTree(); int si = 0;
             var treads = new DataTree(); int ti = 0;
-            var rails = new Lines(); var knees = new Lines();
-            var posts = new List<Point3>(); var postH = new List<double>();
+            // railing: posts (RO48.3) on bolted foot plates (150 x flange width) on the top flanges of stringers and landing
+            // beams; handrails as polylines bent down into the end posts (pipe bends = Poly Beam chamfer radius)
+            var rails = new DataTree(); int ri = 0; var knees = new Lines();
+            var posts = new List<Point3>(); var postH = new List<double>(); var postPl = new Plates();
+            const double rPost = 24.15, leg = 200;                     // post radius, vertical leg of the handrail into the end posts
+            var notches = new Dictionary<int, List<(double x, double y, double depth)>>();
+            List<Point3> FootPlate((double x, double y, double z) c, (double x, double y, double z) u, (double x, double y, double z) v, double hu, double hv, (double x, double y, double z) nrm)
+            {
+                // outline on the flange top, Newell normal u x v along nrm (thickness on the nrm side with Depth FRONT)
+                var cr = (x: u.y * v.z - u.z * v.y, y: u.z * v.x - u.x * v.z, z: u.x * v.y - u.y * v.x);
+                if (cr.x * nrm.x + cr.y * nrm.y + cr.z * nrm.z < 0) v = (-v.x, -v.y, -v.z);
+                return Rect(c.x, c.y, c.z, u, v, hu, hv).ToList();
+            }
+            void BeamPost(double x, double y, double zt, (double x, double y) along, double top, int landingIdx, (double x, double y) inw, double off)
+            {
+                // foot plate on the top flange, 2 bolts along the beam on the flange centre; off > 0: the plate cantilevers
+                // inwards and the post stands 'off' inside the beam axis (clear of the bracing in the column planes)
+                double c = (off + 40 - bb / 2) / 2, hv = (off + 40 + bb / 2) / 2;
+                postPl.Add(FootPlate((x + inw.x * c, y + inw.y * c, zt), (along.x, along.y, 0), (-along.y, along.x, 0), 75, hv, (0, 0, 1)),
+                           P(x, y, zt + tpp), V(0, 0, 1), V(along.x, along.y, 0));
+                posts.Add(P(x + inw.x * off, y + inw.y * off, zt + tpp)); postH.Add(top - zt - tpp);
+                if (!notches.TryGetValue(landingIdx, out var l)) notches[landingIdx] = l = new List<(double x, double y, double depth)>();
+                l.Add((x, y, Math.Max(bb / 2, off + 40) + 5));
+            }
             var report = new List<string>(); var hints = new List<string>();
             double minHead = double.MaxValue;
             for (int i = 0; i < n; i++)
@@ -315,7 +326,7 @@ namespace Nodus.Nodes.Standard
                     {
                         // ground: lowest corner (bottom of the square start face) on the foot plate
                         double zt0 = tp + hs * ca;
-                        xStart = xe0 + dir * (zt0 - z0) / slope; zStart = zt0;
+                        xStart = xs0 + dir * (zt0 - z0) / slope; zStart = zt0;   // on the nosing line
                         double xc = xStart + dir * hs * sa;
                         footPl.Add(Rect(xc, y, tp, (1, 0, 0), (0, 1, 0), 125, 100));
                         poly.Add(P(xStart, y, zStart));
@@ -336,19 +347,39 @@ namespace Nodus.Nodes.Standard
                         double zt = Math.Min(z1, zWebTop1) - 5, zb = Math.Max(z1 - hs, zWebBot1) + 5;
                         AddStringerPlate(xe1 - dir * bb / 2, -dir, y, zb, zt);
                     }
-                    // railing on the outside of the stringer
-                    double yr = y - webY * (bs / 2 + 40);
-                    double pa = i == 0 ? xStart + dir * 150 : xs0, pe = xs1;     // posts at the knees (clear of the plates)
-                    double len = Math.Abs(pe - pa);
-                    int k = Math.Max(1, (int)Math.Ceiling(len / postMax));
+                    // railing on the stringer: posts on bolted foot plates on the top flange (flange centre = stringer axis),
+                    // end posts on the landing beams, handrail bent down into the end posts
+                    double pOff = 75 * ca + 25;                                // foot plate fully on the raked part
+                    double pa = i == 0 ? xStart + dir * 150 : xs0 + dir * pOff, pe = xs1 - dir * pOff;
+                    int k = Math.Max(1, (int)Math.Ceiling(Math.Abs(pe - pa) / postMax));
                     for (int p = 0; p <= k; p++)
                     {
                         double x = pa + (pe - pa) * p / k;
-                        posts.Add(P(x, yr, Nose(x) - 100)); postH.Add(hStair + 100);
+                        bool end = p == 0 && i == 0;
+                        StairPost(x, y, Nose(x) + hStair - (end ? leg : 0));
                     }
-                    double ra = i == 0 ? xStart : xs0;
-                    rails.Add(P(ra, yr, Nose(ra) + hStair), P(xs1, yr, Nose(xs1) + hStair));
-                    knees.Add(P(ra, yr, Nose(ra) + hStair / 2), P(xs1, yr, Nose(xs1) + hStair / 2));
+                    var hr = new List<Point3>();
+                    if (i == 0) { hr.Add(P(pa, y, Nose(pa) + hStair - leg)); hr.Add(P(pa, y, Nose(pa) + hStair)); }
+                    else
+                    {
+                        BeamPost(xe0, y, z0 - tf, (0, 1), z0 + hStair - leg, i - 1, (0, 0), 0);
+                        hr.Add(P(xe0, y, z0 + hStair - leg)); hr.Add(P(xe0, y, z0 + hStair)); hr.Add(P(xs0, y, z0 + hStair));
+                    }
+                    BeamPost(xe1, y, z1 - tf, (0, 1), z1 + hStair - leg, i, (0, 0), 0);
+                    hr.Add(P(xs1, y, z1 + hStair)); hr.Add(P(xe1, y, z1 + hStair)); hr.Add(P(xe1, y, z1 + hStair - leg));
+                    rails.AddRange(hr.Cast<object>(), new DataPath(ri++));
+                    knees.Add(P(pa, y, Nose(pa) + hStair / 2), P(pe, y, Nose(pe) + hStair / 2));
+                }
+
+                void StairPost(double x, double y, double top)
+                {
+                    // foot plate in the plane of the top flange (nosing line), post welded on top (vertical, cut horizontally,
+                    // its lowest point on the plate), 2 bolts along the stringer through plate and flange
+                    var ev = (x: dir * ca, y: 0.0, z: sa); var nv = (x: -dir * sa, y: 0.0, z: ca);
+                    double zN = Nose(x);
+                    postPl.Add(FootPlate((x, y, zN), ev, (0, 1, 0), 75, bs / 2, nv), P(x + nv.x * tpp, y, zN + nv.z * tpp), V(nv.x, 0, nv.z), V(ev.x, 0, ev.z));
+                    double zb = zN + tpp / ca + rPost * Math.Tan(alpha);
+                    posts.Add(P(x, y, zb)); postH.Add(top - zb);
                 }
 
                 void AddStringerPlate(double xFace, double nrm, double y, double zb, double zt)
@@ -381,79 +412,141 @@ namespace Nodus.Nodes.Standard
                 if (Rise(i) > 3000) hints.Add($"flight {i + 1}: rise {Rise(i):0} mm > 3000 mm without landing");
             }
 
-            // ---- landing railings: outer end, both long sides, openings at the landing edge not used by a flight
+            // ---- landing railings on the beam axes: outer end, both long sides, landing edge where no flight is connected.
+            // Every side is a separate run between the columns (end posts ~80 mm clear of the column, EN ISO 14122-3 allows
+            // 75 … 120 mm gaps), handrail bent down into the end posts. Toe boards inside the posts on the grating.
+            // Runs in braced planes (outer end, long sides) stand rOff inside the beam axis on cantilevering foot plates.
             var toeBoards = new DataTree(); int tbi = 0;
             double knee = toe > 0 ? (hRail + toe) / 2 : hRail / 2;
-            void Rail(double x0, double y0, double x1, double y1, double zf)
+            double toeOff = rPost + 5 + 2.5;                           // toe board (5 mm) centre inside the posts
+            void Rail(double x0, double y0, double x1, double y1, int li, (double x, double y) inw, double off)
             {
+                // x0..y1 on the beam axis; posts, rails and toe board 'off' inwards
                 double len = Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
-                if (len < 120) return;
-                rails.Add(P(x0, y0, zf + hRail), P(x1, y1, zf + hRail));
-                knees.Add(P(x0, y0, zf + knee), P(x1, y1, zf + knee));
+                if (len < 300) return;
+                double zf = z[li], zt = zf - tf, top = zf + hRail;
+                var al = ((x1 - x0) / len, (y1 - y0) / len);
+                double rx0 = x0 + inw.x * off, ry0 = y0 + inw.y * off, rx1 = x1 + inw.x * off, ry1 = y1 + inw.y * off;
+                rails.AddRange(new object[] { P(rx0, ry0, top - leg), P(rx0, ry0, top), P(rx1, ry1, top), P(rx1, ry1, top - leg) }, new DataPath(ri++));
+                knees.Add(P(rx0, ry0, zf + knee), P(rx1, ry1, zf + knee));
                 int k = Math.Max(1, (int)Math.Ceiling(len / postMax));
-                for (int p = 0; p <= k; p++) { double f = (double)p / k; posts.Add(P(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, zf)); postH.Add(hRail); }
+                for (int p = 0; p <= k; p++)
+                {
+                    double f = (double)p / k;
+                    BeamPost(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, zt, al, p == 0 || p == k ? top - leg : top, li, inw, off);
+                }
                 if (toe > 0)
                 {
-                    // vertical board on the floor, inside the posts
-                    var a = P(x0, y0, zf); var c = P(x1, y1, zf);
-                    toeBoards.AddRange(new object[] { a, c, new Point3(c.X, c.Y, c.Z + toe), new Point3(a.X, a.Y, a.Z + toe) }, new DataPath(tbi++));
+                    double ox = inw.x * (off + toeOff), oy = inw.y * (off + toeOff);
+                    toeBoards.AddRange(new object[] { P(x0 + ox, y0 + oy, zf), P(x1 + ox, y1 + oy, zf), P(x1 + ox, y1 + oy, zf + toe), P(x0 + ox, y0 + oy, zf + toe) }, new DataPath(tbi++));
                 }
             }
-            double rIn = Math.Max(hc / 2, 100) + 40;                 // railing line inside the landing edge, clear of the columns
+            // railing runs in braced planes stand rOff inside the beam axis: clear of gusset + angle leg and beside the inner
+            // column flange, so the long sides reach the column (gap stair post → column ≤ 120 mm, foot plate clear of the flange tips)
+            double rOff = Math.Max(tg / 2 + bl + rPost + 20, hc / 2 + rPost + 6);
+            // end posts clear of the columns; at the outer corners the foot plates (and grating notches) of both runs must not overlap
+            double cxc = (hc + 10) / 2 + 80, cyc = Math.Max(hc / 2 + rPost + 80, rOff + 45 + 85);
             for (int i = 0; i < n; i++)
             {
                 bool far = i % 2 == 0;
-                double zf = z[i], xa = far ? L - lp : lp, xb = far ? L : 0, d = far ? 1 : -1;
-                double xe = xb - d * rIn, xi = xa + d * 0;
-                Rail(xi, rIn, xe, rIn, zf);
-                Rail(xe, rIn, xe, W - rIn, zf);
-                Rail(xe, W - rIn, xi, W - rIn, zf);
-                // openings along the landing edge: flight i arrives, flight i+1 leaves (none above the top landing)
+                double xa = far ? L - lp : lp, xb = far ? L : 0, d = far ? 1 : -1;
+                Rail(xa + d * cxc, 0, xb - d * cxc, 0, i, (0, 1), rOff);
+                Rail(xb, cyc, xb, W - cyc, i, (-d, 0), rOff);
+                Rail(xb - d * cxc, W, xa + d * cxc, W, i, (0, -1), rOff);
+                // landing edge: openings where a flight arrives (i) or leaves (i + 1); runs end one plate length beside the stair posts
                 var used = new List<(double a, double b)>();
                 foreach (int f in new[] { i, i + 1 })
                 {
                     if (f >= n) continue;
                     bool up = f % 2 == 0;
                     double yo = up ? yO1 : yO2, yi = up ? yI1 : yI2;
-                    used.Add((Math.Min(yo, yi) - bs / 2 - 80, Math.Max(yo, yi) + bs / 2 + 80));
+                    used.Add((Math.Min(yo, yi) - 170, Math.Max(yo, yi) + 170));
                 }
                 used.Sort((p, q) => p.a.CompareTo(q.a));
-                double yPos = rIn;
+                double yPos = cyc;
                 foreach (var (a, bnd) in used)
                 {
-                    if (a - yPos > 150) Rail(xa, yPos, xa, Math.Max(yPos, a), zf);
+                    if (a - yPos >= 300) Rail(xa, yPos, xa, a, i, (d, 0), 0);
                     yPos = Math.Max(yPos, bnd);
                 }
-                if (W - rIn - yPos > 150) Rail(xa, yPos, xa, W - rIn, zf);
+                if (W - cyc - yPos >= 300) Rail(xa, yPos, xa, W - cyc, i, (d, 0), 0);
             }
-            // remove duplicate posts (corners)
-            var keep = new List<int>();
-            for (int i = 0; i < posts.Count; i++)
-                if (!keep.Any(k => posts[k].DistanceTo(posts[i]) < 1)) keep.Add(i);
+            if (e - hc / 2 - rPost > 120) hints.Add($"gap column → stair posts {e - hc / 2 - rPost:0} mm > 120 mm (EN ISO 14122-3): reduce Column Clearance");
 
+            // ---- landing gratings, notched around the columns and the post foot plates
+            foreach (var (li, xl, xr, zf) in gratings)
+            {
+                double nx = Math.Max(100 / 2.0 + 5, 105), ny = hc / 2 + 5;
+                var nl = notches.TryGetValue(li, out var l0) ? l0 : new List<(double x, double y, double depth)>();
+                var pts = new List<Point3>();
+                // edges counter-clockwise: start, end, inward direction; notches 80 along the edge, as deep as the foot plate + 5
+                void Edge((double x, double y) s0, (double x, double y) s1, (double x, double y) inw)
+                {
+                    double len = Math.Sqrt((s1.x - s0.x) * (s1.x - s0.x) + (s1.y - s0.y) * (s1.y - s0.y));
+                    var t = ((s1.x - s0.x) / len, (s1.y - s0.y) / len);
+                    var on = nl.Select(q => (s: (q.x - s0.x) * t.Item1 + (q.y - s0.y) * t.Item2, o: (q.x - s0.x) * t.Item2 - (q.y - s0.y) * t.Item1, q.depth))
+                               .Where(q => Math.Abs(q.o) < 1 && q.s > 0 && q.s < len).OrderBy(q => q.s).ToList();
+                    Point3 At(double sp, double dp) => P(s0.x + t.Item1 * sp + inw.x * dp, s0.y + t.Item2 * sp + inw.y * dp, zf);
+                    bool endDone = false;
+                    if (on.Count == 0 || on[0].s - 80 > 1) pts.Add(At(0, 0));
+                    foreach (var (sq, _, dn) in on)
+                    {
+                        // notch reaching the column notch at an edge end: merge (no slivers)
+                        double sa0 = sq - 80, sb0 = sq + 80;
+                        if (sa0 <= 1) pts.Add(At(0, dn)); else { pts.Add(At(sa0, 0)); pts.Add(At(sa0, dn)); }
+                        if (sb0 >= len - 1) { pts.Add(At(len, dn)); endDone = true; } else { pts.Add(At(sb0, dn)); pts.Add(At(sb0, 0)); }
+                    }
+                    if (!endDone) pts.Add(At(len, 0));
+                }
+                Edge((xl + nx, 0), (xr - nx, 0), (0, 1));
+                pts.Add(P(xr - nx, ny, zf));
+                Edge((xr, ny), (xr, W - ny), (-1, 0));
+                pts.Add(P(xr - nx, W - ny, zf));
+                Edge((xr - nx, W), (xl + nx, W), (0, -1));
+                pts.Add(P(xl + nx, W - ny, zf));
+                Edge((xl, W - ny), (xl, ny), (1, 0));
+                pts.Add(P(xl + nx, ny, zf));
+                landings.AddRange(pts.Cast<object>(), new DataPath(li));
+            }
+
+            List<(double u, double z)> Hull(List<(double u, double z)> pts)
+            {
+                var ps = pts.Distinct().OrderBy(q => q.u).ThenBy(q => q.z).ToList();
+                if (ps.Count < 3) return ps;
+                double Cr((double u, double z) o, (double u, double z) a, (double u, double z) c) => (a.u - o.u) * (c.z - o.z) - (a.z - o.z) * (c.u - o.u);
+                var h = new List<(double u, double z)>();
+                foreach (var q in ps) { while (h.Count >= 2 && Cr(h[h.Count - 2], h[h.Count - 1], q) <= 0) h.RemoveAt(h.Count - 1); h.Add(q); }
+                int lo = h.Count + 1;
+                for (int i = ps.Count - 2; i >= 0; i--) { var q = ps[i]; while (h.Count >= lo && Cr(h[h.Count - 2], h[h.Count - 1], q) <= 0) h.RemoveAt(h.Count - 1); h.Add(q); }
+                h.RemoveAt(h.Count - 1);
+                return h;
+            }
             // ---- horizontal bracing: one diagonal per ring (makes every ring a diaphragm, so the inner columns without
-            // vertical bracing are held by the braced faces). Gusset plates (tg) under the bottom flanges of the main and
-            // edge beams, notched around the column; the angle hangs below the gusset (connected leg on top, outstanding
-            // leg down), 2 bolts per end clear of the beam flanges.
+            // vertical bracing are held by the braced faces). The gusset plate (tg) hangs pgGap below the beams, welded in the
+            // shop to the outer face of the column flange (full flange width), so the beams can be erected over it and the
+            // bolts clear the bottom flanges; the angle hangs below the gusset (connected leg on top, outstanding leg down),
+            // 2 bolts per end. Outline = convex hull of the flange edge and the bolt area (no notch, never self-intersecting).
             double bc = hc + 10;                                       // column flange width (HEA: b ~ h + 10)
+            double pgGap = 40;                                         // gusset top below the beam bottoms
             var planBr = new Lines(); var pgus = new Plates();
             foreach (var (far, zt, _) in rings)
             {
-                double xl = far ? L - lp : 0, xr = far ? L : lp, zg = zt - hb - tg;   // gusset bottom = top of the angle leg
+                double xl = far ? L - lp : 0, xr = far ? L : lp, zgt = zt - hb - pgGap, zg = zgt - tg;   // zg = top of the angle leg
                 double len = Math.Sqrt((xr - xl) * (xr - xl) + W * W);
                 var dl = (x: (xr - xl) / len, y: W / len);
-                double dp = Math.Max(260, bc / 2 + 160);
                 var ends = new List<Point3>();
                 foreach (var (cx, cy, sg) in new[] { (xl, 0.0, 1.0), (xr, W, -1.0) })
                 {
-                    // local corner frame: s along +x into the bay, t along +y into the bay (sg mirrors)
+                    // local corner frame: s along +x into the bay, t along +y into the bay (sg mirrors); flange face at t = hc/2
                     var d = (s: dl.x, t: dl.y); var nrm = (s: d.t, t: -d.s);
+                    // brace end far enough out that the whole bolt area stays 10 mm clear of the flange face
+                    double dp = Math.Max(Math.Max(260, bc / 2 + 160), (hc / 2 + 10 + 45 * Math.Abs(d.s)) / Math.Max(d.t, 0.2) + 75);
                     var E = (s: d.s * dp, t: d.t * dp); var C = (s: E.s + d.s * 65, t: E.t + d.t * 65);
-                    var poly = new List<(double s, double t)> { (-35, hc / 2 + 20), (bc / 2 + 10, hc / 2 + 15), (bc / 2 + 15, -35) };
+                    var pts = new List<(double u, double z)> { (-bc / 2, hc / 2), (bc / 2, hc / 2) };
                     foreach (var (fa, fb) in new[] { (-140.0, 45.0), (70.0, 45.0), (70.0, -45.0), (-140.0, -45.0) })
-                        poly.Add((C.s + d.s * fa + nrm.s * fb, C.t + d.t * fa + nrm.t * fb));
-                    var outline = poly.Select(q => P(cx + sg * q.s, cy + sg * q.t, zt - hb - tg / 2)).ToList();
-                    pgus.Add(outline, P(cx + sg * C.s, cy + sg * C.t, zt - hb), V(0, 0, 1), V(sg * d.s, sg * d.t, 0));
+                        pts.Add((C.s + d.s * fa + nrm.s * fb, C.t + d.t * fa + nrm.t * fb));
+                    var outline = Hull(pts).Select(q => P(cx + sg * q.u, cy + sg * q.z, zgt - tg / 2)).ToList();
+                    pgus.Add(outline, P(cx + sg * C.s, cy + sg * C.t, zgt), V(0, 0, 1), V(sg * d.s, sg * d.t, 0));
                     ends.Add(P(cx + sg * E.s, cy + sg * E.t, zg));
                 }
                 planBr.Add(ends[0], ends[1]);
@@ -469,18 +562,6 @@ namespace Nodus.Nodes.Standard
             double tgH = tg / 2 + bl / 2;
             var ringFloor = rings.Select(r => (r.far, r.zt, floor: r.landing >= 0)).ToList();
 
-            List<(double u, double z)> Hull(List<(double u, double z)> pts)
-            {
-                var ps = pts.Distinct().OrderBy(q => q.u).ThenBy(q => q.z).ToList();
-                if (ps.Count < 3) return ps;
-                double Cr((double u, double z) o, (double u, double z) a, (double u, double z) c) => (a.u - o.u) * (c.z - o.z) - (a.z - o.z) * (c.u - o.u);
-                var h = new List<(double u, double z)>();
-                foreach (var q in ps) { while (h.Count >= 2 && Cr(h[h.Count - 2], h[h.Count - 1], q) <= 0) h.RemoveAt(h.Count - 1); h.Add(q); }
-                int lo = h.Count + 1;
-                for (int i = ps.Count - 2; i >= 0; i--) { var q = ps[i]; while (h.Count >= lo && Cr(h[h.Count - 2], h[h.Count - 1], q) <= 0) h.RemoveAt(h.Count - 1); h.Add(q); }
-                h.RemoveAt(h.Count - 1);
-                return h;
-            }
             // gusset at the column 'uc' for the brace line a -> b (a at this column): outline, brace end, bolt centre
             (List<(double u, double z)> hull, (double u, double z) end, (double u, double z) bolt, (double u, double z) dir)
                 Gusset((double u, double z) a, (double u, double z) b, double uc, double uW, double uF)
@@ -496,7 +577,7 @@ namespace Nodus.Nodes.Standard
                     pts.Add((C.u + d.u * fa + nrm.u * fb, C.z + d.z * fa + nrm.z * fb));
                 return (Hull(pts), E, C, d);
             }
-            void Brace(Func<double, double, double, Point3> face, Vector3 nFace, double u0, double u1, bool far, double uW, double uF)
+            void AddBracing(Func<double, double, double, Point3> face, Vector3 nFace, double u0, double u1, bool far, double uW, double uF)
             {
                 var rs = ringFloor.Where(r => r.far == far).OrderBy(r => r.zt).ToList();
                 var tops = new List<(double z, bool floor, bool ring)> { (tbp, false, false) };
@@ -506,7 +587,7 @@ namespace Nodus.Nodes.Standard
                 for (int i = 0; i + 1 < sel.Count; i++)
                 {
                     double zLo = sel[i].ring ? sel[i].z + (sel[i].floor ? tf : 0) + 10 : sel[i].z + 10;
-                    double zHi = sel[i + 1].z - hb - tg - 10;
+                    double zHi = sel[i + 1].z - hb - pgGap - tg - 10;
                     foreach (var (ua, ub, side) in new[] { (u0, u1, 1.0), (u1, u0, -1.0) })
                     {
                         (double u, double z) a = (ua, zLo), b = (ub, zHi);
@@ -535,36 +616,37 @@ namespace Nodus.Nodes.Standard
                 }
             }
             // end faces: x = 0 / L, u = y, gussets on the flange faces (uW = hc/2), braces start beyond the flanges
-            Brace((u, zz, w) => P(w, u, zz), V(1, 0, 0), 0, W, false, hc / 2, hc / 2);
-            Brace((u, zz, w) => P(L + w, u, zz), V(1, 0, 0), 0, W, true, hc / 2, hc / 2);
+            AddBracing((u, zz, w) => P(w, u, zz), V(1, 0, 0), 0, W, false, hc / 2, hc / 2);
+            AddBracing((u, zz, w) => P(L + w, u, zz), V(1, 0, 0), 0, W, true, hc / 2, hc / 2);
             // long faces: y = 0 / W, u = x, gussets on the web (uW = twc/2), braces start beyond the flange tips
-            Brace((u, zz, w) => P(u, w, zz), V(0, 1, 0), 0, lp, false, twc / 2, bc / 2);
-            Brace((u, zz, w) => P(u, W + w, zz), V(0, 1, 0), 0, lp, false, twc / 2, bc / 2);
-            Brace((u, zz, w) => P(u, w, zz), V(0, 1, 0), L - lp, L, true, twc / 2, bc / 2);
-            Brace((u, zz, w) => P(u, W + w, zz), V(0, 1, 0), L - lp, L, true, twc / 2, bc / 2);
+            AddBracing((u, zz, w) => P(u, w, zz), V(0, 1, 0), 0, lp, false, twc / 2, bc / 2);
+            AddBracing((u, zz, w) => P(u, W + w, zz), V(0, 1, 0), 0, lp, false, twc / 2, bc / 2);
+            AddBracing((u, zz, w) => P(u, w, zz), V(0, 1, 0), L - lp, L, true, twc / 2, bc / 2);
+            AddBracing((u, zz, w) => P(u, W + w, zz), V(0, 1, 0), L - lp, L, true, twc / 2, bc / 2);
 
             da.SetList(0, colBase);
             da.Set(1, zTop - tbp);
             da.SetTree(2, basePl.Outline);
-            da.SetList(3, mainB.S); da.SetList(4, mainB.E); da.SetList(5, mainB.R);
-            da.SetTree(6, endPl.Outline); da.SetTree(7, endPl.Point); da.SetTree(8, endPl.Normal); da.SetTree(9, endPl.X);
-            da.SetList(10, edgeB.S); da.SetList(11, edgeB.E); da.SetList(12, edgeB.R);
-            da.SetTree(13, finPl.Outline); da.SetTree(14, finPl.Point); da.SetTree(15, finPl.Normal); da.SetTree(16, finPl.X);
-            da.SetList(17, stringers.S); da.SetList(18, stringers.E); da.SetList(19, stringers.R);
-            da.SetTree(20, strPl.Outline); da.SetTree(21, strPl.Point); da.SetTree(22, strPl.Normal); da.SetTree(23, strPl.X);
-            da.SetTree(24, footPl.Outline);
-            da.SetTree(25, treads);
-            da.SetTree(26, landings);
-            da.SetList(27, braces.S); da.SetList(28, braces.E);
-            da.SetList(29, rails.S); da.SetList(30, rails.E);
-            da.SetList(31, knees.S); da.SetList(32, knees.E);
-            da.SetList(33, keep.Select(i => posts[i]).ToList()); da.SetList(34, keep.Select(i => postH[i]).ToList());
-            da.SetTree(35, toeBoards);
-            da.SetList(37, planBr.S); da.SetList(38, planBr.E);
-            da.SetTree(39, strPoly); da.SetTree(40, strRot);
-            da.SetList(41, braces.R); da.SetList(42, braceOff);
-            da.SetTree(43, gus.Outline); da.SetTree(44, gus.Point); da.SetTree(45, gus.Normal); da.SetTree(46, gus.X);
-            da.SetTree(47, pgus.Outline); da.SetTree(48, pgus.Point); da.SetTree(49, pgus.Normal); da.SetTree(50, pgus.X);
+            da.SetList(3, mainB.L); da.SetList(4, mainB.R);
+            da.SetTree(5, endPl.Outline); da.SetTree(6, endPl.Point); da.SetTree(7, endPl.Normal); da.SetTree(8, endPl.X);
+            da.SetList(9, edgeB.L); da.SetList(10, edgeB.R);
+            da.SetTree(11, finPl.Outline); da.SetTree(12, finPl.Point); da.SetTree(13, finPl.Normal); da.SetTree(14, finPl.X);
+            da.SetList(15, stringers.L); da.SetList(16, stringers.R);
+            da.SetTree(17, strPl.Outline); da.SetTree(18, strPl.Point); da.SetTree(19, strPl.Normal); da.SetTree(20, strPl.X);
+            da.SetTree(21, footPl.Outline);
+            da.SetTree(22, treads);
+            da.SetTree(23, landings);
+            da.SetList(24, braces.L);
+            da.SetTree(25, rails);
+            da.SetList(26, knees.L);
+            da.SetList(27, posts); da.SetList(28, postH);
+            da.SetTree(29, toeBoards);
+            da.SetList(31, planBr.L);
+            da.SetTree(32, strPoly); da.SetTree(33, strRot);
+            da.SetList(34, braces.R); da.SetList(35, braceOff);
+            da.SetTree(36, gus.Outline); da.SetTree(37, gus.Point); da.SetTree(38, gus.Normal); da.SetTree(39, gus.X);
+            da.SetTree(40, pgus.Outline); da.SetTree(41, pgus.Point); da.SetTree(42, pgus.Normal); da.SetTree(43, pgus.X);
+            da.SetTree(44, postPl.Outline); da.SetTree(45, postPl.Point); da.SetTree(46, postPl.Normal); da.SetTree(47, postPl.X);
 
             if (bs + gap < 205) hints.Add($"flight gap {gap:0} mm: the end plates of the inner stringers (200 mm wide) overlap – use ≥ {205 - bs:0} mm");
             if (b < 600) hints.Add($"clear flight width {b:0} mm < 600 mm (EN ISO 14122-3 minimum; 800 recommended)");
@@ -579,12 +661,12 @@ namespace Nodus.Nodes.Standard
                 "Tower {0:0} x {1:0} mm (column axes), top landing {2:0} mm, {3} flights, landing edge to edge {4:0} mm\n" +
                 "Columns {5}, main beams {6}, edge beams {7}, stringers {8}, treads {9}, braces {10}, posts {11}\n" +
                 "Bolting: end plates {12:0} x {13:0}, gauge {14:0}, pitch {15:0}; fin plates {16:0} x {17:0}",
-                L, W, z[n - 1], n, runW, colBase.Count, mainB.S.Count, edgeB.S.Count, stringers.S.Count, ti, braces.S.Count, keep.Count,
+                L, W, z[n - 1], n, runW, colBase.Count, mainB.S.Count, edgeB.S.Count, stringers.S.Count, ti, braces.S.Count, posts.Count,
                 pw, hb, gauge, pitch, finL, finH);
             var rep = head + "\n" + string.Join("\n", report);
             if (hints.Count > 0) { rep += "\nCheck: " + string.Join("; ", hints); da.Warn("Check: " + string.Join("; ", hints)); }
             else rep += "\nEN ISO 14122-3 geometry checks passed (pitch, 2r+g, flight rise, width, landing, rails, headroom).";
-            da.Set(36, rep);
+            da.Set(30, rep);
         }
     }
 }

@@ -585,14 +585,22 @@ namespace Nodus.Core.Tests
             g.Solve();
             var st = g.Nodes.OfType<StairTowerFrameNode>().Single();
             Assert.DoesNotContain(st.Messages, m => m.Level == MessageLevel.Error);
-            Assert.Equal(8, st.Outputs[0].Data.AllData().Count());                 // columns
-            Assert.Equal(8, st.Outputs[39].Data.BranchCount);                       // stringer polylines
-            Assert.True(st.Outputs[25].Data.BranchCount > 40);                      // treads
-            int braces = st.Outputs[27].Data.AllData().Count();
-            Assert.Equal(2 * braces, st.Outputs[43].Data.BranchCount);              // two gussets per vertical brace
-            Assert.Equal(braces, st.Outputs[41].Data.AllData().Count());            // rotation per brace
-            Assert.Equal(2 * st.Outputs[37].Data.AllData().Count(), st.Outputs[47].Data.BranchCount);
-            Assert.Contains("EN ISO 14122-3", (string)st.Outputs[36].Data.AllData().First());
+            DataTree O(string name) => st.Outputs.Single(o => o.Name == name).Data;
+            Assert.Equal(8, O("Column Base").AllData().Count());                   // columns
+            Assert.Equal(8, O("Stringer Polyline").BranchCount);                    // stringer polylines
+            Assert.True(O("Tread Outline").BranchCount > 40);                       // treads
+            Assert.Contains("EN ISO 14122-3", (string)O("Report").AllData().First());
+            Assert.All(O("Main Beam").AllData(), v => Assert.IsType<Line3>(v));     // members as lines
+            int braces = O("Brace").AllData().Count();
+            Assert.Equal(2 * braces, O("Brace Gusset Outline").BranchCount);        // two gussets per vertical brace
+            Assert.Equal(braces, O("Brace Rotation").AllData().Count());            // rotation per brace
+            Assert.Equal(2 * O("Plan Brace").AllData().Count(), O("Plan Gusset Outline").BranchCount);
+            // railing: one bolted foot plate per post, handrails as polylines bent down into the end posts
+            Assert.Equal(O("Post Base").AllData().Count(), O("Post Plate Outline").BranchCount);
+            Assert.Equal(O("Post Base").AllData().Count(), O("Post Plate Bolt Point").AllData().Count());
+            Assert.True(O("Handrail").BranchCount > 8);
+            Assert.All(O("Handrail").Branches, b => Assert.True(b.Count >= 4));
+            Assert.DoesNotContain(st.Messages, m => m.Text.Contains("> 120 mm"));
         }
     }
 

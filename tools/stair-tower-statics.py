@@ -222,10 +222,21 @@ def build(geom, P):
     """Model, groups of simply supported members and nodal loads per load case (G, Q, S, Wx, Wy)."""
     pts = lambda key: [tuple(p) for br in geom[key] for p in br]
     colB = pts("Column Base")
-    msS, msE = pts("Main Beam Start"), pts("Main Beam End")
-    esS, esE = pts("Edge Beam Start"), pts("Edge Beam End")
-    stS, stE = pts("Stringer Start"), pts("Stringer End")
-    brS, brE = pts("Brace Start"), pts("Brace End")
+
+    def se(key):
+        """Start and end points of the members 'key' (line output; older exports: 'key Start' / 'key End')."""
+        if key + " Start" in geom:
+            return pts(key + " Start"), pts(key + " End")
+        ls = [l for br in geom.get(key, []) for l in br]
+        if ls and isinstance(ls[0][0], (int, float)):
+            # polyline tree (one branch of points per member, e.g. handrails with bends): consecutive segments
+            brs = geom.get(key, [])
+            ls = [(br[i], br[i + 1]) for br in brs for i in range(len(br) - 1)]
+        return [tuple(l[0]) for l in ls], [tuple(l[1]) for l in ls]
+    msS, msE = se("Main Beam")
+    esS, esE = se("Edge Beam")
+    stS, stE = se("Stringer")
+    brS, brE = se("Brace")
     hb = P["beam"]["h"]
     rep = geom["Report"][0][0]
     levels_tos = sorted({round(p[2], 1) for p in msS})
@@ -277,8 +288,8 @@ def build(geom, P):
             m.add(a, b, "brace", P["brace"], "brace")
 
     # horizontal bracing (one diagonal per ring, tension and compression): ring corner nodes
-    for s, e in zip(pts("Plan Brace Start") if "Plan Brace Start" in geom else [], pts("Plan Brace End") if "Plan Brace End" in geom else []):
-        zr = s[2] + 10 + hb / 2          # plan brace = underside of the 10 mm gusset below the beams
+    for s, e in zip(*se("Plan Brace")):
+        zr = s[2] + 10 + 40 + hb / 2     # plan brace = underside of the 10 mm gusset, 40 mm below the beams
         xs = min(cols, key=lambda c: abs(c[0] - s[0]))[0]
         xe = min(cols, key=lambda c: abs(c[0] - e[0]))[0]
         a_, b_ = colnode(xs, 0, zr), colnode(xe, W, zr)
@@ -361,7 +372,7 @@ def build(geom, P):
         for s, e in zip(brS, brE):
             items.append((s, e, P["brace"]["h"] * 1.41, LOADS["cf_sharp"]))
         for k in ("Handrail", "Knee Rail"):
-            for s, e in zip(pts(k + " Start"), pts(k + " End")):
+            for s, e in zip(*se(k)):
                 items.append((s, e, 42.4, LOADS["cf_round"]))
         for pb, ph in zip(pts("Post Base"), [v for br in geom["Post Height"] for v in br]):
             items.append((pb, (pb[0], pb[1], pb[2] + ph), 42.4, LOADS["cf_round"]))
