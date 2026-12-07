@@ -588,6 +588,10 @@ namespace Nodus.Core.Tests
             Assert.Equal(8, st.Outputs[0].Data.AllData().Count());                 // columns
             Assert.Equal(8, st.Outputs[39].Data.BranchCount);                       // stringer polylines
             Assert.True(st.Outputs[25].Data.BranchCount > 40);                      // treads
+            int braces = st.Outputs[27].Data.AllData().Count();
+            Assert.Equal(2 * braces, st.Outputs[43].Data.BranchCount);              // two gussets per vertical brace
+            Assert.Equal(braces, st.Outputs[41].Data.AllData().Count());            // rotation per brace
+            Assert.Equal(2 * st.Outputs[37].Data.AllData().Count(), st.Outputs[47].Data.BranchCount);
             Assert.Contains("EN ISO 14122-3", (string)st.Outputs[36].Data.AllData().First());
         }
     }

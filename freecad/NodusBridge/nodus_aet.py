@@ -70,6 +70,7 @@ def remove(d, part):
 
 
 def _drop_holes(d, holes):
+    _pending.get(d.Name, {}).pop(holes.Name, None)
     for o in list(holes.InList):
         if hasattr(o, "Subtractions") and holes in o.Subtractions:
             o.Subtractions = [s for s in o.Subtractions if s != holes]
@@ -120,12 +121,17 @@ def bolts(a, doc_fn, find_fn, put_fn=None):
     clearance ('fein' | 'mittel' | 'grob' or the clearance in mm), holes (bool), head_side / nut_side (lists),
     reverse (bool), distance (checking distance), name (bolt group to update).
     """
+    import time
+    t0 = time.time()
     G = _aet()
     d = doc_fn(a)
     target = find_fn(d, a["target"])
     if target is None:
         raise ValueError("Bolts: object '%s' not found" % a["target"])
-    d.recompute()                                           # current geometry of the parts (holes of other groups)
+    # only the head part needs its current shape (it may just have been created). No full recompute here: AET's
+    # rebuild recomputes the document anyway, and the holes of the BIM parts are applied once per node (flush()).
+    if "Touched" in target.State or "Invalid" in target.State or target.Shape.isNull():
+        d.recompute([target])
     point, normal = _vec(a["point"]), _vec(a["normal"]).normalize()
     face_sub, _ = _find_face(target, point, normal)
 
@@ -174,18 +180,25 @@ def bolts(a, doc_fn, find_fn, put_fn=None):
         bx = base.Rotation.multVec(App.Vector(1, 0, 0))
         data.Angle = math.degrees(math.atan2(n.dot(bx.cross(xd)), bx.dot(xd)))
 
+    if mm is not None and list(data.ClampedTargets):
+        # update: the clamped parts are known, so the overrides go in before the (only) rebuild
+        data.HoleOverrides = ["%s=%g" % (t, mm) for t in data.ClampedTargets]
     G.rebuild(part, refresh=False)
     if mm is not None:
-        # clearance in mm for every clamped part (EN 1090-2 table 11: normal round holes d + 2 mm up to M24)
-        data.HoleOverrides = ["%s=%g" % (t, mm) for t in data.ClampedTargets]
-        G.rebuild(part, refresh=False, measure=False)
+        # clearance in mm for every clamped part (EN 1090-2 table 11: normal round holes d + 2 mm up to M24). A new group
+        # only learns its clamped parts in the rebuild: store the overrides without a second rebuild (each rebuild
+        # recomputes the whole document). The BIM holes below use mm directly; AET applies the overrides to its own
+        # hole tools at the next update.
+        ov = ["%s=%g" % (t, mm) for t in data.ClampedTargets]
+        if list(data.HoleOverrides) != ov:
+            data.HoleOverrides = ov
 
     warnings = _bim_holes(d, part, data, G, mm, put_fn and (lambda o: put_fn(o, a.get("owner"), a.get("group"))))
     status = getattr(data, "Status", "")
     res = {"doc": d.Name, "name": part.Name, "label": part.Label, "type": part.TypeId,
            "screw_length": getattr(data, "ScrewLength", ""), "clamp": data.ClampLength.Value,
            "clamped": list(data.ClampedTargets), "status": status, "warnings": warnings,
-           "count": len(G.boltPositions(data)), "hole": data.HoleDiameter.Value}
+           "count": len(G.boltPositions(data)), "hole": data.HoleDiameter.Value, "ms": round((time.time() - t0) * 1000)}
     return res
 
 
@@ -228,11 +241,40 @@ def _bim_holes(d, part, data, G, mm, put=None):
                 pass
         if put is not None:
             put(holes)
-    holes.Shape = shape
-    for o in list(holes.InList):
-        if hasattr(o, "Subtractions") and holes in o.Subtractions and o not in targets:
-            o.Subtractions = [s for s in o.Subtractions if s != holes]
-    for o in targets:
-        if holes not in o.Subtractions:
-            o.Subtractions = list(o.Subtractions) + [holes]
+    key = "%s|%.3f|%.3f|%s" % (sorted(G.boltPositions(data)), r, clamp, frame)
+    if "NodusKey" not in holes.PropertiesList:
+        holes.addProperty("App::PropertyString", "NodusKey", "Nodus", "Hole geometry key")
+        holes.setEditorMode("NodusKey", 2)
+    if holes.NodusKey != key:                       # unchanged holes do not touch the drilled parts
+        holes.Shape = shape
+        holes.NodusKey = key
+    # the Subtractions of the drilled parts are set in flush(): every change touches the part (a column with many
+    # bolt groups would otherwise run its boolean once per group, and AET recomputes the document per group)
+    _pending.setdefault(d.Name, {})[holes.Name] = [o.Name for o in targets]
     return warnings
+
+
+_pending = {}
+
+
+def flush(d):
+    """Apply the hole solids of all bolt groups changed since the last call to the Subtractions of the drilled parts
+    (called by the bridge before its document recompute)."""
+    todo = _pending.pop(d.Name, None)
+    if not todo:
+        return 0
+    n = 0
+    for hname, tnames in todo.items():
+        holes = d.getObject(hname)
+        if holes is None:
+            continue
+        targets = [o for o in (d.getObject(t) for t in tnames) if o is not None]
+        for o in list(holes.InList):
+            if hasattr(o, "Subtractions") and holes in o.Subtractions and o not in targets:
+                o.Subtractions = [x for x in o.Subtractions if x != holes]
+                n += 1
+        for o in targets:
+            if holes not in o.Subtractions:
+                o.Subtractions = list(o.Subtractions) + [holes]
+                n += 1
+    return n

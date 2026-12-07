@@ -278,7 +278,7 @@ def build(geom, P):
 
     # horizontal bracing (one diagonal per ring, tension and compression): ring corner nodes
     for s, e in zip(pts("Plan Brace Start") if "Plan Brace Start" in geom else [], pts("Plan Brace End") if "Plan Brace End" in geom else []):
-        zr = s[2] + 40 + hb / 2
+        zr = s[2] + 10 + hb / 2          # plan brace = underside of the 10 mm gusset below the beams
         xs = min(cols, key=lambda c: abs(c[0] - s[0]))[0]
         xe = min(cols, key=lambda c: abs(c[0] - e[0]))[0]
         a_, b_ = colnode(xs, 0, zr), colnode(xe, W, zr)
