@@ -474,6 +474,33 @@ namespace Nodus.Scripting
         public static readonly string[] StairTowerOutputs = { "ColumnBase:Point3:List", "ColumnHeight:double", "BeamStart:Point3:List", "BeamEnd:Point3:List", "StringerStart:Point3:List", "StringerEnd:Point3:List", "TreadOutline:Point3:Tree", "TreadProfile:string", "BraceStart:Point3:List", "BraceEnd:Point3:List", "HandrailStart:Point3:List", "HandrailEnd:Point3:List", "KneeRailStart:Point3:List", "KneeRailEnd:Point3:List", "PostBase:Point3:List", "PostHeight:double:List", "LandingOutline:Point3:Tree", "Report:string" };
 
 
+        /// <summary>Built-in nodes that can be replaced by an editable C# script: node id → template name.
+        /// The script ports are the node ports (names without spaces, same order, see <see cref="ParamsOf"/>).</summary>
+        public static readonly IReadOnlyDictionary<string, string> NodeTemplates = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["std.struct.stairtowerframe"] = "StairTowerFrame",
+        };
+
+        /// <summary>Template name for a node that can be opened as C# script, else null.</summary>
+        public static string TemplateFor(Node node) =>
+            node?.Info?.Id != null && NodeTemplates.TryGetValue(node.Info.Id, out var t) && Template(t) != null ? t : null;
+
+        /// <summary>Port name as C# identifier ("Landing Levels" → "LandingLevels").</summary>
+        public static string ScriptName(string portName)
+        {
+            var s = new string((portName ?? "").Where(c => char.IsLetterOrDigit(c) || c == '_').ToArray());
+            if (s.Length == 0 || char.IsDigit(s[0])) s = "_" + s;
+            return s;
+        }
+
+        /// <summary>Script parameters with the names, types and access of the given ports.</summary>
+        public static List<ScriptParam> ParamsOf(IEnumerable<Port> ports) => ports.Select(p => new ScriptParam
+        {
+            Name = ScriptName(p.Name),
+            Type = ScriptCompiler.TypeAliases.FirstOrDefault(a => ScriptCompiler.ResolveType(a) == p.DataType) ?? p.DataType?.FullName ?? "object",
+            Access = p.Access,
+        }).ToList();
+
         /// <summary>Loads an embedded template (e.g. the stair tower code).</summary>
         public static string Template(string name)
         {

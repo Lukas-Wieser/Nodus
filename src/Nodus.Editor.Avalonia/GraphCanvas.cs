@@ -1007,6 +1007,7 @@ namespace Nodus.Editor.Avalonia
             {
                 if (n is ScriptNodeBase sn) { EditScript(sn); return; }
                 if (n is ComponentNode cn) { ComponentEditRequested?.Invoke(cn); return; }
+                if (CanOpenAsScript(n)) { OpenAsScript(n); return; }
             }
 
             if (e.ClickCount == 2 && hit.Header.Contains(world))
@@ -1514,20 +1515,42 @@ namespace Nodus.Editor.Avalonia
         }
 
         /// <summary>Replaces a Stair Tower Layout node by an equivalent, editable C# Script node (same ports, wires and values).</summary>
-        public ScriptNode StairTowerToScript(Node layout)
+        public ScriptNode StairTowerToScript(Node layout) =>
+            ReplaceByScript(layout, "StairTower", ScriptNode.ParseParams(ScriptNode.StairTowerInputs), ScriptNode.ParseParams(ScriptNode.StairTowerOutputs), "Stair Tower (script)");
+
+        /// <summary>True when the node can be opened as editable C# script (Stair Tower Layout, nodes in <see cref="ScriptNode.NodeTemplates"/>).</summary>
+        public static bool CanOpenAsScript(Node node) => node is Nodus.Nodes.Standard.StairTowerLayoutNode || ScriptNode.TemplateFor(node) != null;
+
+        /// <summary>Replaces a built-in node by an equivalent C# Script node with its code and opens the code editor.</summary>
+        public ScriptNode OpenAsScript(Node node)
+        {
+            if (node is Nodus.Nodes.Standard.StairTowerLayoutNode) return StairTowerToScript(node);
+            var tpl = ScriptNode.TemplateFor(node);
+            if (tpl == null) return null;
+            return ReplaceByScript(node, tpl, ScriptNode.ParamsOf(node.Inputs), ScriptNode.ParamsOf(node.Outputs), node.DisplayName + " (script)");
+        }
+
+        private ScriptNode ReplaceByScript(Node old, string template, List<ScriptParam> ins, List<ScriptParam> outs, string label)
         {
             var g = Graph;
             Snapshot();
-            var sc = new ScriptNode { Label = layout.Label ?? "Stair Tower (script)" };
-            sc.SetScript(ScriptNode.Template("StairTower"), ScriptNode.ParseParams(ScriptNode.StairTowerInputs), ScriptNode.ParseParams(ScriptNode.StairTowerOutputs));
-            for (int i = 0; i < layout.Inputs.Count && i < sc.Inputs.Count; i++) sc.Inputs[i].PersistentData = layout.Inputs[i].PersistentData;
-            var ins = g.Wires.Where(w => w.Target.Owner == layout).Select(w => (w.Source, w.Target.Index)).ToList();
-            var outs = g.Wires.Where(w => w.Source.Owner == layout).Select(w => (w.Source.Index, w.Target)).ToList();
-            var grp = g.GroupOf(layout);
-            g.Add(sc, layout.X, layout.Y);
-            g.Remove(layout, notify: false);
-            foreach (var (src, i) in ins) if (i < sc.Inputs.Count) g.Connect(src, sc.Inputs[i]);
-            foreach (var (o, dst) in outs) if (o < sc.Outputs.Count) g.Connect(sc.Outputs[o], dst);
+            var sc = new ScriptNode { Label = old.Label ?? label };
+            sc.SetScript(ScriptNode.Template(template), ins, outs);
+            for (int i = 0; i < old.Inputs.Count && i < sc.Inputs.Count; i++)
+            {
+                sc.Inputs[i].PersistentData = old.Inputs[i].PersistentData?.Duplicate();
+                sc.Inputs[i].Label = old.Inputs[i].Label;
+                sc.Inputs[i].WireDisplay = old.Inputs[i].WireDisplay;
+            }
+            for (int o = 0; o < old.Outputs.Count && o < sc.Outputs.Count; o++) sc.Outputs[o].Label = old.Outputs[o].Label;
+            sc.Enabled = old.Enabled; sc.Preview = old.Preview;
+            var inW = g.Wires.Where(w => w.Target.Owner == old).Select(w => (w.Source, w.Target.Index)).ToList();
+            var outW = g.Wires.Where(w => w.Source.Owner == old).Select(w => (w.Source.Index, w.Target)).ToList();
+            var grp = g.GroupOf(old);
+            g.Add(sc, old.X, old.Y);
+            g.Remove(old, notify: false);
+            foreach (var (src, i) in inW) if (i < sc.Inputs.Count) g.Connect(src, sc.Inputs[i]);
+            foreach (var (o, dst) in outW) if (o < sc.Outputs.Count) g.Connect(sc.Outputs[o], dst);
             if (grp != null) { grp.Members.Add(sc.Id); if (!g.Groups.Contains(grp)) g.Groups.Add(grp); }
             SetSelection(sc);
             Changed();
@@ -2081,8 +2104,8 @@ namespace Nodus.Editor.Avalonia
                     Item("Edit code…", () => EditScript(sn));
                     if (sn.Blocked) Item("Allow this script to run", () => { sn.Blocked = false; sn.Expire(); RequestSolve(); InvalidateVisual(); });
                 }
-                if (node is Nodus.Nodes.Standard.StairTowerLayoutNode)
-                    Item("Open as editable C# script…", () => StairTowerToScript(node));
+                if (CanOpenAsScript(node))
+                    Item("Open as editable C# script…", () => OpenAsScript(node));
                 if (node is ComponentNode cn)
                 {
                     menu.Items.Add(new Separator());

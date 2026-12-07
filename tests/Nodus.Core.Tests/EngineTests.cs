@@ -556,6 +556,27 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void CustomNodePreviewShowsInnerGeometry()
+        {
+            var g = new NodeGraph();
+            var line = g.Add(new LineNode());
+            line.Inputs[0].PersistentData = DataTree.FromItem(new Point3(0, 0, 0));
+            line.Inputs[1].PersistentData = DataTree.FromItem(new Point3(1000, 0, 0));
+            var def = ComponentLibrary.FromSelection(g, new Node[] { line }, "Preview Line", out var srcs, out var dsts);
+            ComponentLibrary.Register(def);
+            try
+            {
+                var inst = ComponentLibrary.ReplaceSelection(g, new Node[] { line }, def, srcs, dsts);
+                g.Solve();
+                var geo = ((Nodus.Core.Nodes.IPreviewSource)inst).PreviewGeometry.ToList();
+                Assert.Contains(geo, o => o is Line3 l && Math.Abs(l.End.X - 1000) < 1e-9);
+                inst.InnerGraph.Nodes.OfType<LineNode>().Single().Preview = false;      // preview off inside → nothing
+                Assert.Empty(((Nodus.Core.Nodes.IPreviewSource)inst).PreviewGeometry);
+            }
+            finally { ComponentLibrary.Remove(def.Id); }
+        }
+
+        [Fact]
         public void StairTowerFrameTemplateSolves()
         {
             var file = System.IO.Path.Combine(System.AppContext.BaseDirectory, "../../../../../examples/stair-tower-frame-exc2.nodus");
@@ -754,6 +775,28 @@ namespace Nodus.Core.Tests
             Assert.Equal(3, sc2.Outputs.Count);   // result, squares, Log
             g2.Solve();
             Assert.Equal(9.0, g2.Nodes.OfType<AddNode>().Single().Outputs[0].Data.FirstItem);
+        }
+
+        [Fact]
+        public void StairTowerFrameScriptMatchesNode()
+        {
+            var g = new NodeGraph();
+            var node = g.Add(new StairTowerFrameNode());
+            node.Inputs[4].PersistentData = DataTree.FromList(new object[] { 2400.0, 4800.0, 7500.0 });   // landing levels
+            var tpl = Nodus.Scripting.ScriptNode.TemplateFor(node);
+            Assert.Equal("StairTowerFrame", tpl);
+            var sc = g.Add(new Nodus.Scripting.ScriptNode());
+            sc.SetScript(Nodus.Scripting.ScriptNode.Template(tpl),
+                Nodus.Scripting.ScriptNode.ParamsOf(node.Inputs), Nodus.Scripting.ScriptNode.ParamsOf(node.Outputs));
+            Assert.Equal(node.Inputs.Count, sc.Inputs.Count);
+            Assert.Equal(node.Outputs.Count + 1, sc.Outputs.Count);   // + Log
+            for (int i = 0; i < node.Inputs.Count; i++) sc.Inputs[i].PersistentData = node.Inputs[i].PersistentData;
+            g.Solve();
+            Assert.True(sc.LastCompile.Ok, string.Join("\n", sc.LastCompile.Errors));
+            Assert.DoesNotContain(sc.Messages, m => m.Level == MessageLevel.Error);
+            Assert.True(sc.Outputs[0].Data.DataCount > 0);
+            for (int o = 0; o < node.Outputs.Count; o++)
+                Assert.Equal(node.Outputs[o].Data.ToDisplayString(100000, 100000), sc.Outputs[o].Data.ToDisplayString(100000, 100000));
         }
 
         [Fact]
