@@ -211,8 +211,9 @@ Without Tekla the editor still starts; all non-Tekla nodes work, Tekla nodes rep
   List outputs are fanned out to `{path;i}` automatically when there are several item iterations.
 - **Port modifiers** (right-click an input or output): change the data tree on its way into the node (input) or out of
   it (output, applied before the data goes on to every connected node). Collapse and Separate exclude each other;
-  Compact and Reverse can be added to either. Order: Collapse/Separate → Compact → Reverse. A port with a modifier
-  shows `⁕`.
+  Compact and Reverse can be added to either. Order: Collapse/Separate → Compact → Reverse. Each active modifier
+  shows a small badge next to the port name: Collapse (blue, three lines into one), Separate (violet, one line into
+  three), Compact (teal, arrows towards a bar), Reverse (orange, two opposite arrows); the port tooltip lists them.
 
   | Modifier | Effect | Example |
   |---|---|---|
@@ -244,6 +245,8 @@ Drawing nodes only create when `Run = true` (e.g. with a *Button*) and replace t
 | Action | How |
 |---|---|
 | Add a node | ribbon at the top (click = centre of view, drag = at position, search box on the right, Ctrl+F), double-click or right-click on empty canvas, Ctrl+Space |
+| Quick operator | in the node search type an operator and a number: `-5` = *Subtract* with B = 5 (input B is named "5"); also `+ * / ^ %` and `< > <= >= = !=` (*Compare*) |
+| Node suggestions | drop a wire on empty canvas: list of nodes that fit the port, most used first (counted in `user-settings.json`, `NodeUsage`); type to search, Enter = add and connect |
 | Node help | hover the node header, a ribbon button or a port: description, required inputs, types, defaults |
 | Connect | drag port to port (Shift = add, Ctrl = disconnect); compatible ports light up green (fits), yellow (depends on value, e.g. text → number) or red (does not fit) |
 | Delete a wire | click the wire, Del |

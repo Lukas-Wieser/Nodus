@@ -7,6 +7,7 @@
 
 
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia.Controls;
 using Nodus.Core.Graph;
 using Nodus.Core.Nodes;
@@ -40,6 +41,14 @@ namespace Nodus.Editor.Avalonia
                 NodeRegistry.Register(typeof(Nodus.Scripting.ScriptNode).Assembly);
             }
             catch { }
+        }
+
+        /// <summary>Output of a standard node (Add.Result), for the node suggestion preview.</summary>
+        public static Port SampleOutput()
+        {
+            EnsureLibraries();
+            try { return NodeRegistry.Create("std.math.add").Outputs.FirstOrDefault(); }
+            catch { return null; }
         }
 
         /// <summary>Sample custom node for the properties dialog.</summary>

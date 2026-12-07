@@ -67,6 +67,12 @@ namespace Nodus.Editor.Avalonia
         private SliderNode _sliderNode;
         private Dictionary<Node, Point> _moveStart;
         private Node _movePrimary;
+        /// <summary>Node under the mouse (subtle highlight; ports keep their own highlight).</summary>
+        private Node _hoverNode;
+        /// <summary>Wire dropped on empty canvas while the node suggestions are open: drawn to the drop point.</summary>
+        private Port _pendingFrom;
+        private Point _pendingEnd;
+        private Flyout _suggestFlyout;
         private static readonly IBrush SnapGuide = new SolidColorBrush(Color.FromArgb(0xC0, 0x4F, 0xC3, 0xF7));
         // snap guides (world): vertical line at X from Y0 to Y1, horizontal line at Y from X0 to X1
         private (double At, double From, double To)? _guideV, _guideH;
@@ -415,8 +421,8 @@ namespace Nodus.Editor.Avalonia
                 return l;
             }
             double w = Math.Max(MinW, Txt(n.DisplayName, HeaderFont, null, FontWeight.SemiBold).Width + 24 + IconW + 4 + MarkW(n));
-            double inW = n.Inputs.Count == 0 ? 0 : n.Inputs.Max(p => Txt(p.DisplayName + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •") + (p.Modifier != PortModifier.None ? " ⁕" : ""), 11, null).Width);
-            double outW = n.Outputs.Count == 0 ? 0 : n.Outputs.Max(p => Txt((p.Modifier != PortModifier.None ? "⁕ " : "") + p.DisplayName, 11, null).Width);
+            double inW = n.Inputs.Count == 0 ? 0 : n.Inputs.Max(p => Txt(p.DisplayName + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •"), 11, null).Width + ModifiersW(p.Modifier));
+            double outW = n.Outputs.Count == 0 ? 0 : n.Outputs.Max(p => Txt(p.DisplayName, 11, null).Width + ModifiersW(p.Modifier));
             w = Math.Max(w, inW + outW + 40);
             if (n is PanelNode pn)
             {
@@ -471,6 +477,12 @@ namespace Nodus.Editor.Avalonia
                     IBrush wb = c == null ? EditorTheme.WireActive : c == Compatibility.Yes ? CompatYes : c == Compatibility.Maybe ? CompatMaybe : CompatNo;
                     var pen = new Pen(wb, 2, DashStyle.Dash);
                     if (_wireFrom is OutputPort) Bezier(ctx, pen, from, _wireEnd); else Bezier(ctx, pen, _wireEnd, from);
+                }
+                if (_pendingFrom != null && layouts.ContainsKey(_pendingFrom.Owner))
+                {
+                    var from = PortPos(layouts, _pendingFrom);
+                    var pen = new Pen(EditorTheme.WireActive, 2, DashStyle.Dash);
+                    if (_pendingFrom is OutputPort) Bezier(ctx, pen, from, _pendingEnd); else Bezier(ctx, pen, _pendingEnd, from);
                 }
                 if (_drag == Drag.Box)
                 {
@@ -628,7 +640,16 @@ namespace Nodus.Editor.Avalonia
                 : EditorTheme.NodeBorder;
             double bw = Selection.Contains(n) ? 2 : 1.2;
             if (Zoom < 0.5) bw = Math.Min(bw * 1.6 / Math.Max(Zoom, 0.1), Selection.Contains(n) ? 10 : 3);
-            ctx.DrawRectangle(n.Enabled ? EditorTheme.NodeBody : EditorTheme.Disabled, new Pen(border, bw), l.Bounds, 5, 5);
+            IBrush body = n.Enabled ? EditorTheme.NodeBody : EditorTheme.Disabled;
+            if (n == _hoverNode && _drag == Drag.None)
+            {
+                // hover: a soft halo, a slightly lighter body and a stronger border (subtle; selection and state colours stay)
+                var txt = EditorTheme.Text.Color;
+                ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(EditorTheme.Light ? (byte)0x30 : (byte)0x26, txt.R, txt.G, txt.B)), null, l.Bounds.Inflate(2.5), 7, 7);
+                if (body is ISolidColorBrush sb) body = new SolidColorBrush(EditorTheme.Mix(sb.Color, Colors.White, EditorTheme.Light ? 0.5 : 0.05));
+                if (border == EditorTheme.NodeBorder) border = new SolidColorBrush(EditorTheme.Mix(EditorTheme.NodeBorder.Color, txt, 0.35));
+            }
+            ctx.DrawRectangle(body, new Pen(border, bw), l.Bounds, 5, 5);
             var head = !n.Enabled ? EditorTheme.Disabled : string.IsNullOrEmpty(n.Color) ? EditorTheme.Header(n.Info?.Category) : EditorTheme.B(n.Color);
             // header: rounded top corners without a clip (clips are expensive per node)
             ctx.DrawRectangle(head, null, l.Header, 5, 5);
@@ -677,9 +698,11 @@ namespace Nodus.Editor.Avalonia
                     if (wireOver && st.Brush != null) ctx.DrawEllipse(Glow(st.Brush), null, pos, r + (st.Hot ? 5 : 3), r + (st.Hot ? 5 : 3));
                     ctx.DrawEllipse(fill, new Pen(EditorTheme.Background, 1), pos, r, r);
                     if (!detail || n is PanelNode) continue;
-                    var label = p.DisplayName + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •") + (p.Modifier != PortModifier.None ? " ⁕" : "");
+                    var label = p.DisplayName + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •");
                     var lb = wireOver && st.Brush != null ? st.Brush : hp ? EditorTheme.BodyText : p.Optional && !p.IsConnected ? EditorTheme.BodyTextDim : EditorTheme.BodyText;
-                    ctx.DrawText(Txt(label, 11, lb, hp ? FontWeight.Bold : FontWeight.Normal), new Point(pos.X + 8, pos.Y - 7.5));
+                    var it = Txt(label, 11, lb, hp ? FontWeight.Bold : FontWeight.Normal);
+                    ctx.DrawText(it, new Point(pos.X + 8, pos.Y - 7.5));
+                    DrawModifiers(ctx, p.Modifier, pos.X + 8 + it.Width + ModGap, pos.Y);
                 }
                 finally { pushed?.Dispose(); }
             }
@@ -696,8 +719,9 @@ namespace Nodus.Editor.Avalonia
                     if (wireOver && st.Brush != null) ctx.DrawEllipse(Glow(st.Brush), null, pos, r + (st.Hot ? 5 : 3), r + (st.Hot ? 5 : 3));
                     ctx.DrawEllipse(fill, new Pen(EditorTheme.Background, 1), pos, r, r);
                     if (!detail || n is PanelNode) continue;
-                    var t = Txt((p.Modifier != PortModifier.None ? "⁕ " : "") + p.DisplayName, 11, wireOver && st.Brush != null ? st.Brush : EditorTheme.BodyText, hp ? FontWeight.Bold : FontWeight.Normal);
+                    var t = Txt(p.DisplayName, 11, wireOver && st.Brush != null ? st.Brush : EditorTheme.BodyText, hp ? FontWeight.Bold : FontWeight.Normal);
                     ctx.DrawText(t, new Point(pos.X - 8 - t.Width, pos.Y - 7.5));
+                    DrawModifiers(ctx, p.Modifier, pos.X - 8 - t.Width - ModifiersW(p.Modifier), pos.Y);
                 }
                 finally { pushed?.Dispose(); }
             }
@@ -724,6 +748,67 @@ namespace Nodus.Editor.Avalonia
         }
 
         /// <summary>"Preview off" mark: a small crossed-out eye.</summary>
+        // ------------------------------------------------------------------ port modifier badges
+
+        private const double ModBadge = 12, ModGap = 3;
+        private static readonly PortModifier[] ModifierFlags = { PortModifier.Collapse, PortModifier.Separate, PortModifier.Compact, PortModifier.Reverse };
+
+        /// <summary>Width of the modifier badges of a port (incl. the gap to the label), 0 without modifiers.</summary>
+        public static double ModifiersW(PortModifier m)
+        {
+            int c = ModifierFlags.Count(f => (m & f) != 0);
+            return c == 0 ? 0 : c * (ModBadge + ModGap);
+        }
+
+        private static PortModifier ModOf(Port p) => p is InputPort ip ? ip.Modifier : p is OutputPort op ? op.Modifier : PortModifier.None;
+
+        /// <summary>Names of the active modifiers ("Collapse, Reverse"), empty without.</summary>
+        public static string ModifierNames(PortModifier m) => string.Join(", ", ModifierFlags.Where(f => (m & f) != 0));
+
+        /// <summary>
+        /// One small badge per active modifier, left to right from <paramref name="x"/> (vertically centred on <paramref name="cy"/>):
+        /// Collapse = three lines into one, Separate = one line into three, Compact = two arrows towards a bar, Reverse = two opposite arrows.
+        /// </summary>
+        private static void DrawModifiers(DrawingContext ctx, PortModifier m, double x, double cy)
+        {
+            if (m == PortModifier.None) return;
+            var pen = new Pen(Brushes.White, 1.3, lineCap: PenLineCap.Round);
+            foreach (var f in ModifierFlags)
+            {
+                if ((m & f) == 0) continue;
+                var box = new Rect(x, cy - ModBadge / 2, ModBadge, ModBadge);
+                ctx.DrawRectangle(ModifierBrush(f), null, box, 3, 3);
+                double ox = box.X + 2, oy = box.Y + 2;     // 8 x 8 drawing area
+                Point P(double px, double py) => new Point(ox + px, oy + py);
+                void L(double x0, double y0, double x1, double y1) => ctx.DrawLine(pen, P(x0, y0), P(x1, y1));
+                switch (f)
+                {
+                    case PortModifier.Collapse:
+                        L(0, 0.5, 5, 4); L(0, 4, 5, 4); L(0, 7.5, 5, 4); L(5, 4, 8, 4);
+                        break;
+                    case PortModifier.Separate:
+                        L(0, 4, 3, 4); L(3, 4, 8, 0.5); L(3, 4, 8, 4); L(3, 4, 8, 7.5);
+                        break;
+                    case PortModifier.Compact:
+                        L(4, 0, 4, 8);
+                        L(0, 4, 2.6, 4); L(1.4, 2.8, 2.6, 4); L(1.4, 5.2, 2.6, 4);
+                        L(8, 4, 5.4, 4); L(6.6, 2.8, 5.4, 4); L(6.6, 5.2, 5.4, 4);
+                        break;
+                    case PortModifier.Reverse:
+                        L(0.5, 2, 7.5, 2); L(5.8, 0.4, 7.5, 2); L(5.8, 3.6, 7.5, 2);
+                        L(7.5, 6, 0.5, 6); L(2.2, 4.4, 0.5, 6); L(2.2, 7.6, 0.5, 6);
+                        break;
+                }
+                x += ModBadge + ModGap;
+            }
+        }
+
+        private static readonly IBrush ModCollapse = new SolidColorBrush(Color.Parse("#3D8BFD")), ModSeparate = new SolidColorBrush(Color.Parse("#8E6CEF")),
+            ModCompact = new SolidColorBrush(Color.Parse("#1FA2A8")), ModReverse = new SolidColorBrush(Color.Parse("#E07B39"));
+
+        private static IBrush ModifierBrush(PortModifier f) =>
+            f == PortModifier.Collapse ? ModCollapse : f == PortModifier.Separate ? ModSeparate : f == PortModifier.Compact ? ModCompact : ModReverse;
+
         private static void DrawPreviewOff(DrawingContext ctx, IBrush brush, Point c)
         {
             var pen = new Pen(brush, 1.2);
@@ -1063,7 +1148,8 @@ namespace Nodus.Editor.Avalonia
 
         public static string PortTipText(Port p)
         {
-            var head = $"{p.DisplayName}" + (string.IsNullOrEmpty(p.Label) ? "" : $" [{p.Name}]") + $" ({p.DataType?.Name ?? "object"})" + (string.IsNullOrEmpty(p.Description) ? "" : " – " + p.Description);
+            var head = $"{p.DisplayName}" + (string.IsNullOrEmpty(p.Label) ? "" : $" [{p.Name}]") + $" ({p.DataType?.Name ?? "object"})" + (string.IsNullOrEmpty(p.Description) ? "" : " – " + p.Description)
+                + (ModOf(p) != PortModifier.None ? "\nmodifiers: " + ModifierNames(ModOf(p)) : "");
             Nodus.Core.Data.DataTree data;
             string note = "";
             if (p is InputPort ip)
@@ -1085,7 +1171,18 @@ namespace Nodus.Editor.Avalonia
         {
             base.OnPointerExited(e);
             UpdatePortTip(null);
+            SetHoverNode(null);
         }
+
+        private void SetHoverNode(Node n)
+        {
+            if (n == _hoverNode) return;
+            _hoverNode = n;
+            InvalidateVisual();
+        }
+
+        /// <summary>Node under the mouse (highlighted).</summary>
+        public Node HoveredNode => _hoverNode;
 
         protected override void OnPointerMoved(PointerEventArgs e)
         {
@@ -1093,6 +1190,7 @@ namespace Nodus.Editor.Avalonia
             var screen = e.GetPosition(this);
             var world = ToWorld(screen);
             UpdatePortTip(_drag == Drag.None ? HoverPort(world) : null);
+            SetHoverNode(_drag == Drag.None ? HitNode(world)?.Node : null);
             var grip = _drag == Drag.Resize || (_drag == Drag.None && OnGrip(HitNode(world), world));
             if (grip != _gripCursor)
             {
@@ -1199,6 +1297,8 @@ namespace Nodus.Editor.Avalonia
                         }
                         menu.Open(this);
                     }
+                    else if (dropOn.Count == 0 && moved && HitNode(world) == null && _wireFrom != null)
+                        ShowNodeSuggestions(_wireFrom, world);
                     _wireFrom = null;
                     _wireFromAll = new List<Port>();
                     InvalidateVisual();
@@ -1356,6 +1456,7 @@ namespace Nodus.Editor.Avalonia
             Snapshot();
             if (n is RemoteNodeBase) n.Collapse = 1;     // remote nodes are small by default
             Graph.Add(n, Math.Round(world.X), Math.Round(world.Y));
+            NodeUsage.Count(info.Id);
             SetSelection(n);
             Changed();
             return n;
@@ -1652,6 +1753,70 @@ namespace Nodus.Editor.Avalonia
         private static bool IsStorable(object o) =>
             o is double || o is int || o is bool || o is string || o is Nodus.Core.Geometry.Point3 || o is Nodus.Core.Geometry.Vector3 || o is Nodus.Core.Geometry.Interval
             || o is Nodus.Core.Geometry.Plane3 || o is Nodus.Core.Geometry.Line3 || o is DataPath || o.GetType().IsEnum;
+
+        // ------------------------------------------------------------------ node suggestions
+
+        /// <summary>Open node suggestion list (null = closed).</summary>
+        public NodeSuggestView SuggestionsView => _suggestFlyout?.Content as NodeSuggestView;
+
+        /// <summary>Wire dropped on empty canvas: list of fitting nodes (most used first) at the mouse.</summary>
+        public NodeSuggestView ShowNodeSuggestions(Port from, Point world)
+        {
+            _suggestFlyout?.Hide();
+            _pendingFrom = from;
+            _pendingEnd = world;
+            var view = new NodeSuggestView(from);
+            var fly = new Flyout { Content = view, Placement = PlacementMode.Pointer, ShowMode = FlyoutShowMode.Standard };
+            _suggestFlyout = fly;
+            view.Chosen += sg => { fly.Hide(); AddSuggested(from, sg, world); };
+            view.Cancelled += () => fly.Hide();
+            fly.Closed += (s, e) =>
+            {
+                if (_suggestFlyout != fly) return;
+                _suggestFlyout = null;
+                _pendingFrom = null;
+                InvalidateVisual();
+                Focus();
+            };
+            InvalidateVisual();
+            try
+            {
+                fly.ShowAt(this, true);
+            }
+            catch (Exception ex) { Console.Error.WriteLine("Node suggestions: " + ex.Message); _pendingFrom = null; _suggestFlyout = null; }
+            return view;
+        }
+
+        /// <summary>Adds a suggested node so that its port sits at the drop point and connects it to <paramref name="from"/> (one undo step).</summary>
+        public Node AddSuggested(Port from, NodeSuggestion sg, Point world)
+        {
+            _pendingFrom = null;
+            if (from == null || sg == null || !Graph.Nodes.Contains(from.Owner)) { InvalidateVisual(); return null; }
+            Node n;
+            try { n = NodeRegistry.Create(sg.Info.Id); }
+            catch (Exception ex) { StatusMessage?.Invoke($"'{sg.Info.Name}' could not be created: {ex.InnerException?.Message ?? ex.Message}"); return null; }
+            Snapshot();
+            if (n is RemoteNodeBase) n.Collapse = 1;
+            Graph.Add(n, Math.Round(world.X), Math.Round(world.Y));
+            NodeUsage.Count(sg.Info.Id);
+            bool fromOut = from is OutputPort;
+            Port target = fromOut ? (sg.PortIndex >= 0 && sg.PortIndex < n.Inputs.Count ? n.Inputs[sg.PortIndex] : null)
+                                  : (sg.PortIndex >= 0 && sg.PortIndex < n.Outputs.Count ? n.Outputs[sg.PortIndex] : null);
+            if (target != null)
+            {
+                // move the node so that the connected port is where the wire was dropped
+                var l = LayoutOf(n);
+                var pos = fromOut ? l.Ins.FirstOrDefault(x => x.Port == target).Pos : l.Outs.FirstOrDefault(x => x.Port == target).Pos;
+                n.X = Math.Round(n.X + world.X - pos.X);
+                n.Y = Math.Round(n.Y + world.Y - pos.Y);
+                bool ok = fromOut ? Graph.Connect((OutputPort)from, (InputPort)target) : Graph.ConnectExclusive((OutputPort)target, (InputPort)from);
+                if (ok && fromOut && target.Owner is RemoteSenderNode rs) { RenameSender(rs); if (rs.Collapse == 0) rs.Collapse = 1; }
+                if (!ok) StatusMessage?.Invoke($"'{sg.Info.Name}' could not be connected.");
+            }
+            SetSelection(n);
+            Changed();
+            return n;
+        }
 
         private void FinishWire(OutputPort o, InputPort i, KeyModifiers mods, Compatibility c)
         {
