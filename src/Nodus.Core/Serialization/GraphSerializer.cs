@@ -230,8 +230,14 @@ namespace Nodus.Core.Serialization
                     ins.Add(ji);
                 }
                 jn["inputs"] = ins;
-                if (n.Outputs.Any(o => !string.IsNullOrEmpty(o.Label)))
-                    jn["outputs"] = new JsonArray(n.Outputs.Select(o => (JsonNode)new JsonObject { ["name"] = o.Name, ["label"] = o.Label }).ToArray());
+                if (n.Outputs.Any(o => !string.IsNullOrEmpty(o.Label) || o.Modifier != PortModifier.None))
+                    jn["outputs"] = new JsonArray(n.Outputs.Select(o =>
+                    {
+                        var jo = new JsonObject { ["name"] = o.Name };
+                        if (!string.IsNullOrEmpty(o.Label)) jo["label"] = o.Label;
+                        if (o.Modifier != PortModifier.None) jo["modifier"] = o.Modifier.ToString();
+                        return (JsonNode)jo;
+                    }).ToArray());
 
                 var state = new Dictionary<string, string>();
                 n.WriteState(state);
@@ -360,7 +366,11 @@ namespace Nodus.Core.Serialization
 
                 if (jn["outputs"] is JsonArray outs)
                     for (int i = 0; i < outs.Count && i < node.Outputs.Count; i++)
-                        if (outs[i] is JsonObject jo && jo["label"] != null) node.Outputs[i].Label = (string)jo["label"];
+                    {
+                        if (!(outs[i] is JsonObject jo)) continue;
+                        if (jo["label"] != null) node.Outputs[i].Label = (string)jo["label"];
+                        if (jo["modifier"] != null && Enum.TryParse<PortModifier>((string)jo["modifier"], out var om)) node.Outputs[i].Modifier = om;
+                    }
 
                 if (!stateFirst && jn["state"] is JsonObject js)
                 {

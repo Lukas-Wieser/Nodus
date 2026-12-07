@@ -126,6 +126,7 @@ namespace Nodus.Editor.Avalonia
         private void OnSave(object sender, RoutedEventArgs e) => _ = Save(false);
         private void OnSaveAs(object sender, RoutedEventArgs e) => _ = Save(true);
         private void OnImportGh(object sender, RoutedEventArgs e) => _ = ImportGh();
+        private void OnExportGh(object sender, RoutedEventArgs e) => _ = ExportGh();
         private void OnExit(object sender, RoutedEventArgs e) => Close();
 
         private void OnUndo(object sender, RoutedEventArgs e) => _canvas.Undo();
@@ -230,6 +231,7 @@ namespace Nodus.Editor.Avalonia
             else if (e.Key == Key.F5) { _canvas.Recompute(); e.Handled = true; }
             else if (ctrl && e.Key == Key.G && (e.KeyModifiers & KeyModifiers.Shift) != 0) { _ = ComponentEditing.CreateFromSelection(this, _canvas); e.Handled = true; }
             else if (ctrl && e.Key == Key.G) { _canvas.GroupSelection(); e.Handled = true; }
+            else if (ctrl && shift && e.Key == Key.I) { _ = ExportGh(); e.Handled = true; }
             else if (ctrl && e.Key == Key.I) { _ = ImportGh(); e.Handled = true; }
         }
 
@@ -422,6 +424,47 @@ namespace Nodus.Editor.Avalonia
                 StatusText.Text = $"Imported {Path.GetFileName(path)} – save it as .nodus (Ctrl+S).";
             }
             catch (Exception ex) { await Info("Import failed", ex.Message); }
+        }
+
+        /// <summary>Port names of a node type from the registry (used for nodes written as placeholders).</summary>
+        private static Nodus.GhImport.PortNames PortNamesOf(string type)
+        {
+            try
+            {
+                var n = NodeRegistry.Create(type);
+                return new Nodus.GhImport.PortNames { Inputs = n.Inputs.Select(i => i.Name).ToArray(), Outputs = n.Outputs.Select(o => o.Name).ToArray() };
+            }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>Writes the graph as .gh definition (custom components become clusters, see tools/ghimport/GhImport.Lib/Exporter.cs).</summary>
+        private async Task ExportGh()
+        {
+            var name = Path.GetFileNameWithoutExtension(_file ?? _suggestedName ?? "graph") + ".gh";
+            var f = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = "Export as .gh file", DefaultExtension = "gh", FileTypeChoices = new[] { GhType }, SuggestedFileName = name });
+            var path = f?.TryGetLocalPath();
+            if (path != null) await ExportGhFile(path);
+        }
+
+        /// <summary>Writes the graph to <paramref name="path"/> (.gh); <paramref name="ask"/> = false: no questions (tests).</summary>
+        public async Task<Nodus.GhImport.ExportResult> ExportGhFile(string path, bool ask = true)
+        {
+            Nodus.GhImport.ExportResult r;
+            try
+            {
+                var json = GraphSerializer.Serialize(_canvas.Graph);
+                r = await Task.Run(() => Nodus.GhImport.Exporter.ExportFile(json, Path.GetFileName(path), PortNamesOf));
+                File.WriteAllBytes(path, r.Data);
+            }
+            catch (Exception ex) { if (ask) await Info("Export failed", ex.Message); return null; }
+            var report = Path.ChangeExtension(path, null) + ".export-report.md";
+            if (ask && await Ask("Nodus – export",
+                    $"Exported {Path.GetFileName(path)}\n\nObjects: {r.Objects} (top level), components: {r.Components}, clusters: {r.Clusters}, groups: {r.Groups}\n" +
+                    $"Wires: {r.Wires}, dropped: {r.DroppedWires}\nPlaceholders (no counterpart): {r.Placeholders}, notes: {r.Problems.Count}\n\n" +
+                    $"Save the export report next to the .gh file?\n({Path.GetFileName(report)})"))
+                File.WriteAllText(report, r.Report, new System.Text.UTF8Encoding(false));
+            StatusText.Text = $"Exported {Path.GetFileName(path)}.";
+            return r;
         }
 
         /// <summary>Shows a loaded graph (script and model-writer questions, warnings). False when nothing was loaded.</summary>

@@ -1,0 +1,506 @@
+// Copyright (c) 2026 Lukas Wieser
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Nodus.Core.Graph;
+using Nodus.Core.Serialization;
+using Nodus.GhImport;
+using Nodus.Nodes.Standard;
+using Xunit;
+
+namespace Nodus.Core.Tests
+{
+    public class GhExportTests
+    {
+        static GhExportTests()
+        {
+            NodeRegistry.Register(typeof(Node).Assembly);
+            NodeRegistry.Register(typeof(StandardLibrary).Assembly);
+        }
+
+        private static PortNames Ports(string type)
+        {
+            try
+            {
+                var n = NodeRegistry.Create(type);
+                return new PortNames { Inputs = n.Inputs.Select(i => i.Name).ToArray(), Outputs = n.Outputs.Select(o => o.Name).ToArray() };
+            }
+            catch (Exception) { return null; }
+        }
+
+        // ------------------------------------------------------------ helpers
+        private static JsonObject Node(string id, string type, double x = 0, double y = 0, string label = null, JsonObject state = null, params JsonObject[] inputs)
+        {
+            var n = new JsonObject { ["id"] = id, ["type"] = type, ["x"] = x, ["y"] = y };
+            if (label != null) n["label"] = label;
+            if (state != null) n["state"] = state;
+            n["inputs"] = new JsonArray(inputs.Select(i => (JsonNode)i).ToArray());
+            return n;
+        }
+
+        private static JsonObject In(params (string t, string v)[] values) =>
+            new JsonObject { ["data"] = new JsonObject { ["{0}"] = new JsonArray(values.Select(v => (JsonNode)new JsonObject { ["t"] = v.t, ["v"] = v.v }).ToArray()) } };
+
+        private static JsonObject Wire(string from, int o, string to, int i) => new JsonObject { ["from"] = from, ["output"] = o, ["to"] = to, ["input"] = i };
+
+        private static string Graph(IEnumerable<JsonObject> nodes, IEnumerable<JsonObject> wires, JsonArray groups = null, JsonArray components = null)
+        {
+            var g = new JsonObject
+            {
+                ["format"] = "nodus-graph", ["version"] = 1, ["meta"] = new JsonObject(),
+                ["nodes"] = new JsonArray(nodes.Select(n => (JsonNode)n).ToArray()),
+                ["wires"] = new JsonArray(wires.Select(w => (JsonNode)w).ToArray()),
+            };
+            if (groups != null) g["groups"] = groups;
+            if (components != null) g["components"] = components;
+            return g.ToJsonString();
+        }
+
+        private static string Id(int k) => $"00000000-0000-0000-0000-{k:D12}";
+
+        /// <summary>Export, then import again.</summary>
+        private static (ExportResult ex, JsonObject back) RoundTrip(string json)
+        {
+            var ex = Exporter.ExportFile(json, "test.gh", Ports);
+            var r = new Converter().Convert(ex.Data, "test.gh");
+            return (ex, (JsonObject)JsonNode.Parse(r.Json));
+        }
+
+        private static List<JsonObject> Nodes(JsonObject g) => ((JsonArray)g["nodes"]).OfType<JsonObject>().ToList();
+        private static List<JsonObject> Wires(JsonObject g) => ((JsonArray)g["wires"]).OfType<JsonObject>().ToList();
+        private static JsonObject OfType(JsonObject g, string type) => Nodes(g).Single(n => (string)n["type"] == type);
+
+        private static List<ArchiveChunk> Objects(byte[] file)
+        {
+            var root = ArchiveReader.Read(file);
+            return root.First("Definition").First("DefinitionObjects").Chunks;
+        }
+
+        private static string ObjName(ArchiveChunk o) => (string)o.Map()["Name"];
+
+        // ------------------------------------------------------------ archive
+        [Fact]
+        public void ArchiveWriterIsReadBackUnchanged()
+        {
+            var g = Guid.NewGuid();
+            var root = new ArchiveChunk { Name = "Root", Index = -1 };
+            root.Set("b", true).Set("i", 42).Set("d", 1.5).Set("s", "Äpfel ü").Set("g", g, ArchiveType.Guid).Set("v", new[] { 0, 2, 2 })
+                .Set("p", new[] { 1f, 2f }).Set("r", new[] { 1f, 2f, 3f, 4f }).Set("pt", new[] { 1.0, 2.0, 3.0 })
+                .Set("iv", new[] { 0.5, 9.0 }, ArchiveType.Interval).Set("c", "#2940C5", ArchiveType.Colour).Set("raw", new byte[] { 1, 2, 3 })
+                .Set("x", "idx", null, 3).Set("t", 638000000000000000L, ArchiveType.Date);
+            root.Add("Child", 7).Set("n", new string('a', 300));
+            var back = ArchiveReader.Read(ArchiveWriter.Write(root));
+            var m = back.Map();
+            Assert.Equal(true, m["b"]);
+            Assert.Equal(42, m["i"]);
+            Assert.Equal(1.5, m["d"]);
+            Assert.Equal("Äpfel ü", m["s"]);
+            Assert.Equal(g.ToString(), m["g"]);
+            Assert.Equal(new[] { 0, 2, 2 }, (int[])m["v"]);
+            Assert.Equal(new[] { 1.0, 2.0 }, (double[])m["p"]);
+            Assert.Equal(new[] { 1.0, 2.0, 3.0, 4.0 }, (double[])m["r"]);
+            Assert.Equal(new[] { 1.0, 2.0, 3.0 }, (double[])m["pt"]);
+            Assert.Equal(new[] { 0.5, 9.0 }, (double[])m["iv"]);
+            Assert.Equal("c54029ff", m["c"]);   // B, G, R, A
+            Assert.Equal(new byte[] { 1, 2, 3 }, (byte[])m["raw"]);
+            Assert.Equal("idx", m["x[3]"]);
+            Assert.Equal(638000000000000000L, m["t"]);
+            var child = back.Chunks.Single();
+            Assert.Equal(("Child", 7), (child.Name, child.Index));
+            Assert.Equal(300, ((string)child.Map()["n"]).Length);
+        }
+
+        // ------------------------------------------------------------ simple graphs
+        [Fact]
+        public void SliderAddAndTextBoxSurviveTheRoundTrip()
+        {
+            var json = Graph(new[]
+            {
+                Node(Id(1), "core.input.slider", 0, 0, "Width", new JsonObject { ["min"] = "0.0", ["max"] = "10.0", ["decimals"] = "1", ["value"] = "2.5" }),
+                Node(Id(2), "std.math.add", 300, 0, null, null, new JsonObject(), In(("num", "4.0"))),
+                Node(Id(3), "core.input.textbox", 600, 0, null, new JsonObject { ["text"] = "", ["multiline"] = "1", ["w"] = "140", ["h"] = "80" }, new JsonObject()),
+            }, new[] { Wire(Id(1), 0, Id(2), 0), Wire(Id(2), 0, Id(3), 0) });
+            var (ex, back) = RoundTrip(json);
+            Assert.Equal(0, ex.DroppedWires);
+            Assert.Equal(new[] { "Number Slider", "Addition", "Panel" }, Objects(ex.Data).Select(ObjName));
+            var s = OfType(back, "core.input.slider");
+            Assert.Equal("Width", (string)s["label"]);
+            Assert.Equal("2.5", (string)s["state"]["value"]);
+            Assert.Equal("10.0", (string)s["state"]["max"]);
+            var add = OfType(back, "std.math.add");
+            Assert.Equal("4.0", (string)add["inputs"][1]["data"]["{0}"][0]["v"]);
+            Assert.Equal(2, Wires(back).Count);
+            // positions are kept
+            Assert.Equal(300.0, (double)add["x"], 0);
+        }
+
+        [Fact]
+        public void StoredValuesKeepTheirType()
+        {
+            var json = Graph(new[]
+            {
+                Node(Id(1), "core.param.data", 0, 0, null, null,
+                    In(("num", "1.5"), ("int", "7"), ("str", "abc"), ("bool", "1"), ("pt", "1.0;2.0;3.0"), ("vec", "0.0;0.0;1.0"), ("iv", "0.0;5.0"))),
+            }, new JsonObject[0]);
+            var (_, back) = RoundTrip(json);
+            var vals = ((JsonArray)OfType(back, "core.param.data")["inputs"][0]["data"]["{0}"]).Select(v => ((string)v["t"], (string)v["v"])).ToList();
+            Assert.Equal(new[] { ("num", "1.5"), ("int", "7"), ("str", "abc"), ("bool", "1"), ("pt", "1.0;2.0;3.0"), ("vec", "0.0;0.0;1.0"), ("iv", "0.0;5.0") }, vals);
+        }
+
+        [Fact]
+        public void InputModifiersAndWireDisplayAreKept()
+        {
+            var inp = new JsonObject { ["modifier"] = "Collapse, Reverse", ["wires"] = "faint" };
+            var json = Graph(new[]
+            {
+                Node(Id(1), "core.param.number", 0, 0, null, null, In(("num", "1.0"), ("num", "2.0"))),
+                Node(Id(2), "std.list.count", 300, 0, null, null, inp),
+            }, new[] { Wire(Id(1), 0, Id(2), 0) });
+            var (_, back) = RoundTrip(json);
+            var c = OfType(back, "std.list.count");
+            Assert.Equal("Collapse, Reverse", (string)c["inputs"][0]["modifier"]);
+            Assert.Equal("faint", (string)c["inputs"][0]["wires"]);
+        }
+
+        [Fact]
+        public void DisabledAndHiddenNodesStaySo()
+        {
+            var n = Node(Id(1), "std.math.negate", 0, 0, "Neg", null, new JsonObject());
+            n["enabled"] = false;
+            n["preview"] = false;
+            var (_, back) = RoundTrip(Graph(new[] { n }, new JsonObject[0]));
+            var b = OfType(back, "std.math.negate");
+            Assert.False((bool)b["enabled"]);
+            Assert.False((bool)b["preview"]);
+            Assert.Equal("Neg", (string)b["label"]);
+        }
+
+        [Fact]
+        public void VariableInputsKeepTheirCount()
+        {
+            var m = Node(Id(2), "std.tree.combine", 300, 0, null, null, new JsonObject(), new JsonObject(), new JsonObject(), new JsonObject());
+            m["inputCount"] = 4;
+            var json = Graph(new[] { Node(Id(1), "core.param.number", 0, 0, null, null, In(("num", "1.0"))), m },
+                             Enumerable.Range(0, 4).Select(k => Wire(Id(1), 0, Id(2), k)));
+            var (ex, back) = RoundTrip(json);
+            var merge = Objects(ex.Data).Single(o => ObjName(o) == "Merge");
+            Assert.Equal(4, (int)merge.First("Container").First("ParameterData").Map()["InputCount"]);
+            Assert.Equal(4, (int)OfType(back, "std.tree.combine")["inputCount"]);
+            Assert.Equal(4, Wires(back).Count);
+        }
+
+        [Fact]
+        public void OperatorChainBecomesOneObjectWithMoreInputs()
+        {
+            var json = Graph(new[]
+            {
+                Node(Id(1), "core.param.number", 0, 0, null, null, In(("num", "1.0"))),
+                Node(Id(2), "std.math.add", 200, 0, "+", null, new JsonObject(), new JsonObject()),
+                Node(Id(3), "std.math.add", 400, 0, "Sum", null, new JsonObject(), In(("num", "3.0"))),
+            }, new[] { Wire(Id(1), 0, Id(2), 0), Wire(Id(1), 0, Id(2), 1), Wire(Id(2), 0, Id(3), 0) });
+            var (ex, back) = RoundTrip(json);
+            var add = Objects(ex.Data).Single(o => ObjName(o) == "Addition");
+            Assert.Equal(3, (int)add.First("Container").First("ParameterData").Map()["InputCount"]);
+            // the import splits it again: same nodes, same wires
+            Assert.Equal(2, Nodes(back).Count(n => (string)n["type"] == "std.math.add"));
+            Assert.Equal(3, Wires(back).Count);
+        }
+
+        [Fact]
+        public void ExpressionGetsItsText()
+        {
+            var json = Graph(new[]
+            {
+                Node(Id(1), "core.param.number", 0, 0, null, null, In(("num", "2.0"))),
+                Node(Id(2), "std.math.formula", 300, 0, "x*2", null, In(("str", "x*2")), new JsonObject(), new JsonObject()),
+            }, new[] { Wire(Id(1), 0, Id(2), 1) });
+            var (ex, back) = RoundTrip(json);
+            var e = Objects(ex.Data).Single(o => ObjName(o) == "Expression");
+            Assert.Equal("x*2", e.First("Container").Map()["Expression"]);
+            var f = OfType(back, "std.math.formula");
+            Assert.Equal("x*2", (string)f["inputs"][0]["data"]["{0}"][0]["v"]);
+            Assert.Equal(1, (int)Wires(back).Single()["input"]);
+        }
+
+        [Fact]
+        public void RotationInRadiansBecomesOneRotateObject()
+        {
+            // as the import writes a rotation: degree conversion feeding the angle of Rotate
+            var json = Graph(new[]
+            {
+                Node(Id(1), "core.param.number", 0, 0, null, null, In(("num", "1.5"))),
+                Node(Id(2), "std.math.todegrees", 200, 80, "rad → °", null, new JsonObject()),
+                Node(Id(3), "std.geo.rotate", 400, 0, null, null, In(("vec", "1.0;0.0;0.0")), new JsonObject(), In(("vec", "0.0;0.0;1.0"))),
+            }, new[] { Wire(Id(1), 0, Id(2), 0), Wire(Id(2), 0, Id(3), 1) });
+            var (ex, back) = RoundTrip(json);
+            Assert.Equal("Rotate", ObjName(Objects(ex.Data).Single(o => ObjName(o) != "Number")));
+            Assert.Equal(0, ex.Placeholders);
+            Assert.Equal(new[] { "core.param.number", "std.geo.rotate", "std.math.todegrees" }, Nodes(back).Select(n => (string)n["type"]).OrderBy(x => x));
+            Assert.Equal(2, Wires(back).Count);
+        }
+
+        [Fact]
+        public void TextContainsBecomesAnExpression()
+        {
+            var json = Graph(new[]
+            {
+                Node(Id(1), "core.param.text", 0, 0, null, null, In(("str", "a*b"))),
+                Node(Id(2), "std.text.info", 300, 0, null, null, new JsonObject(), In(("str", "*"))),
+                Node(Id(3), "core.param.boolean", 600, 0, null, null, new JsonObject()),
+            }, new[] { Wire(Id(1), 0, Id(2), 0), Wire(Id(2), 1, Id(3), 0) });
+            var (ex, back) = RoundTrip(json);
+            var e = Objects(ex.Data).Single(o => ObjName(o) == "Expression");
+            Assert.Equal("Contains(x, \"*\")", e.First("Container").Map()["Expression"]);
+            var n = OfType(back, "std.text.info");
+            Assert.Equal("*", (string)n["inputs"][1]["data"]["{0}"][0]["v"]);
+            Assert.Contains(Wires(back), w => (string)w["from"] == (string)n["id"] && (int)w["output"] == 1);
+        }
+
+        // ------------------------------------------------------------ output flags
+        [Fact]
+        public void ModifierNodeBehindAnOutputBecomesAnOutputFlag()
+        {
+            // as older imports wrote a flattened output: modifier node 230 to the right of its source, labelled "Flatten"
+            var json = Graph(new[]
+            {
+                Node(Id(1), "core.param.number", -300, 0, null, null, In(("num", "1.0"))),
+                Node(Id(2), "std.math.negate", 0, 0, null, null, new JsonObject()),
+                Node(Id(3), "std.tree.collapse", 230, 0, "Flatten", null, new JsonObject(), new JsonObject()),
+                Node(Id(4), "std.list.count", 500, 0, null, null, new JsonObject()),
+            }, new[] { Wire(Id(1), 0, Id(2), 0), Wire(Id(2), 0, Id(3), 0), Wire(Id(3), 0, Id(4), 0) });
+            var (ex, back) = RoundTrip(json);
+            var objs = Objects(ex.Data);
+            Assert.DoesNotContain(objs, o => ObjName(o) == "Flatten Tree");
+            var neg = objs.Single(o => ObjName(o) == "Negative");
+            Assert.Equal(1, (int)neg.First("Container").First("param_output").Map()["Mapping"]);
+            // the import turns the flag into the output modifier of the node
+            Assert.Equal(new[] { "core.param.number", "std.list.count", "std.math.negate" }, Nodes(back).Select(n => (string)n["type"]).OrderBy(x => x));
+            Assert.Equal("Collapse", (string)OfType(back, "std.math.negate")["outputs"][0]["modifier"]);
+            Assert.Equal(2, Wires(back).Count);
+        }
+
+        [Fact]
+        public void OutputModifiersAreWrittenAsOutputFlags()
+        {
+            var neg = Node(Id(2), "std.math.negate", 0, 0, null, null, new JsonObject());
+            neg["outputs"] = new JsonArray(new JsonObject { ["name"] = "Result", ["modifier"] = "Separate, Reverse" });
+            var json = Graph(new[] { neg, Node(Id(3), "std.list.count", 300, 0, null, null, new JsonObject()) }, new[] { Wire(Id(2), 0, Id(3), 0) });
+            var (ex, back) = RoundTrip(json);
+            var p = Objects(ex.Data).Single(o => ObjName(o) == "Negative").First("Container").First("param_output").Map();
+            Assert.Equal(2, p["Mapping"]);
+            Assert.Equal(true, p["ReverseData"]);
+            Assert.Equal("Separate, Reverse", (string)OfType(back, "std.math.negate")["outputs"][0]["modifier"]);
+        }
+
+        [Fact]
+        public void CollapseNodeOfTheUserStaysAnObject()
+        {
+            var json = Graph(new[]
+            {
+                Node(Id(2), "std.math.negate", 0, 0, null, null, new JsonObject()),
+                Node(Id(3), "std.tree.collapse", 400, 80, "Flatten", null, new JsonObject(), new JsonObject()),
+            }, new[] { Wire(Id(2), 0, Id(3), 0) });
+            var (ex, _) = RoundTrip(json);
+            Assert.Contains(Objects(ex.Data), o => ObjName(o) == "Flatten Tree");
+        }
+
+        // ------------------------------------------------------------ clusters and placeholders
+        private static JsonObject Definition()
+        {
+            var inner = Graph(new[]
+            {
+                Node("a", "core.component.input", 0, 0, "A", null, new JsonObject()),
+                Node("b", "core.component.input", 0, 100, "B", null, new JsonObject()),
+                Node("m", "std.math.multiply", 300, 50, null, null, new JsonObject(), new JsonObject()),
+                Node("r", "core.component.output", 600, 50, "R", null, new JsonObject()),
+            }, new[] { Wire("a", 0, "m", 0), Wire("b", 0, "m", 1), Wire("m", 0, "r", 0) });
+            return new JsonObject
+            {
+                ["format"] = "nodus-component", ["id"] = "custom.times.1", ["name"] = "Times", ["category"] = "Test", ["subcategory"] = "",
+                ["description"] = "", ["keywords"] = "", ["symbol"] = "", ["revision"] = 1, ["kind"] = "component", ["graph"] = JsonNode.Parse(inner),
+            };
+        }
+
+        [Fact]
+        public void CustomComponentsBecomeClustersAndComeBack()
+        {
+            var json = Graph(new[]
+            {
+                Node(Id(1), "core.param.number", 0, 0, "N", null, In(("num", "3.0"))),
+                Node(Id(2), "custom.times.1", 300, 0, null, null, new JsonObject(), In(("num", "2.0"))),
+                Node(Id(3), "custom.times.1", 300, 200, "Second", null, new JsonObject(), new JsonObject()),
+            }, new[] { Wire(Id(1), 0, Id(2), 0), Wire(Id(2), 0, Id(3), 0), Wire(Id(1), 0, Id(3), 1) },
+               components: new JsonArray(Definition()));
+            var (ex, back) = RoundTrip(json);
+            Assert.Equal(2, ex.Clusters);
+            var clusters = Objects(ex.Data).Where(o => ObjName(o) == "Cluster").ToList();
+            Assert.Equal(2, clusters.Count);
+            // every instance carries the same document
+            var docs = clusters.Select(c => Convert.ToBase64String((byte[])c.First("Container").Map()["ClusterDocument"])).Distinct().ToList();
+            Assert.Single(docs);
+            var defs = ((JsonArray)back["components"]).OfType<JsonObject>().ToList();
+            Assert.Single(defs);
+            Assert.Equal("Times", (string)defs[0]["name"]);
+            var inner = (JsonObject)defs[0]["graph"];
+            Assert.Equal(new[] { "A", "B" }, Nodes(inner).Where(n => (string)n["type"] == "core.component.input").OrderBy(n => (double)n["y"]).Select(n => (string)n["label"]));
+            Assert.Contains(Nodes(inner), n => (string)n["type"] == "std.math.multiply");
+            Assert.Equal(3, Wires(inner).Count);
+            var inst = Nodes(back).Where(n => ((string)n["type"]).StartsWith("custom.")).ToList();
+            Assert.Equal(2, inst.Count);
+            Assert.Equal(3, Wires(back).Count);
+            // port order and stored value of the instance
+            var first = inst.Single(n => (string)n["label"] != "Second");
+            Assert.Equal("2.0", (string)first["inputs"][1]["data"]["{0}"][0]["v"]);
+            Assert.Contains(Wires(back), w => (string)w["to"] == (string)first["id"] && (int)w["input"] == 0);
+        }
+
+        [Fact]
+        public void NodeWithoutCounterpartIsRestoredAfterTheRoundTrip()
+        {
+            var state = new JsonObject { ["text"] = "hello" };
+            var json = Graph(new[]
+            {
+                Node(Id(1), "core.param.number", 0, 0, null, null, In(("num", "3.0"))),
+                Node(Id(2), "test.unknown.node", 300, 0, "Mystery", state, new JsonObject(), In(("str", "x"))),
+                Node(Id(3), "std.list.count", 600, 0, null, null, new JsonObject()),
+            }, new[] { Wire(Id(1), 0, Id(2), 0), Wire(Id(2), 1, Id(3), 0) });
+            var (ex, back) = RoundTrip(json);
+            Assert.Equal(1, ex.Placeholders);
+            var cl = Objects(ex.Data).Single(o => ObjName(o) == "Cluster");
+            Assert.Equal("Mystery", cl.First("Container").Map()["NickName"]);
+            var n = OfType(back, "test.unknown.node");
+            Assert.Equal("Mystery", (string)n["label"]);
+            Assert.Equal("hello", (string)n["state"]["text"]);
+            Assert.Equal("x", (string)n["inputs"][1]["data"]["{0}"][0]["v"]);
+            Assert.Contains(Wires(back), w => (string)w["from"] == (string)n["id"] && (int)w["output"] == 1);
+            Assert.Contains(Wires(back), w => (string)w["to"] == (string)n["id"] && (int)w["input"] == 0);
+        }
+
+        [Fact]
+        public void ImportPlaceholderOfAKnownTypeIsWrittenAsThatObject()
+        {
+            var state = new JsonObject { ["original"] = "Custom Preview", ["inputs"] = "Geometry|Material", ["outputs"] = "" };
+            var (ex, back) = RoundTrip(Graph(new[] { Node(Id(1), "core.import.placeholder", 0, 0, "Preview", state, new JsonObject(), new JsonObject()) }, new JsonObject[0]));
+            var o = Objects(ex.Data).Single();
+            Assert.Equal("Custom Preview", ObjName(o));
+            Assert.Equal("Custom Preview", (string)OfType(back, "core.import.placeholder")["state"]["original"]);
+        }
+
+        // ------------------------------------------------------------ groups, plugins, remote
+        [Fact]
+        public void GroupsKeepNameColourAndMembers()
+        {
+            var groups = new JsonArray(new JsonObject { ["id"] = Id(9), ["name"] = "Frame", ["color"] = "#2940C5", ["members"] = new JsonArray(Id(1), Id(2)) });
+            var json = Graph(new[]
+            {
+                Node(Id(1), "std.math.negate", 0, 0, null, null, new JsonObject()),
+                Node(Id(2), "std.math.abs", 300, 0, null, null, new JsonObject()),
+            }, new[] { Wire(Id(1), 0, Id(2), 0) }, groups);
+            var (_, back) = RoundTrip(json);
+            var g = ((JsonArray)back["groups"]).OfType<JsonObject>().Single();
+            Assert.Equal("Frame", (string)g["name"]);
+            Assert.Equal("#2940C5", (string)g["color"]);
+            Assert.Equal(2, ((JsonArray)g["members"]).Count);
+        }
+
+        [Fact]
+        public void PluginObjectsNameTheirLibrary()
+        {
+            var json = Graph(new[] { Node(Id(1), "tekla.model.beamfromline", 0, 0, null, null, new JsonObject(), new JsonObject(), new JsonObject(), new JsonObject()) }, new JsonObject[0]);
+            var ex = Exporter.ExportFile(json, "t.gh", Ports);
+            var root = ArchiveReader.Read(ex.Data);
+            var obj = Objects(ex.Data).Single();
+            Assert.Equal("Beam", ObjName(obj));
+            var lib = (string)obj.Map()["Lib"];
+            Assert.NotNull(lib);
+            var libs = root.First("Definition").First("GHALibraries");
+            Assert.Contains(libs.Chunks, l => (string)l.Map()["Id"] == lib);
+        }
+
+        [Fact]
+        public void RemoteReceiverListensToTheSenderWithItsKey()
+        {
+            var json = Graph(new[]
+            {
+                Node(Id(1), "core.remote.sender", 0, 0, "Width", new JsonObject { ["key"] = "Width", ["auto"] = "0" }, new JsonObject()),
+                Node(Id(2), "core.remote.receiver", 300, 0, "Width", new JsonObject { ["key"] = "Width", ["auto"] = "0" }),
+                Node(Id(3), "core.remote.receiver", 300, 100, "Other", new JsonObject { ["key"] = "Other", ["auto"] = "0" }),
+            }, new JsonObject[0]);
+            var ex = Exporter.ExportFile(json, "t.gh", Ports);
+            var objs = Objects(ex.Data);
+            var sender = objs.Single(o => ObjName(o) == "Remote Sender").First("Container").Map()["InstanceGuid"];
+            var recv = objs.Where(o => ObjName(o) == "Remote Receiver").Select(o => o.First("Container").Map()).ToList();
+            Assert.Equal(sender, recv.Single(r => (string)r["NickName"] == "Width")["Source[0]"]);
+            Assert.Equal(0, recv.Single(r => (string)r["NickName"] == "Other")["SourceCount"]);
+        }
+
+        // ------------------------------------------------------------ editor graphs
+        [Fact]
+        public void GraphSavedByTheEditorExportsAndLoadsAgain()
+        {
+            var g = new NodeGraph();
+            var a = NodeRegistry.Create("core.input.slider");
+            var b = NodeRegistry.Create("std.math.multiply");
+            var c = NodeRegistry.Create("std.list.getitem");
+            var d = NodeRegistry.Create("std.math.round");
+            b.X = 300; c.X = 600; d.X = 900;
+            g.Add(a); g.Add(b); g.Add(c); g.Add(d);
+            g.Connect(a.Outputs[0], b.Inputs[0]);
+            g.Connect(b.Outputs[0], c.Inputs[0]);
+            g.Connect(c.Outputs[0], d.Inputs[0]);
+            var (ex, back) = RoundTrip(GraphSerializer.Serialize(g));
+            Assert.Equal(0, ex.DroppedWires);
+            Assert.Equal(0, ex.Placeholders);
+            Assert.Equal(new[] { "Number Slider", "Multiplication", "List Item", "Round" }, Objects(ex.Data).Select(ObjName));
+            var res = GraphSerializer.Deserialize(back.ToJsonString());
+            Assert.Empty(res.Warnings);
+            // the import writes all three results of the rounding object (nearest, down, up) as nodes
+            Assert.Equal(6, res.Graph.Nodes.Count);
+            Assert.Equal(5, res.Graph.Wires.Count());
+        }
+
+        // ------------------------------------------------------------ real file (not in the repository)
+        private static string Sample => Environment.GetEnvironmentVariable("NODUS_GH_SAMPLE") ?? "/mnt/project-files/doppeltief/Vorlage-Kanalschienen.gh";
+
+        // custom component ids end with a hash of their content (positions included): compared without it
+        private static Dictionary<string, int> Types(JsonObject g) =>
+            Nodes(g).GroupBy(n => ((string)n["type"]).StartsWith("custom.") ? ((string)n["type"]).Substring(0, ((string)n["type"]).LastIndexOf('.')) : (string)n["type"]).ToDictionary(x => x.Key, x => x.Count());
+
+        [Fact]
+        public void RealFileImportExportImportKeepsTheGraph()
+        {
+            if (!File.Exists(Sample)) return;   // the sample file is private and only on the project share
+            var a = new Converter().Convert(File.ReadAllBytes(Sample), Path.GetFileName(Sample));
+            var ga = (JsonObject)JsonNode.Parse(a.Json);
+            var (ex, gc) = RoundTrip(a.Json);
+            Assert.Equal(0, ex.DroppedWires);
+            Assert.Equal(Types(ga), Types(gc));
+            Assert.Equal(Wires(ga).Count, Wires(gc).Count);
+            Assert.Equal(((JsonArray)ga["groups"]).Count, ((JsonArray)gc["groups"]).Count);
+            var da = ((JsonArray)ga["components"]).OfType<JsonObject>().ToList();
+            var dc = ((JsonArray)gc["components"]).OfType<JsonObject>().ToList();
+            Assert.Equal(da.Count, dc.Count);
+            foreach (var d in da)
+            {
+                var name = (string)d["name"];
+                var other = dc.Where(x => (string)x["name"] == name).ToList();
+                Assert.Contains(other, x => Wires((JsonObject)x["graph"]).Count == Wires((JsonObject)d["graph"]).Count
+                                            && Types((JsonObject)x["graph"]).OrderBy(k => k.Key).SequenceEqual(Types((JsonObject)d["graph"]).OrderBy(k => k.Key)));
+            }
+            // every plugin library of the original is used again
+            var libsA = ArchiveReader.Read(File.ReadAllBytes(Sample)).First("Definition").First("GHALibraries").Chunks.Select(l => l.Map()["Id"] as string).ToList();
+            var libsB = ArchiveReader.Read(ex.Data).First("Definition").First("GHALibraries").Chunks.Select(l => l.Map()["Id"] as string).ToList();
+            foreach (var l in libsA.Where(l => l != "00000000-0000-0000-0000-000000000000" && l != "122ff9aa-1819-4d0d-8e8d-8ab721f4d588"))
+                Assert.Contains(l, libsB);
+        }
+    }
+}
