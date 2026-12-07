@@ -351,7 +351,7 @@ namespace Nodus.Core.Nodes
     }
 
     /// <summary>Instance of a <see cref="ComponentDefinition"/> inside a graph.</summary>
-    public sealed class ComponentNode : Node
+    public sealed class ComponentNode : Node, IPreviewSource
     {
         private NodeGraph _inner;
         private List<ComponentInputNode> _ins = new List<ComponentInputNode>();
@@ -428,6 +428,34 @@ namespace Nodus.Core.Nodes
                     var text = $"{n.DisplayName}: {m.Text}";
                     if (m.Level == MessageLevel.Error) da.Error(text); else da.Warn(text);
                 }
+        }
+
+        /// <summary>3D preview of a custom node = preview of its content: geometry of the inner nodes that are enabled and have
+        /// preview on (model objects of inner bake nodes as their preview geometry, nested custom nodes recursively).
+        /// Component inputs/outputs are skipped (their data is shown by the nodes outside).</summary>
+        public IEnumerable<object> PreviewGeometry
+        {
+            get
+            {
+                foreach (var n in _inner.Nodes.ToList())
+                {
+                    if (!n.Enabled || !n.Preview || n is ComponentInputNode || n is ComponentOutputNode) continue;
+                    if (n is IPreviewSource ps)
+                    {
+                        foreach (var g in ps.PreviewGeometry ?? Enumerable.Empty<object>()) yield return g;
+                        continue;
+                    }
+                    foreach (var o in n.Outputs)
+                    {
+                        int count = 0;
+                        foreach (var d in o.Data.AllData())
+                        {
+                            if (++count > 20000) break;
+                            yield return d;
+                        }
+                    }
+                }
+            }
         }
 
         /// <summary>States of the inner nodes (e.g. created Tekla objects) are stored with the instance.</summary>

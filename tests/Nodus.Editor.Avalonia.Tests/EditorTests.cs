@@ -242,6 +242,29 @@ namespace Nodus.Editor.Avalonia.Tests
         }
 
         [AvaloniaFact]
+        public void Stair_tower_frame_opens_as_csharp_script()
+        {
+            var (win, canvas) = Open();
+            var st = Add(canvas, "std.struct.stairtowerframe");
+            var panel = Add(canvas, "core.param.text", 900);
+            canvas.Graph.Connect(st.Outputs[36], panel.Inputs[0]);           // Report
+            canvas.SolveNow();
+            var before = st.Outputs[36].Data.ToDisplayString(1000, 1000);
+            Assert.True(GraphCanvas.CanOpenAsScript(st));
+
+            var sc = canvas.OpenAsScript(st);
+            Assert.NotNull(sc);
+            Assert.DoesNotContain(canvas.Graph.Nodes, n => n.Info?.Id == "std.struct.stairtowerframe");
+            Assert.Contains(canvas.Graph.Wires, w => w.Source == sc.Outputs[36] && w.Target == panel.Inputs[0]);
+            canvas.SolveNow();
+            Assert.Equal(before, sc.Outputs[36].Data.ToDisplayString(1000, 1000));
+
+            canvas.Undo();                                                      // one step back: the node is there again
+            Assert.Contains(canvas.Graph.Nodes, n => n.Info?.Id == "std.struct.stairtowerframe");
+            Assert.DoesNotContain(canvas.Graph.Nodes, n => n is Nodus.Scripting.ScriptNode);
+        }
+
+        [AvaloniaFact]
         public void Script_editor_renders()
         {
             var (win, canvas) = Open();
