@@ -113,7 +113,7 @@ def _clearance_mm(text):
         return None
 
 
-def bolts(a, doc_fn, find_fn, put_fn=None):
+def bolts(a, doc_fn, find_fn, put_fn=None, recompute_fn=None):
     """Bolt group at a planar face (bolt heads on that face, pointing along 'normal').
 
     args: target (object of the head face), point (pattern centre on that face), normal (out of the face, head side),
@@ -128,8 +128,11 @@ def bolts(a, doc_fn, find_fn, put_fn=None):
     target = find_fn(d, a["target"])
     if target is None:
         raise ValueError("Bolts: object '%s' not found" % a["target"])
-    # only the head part needs its current shape (it may just have been created). No full recompute here: AET's
-    # rebuild recomputes the document anyway, and the holes of the BIM parts are applied once per node (flush()).
+    # AET measures the clamped parts: all parts need their current shape. Nodus recomputes the document only at the end
+    # of a solution, so parts made earlier in this solution are still touched -> one recompute here (the first group of a
+    # node; afterwards only AET's own objects are touched). The holes of the BIM parts are applied once per node (flush()).
+    if recompute_fn is not None:
+        recompute_fn(d)
     if "Touched" in target.State or "Invalid" in target.State or target.Shape.isNull():
         d.recompute([target])
     point, normal = _vec(a["point"]), _vec(a["normal"]).normalize()

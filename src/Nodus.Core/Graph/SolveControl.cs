@@ -30,8 +30,19 @@ namespace Nodus.Core.Graph
 
         internal static void Enter() => _depth++;
 
+        /// <summary>
+        /// Raised when the outermost solution ends, while <see cref="IsSolving"/> is still true (host commands can still be
+        /// cancelled): deferred host work such as one document recompute instead of one per node.
+        /// </summary>
+        public static event Action SolutionEnding;
+
         internal static void Exit()
         {
+            if (_depth == 1 && SolutionEnding is Action h)
+                foreach (Action a in h.GetInvocationList())
+                {
+                    try { a(); } catch (Exception) { /* a failing handler must not break the solution */ }
+                }
             if (--_depth <= 0) { _depth = 0; _cancel = false; }   // the request ends with the solution it was meant for
         }
 

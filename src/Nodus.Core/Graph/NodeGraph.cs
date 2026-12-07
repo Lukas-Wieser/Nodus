@@ -242,8 +242,8 @@ namespace Nodus.Core.Graph
             }
             finally
             {
+                SolveControl.Exit();     // before _solving: deferred host work at the end must not start a nested solution
                 _solving = false;
-                SolveControl.Exit();
                 report.Duration = sw.Elapsed;
             }
             SolutionCompleted?.Invoke(this, report);

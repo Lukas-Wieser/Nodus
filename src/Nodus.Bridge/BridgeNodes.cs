@@ -735,7 +735,7 @@ namespace Nodus.Bridge
 
         protected override void AfterSolve()
         {
-            try { if (Connection.IsConnected) Call("doc.recompute"); } catch { }
+            try { if (Connection.IsConnected) Connection.Recompute(); } catch { }
         }
     }
 
@@ -753,7 +753,7 @@ namespace Nodus.Bridge
             if (!da.GetOrDefault(1, false)) { da.Set(0, 0); return; }
             if (!Require(da)) return;
             var n = Call("delete", new JsonObject { ["names"] = Keys(da.GetList<TObj>(0)) });
-            Call("doc.recompute");
+            Connection.Recompute();
             da.Set(0, (int)D(n));
         }
     }

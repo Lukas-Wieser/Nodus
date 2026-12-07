@@ -210,7 +210,7 @@ namespace Nodus.Bridge
             try
             {
                 if (stale.Count > 0) { Delete(stale); _changed = true; }
-                if (_changed) Connection.Call("doc.recompute");
+                if (_changed) Connection.Recompute();
             }
             catch (Exception) { /* reported by the next solution */ }
         }
@@ -239,7 +239,7 @@ namespace Nodus.Bridge
             if (!Connection.IsConnected) return;
             if (Tracker.Ids.Count > 0) Delete(Tracker.Ids.Where(i => !string.IsNullOrEmpty(i)));
             Tracker.Clear();
-            Connection.Call("doc.recompute");
+            Connection.Recompute();
         }
 
         public void ReleaseObjects() => Tracker.Clear();

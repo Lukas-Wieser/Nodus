@@ -26,6 +26,30 @@ namespace Nodus.Bridge
         public BridgeConnection(string appName, Func<BridgeClient> factory, string startHint)
         {
             AppName = appName; _factory = factory; StartHint = startHint;
+            SolveControl.SolutionEnding += FlushRecompute;
+        }
+
+        private bool _recomputePending;
+
+        /// <summary>
+        /// Recomputes the host document ("doc.recompute"). During a solution only once, at its end: a recompute after every
+        /// bake node made the host rebuild and redraw the model many times per solution. Commands that read shapes recompute
+        /// touched objects themselves (bridge 0.8.0).
+        /// </summary>
+        public void Recompute()
+        {
+            if (SolveControl.IsSolving) { _recomputePending = true; return; }
+            _recomputePending = false;
+            Call("doc.recompute");
+        }
+
+        private void FlushRecompute()
+        {
+            if (!_recomputePending) return;
+            _recomputePending = false;
+            try { if (IsConnected) Call("doc.recompute"); }
+            catch (SolveCancelledException) { _recomputePending = true; }   // cancelled: the next solution recomputes
+            catch (Exception) { /* reported by the next host command */ }
         }
 
         public string AppName { get; }
@@ -56,7 +80,7 @@ namespace Nodus.Bridge
         }
 
         /// <summary>Bridge addon version this Nodus needs (python: VERSION in nodus_bridge.py / bridge.py). Raise it with every protocol change.</summary>
-        public const string RequiredBridgeVersion = "0.7.2";
+        public const string RequiredBridgeVersion = "0.8.0";
 
         /// <summary>Error text when the connected addon is older than <see cref="RequiredBridgeVersion"/>, else null.</summary>
         public string VersionProblem
