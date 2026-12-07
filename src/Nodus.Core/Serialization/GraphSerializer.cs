@@ -304,7 +304,14 @@ namespace Nodus.Core.Serialization
 
             foreach (var jc in (root["components"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
             {
-                try { Nodus.Core.Nodes.ComponentLibrary.Register(Nodus.Core.Nodes.ComponentDefinition.FromJson(jc), onlyIfNewer: true); }
+                try
+                {
+                    var def = Nodus.Core.Nodes.ComponentDefinition.FromJson(jc);
+                    if (!Nodus.Core.Nodes.ComponentLibrary.Register(def, onlyIfNewer: true)
+                        && Nodus.Core.Nodes.ComponentLibrary.Find(def.Id) is Nodus.Core.Nodes.ComponentDefinition known && known.Graph != def.Graph)
+                        res.Warnings.Add($"Custom node '{def.Name}' ({def.Id}): the file has revision {def.Revision}, but other content with revision {known.Revision} "
+                            + $"is already loaded{(known.SourceFile != null ? " from " + known.SourceFile : "")}. The loaded one is used; wires to ports it does not have are dropped.");
+                }
                 catch (Exception ex) { res.Warnings.Add("Embedded component could not be loaded: " + ex.Message); }
             }
 

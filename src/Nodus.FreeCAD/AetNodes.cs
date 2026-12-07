@@ -24,12 +24,14 @@ namespace Nodus.FreeCAD
         Description = "Bolt assembly of AET4FreeCAD (bolt, washers, nuts from the Fasteners workbench) at a planar face: " +
                       "the bolt length follows from the clamped parts, holes are cut into the clamped parts. " +
                       "Point = centre of the bolt pattern on the head side face, Normal = out of that face. " +
-                      "Needs the FreeCAD addons AET4FreeCAD and Fasteners.",
+                      "Run = false deletes the bolt groups of this node (with their holes). Needs the FreeCAD addons AET4FreeCAD and Fasteners.",
         Keywords = "bolt screw nut washer assembly hole connection fastener end plate aet garnitur")]
     public sealed class FcBoltGroupNode : BridgeBakeNode<FcObject, FreeCadBinding>
     {
         protected override string Command => "aet.bolts";
         protected override string OutputName => "Bolts";
+        // bolts are added once the model is correct and must go again when switched off (holes are removed with them)
+        protected override bool DeleteWhenOff => true;
 
         protected override void DefineInputs()
         {

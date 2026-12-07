@@ -720,6 +720,22 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void EmbeddedComponentThatLosesToAnOtherLoadedRevisionIsReported()
+        {
+            string File(int rev, string label) => "{\"format\":\"nodus-graph\",\"version\":1,\"nodes\":[],\"wires\":[],\"components\":[{\"format\":\"nodus-component\","
+                + "\"id\":\"custom.test-stale.1\",\"name\":\"Stale\",\"revision\":" + rev + ",\"graph\":{\"format\":\"nodus-graph\",\"version\":1,"
+                + "\"nodes\":[{\"id\":\"a\",\"type\":\"core.component.input\",\"x\":0,\"y\":0,\"label\":\"" + label + "\"}],\"wires\":[]}}]}";
+            try
+            {
+                Assert.Empty(GraphSerializer.Deserialize(File(3, "Start")).Warnings);
+                Assert.Empty(GraphSerializer.Deserialize(File(3, "Start")).Warnings);          // same content: silent
+                var w = GraphSerializer.Deserialize(File(1, "Line")).Warnings;                // older revision, other content
+                Assert.Contains(w, x => x.Contains("custom.test-stale.1") && x.Contains("revision 3"));
+            }
+            finally { ComponentLibrary.Remove("custom.test-stale.1"); }
+        }
+
+        [Fact]
         public void CollapseLevelIsSavedForAllNodes()
         {
             var g = new NodeGraph();

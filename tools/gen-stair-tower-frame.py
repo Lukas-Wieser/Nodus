@@ -13,6 +13,7 @@
 docs/stair-tower-statics.md).
 """
 
+import hashlib
 import json
 import pathlib
 import re
@@ -55,7 +56,7 @@ PORTS = {
                           "Position Depth", "Depth Offset", "Run"],
     "freecad.aet.bolts": ["Part", "Point", "Normal", "X Direction", "Spacing X", "Spacing Y", "Size", "Standard", "Hole Clearance",
                           "Holes", "Checking Distance", "Run"],
-    "freecad.model.setprop": ["Object", "Property", "Value", "Create", "Run"],
+    "freecad.model.setprop": ["Object", "Name", "Value", "Run"],
     "std.struct.stairtowerframe": FRAME_IN,
     "std.tree.combine": None, "core.input.textbox": ["Input"], "core.input.slider": [], "core.input.toggle": [],
     "core.component.input": ["Default"], "core.component.output": ["Data"],
@@ -113,6 +114,10 @@ class Graph:
 def component(cid, name, desc, build):
     g = Graph(cid)
     build(g)
+    # The id ends with a hash of the content: a definition with the same id, but other content, that is already known
+    # (older version in the components folder or from a file opened before) would otherwise replace this one on load.
+    body = json.dumps([name, desc, g.json()], sort_keys=True, ensure_ascii=False)
+    cid = cid + "." + hashlib.sha1(body.encode("utf-8")).hexdigest()[:10]
     return {"format": "nodus-component", "id": cid, "name": name, "category": "Custom", "subcategory": "Treppenturm",
             "description": desc, "keywords": "stair tower treppenturm", "symbol": "", "revision": 1, "kind": "component",
             "graph": g.json()}
@@ -258,20 +263,20 @@ def build_railing(g):
     g.w(bo, 0, cout(g, "Bolts", 200, 1300), 0)
 
 
-COMP_MEMBER = component("custom.treppenturm-traeger-anschluss.st1", "Träger mit Anschlussblechen",
+COMP_MEMBER = component("custom.treppenturm-traeger-anschluss", "Träger mit Anschlussblechen",
                         "Träger (Rotation je Stück vom Treppenturm-Node) mit Anschlussblechen und Schraubengarnituren (AET4FreeCAD): "
                         "Stirnplatten, Fahnenbleche. Die Bleche sind mit dem Träger bzw. der Stütze verschweißt gedacht.", build_member)
-COMP_STRINGER = component("custom.treppenturm-wange.st1", "Treppenwange mit Stirnplatten",
+COMP_STRINGER = component("custom.treppenturm-wange", "Treppenwange mit Stirnplatten",
                           "Treppenwange als Polybeam: geneigtes Stück und horizontale Stücke gleichen Profils an den Podesten, "
                           "auf Gehrung geschnitten und verschweißt; Stirnplatten am Podestträgersteg mit Schraubengarnituren (AET4FreeCAD).",
                           lambda g: build_member(g, poly=True))
-COMP_BRACE = component("custom.treppenturm-verband.st1", "Verband mit Knotenblechen",
+COMP_BRACE = component("custom.treppenturm-verband", "Verband mit Knotenblechen",
                        "Winkelverbände (Rotation und Ebenen-Versatz je Stab vom Treppenturm-Node: angeschlossener Schenkel am Knotenblech) "
                        "mit Knotenblechen und je 2 Schrauben pro Ende (AET4FreeCAD). Die Knotenbleche sind an Stütze bzw. Träger geschweißt.",
                        lambda g: build_member(g, brace=True))
-COMP_COLUMN = component("custom.treppenturm-stuetze.st1", "Stütze mit Fußplatte",
+COMP_COLUMN = component("custom.treppenturm-stuetze", "Stütze mit Fußplatte",
                         "Stützen (Profilhöhe in Y-Richtung) mit Fußplatten.", build_column)
-COMP_RAIL = component("custom.treppenturm-gelaender.st1", "Geländer EN ISO 14122-3",
+COMP_RAIL = component("custom.treppenturm-gelaender", "Geländer EN ISO 14122-3",
                       "Handlauf, Knieleiste, Pfosten und Fußleisten nach EN ISO 14122-3.", build_railing)
 
 # ------------------------------------------------------------------ main graph
