@@ -798,6 +798,18 @@ def fillet_points(points, radius, segments=8):
     return out
 
 
+def _mitre_vertex(a, wa, b, wb):
+    """Corner of two member axes (offset lines of the section origin): the point of line a + t*wa closest to line
+    b + s*wb. The mitre plane goes through it, so an offset section (e.g. Depth BEHIND) is mitred at its own corner."""
+    r = _sub(a, b)
+    c = _dot(wa, wb)
+    den = 1.0 - c * c
+    if den < 1e-12:
+        return a
+    t = (c * _dot(r, wb) - _dot(r, wa)) / den
+    return _add(a, _mul(wa, t))
+
+
 def polybeam_rings(points, outer, inner=None, radius=0.0, rotation="TOP", rotation_offset=0.0, plane="MIDDLE",
                    plane_offset=0.0, depth="MIDDLE", depth_offset=0.0):
     """Rings of section points (global mm) at every vertex of the polyline, mitred at the corners:
@@ -842,7 +854,7 @@ def polybeam_rings(points, outer, inner=None, radius=0.0, rotation="TOP", rotati
             p = _add(base, _add(_mul(u, x), _mul(v, y)))
             if 0 < k < len(pts) - 1:
                 n = _unit(_add(w, frames[k][3]))    # mitre plane: normal = mean direction
-                vertex = base
+                vertex = _mitre_vertex(base, w, frames[k][0], frames[k][3])
                 s = -_dot(_sub(p, vertex), n) / _dot(w, n)
                 p = _add(p, _mul(w, s))
             res.append(p)

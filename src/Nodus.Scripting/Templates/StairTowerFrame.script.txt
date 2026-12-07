@@ -52,8 +52,8 @@ double cos = Math.Cos(rot), sin = Math.Sin(rot);
 Point3 P(double x, double y, double zz) => new Point3(origin.X + x * cos - y * sin, origin.Y + x * sin + y * cos, origin.Z + zz);
 Vector3 V(double x, double y, double zz) => new Vector3(x * cos - y * sin, x * sin + y * cos, zz);
 // rotation that puts the channel web of a horizontal-ish member (local axis dx,dy) on side (sx,sy):
-// with TOP the web lies on the side axis x Z (see nodus_profiles.member_frame)
-string Web(double dx, double dy, double sx, double sy) => (dy * sx - dx * sy) > 0 ? "TOP" : "BELOW";
+// with TOP the web lies on the left of the member, +L = Z x axis (as in Tekla, see nodus_profiles.member_section)
+string Web(double dx, double dy, double sx, double sy) => (dx * sy - dy * sx) > 0 ? "TOP" : "BELOW";
 // rectangle in a vertical/horizontal plane, Newell normal = n (plate thickness on the n side with Depth FRONT)
 Point3[] Rect(double cx, double cy, double cz, (double x, double y, double z) u, (double x, double y, double z) v, double hu, double hv)
     => new[] {

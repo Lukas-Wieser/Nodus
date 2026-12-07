@@ -107,6 +107,9 @@ namespace Nodus.Bridge
 
         protected virtual string OutputName => "Object";
 
+        /// <summary>Run = false deletes the objects of this node (e.g. bolt groups switched off) instead of keeping them.</summary>
+        protected virtual bool DeleteWhenOff => false;
+
         /// <summary>Bridge command, e.g. "beam", "plate", "solid".</summary>
         protected abstract string Command { get; }
         protected abstract void DefineInputs();
@@ -132,7 +135,7 @@ namespace Nodus.Bridge
         {
             DefineInputs();
             _runIndex = Inputs.Count;
-            AddInput<bool>("Run", "Run", "Create/update objects in FreeCAD (false = keep existing objects unchanged)", Access.Item, true);
+            AddInput<bool>("Run", "Run", DeleteWhenOff ? "Create/update objects (false = delete the objects of this node)" : "Create/update objects in FreeCAD (false = keep existing objects unchanged)", Access.Item, true);
             AddOutput<TObj>(OutputName, "O", Connection.AppName + " objects");
             DefineOutputs();
         }
@@ -151,6 +154,12 @@ namespace Nodus.Bridge
             var prev = Tracker.Previous;
             if (!da.GetOrDefault(_runIndex, true))
             {
+                if (DeleteWhenOff && !string.IsNullOrEmpty(prev) && Connection.IsConnected)
+                {
+                    // not recorded: AfterSolve deletes the object of this item
+                    _ranAny = true;
+                    return;
+                }
                 Tracker.Record(prev);
                 if (!string.IsNullOrEmpty(prev)) da.Set(0, ObjectFromKey(prev));
                 return;

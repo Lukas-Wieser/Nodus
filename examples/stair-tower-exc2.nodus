@@ -2,7 +2,7 @@
   "format": "nodus-graph",
   "version": 1,
   "meta": {
-    "description": "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). Geometrie ueber Slider, Profile/Material als Text. \u0027In Tekla erzeugen\u0027 einschalten, um die Teile anzulegen; Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. Nur Geometrie: ersetzt weder Statik noch Normpruefung (EN 1090-2, EN ISO 14122-3); Anschluesse, Schweissnaehte und Fussplatten sind nicht enthalten."
+    "description": "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). Geometrie ueber Slider, Profile/Material als Text. 'In Tekla erzeugen' einschalten, um die Teile anzulegen; Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. Nur Geometrie: ersetzt weder Statik noch Normpruefung (EN 1090-2, EN ISO 14122-3); Anschluesse, Schweissnaehte und Fussplatten sind nicht enthalten."
   },
   "nodes": [
     {
@@ -423,160 +423,6 @@
       }
     },
     {
-      "id": "00000000-0000-0000-0007-000000000021",
-      "type": "freecad.bim.beam",
-      "x": 1810,
-      "y": -24,
-      "label": "Treppenwangen",
-      "inputs": [
-        {
-          "name": "Start",
-          "data": {}
-        },
-        {
-          "name": "End",
-          "data": {}
-        },
-        {
-          "name": "Profile",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "HEA300"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Material",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "S355JR"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Class",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "6"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Name",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "TREPPENWANGE"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Part Prefix",
-          "data": {}
-        },
-        {
-          "name": "Assembly Prefix",
-          "data": {}
-        },
-        {
-          "name": "Finish",
-          "data": {}
-        },
-        {
-          "name": "Position Plane",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "MIDDLE"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Plane Offset",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "0"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Rotation",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "TOP"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Rotation Offset",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "0"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Position Depth",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "BEHIND"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Depth Offset",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "0"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Run",
-          "data": {
-            "{0}": [
-              {
-                "t": "bool",
-                "v": "1"
-              }
-            ]
-          }
-        }
-      ],
-      "state": {
-        "objects": "Unnamed#Member274;Unnamed#Member275;Unnamed#Member276;Unnamed#Member277;Unnamed#Member278;Unnamed#Member279;Unnamed#Member280;Unnamed#Member281;Unnamed#Member282;Unnamed#Member283;Unnamed#Member284;Unnamed#Member285;Unnamed#Member286;Unnamed#Member287;Unnamed#Member288;Unnamed#Member289",
-        "deleteOnRemove": "1"
-      }
-    },
-    {
       "id": "00000000-0000-0000-0007-000000000022",
       "type": "core.input.textbox",
       "x": 820,
@@ -593,160 +439,6 @@
         "multiline": "0",
         "w": "134",
         "h": "28"
-      }
-    },
-    {
-      "id": "00000000-0000-0000-0007-000000000023",
-      "type": "freecad.bim.beam",
-      "x": 1681,
-      "y": 471,
-      "label": "Verbaende",
-      "inputs": [
-        {
-          "name": "Start",
-          "data": {}
-        },
-        {
-          "name": "End",
-          "data": {}
-        },
-        {
-          "name": "Profile",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "HEA300"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Material",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "S355JR"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Class",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "8"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Name",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "VERBAND"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Part Prefix",
-          "data": {}
-        },
-        {
-          "name": "Assembly Prefix",
-          "data": {}
-        },
-        {
-          "name": "Finish",
-          "data": {}
-        },
-        {
-          "name": "Position Plane",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "MIDDLE"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Plane Offset",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "0"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Rotation",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "TOP"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Rotation Offset",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "0"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Position Depth",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "MIDDLE"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Depth Offset",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "0"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Run",
-          "data": {
-            "{0}": [
-              {
-                "t": "bool",
-                "v": "1"
-              }
-            ]
-          }
-        }
-      ],
-      "state": {
-        "objects": "Unnamed#Member044;Unnamed#Member045;Unnamed#Member046;Unnamed#Member047;Unnamed#Member048;Unnamed#Member049;Unnamed#Member050;Unnamed#Member051;Unnamed#Member052;Unnamed#Member053;Unnamed#Member054;Unnamed#Member055;Unnamed#Member056;Unnamed#Member057;Unnamed#Member058;Unnamed#Member059;Unnamed#Member060;Unnamed#Member061;Unnamed#Member062;Unnamed#Member063;Unnamed#Member064;Unnamed#Member065;Unnamed#Member066;Unnamed#Member067;Unnamed#Member068;Unnamed#Member069;Unnamed#Member070;Unnamed#Member071;Unnamed#Member072;Unnamed#Member073;Unnamed#Member074;Unnamed#Member075;Unnamed#Member076;Unnamed#Member077;Unnamed#Member078;Unnamed#Member079;Unnamed#Member080;Unnamed#Member081;Unnamed#Member082;Unnamed#Member083;Unnamed#Member084;Unnamed#Member085;Unnamed#Member086;Unnamed#Member087;Unnamed#Member088;Unnamed#Member089;Unnamed#Member090;Unnamed#Member091;Unnamed#Member092;Unnamed#Member093;Unnamed#Member094;Unnamed#Member095;Unnamed#Member096;Unnamed#Member097",
-        "deleteOnRemove": "1"
       }
     },
     {
@@ -1003,160 +695,6 @@
       }
     },
     {
-      "id": "00000000-0000-0000-0007-000000000027",
-      "type": "freecad.bim.beam",
-      "x": 1325,
-      "y": 1494,
-      "label": "Handlauf",
-      "inputs": [
-        {
-          "name": "Start",
-          "data": {}
-        },
-        {
-          "name": "End",
-          "data": {}
-        },
-        {
-          "name": "Profile",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "HEA300"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Material",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "S355JR"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Class",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "12"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Name",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "HANDLAUF"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Part Prefix",
-          "data": {}
-        },
-        {
-          "name": "Assembly Prefix",
-          "data": {}
-        },
-        {
-          "name": "Finish",
-          "data": {}
-        },
-        {
-          "name": "Position Plane",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "MIDDLE"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Plane Offset",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "0"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Rotation",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "TOP"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Rotation Offset",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "0"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Position Depth",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "MIDDLE"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Depth Offset",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "0"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Run",
-          "data": {
-            "{0}": [
-              {
-                "t": "bool",
-                "v": "1"
-              }
-            ]
-          }
-        }
-      ],
-      "state": {
-        "objects": "Unnamed#Member098;Unnamed#Member099;Unnamed#Member100;Unnamed#Member101;Unnamed#Member102;Unnamed#Member103;Unnamed#Member104;Unnamed#Member105;Unnamed#Member106;Unnamed#Member107;Unnamed#Member108;Unnamed#Member109;Unnamed#Member110;Unnamed#Member111;Unnamed#Member112;Unnamed#Member113;Unnamed#Member114;Unnamed#Member115;Unnamed#Member116;Unnamed#Member117;Unnamed#Member118;Unnamed#Member119;Unnamed#Member120;Unnamed#Member121;Unnamed#Member122;Unnamed#Member123;Unnamed#Member124;Unnamed#Member125;Unnamed#Member126;Unnamed#Member127;Unnamed#Member128;Unnamed#Member129;Unnamed#Member130;Unnamed#Member131;Unnamed#Member132;Unnamed#Member133;Unnamed#Member134;Unnamed#Member135;Unnamed#Member136;Unnamed#Member137",
-        "deleteOnRemove": "1"
-      }
-    },
-    {
       "id": "00000000-0000-0000-0007-000000000028",
       "type": "core.input.textbox",
       "x": 820,
@@ -1173,160 +711,6 @@
         "multiline": "0",
         "w": "168",
         "h": "28"
-      }
-    },
-    {
-      "id": "00000000-0000-0000-0007-000000000029",
-      "type": "freecad.bim.beam",
-      "x": 1609,
-      "y": 1494,
-      "label": "Knieleiste",
-      "inputs": [
-        {
-          "name": "Start",
-          "data": {}
-        },
-        {
-          "name": "End",
-          "data": {}
-        },
-        {
-          "name": "Profile",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "HEA300"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Material",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "S355JR"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Class",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "12"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Name",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "KNIELEISTE"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Part Prefix",
-          "data": {}
-        },
-        {
-          "name": "Assembly Prefix",
-          "data": {}
-        },
-        {
-          "name": "Finish",
-          "data": {}
-        },
-        {
-          "name": "Position Plane",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "MIDDLE"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Plane Offset",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "0"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Rotation",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "TOP"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Rotation Offset",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "0"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Position Depth",
-          "data": {
-            "{0}": [
-              {
-                "t": "str",
-                "v": "MIDDLE"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Depth Offset",
-          "data": {
-            "{0}": [
-              {
-                "t": "num",
-                "v": "0"
-              }
-            ]
-          }
-        },
-        {
-          "name": "Run",
-          "data": {
-            "{0}": [
-              {
-                "t": "bool",
-                "v": "1"
-              }
-            ]
-          }
-        }
-      ],
-      "state": {
-        "objects": "Unnamed#Member138;Unnamed#Member139;Unnamed#Member140;Unnamed#Member141;Unnamed#Member142;Unnamed#Member143;Unnamed#Member144;Unnamed#Member145;Unnamed#Member146;Unnamed#Member147;Unnamed#Member148;Unnamed#Member149;Unnamed#Member150;Unnamed#Member151;Unnamed#Member152;Unnamed#Member153;Unnamed#Member154;Unnamed#Member155;Unnamed#Member156;Unnamed#Member157;Unnamed#Member158;Unnamed#Member159;Unnamed#Member160;Unnamed#Member161;Unnamed#Member162;Unnamed#Member163;Unnamed#Member164;Unnamed#Member165;Unnamed#Member166;Unnamed#Member167;Unnamed#Member168;Unnamed#Member169;Unnamed#Member170;Unnamed#Member171;Unnamed#Member172;Unnamed#Member173;Unnamed#Member174;Unnamed#Member175;Unnamed#Member176;Unnamed#Member177",
-        "deleteOnRemove": "1"
       }
     },
     {
@@ -1585,7 +969,7 @@
           "data": {}
         },
         {
-          "name": "Property",
+          "name": "Name",
           "data": {
             "{0}": [
               {
@@ -1598,17 +982,6 @@
         {
           "name": "Value",
           "data": {}
-        },
-        {
-          "name": "Create",
-          "data": {
-            "{0}": [
-              {
-                "t": "bool",
-                "v": "0"
-              }
-            ]
-          }
         },
         {
           "name": "Run",
@@ -1635,22 +1008,18 @@
         }
       ],
       "state": {
-        "inner": "{\u00224ac7bbb5-38f4-4692-b32e-22184d2b8b8e\u0022:{\u0022selected\u0022:\u00223\u0022},\u00227d20a831-cf55-4a0c-89ac-1714b613239b\u0022:{\u0022selected\u0022:\u00221\u0022},\u0022773241d9-c3de-495c-9c83-6bfee3fba638\u0022:{\u0022revision\u0022:\u00223\u0022}}",
+        "inner": "{\"4ac7bbb5-38f4-4692-b32e-22184d2b8b8e\":{\"selected\":\"3\"},\"7d20a831-cf55-4a0c-89ac-1714b613239b\":{\"selected\":\"1\"},\"773241d9-c3de-495c-9c83-6bfee3fba638\":{\"revision\":\"3\"}}",
         "revision": "1"
       }
     },
     {
       "id": "9d179560-9ed4-45c8-87f1-15ac9c652251",
-      "type": "custom.podesttr\u00E4ger.d40f30",
+      "type": "custom.podestträger.875cdf866e",
       "x": 1313,
       "y": 494,
       "inputs": [
         {
-          "name": "Start",
-          "data": {}
-        },
-        {
-          "name": "End",
+          "name": "Line",
           "data": {}
         },
         {
@@ -1667,8 +1036,8 @@
         }
       ],
       "state": {
-        "inner": "{\u00222bcbf014-b7fb-406b-9798-9acecdb39ac6\u0022:{\u0022min\u0022:\u00220\u0022,\u0022max\u0022:\u002216\u0022,\u0022decimals\u0022:\u00220\u0022,\u0022value\u0022:\u00227\u0022},\u002207caabf6-1811-45ef-b18f-4c70548226cc\u0022:{\u0022text\u0022:\u0022PODESTRAEGER\u0022,\u0022multiline\u0022:\u00220\u0022,\u0022w\u0022:\u002296\u0022,\u0022h\u0022:\u002228\u0022},\u002269905804-249a-4fc7-afd3-003ff2d3fe8f\u0022:{\u0022selected\u0022:\u00222\u0022},\u002215d89a6a-d93b-45f0-8bef-dd47c3bf013f\u0022:{\u0022selected\u0022:\u00220\u0022},\u00229ee7ef3b-c797-4b2f-b4fc-b6814ecd2b12\u0022:{\u0022selected\u0022:\u00223\u0022},\u0022c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc\u0022:{\u0022objects\u0022:\u0022Unnamed#Member008;Unnamed#Member009;Unnamed#Member010;Unnamed#Member011;Unnamed#Member012;Unnamed#Member013;Unnamed#Member014;Unnamed#Member015;Unnamed#Member016;Unnamed#Member017;Unnamed#Member018;Unnamed#Member019;Unnamed#Member020;Unnamed#Member021;Unnamed#Member022;Unnamed#Member023;Unnamed#Member024;Unnamed#Member025;Unnamed#Member026;Unnamed#Member027;Unnamed#Member028;Unnamed#Member029;Unnamed#Member030;Unnamed#Member031;Unnamed#Member032;Unnamed#Member033;Unnamed#Member034;Unnamed#Member035;Unnamed#Member036;Unnamed#Member037;Unnamed#Member038;Unnamed#Member039;Unnamed#Member040;Unnamed#Member041;Unnamed#Member042;Unnamed#Member043\u0022,\u0022deleteOnRemove\u0022:\u00221\u0022},\u002200000000-0000-0000-0007-000000000020\u0022:{\u0022text\u0022:\u0022UPE200\u0022,\u0022multiline\u0022:\u00220\u0022,\u0022w\u0022:\u0022164\u0022,\u0022h\u0022:\u002228\u0022}}",
-        "revision": "4"
+        "inner": "{\"2bcbf014-b7fb-406b-9798-9acecdb39ac6\":{\"min\":\"0\",\"max\":\"16\",\"decimals\":\"0\",\"value\":\"7\"},\"07caabf6-1811-45ef-b18f-4c70548226cc\":{\"text\":\"PODESTRAEGER\",\"multiline\":\"0\",\"w\":\"96\",\"h\":\"28\"},\"69905804-249a-4fc7-afd3-003ff2d3fe8f\":{\"selected\":\"2\"},\"15d89a6a-d93b-45f0-8bef-dd47c3bf013f\":{\"selected\":\"0\"},\"9ee7ef3b-c797-4b2f-b4fc-b6814ecd2b12\":{\"selected\":\"3\"},\"c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc\":{\"objects\":\"Unnamed#Member008;Unnamed#Member009;Unnamed#Member010;Unnamed#Member011;Unnamed#Member012;Unnamed#Member013;Unnamed#Member014;Unnamed#Member015;Unnamed#Member016;Unnamed#Member017;Unnamed#Member018;Unnamed#Member019;Unnamed#Member020;Unnamed#Member021;Unnamed#Member022;Unnamed#Member023;Unnamed#Member024;Unnamed#Member025;Unnamed#Member026;Unnamed#Member027;Unnamed#Member028;Unnamed#Member029;Unnamed#Member030;Unnamed#Member031;Unnamed#Member032;Unnamed#Member033;Unnamed#Member034;Unnamed#Member035;Unnamed#Member036;Unnamed#Member037;Unnamed#Member038;Unnamed#Member039;Unnamed#Member040;Unnamed#Member041;Unnamed#Member042;Unnamed#Member043\",\"deleteOnRemove\":\"1\"},\"00000000-0000-0000-0007-000000000020\":{\"text\":\"UPE200\",\"multiline\":\"0\",\"w\":\"164\",\"h\":\"28\"}}",
+        "revision": "1"
       }
     },
     {
@@ -1834,16 +1203,708 @@
         }
       ],
       "state": {
-        "code": "using System.Globalization;\r\n// Stair tower layout as editable C# script (same result as the \u0027Stair Tower Layout\u0027 node).\r\n// Inputs/outputs: see the port lists on the left. Geometry only \u2013 no structural design or code check.\r\nvar origin = Origin;\r\ndouble rot = Rotation * Math.PI / 180.0;\r\ndouble H = Height;\r\nint n = Math.Max(1, Flights);\r\ndouble b = FlightWidth, gap = Math.Max(0, FlightGap), lp = LandingDepth;\r\ndouble rTarget = TargetRise, rule = StepRule, tTread = TreadThickness;\r\ndouble hRail = HandrailHeight, hStairRail = StairHandrailHeight, postMax = Math.Max(300, PostSpacing);\r\nint braceEvery = Math.Max(1, BraceEvery);\r\nif (H \u003C= 0 || b \u003C= 0 || lp \u003C= 0 || rTarget \u003C= 0) { Error(\u0022Height, Flight Width, Landing Depth and Target Rise must be \u003E 0.\u0022); return; }\r\n\r\ndouble h = H / n;                                       // rise of one flight\r\nint steps = Math.Max(2, (int)Math.Round(h / rTarget));  // risers per flight\r\ndouble r = h / steps;\r\ndouble g = rule - 2 * r;\r\nif (g \u003C 150) g = 150;\r\ndouble run = (steps - 1) * g;                           // treads per flight = risers - 1 (landing is the last step)\r\ndouble L = 2 * lp \u002B run, W = 2 * b \u002B gap;\r\n\r\ndouble cos = Math.Cos(rot), sin = Math.Sin(rot);\r\nPoint3 P(double x, double y, double z) =\u003E new Point3(origin.X \u002B x * cos - y * sin, origin.Y \u002B x * sin \u002B y * cos, origin.Z \u002B z);\r\n\r\n// ---- columns: corners \u002B landing edges on both long sides\r\nvar xs = new[] { 0.0, lp, L - lp, L }.Distinct().ToList();\r\nvar colBase = new List\u003CPoint3\u003E();\r\nforeach (var x in xs) { colBase.Add(P(x, 0, 0)); colBase.Add(P(x, W, 0)); }\r\n\r\n// ---- landings: after flight i at z=(i\u002B1)h; even i -\u003E far end (x L-lp..L), odd i -\u003E near end (x 0..lp)\r\nvar beams = new Lines();\r\nvar outlines = new DataTree();\r\nvar nearLevels = new List\u003Cdouble\u003E { 0 }; var farLevels = new List\u003Cdouble\u003E { 0 };\r\nfor (int i = 0; i \u003C n; i\u002B\u002B)\r\n{\r\n    double z = (i \u002B 1) * h;\r\n    bool far = i % 2 == 0;\r\n    double x0 = far ? L - lp : 0, x1 = far ? L : lp;\r\n    (far ? farLevels : nearLevels).Add(z);\r\n    beams.Add(P(x0, 0, z), P(x1, 0, z));\r\n    beams.Add(P(x0, W, z), P(x1, W, z));\r\n    beams.Add(P(x0, 0, z), P(x0, W, z));\r\n    beams.Add(P(x1, 0, z), P(x1, W, z));\r\n    outlines.AddRange(new object[] { P(x0, 0, z), P(x1, 0, z), P(x1, W, z), P(x0, W, z) }, new DataPath(i));\r\n}\r\n// the other end also needs a ring at the top so the columns are tied together\r\nif (!nearLevels.Contains(H)) { beams.Add(P(0, 0, H), P(lp, 0, H)); beams.Add(P(0, W, H), P(lp, W, H)); beams.Add(P(0, 0, H), P(0, W, H)); beams.Add(P(lp, 0, H), P(lp, W, H)); nearLevels.Add(H); }\r\nif (!farLevels.Contains(H)) { beams.Add(P(L - lp, 0, H), P(L, 0, H)); beams.Add(P(L - lp, W, H), P(L, W, H)); beams.Add(P(L - lp, 0, H), P(L - lp, W, H)); beams.Add(P(L, 0, H), P(L, W, H)); farLevels.Add(H); }\r\n\r\n// ---- flights: stringers, treads, stair handrails\r\nvar stringers = new Lines(); var treads = new DataTree(); int tIndex = 0; var rails = new Lines(); var knees = new Lines();\r\nvar posts = new List\u003CPoint3\u003E(); var postH = new List\u003Cdouble\u003E();\r\nvoid Post(double x, double y, double z, double ht) { posts.Add(P(x, y, z)); postH.Add(ht); }\r\nfor (int i = 0; i \u003C n; i\u002B\u002B)\r\n{\r\n    double z0 = i * h, z1 = (i \u002B 1) * h;\r\n    bool up = i % 2 == 0;                                    // even: \u002BX on side y 0..b; odd: -X on side W-b..W\r\n    double xa = up ? lp : L - lp, dir = up ? 1 : -1;\r\n    double ya = up ? 0 : W - b, yb = up ? b : W;\r\n    double xEnd = xa \u002B dir * run;\r\n    // nosing line slope r/g; extended down to the lower level it starts one going before the first nosing\r\n    double xs0 = xa - dir * g, len = run \u002B g;\r\n    foreach (var y in new[] { ya, yb })\r\n    {\r\n        stringers.Add(P(xs0, y, z0), P(xEnd, y, z1));\r\n        rails.Add(P(xs0, y, z0 \u002B hStairRail), P(xEnd, y, z1 \u002B hStairRail));\r\n        knees.Add(P(xs0, y, z0 \u002B hStairRail / 2), P(xEnd, y, z1 \u002B hStairRail / 2));\r\n        int k = Math.Max(1, (int)Math.Ceiling(len / postMax));\r\n        for (int p = 0; p \u003C= k; p\u002B\u002B)\r\n        {\r\n            double f = (double)p / k;\r\n            Post(xs0 \u002B dir * len * f, y, z0 \u002B (z1 - z0) * f, hStairRail);\r\n        }\r\n    }\r\n    for (int j = 1; j \u003C steps; j\u002B\u002B)\r\n    {\r\n        double xf = xa \u002B dir * (j - 1) * g, xr = xa \u002B dir * j * g, z = z0 \u002B j * r;\r\n        treads.AddRange(new object[] { P(xf, ya, z), P(xr, ya, z), P(xr, yb, z), P(xf, yb, z) }, new DataPath(tIndex\u002B\u002B));\r\n    }\r\n}\r\n\r\n// ---- landing railings: outer edges (end face \u002B both long sides of the landing)\r\nvoid LandingRail(double x0, double x1, double y0, double y1, double z)\r\n{\r\n    rails.Add(P(x0, y0, z \u002B hRail), P(x1, y1, z \u002B hRail));\r\n    knees.Add(P(x0, y0, z \u002B hRail / 2), P(x1, y1, z \u002B hRail / 2));\r\n    double len = Math.Sqrt((x1 - x0) * (x1 - x0) \u002B (y1 - y0) * (y1 - y0));\r\n    int k = Math.Max(1, (int)Math.Ceiling(len / postMax));\r\n    for (int p = 0; p \u003C= k; p\u002B\u002B) { double f = (double)p / k; Post(x0 \u002B (x1 - x0) * f, y0 \u002B (y1 - y0) * f, z, hRail); }\r\n}\r\nfor (int i = 0; i \u003C n; i\u002B\u002B)\r\n{\r\n    double z = (i \u002B 1) * h;\r\n    bool far = i % 2 == 0;\r\n    double xe = far ? L : 0, xi = far ? L - lp : lp;\r\n    LandingRail(xi, xe, 0, 0, z);\r\n    LandingRail(xe, xe, 0, W, z);\r\n    LandingRail(xe, xi, W, W, z);\r\n}\r\n// remove duplicate posts (corners)\r\nvar keep = new List\u003Cint\u003E();\r\nfor (int i = 0; i \u003C posts.Count; i\u002B\u002B)\r\n    if (!keep.Any(k =\u003E posts[k].DistanceTo(posts[i]) \u003C 1)) keep.Add(i);\r\nvar postsU = keep.Select(i =\u003E posts[i]).ToList(); var postHU = keep.Select(i =\u003E postH[i]).ToList();\r\n\r\n// ---- vertical X-bracing: end faces (full width) and end bays of the long faces\r\nvar braces = new Lines();\r\nvoid Brace(Func\u003Cdouble, double, double, Point3\u003E face, double u0, double u1, IList\u003Cdouble\u003E levels)\r\n{\r\n    var lv = levels.Distinct().OrderBy(z =\u003E z).ToList();\r\n    var sel = new List\u003Cdouble\u003E();\r\n    for (int i = 0; i \u003C lv.Count; i\u002B\u002B) if (i % braceEvery == 0 || i == lv.Count - 1) sel.Add(lv[i]);\r\n    for (int i = 0; i \u002B 1 \u003C sel.Count; i\u002B\u002B)\r\n    {\r\n        braces.Add(face(u0, 0, sel[i]), face(u1, 0, sel[i \u002B 1]));\r\n        braces.Add(face(u1, 0, sel[i]), face(u0, 0, sel[i \u002B 1]));\r\n    }\r\n}\r\nBrace((u, _, z) =\u003E P(0, u, z), 0, W, nearLevels);\r\nBrace((u, _, z) =\u003E P(L, u, z), 0, W, farLevels);\r\nBrace((u, _, z) =\u003E P(u, 0, z), 0, lp, nearLevels);\r\nBrace((u, _, z) =\u003E P(u, W, z), 0, lp, nearLevels);\r\nBrace((u, _, z) =\u003E P(u, 0, z), L - lp, L, farLevels);\r\nBrace((u, _, z) =\u003E P(u, W, z), L - lp, L, farLevels);\r\n\r\nColumnBase = (colBase);\r\nColumnHeight = (H);\r\nBeamStart = (beams.S); BeamEnd = (beams.E);\r\nStringerStart = (stringers.S); StringerEnd = (stringers.E);\r\nTreadOutline = (treads);\r\nTreadProfile = (string.Format(CultureInfo.InvariantCulture, \u0022PL{0:0}\u0022, tTread));\r\nBraceStart = (braces.S); BraceEnd = (braces.E);\r\nHandrailStart = (rails.S); HandrailEnd = (rails.E);\r\nKneeRailStart = (knees.S); KneeRailEnd = (knees.E);\r\nPostBase = (postsU); PostHeight = (postHU);\r\nLandingOutline = (outlines);\r\n\r\ndouble angle = Math.Atan2(r, g) * 180 / Math.PI;\r\nvar rep = string.Format(CultureInfo.InvariantCulture,\r\n    \u0022Tower {0:0} x {1:0} mm, height {2:0} mm, {3} flights\\n\u0022 \u002B\r\n    \u0022Per flight: rise {4:0} mm, {5} risers of {6:0.0} mm, going {7:0} mm, run {8:0} mm\\n\u0022 \u002B\r\n    \u0022Pitch {9:0.0}\u00B0, 2r\u002Bg = {10:0} mm\\n\u0022 \u002B\r\n    \u0022Columns {11}, landing beams {12}, stringers {13}, treads {14}, braces {15}, posts {16}\u0022,\r\n    L, W, H, n, h, steps, r, g, run, angle, 2 * r \u002B g,\r\n    colBase.Count, beams.S.Count, stringers.S.Count, tIndex, braces.S.Count, postsU.Count);\r\nvar hints = new List\u003Cstring\u003E();\r\nif (angle \u003C 30 || angle \u003E 38) hints.Add($\u0022pitch {angle:0.0}\u00B0 is outside the usual 30\u201338\u00B0 for industrial stairs\u0022);\r\nif (r \u003E 250) hints.Add(\u0022rise \u003E 250 mm\u0022);\r\nif (b \u003C 800) hints.Add(\u0022flight width \u003C 800 mm\u0022);\r\nif (lp \u003C b) hints.Add(\u0022landing depth is smaller than the flight width\u0022);\r\nif (h \u003E 4000) hints.Add(\u0022flight rise \u003E 4 m \u2013 an intermediate landing is usually required\u0022);\r\nif (hints.Count \u003E 0) { rep \u002B= \u0022\\nCheck: \u0022 \u002B string.Join(\u0022; \u0022, hints); Warn(\u0022Check: \u0022 \u002B string.Join(\u0022; \u0022, hints)); }\r\nReport = (rep);\r\n\r\n\r\n// ---- members ----\r\nprivate sealed class Lines\r\n{\r\n    public readonly List\u003CPoint3\u003E S = new List\u003CPoint3\u003E(), E = new List\u003CPoint3\u003E();\r\n    public void Add(Point3 a, Point3 b) { S.Add(a); E.Add(b); }\r\n}\r\n",
-        "inputs": "[{\u0022name\u0022:\u0022Origin\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022Rotation\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022Height\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022Flights\u0022,\u0022type\u0022:\u0022int\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022FlightWidth\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022FlightGap\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022LandingDepth\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022TargetRise\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022StepRule\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022TreadThickness\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022HandrailHeight\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022StairHandrailHeight\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022PostSpacing\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022BraceEvery\u0022,\u0022type\u0022:\u0022int\u0022,\u0022access\u0022:\u0022Item\u0022}]",
-        "outputs": "[{\u0022name\u0022:\u0022ColumnBase\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022ColumnHeight\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022BeamStart\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022BeamEnd\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022StringerStart\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022StringerEnd\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022TreadOutline\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022TreadProfile\u0022,\u0022type\u0022:\u0022string\u0022,\u0022access\u0022:\u0022Item\u0022},{\u0022name\u0022:\u0022BraceStart\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022BraceEnd\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022HandrailStart\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022HandrailEnd\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022KneeRailStart\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022KneeRailEnd\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022PostBase\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022PostHeight\u0022,\u0022type\u0022:\u0022double\u0022,\u0022access\u0022:\u0022List\u0022},{\u0022name\u0022:\u0022LandingOutline\u0022,\u0022type\u0022:\u0022Point3\u0022,\u0022access\u0022:\u0022Tree\u0022},{\u0022name\u0022:\u0022Report\u0022,\u0022type\u0022:\u0022string\u0022,\u0022access\u0022:\u0022Item\u0022}]"
+        "code": "using System.Globalization;\r\n// Stair tower layout as editable C# script (same result as the 'Stair Tower Layout' node).\r\n// Inputs/outputs: see the port lists on the left. Geometry only – no structural design or code check.\r\nvar origin = Origin;\r\ndouble rot = Rotation * Math.PI / 180.0;\r\ndouble H = Height;\r\nint n = Math.Max(1, Flights);\r\ndouble b = FlightWidth, gap = Math.Max(0, FlightGap), lp = LandingDepth;\r\ndouble rTarget = TargetRise, rule = StepRule, tTread = TreadThickness;\r\ndouble hRail = HandrailHeight, hStairRail = StairHandrailHeight, postMax = Math.Max(300, PostSpacing);\r\nint braceEvery = Math.Max(1, BraceEvery);\r\nif (H <= 0 || b <= 0 || lp <= 0 || rTarget <= 0) { Error(\"Height, Flight Width, Landing Depth and Target Rise must be > 0.\"); return; }\r\n\r\ndouble h = H / n;                                       // rise of one flight\r\nint steps = Math.Max(2, (int)Math.Round(h / rTarget));  // risers per flight\r\ndouble r = h / steps;\r\ndouble g = rule - 2 * r;\r\nif (g < 150) g = 150;\r\ndouble run = (steps - 1) * g;                           // treads per flight = risers - 1 (landing is the last step)\r\ndouble L = 2 * lp + run, W = 2 * b + gap;\r\n\r\ndouble cos = Math.Cos(rot), sin = Math.Sin(rot);\r\nPoint3 P(double x, double y, double z) => new Point3(origin.X + x * cos - y * sin, origin.Y + x * sin + y * cos, origin.Z + z);\r\n\r\n// ---- columns: corners + landing edges on both long sides\r\nvar xs = new[] { 0.0, lp, L - lp, L }.Distinct().ToList();\r\nvar colBase = new List<Point3>();\r\nforeach (var x in xs) { colBase.Add(P(x, 0, 0)); colBase.Add(P(x, W, 0)); }\r\n\r\n// ---- landings: after flight i at z=(i+1)h; even i -> far end (x L-lp..L), odd i -> near end (x 0..lp)\r\nvar beams = new Lines();\r\nvar outlines = new DataTree();\r\nvar nearLevels = new List<double> { 0 }; var farLevels = new List<double> { 0 };\r\nfor (int i = 0; i < n; i++)\r\n{\r\n    double z = (i + 1) * h;\r\n    bool far = i % 2 == 0;\r\n    double x0 = far ? L - lp : 0, x1 = far ? L : lp;\r\n    (far ? farLevels : nearLevels).Add(z);\r\n    beams.Add(P(x0, 0, z), P(x1, 0, z));\r\n    beams.Add(P(x0, W, z), P(x1, W, z));\r\n    beams.Add(P(x0, 0, z), P(x0, W, z));\r\n    beams.Add(P(x1, 0, z), P(x1, W, z));\r\n    outlines.AddRange(new object[] { P(x0, 0, z), P(x1, 0, z), P(x1, W, z), P(x0, W, z) }, new DataPath(i));\r\n}\r\n// the other end also needs a ring at the top so the columns are tied together\r\nif (!nearLevels.Contains(H)) { beams.Add(P(0, 0, H), P(lp, 0, H)); beams.Add(P(0, W, H), P(lp, W, H)); beams.Add(P(0, 0, H), P(0, W, H)); beams.Add(P(lp, 0, H), P(lp, W, H)); nearLevels.Add(H); }\r\nif (!farLevels.Contains(H)) { beams.Add(P(L - lp, 0, H), P(L, 0, H)); beams.Add(P(L - lp, W, H), P(L, W, H)); beams.Add(P(L - lp, 0, H), P(L - lp, W, H)); beams.Add(P(L, 0, H), P(L, W, H)); farLevels.Add(H); }\r\n\r\n// ---- flights: stringers, treads, stair handrails\r\nvar stringers = new Lines(); var treads = new DataTree(); int tIndex = 0; var rails = new Lines(); var knees = new Lines();\r\nvar posts = new List<Point3>(); var postH = new List<double>();\r\nvoid Post(double x, double y, double z, double ht) { posts.Add(P(x, y, z)); postH.Add(ht); }\r\nfor (int i = 0; i < n; i++)\r\n{\r\n    double z0 = i * h, z1 = (i + 1) * h;\r\n    bool up = i % 2 == 0;                                    // even: +X on side y 0..b; odd: -X on side W-b..W\r\n    double xa = up ? lp : L - lp, dir = up ? 1 : -1;\r\n    double ya = up ? 0 : W - b, yb = up ? b : W;\r\n    double xEnd = xa + dir * run;\r\n    // nosing line slope r/g; extended down to the lower level it starts one going before the first nosing\r\n    double xs0 = xa - dir * g, len = run + g;\r\n    foreach (var y in new[] { ya, yb })\r\n    {\r\n        stringers.Add(P(xs0, y, z0), P(xEnd, y, z1));\r\n        rails.Add(P(xs0, y, z0 + hStairRail), P(xEnd, y, z1 + hStairRail));\r\n        knees.Add(P(xs0, y, z0 + hStairRail / 2), P(xEnd, y, z1 + hStairRail / 2));\r\n        int k = Math.Max(1, (int)Math.Ceiling(len / postMax));\r\n        for (int p = 0; p <= k; p++)\r\n        {\r\n            double f = (double)p / k;\r\n            Post(xs0 + dir * len * f, y, z0 + (z1 - z0) * f, hStairRail);\r\n        }\r\n    }\r\n    for (int j = 1; j < steps; j++)\r\n    {\r\n        double xf = xa + dir * (j - 1) * g, xr = xa + dir * j * g, z = z0 + j * r;\r\n        treads.AddRange(new object[] { P(xf, ya, z), P(xr, ya, z), P(xr, yb, z), P(xf, yb, z) }, new DataPath(tIndex++));\r\n    }\r\n}\r\n\r\n// ---- landing railings: outer edges (end face + both long sides of the landing)\r\nvoid LandingRail(double x0, double x1, double y0, double y1, double z)\r\n{\r\n    rails.Add(P(x0, y0, z + hRail), P(x1, y1, z + hRail));\r\n    knees.Add(P(x0, y0, z + hRail / 2), P(x1, y1, z + hRail / 2));\r\n    double len = Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));\r\n    int k = Math.Max(1, (int)Math.Ceiling(len / postMax));\r\n    for (int p = 0; p <= k; p++) { double f = (double)p / k; Post(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, z, hRail); }\r\n}\r\nfor (int i = 0; i < n; i++)\r\n{\r\n    double z = (i + 1) * h;\r\n    bool far = i % 2 == 0;\r\n    double xe = far ? L : 0, xi = far ? L - lp : lp;\r\n    LandingRail(xi, xe, 0, 0, z);\r\n    LandingRail(xe, xe, 0, W, z);\r\n    LandingRail(xe, xi, W, W, z);\r\n}\r\n// remove duplicate posts (corners)\r\nvar keep = new List<int>();\r\nfor (int i = 0; i < posts.Count; i++)\r\n    if (!keep.Any(k => posts[k].DistanceTo(posts[i]) < 1)) keep.Add(i);\r\nvar postsU = keep.Select(i => posts[i]).ToList(); var postHU = keep.Select(i => postH[i]).ToList();\r\n\r\n// ---- vertical X-bracing: end faces (full width) and end bays of the long faces\r\nvar braces = new Lines();\r\nvoid AddBrace(Func<double, double, double, Point3> face, double u0, double u1, IList<double> levels)\r\n{\r\n    var lv = levels.Distinct().OrderBy(z => z).ToList();\r\n    var sel = new List<double>();\r\n    for (int i = 0; i < lv.Count; i++) if (i % braceEvery == 0 || i == lv.Count - 1) sel.Add(lv[i]);\r\n    for (int i = 0; i + 1 < sel.Count; i++)\r\n    {\r\n        braces.Add(face(u0, 0, sel[i]), face(u1, 0, sel[i + 1]));\r\n        braces.Add(face(u1, 0, sel[i]), face(u0, 0, sel[i + 1]));\r\n    }\r\n}\r\nAddBrace((u, _, z) => P(0, u, z), 0, W, nearLevels);\r\nAddBrace((u, _, z) => P(L, u, z), 0, W, farLevels);\r\nAddBrace((u, _, z) => P(u, 0, z), 0, lp, nearLevels);\r\nAddBrace((u, _, z) => P(u, W, z), 0, lp, nearLevels);\r\nAddBrace((u, _, z) => P(u, 0, z), L - lp, L, farLevels);\r\nAddBrace((u, _, z) => P(u, W, z), L - lp, L, farLevels);\r\n\r\nList<Line3> Ln(Lines l) => l.S.Zip(l.E, (a, b) => new Line3(a, b)).ToList();   // member axes as lines\nColumnBase = (colBase);\r\nColumnHeight = (H);\r\nBeam = Ln(beams);\r\nStringer = Ln(stringers);\r\nTreadOutline = (treads);\r\nTreadProfile = (string.Format(CultureInfo.InvariantCulture, \"PL{0:0}\", tTread));\r\nBrace = Ln(braces);\r\nHandrail = Ln(rails);\r\nKneeRail = Ln(knees);\r\nPostBase = (postsU); PostHeight = (postHU);\r\nLandingOutline = (outlines);\r\n\r\ndouble angle = Math.Atan2(r, g) * 180 / Math.PI;\r\nvar rep = string.Format(CultureInfo.InvariantCulture,\r\n    \"Tower {0:0} x {1:0} mm, height {2:0} mm, {3} flights\\n\" +\r\n    \"Per flight: rise {4:0} mm, {5} risers of {6:0.0} mm, going {7:0} mm, run {8:0} mm\\n\" +\r\n    \"Pitch {9:0.0}°, 2r+g = {10:0} mm\\n\" +\r\n    \"Columns {11}, landing beams {12}, stringers {13}, treads {14}, braces {15}, posts {16}\",\r\n    L, W, H, n, h, steps, r, g, run, angle, 2 * r + g,\r\n    colBase.Count, beams.S.Count, stringers.S.Count, tIndex, braces.S.Count, postsU.Count);\r\nvar hints = new List<string>();\r\nif (angle < 30 || angle > 38) hints.Add($\"pitch {angle:0.0}° is outside the usual 30–38° for industrial stairs\");\r\nif (r > 250) hints.Add(\"rise > 250 mm\");\r\nif (b < 800) hints.Add(\"flight width < 800 mm\");\r\nif (lp < b) hints.Add(\"landing depth is smaller than the flight width\");\r\nif (h > 4000) hints.Add(\"flight rise > 4 m – an intermediate landing is usually required\");\r\nif (hints.Count > 0) { rep += \"\\nCheck: \" + string.Join(\"; \", hints); Warn(\"Check: \" + string.Join(\"; \", hints)); }\r\nReport = (rep);\r\n\r\n\r\n// ---- members ----\r\nprivate sealed class Lines\r\n{\r\n    public readonly List<Point3> S = new List<Point3>(), E = new List<Point3>();\r\n    public void Add(Point3 a, Point3 b) { S.Add(a); E.Add(b); }\r\n}\r\n",
+        "inputs": "[{\"name\":\"Origin\",\"type\":\"Point3\",\"access\":\"Item\"},{\"name\":\"Rotation\",\"type\":\"double\",\"access\":\"Item\"},{\"name\":\"Height\",\"type\":\"double\",\"access\":\"Item\"},{\"name\":\"Flights\",\"type\":\"int\",\"access\":\"Item\"},{\"name\":\"FlightWidth\",\"type\":\"double\",\"access\":\"Item\"},{\"name\":\"FlightGap\",\"type\":\"double\",\"access\":\"Item\"},{\"name\":\"LandingDepth\",\"type\":\"double\",\"access\":\"Item\"},{\"name\":\"TargetRise\",\"type\":\"double\",\"access\":\"Item\"},{\"name\":\"StepRule\",\"type\":\"double\",\"access\":\"Item\"},{\"name\":\"TreadThickness\",\"type\":\"double\",\"access\":\"Item\"},{\"name\":\"HandrailHeight\",\"type\":\"double\",\"access\":\"Item\"},{\"name\":\"StairHandrailHeight\",\"type\":\"double\",\"access\":\"Item\"},{\"name\":\"PostSpacing\",\"type\":\"double\",\"access\":\"Item\"},{\"name\":\"BraceEvery\",\"type\":\"int\",\"access\":\"Item\"}]",
+        "outputs": "[{\"name\": \"ColumnBase\", \"type\": \"Point3\", \"access\": \"List\"}, {\"name\": \"ColumnHeight\", \"type\": \"double\", \"access\": \"Item\"}, {\"name\": \"Beam\", \"type\": \"Line3\", \"access\": \"List\"}, {\"name\": \"Stringer\", \"type\": \"Line3\", \"access\": \"List\"}, {\"name\": \"TreadOutline\", \"type\": \"Point3\", \"access\": \"Tree\"}, {\"name\": \"TreadProfile\", \"type\": \"string\", \"access\": \"Item\"}, {\"name\": \"Brace\", \"type\": \"Line3\", \"access\": \"List\"}, {\"name\": \"Handrail\", \"type\": \"Line3\", \"access\": \"List\"}, {\"name\": \"KneeRail\", \"type\": \"Line3\", \"access\": \"List\"}, {\"name\": \"PostBase\", \"type\": \"Point3\", \"access\": \"List\"}, {\"name\": \"PostHeight\", \"type\": \"double\", \"access\": \"List\"}, {\"name\": \"LandingOutline\", \"type\": \"Point3\", \"access\": \"Tree\"}, {\"name\": \"Report\", \"type\": \"string\", \"access\": \"Item\"}]"
+      }
+    },
+    {
+      "id": "2b27f01f-7b2a-4e80-b428-0ee176afcfb0",
+      "type": "freecad.part.attributes",
+      "x": 1580,
+      "y": 116,
+      "label": "Attribute Treppenwangen",
+      "inputs": [
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TREPPENWANGE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Profile",
+          "data": {}
+        },
+        {
+          "name": "Material",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "6"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Phase",
+          "data": {
+            "{0}": [
+              {
+                "t": "int",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "User Attributes",
+          "data": {}
+        }
+      ]
+    },
+    {
+      "id": "b73ab61b-2828-4ba3-ad79-f3bc0e2720ac",
+      "type": "freecad.part.positionsettings",
+      "x": 1580,
+      "y": 306,
+      "label": "Lage Treppenwangen",
+      "inputs": [
+        {
+          "name": "Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "BEHIND"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "7ba8ba0d-971a-4f2d-9a9c-c542d7988f7f",
+      "type": "freecad.bim.beamfromline",
+      "x": 1810,
+      "y": -24,
+      "label": "Treppenwangen",
+      "inputs": [
+        {
+          "name": "Line",
+          "data": {}
+        },
+        {
+          "name": "Profile",
+          "data": {}
+        },
+        {
+          "name": "Attributes",
+          "data": {}
+        },
+        {
+          "name": "Position",
+          "data": {}
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "Unnamed#Member274;Unnamed#Member275;Unnamed#Member276;Unnamed#Member277;Unnamed#Member278;Unnamed#Member279;Unnamed#Member280;Unnamed#Member281;Unnamed#Member282;Unnamed#Member283;Unnamed#Member284;Unnamed#Member285;Unnamed#Member286;Unnamed#Member287;Unnamed#Member288;Unnamed#Member289",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "a5c8d7cb-6021-43d0-a891-3dbd829e2c14",
+      "type": "freecad.part.attributes",
+      "x": 1451,
+      "y": 611,
+      "label": "Attribute Verbaende",
+      "inputs": [
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "VERBAND"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Profile",
+          "data": {}
+        },
+        {
+          "name": "Material",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "8"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Phase",
+          "data": {
+            "{0}": [
+              {
+                "t": "int",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "User Attributes",
+          "data": {}
+        }
+      ]
+    },
+    {
+      "id": "768adccd-4c31-4baf-aed2-86383fed1fd8",
+      "type": "freecad.part.positionsettings",
+      "x": 1451,
+      "y": 801,
+      "label": "Lage Verbaende",
+      "inputs": [
+        {
+          "name": "Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "22e925bb-91a8-4d8c-b816-1a59db070e90",
+      "type": "freecad.bim.beamfromline",
+      "x": 1681,
+      "y": 471,
+      "label": "Verbaende",
+      "inputs": [
+        {
+          "name": "Line",
+          "data": {}
+        },
+        {
+          "name": "Profile",
+          "data": {}
+        },
+        {
+          "name": "Attributes",
+          "data": {}
+        },
+        {
+          "name": "Position",
+          "data": {}
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "Unnamed#Member044;Unnamed#Member045;Unnamed#Member046;Unnamed#Member047;Unnamed#Member048;Unnamed#Member049;Unnamed#Member050;Unnamed#Member051;Unnamed#Member052;Unnamed#Member053;Unnamed#Member054;Unnamed#Member055;Unnamed#Member056;Unnamed#Member057;Unnamed#Member058;Unnamed#Member059;Unnamed#Member060;Unnamed#Member061;Unnamed#Member062;Unnamed#Member063;Unnamed#Member064;Unnamed#Member065;Unnamed#Member066;Unnamed#Member067;Unnamed#Member068;Unnamed#Member069;Unnamed#Member070;Unnamed#Member071;Unnamed#Member072;Unnamed#Member073;Unnamed#Member074;Unnamed#Member075;Unnamed#Member076;Unnamed#Member077;Unnamed#Member078;Unnamed#Member079;Unnamed#Member080;Unnamed#Member081;Unnamed#Member082;Unnamed#Member083;Unnamed#Member084;Unnamed#Member085;Unnamed#Member086;Unnamed#Member087;Unnamed#Member088;Unnamed#Member089;Unnamed#Member090;Unnamed#Member091;Unnamed#Member092;Unnamed#Member093;Unnamed#Member094;Unnamed#Member095;Unnamed#Member096;Unnamed#Member097",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "b76bac12-6d9b-42d5-a758-7683c9b90b57",
+      "type": "freecad.part.attributes",
+      "x": 1095,
+      "y": 1634,
+      "label": "Attribute Handlauf",
+      "inputs": [
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "HANDLAUF"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Profile",
+          "data": {}
+        },
+        {
+          "name": "Material",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "12"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Phase",
+          "data": {
+            "{0}": [
+              {
+                "t": "int",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "User Attributes",
+          "data": {}
+        }
+      ]
+    },
+    {
+      "id": "47fe469e-cace-477a-927a-5947a64a7c6a",
+      "type": "freecad.part.positionsettings",
+      "x": 1095,
+      "y": 1824,
+      "label": "Lage Handlauf",
+      "inputs": [
+        {
+          "name": "Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "df189d96-1a79-483f-ada5-72c015208cb0",
+      "type": "freecad.bim.beamfromline",
+      "x": 1325,
+      "y": 1494,
+      "label": "Handlauf",
+      "inputs": [
+        {
+          "name": "Line",
+          "data": {}
+        },
+        {
+          "name": "Profile",
+          "data": {}
+        },
+        {
+          "name": "Attributes",
+          "data": {}
+        },
+        {
+          "name": "Position",
+          "data": {}
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "Unnamed#Member098;Unnamed#Member099;Unnamed#Member100;Unnamed#Member101;Unnamed#Member102;Unnamed#Member103;Unnamed#Member104;Unnamed#Member105;Unnamed#Member106;Unnamed#Member107;Unnamed#Member108;Unnamed#Member109;Unnamed#Member110;Unnamed#Member111;Unnamed#Member112;Unnamed#Member113;Unnamed#Member114;Unnamed#Member115;Unnamed#Member116;Unnamed#Member117;Unnamed#Member118;Unnamed#Member119;Unnamed#Member120;Unnamed#Member121;Unnamed#Member122;Unnamed#Member123;Unnamed#Member124;Unnamed#Member125;Unnamed#Member126;Unnamed#Member127;Unnamed#Member128;Unnamed#Member129;Unnamed#Member130;Unnamed#Member131;Unnamed#Member132;Unnamed#Member133;Unnamed#Member134;Unnamed#Member135;Unnamed#Member136;Unnamed#Member137",
+        "deleteOnRemove": "1"
+      }
+    },
+    {
+      "id": "e30a1503-b506-4340-8dc9-0c5892d86d96",
+      "type": "freecad.part.attributes",
+      "x": 1379,
+      "y": 1634,
+      "label": "Attribute Knieleiste",
+      "inputs": [
+        {
+          "name": "Name",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "KNIELEISTE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Profile",
+          "data": {}
+        },
+        {
+          "name": "Material",
+          "data": {}
+        },
+        {
+          "name": "Finish",
+          "data": {}
+        },
+        {
+          "name": "Class",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "12"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Phase",
+          "data": {
+            "{0}": [
+              {
+                "t": "int",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "User Attributes",
+          "data": {}
+        }
+      ]
+    },
+    {
+      "id": "9cf8cc6b-0348-45d6-bfda-09e7a3667158",
+      "type": "freecad.part.positionsettings",
+      "x": 1379,
+      "y": 1824,
+      "label": "Lage Knieleiste",
+      "inputs": [
+        {
+          "name": "Plane",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Plane Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "TOP"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Rotation Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth",
+          "data": {
+            "{0}": [
+              {
+                "t": "str",
+                "v": "MIDDLE"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Depth Offset",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "0"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "15034461-b469-45cb-832e-8f2b6e3c9ce6",
+      "type": "freecad.bim.beamfromline",
+      "x": 1609,
+      "y": 1494,
+      "label": "Knieleiste",
+      "inputs": [
+        {
+          "name": "Line",
+          "data": {}
+        },
+        {
+          "name": "Profile",
+          "data": {}
+        },
+        {
+          "name": "Attributes",
+          "data": {}
+        },
+        {
+          "name": "Position",
+          "data": {}
+        },
+        {
+          "name": "Run",
+          "data": {
+            "{0}": [
+              {
+                "t": "bool",
+                "v": "1"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "objects": "Unnamed#Member138;Unnamed#Member139;Unnamed#Member140;Unnamed#Member141;Unnamed#Member142;Unnamed#Member143;Unnamed#Member144;Unnamed#Member145;Unnamed#Member146;Unnamed#Member147;Unnamed#Member148;Unnamed#Member149;Unnamed#Member150;Unnamed#Member151;Unnamed#Member152;Unnamed#Member153;Unnamed#Member154;Unnamed#Member155;Unnamed#Member156;Unnamed#Member157;Unnamed#Member158;Unnamed#Member159;Unnamed#Member160;Unnamed#Member161;Unnamed#Member162;Unnamed#Member163;Unnamed#Member164;Unnamed#Member165;Unnamed#Member166;Unnamed#Member167;Unnamed#Member168;Unnamed#Member169;Unnamed#Member170;Unnamed#Member171;Unnamed#Member172;Unnamed#Member173;Unnamed#Member174;Unnamed#Member175;Unnamed#Member176;Unnamed#Member177",
+        "deleteOnRemove": "1"
       }
     }
   ],
   "wires": [
     {
       "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
-      "output": 17,
+      "output": 12,
       "to": "00000000-0000-0000-0007-000000000010",
       "input": 0
     },
@@ -1886,90 +1947,12 @@
     {
       "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 4,
-      "to": "00000000-0000-0000-0007-000000000021",
+      "to": "00000000-0000-0000-0007-000000000025",
       "input": 0
     },
     {
       "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 5,
-      "to": "00000000-0000-0000-0007-000000000021",
-      "input": 1
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000022",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000021",
-      "input": 2
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000011",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000021",
-      "input": 3
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000013",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000021",
-      "input": 8
-    },
-    {
-      "from": "e107a795-8e47-45d3-95c5-2e5218699176",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000021",
-      "input": 11
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000014",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000021",
-      "input": 15
-    },
-    {
-      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
-      "output": 8,
-      "to": "00000000-0000-0000-0007-000000000023",
-      "input": 0
-    },
-    {
-      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
-      "output": 9,
-      "to": "00000000-0000-0000-0007-000000000023",
-      "input": 1
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000024",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000023",
-      "input": 2
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000011",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000023",
-      "input": 3
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000013",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000023",
-      "input": 8
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000014",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000023",
-      "input": 15
-    },
-    {
-      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
-      "output": 6,
-      "to": "00000000-0000-0000-0007-000000000025",
-      "input": 0
-    },
-    {
-      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
-      "output": 7,
       "to": "00000000-0000-0000-0007-000000000025",
       "input": 2
     },
@@ -1990,118 +1973,46 @@
       "output": 0,
       "to": "00000000-0000-0000-0007-000000000025",
       "input": 11
-    },
-    {
-      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
-      "output": 16,
-      "to": "00000000-0000-0000-0007-000000000026",
-      "input": 0
-    },
-    {
-      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
-      "output": 7,
-      "to": "00000000-0000-0000-0007-000000000026",
-      "input": 2
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000012",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000026",
-      "input": 3
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000013",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000026",
-      "input": 8
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000014",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000026",
-      "input": 11
-    },
-    {
-      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
-      "output": 10,
-      "to": "00000000-0000-0000-0007-000000000027",
-      "input": 0
     },
     {
       "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "output": 11,
-      "to": "00000000-0000-0000-0007-000000000027",
-      "input": 1
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000028",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000027",
-      "input": 2
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000012",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000027",
-      "input": 3
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000013",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000027",
-      "input": 8
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000014",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000027",
-      "input": 15
-    },
-    {
-      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
-      "output": 12,
-      "to": "00000000-0000-0000-0007-000000000029",
+      "to": "00000000-0000-0000-0007-000000000026",
       "input": 0
     },
     {
       "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
-      "output": 13,
-      "to": "00000000-0000-0000-0007-000000000029",
-      "input": 1
-    },
-    {
-      "from": "00000000-0000-0000-0007-000000000030",
-      "output": 0,
-      "to": "00000000-0000-0000-0007-000000000029",
+      "output": 5,
+      "to": "00000000-0000-0000-0007-000000000026",
       "input": 2
     },
     {
       "from": "00000000-0000-0000-0007-000000000012",
       "output": 0,
-      "to": "00000000-0000-0000-0007-000000000029",
+      "to": "00000000-0000-0000-0007-000000000026",
       "input": 3
     },
     {
       "from": "00000000-0000-0000-0007-000000000013",
       "output": 0,
-      "to": "00000000-0000-0000-0007-000000000029",
+      "to": "00000000-0000-0000-0007-000000000026",
       "input": 8
     },
     {
       "from": "00000000-0000-0000-0007-000000000014",
       "output": 0,
-      "to": "00000000-0000-0000-0007-000000000029",
-      "input": 15
+      "to": "00000000-0000-0000-0007-000000000026",
+      "input": 11
     },
     {
       "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
-      "output": 14,
+      "output": 9,
       "to": "00000000-0000-0000-0007-000000000031",
       "input": 0
     },
     {
       "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
-      "output": 15,
+      "output": 10,
       "to": "00000000-0000-0000-0007-000000000031",
       "input": 1
     },
@@ -2142,13 +2053,13 @@
       "input": 1
     },
     {
-      "from": "00000000-0000-0000-0007-000000000021",
+      "from": "7ba8ba0d-971a-4f2d-9a9c-c542d7988f7f",
       "output": 0,
       "to": "00000000-0000-0000-0007-000000000033",
       "input": 2
     },
     {
-      "from": "00000000-0000-0000-0007-000000000023",
+      "from": "22e925bb-91a8-4d8c-b816-1a59db070e90",
       "output": 0,
       "to": "00000000-0000-0000-0007-000000000033",
       "input": 3
@@ -2166,13 +2077,13 @@
       "input": 5
     },
     {
-      "from": "00000000-0000-0000-0007-000000000027",
+      "from": "df189d96-1a79-483f-ada5-72c015208cb0",
       "output": 0,
       "to": "00000000-0000-0000-0007-000000000033",
       "input": 6
     },
     {
-      "from": "00000000-0000-0000-0007-000000000029",
+      "from": "15034461-b469-45cb-832e-8f2b6e3c9ce6",
       "output": 0,
       "to": "00000000-0000-0000-0007-000000000033",
       "input": 7
@@ -2203,7 +2114,7 @@
     },
     {
       "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
-      "output": 4,
+      "output": 3,
       "to": "e107a795-8e47-45d3-95c5-2e5218699176",
       "input": 0
     },
@@ -2214,28 +2125,22 @@
       "input": 0
     },
     {
-      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
-      "output": 3,
-      "to": "9d179560-9ed4-45c8-87f1-15ac9c652251",
-      "input": 1
-    },
-    {
       "from": "00000000-0000-0000-0007-000000000014",
       "output": 0,
       "to": "9d179560-9ed4-45c8-87f1-15ac9c652251",
-      "input": 2
+      "input": 1
     },
     {
       "from": "00000000-0000-0000-0007-000000000011",
       "output": 0,
       "to": "9d179560-9ed4-45c8-87f1-15ac9c652251",
-      "input": 3
+      "input": 2
     },
     {
       "from": "00000000-0000-0000-0007-000000000013",
       "output": 0,
       "to": "9d179560-9ed4-45c8-87f1-15ac9c652251",
-      "input": 4
+      "input": 3
     },
     {
       "from": "00000000-0000-0000-0007-000000000007",
@@ -2284,6 +2189,180 @@
       "output": 0,
       "to": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
       "input": 12
+    },
+    {
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
+      "output": 3,
+      "to": "7ba8ba0d-971a-4f2d-9a9c-c542d7988f7f",
+      "input": 0
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000022",
+      "output": 0,
+      "to": "7ba8ba0d-971a-4f2d-9a9c-c542d7988f7f",
+      "input": 1
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000011",
+      "output": 0,
+      "to": "2b27f01f-7b2a-4e80-b428-0ee176afcfb0",
+      "input": 2
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000013",
+      "output": 0,
+      "to": "2b27f01f-7b2a-4e80-b428-0ee176afcfb0",
+      "input": 3
+    },
+    {
+      "from": "e107a795-8e47-45d3-95c5-2e5218699176",
+      "output": 0,
+      "to": "b73ab61b-2828-4ba3-ad79-f3bc0e2720ac",
+      "input": 2
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000014",
+      "output": 0,
+      "to": "7ba8ba0d-971a-4f2d-9a9c-c542d7988f7f",
+      "input": 4
+    },
+    {
+      "from": "2b27f01f-7b2a-4e80-b428-0ee176afcfb0",
+      "output": 0,
+      "to": "7ba8ba0d-971a-4f2d-9a9c-c542d7988f7f",
+      "input": 2
+    },
+    {
+      "from": "b73ab61b-2828-4ba3-ad79-f3bc0e2720ac",
+      "output": 0,
+      "to": "7ba8ba0d-971a-4f2d-9a9c-c542d7988f7f",
+      "input": 3
+    },
+    {
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
+      "output": 6,
+      "to": "22e925bb-91a8-4d8c-b816-1a59db070e90",
+      "input": 0
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000024",
+      "output": 0,
+      "to": "22e925bb-91a8-4d8c-b816-1a59db070e90",
+      "input": 1
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000011",
+      "output": 0,
+      "to": "a5c8d7cb-6021-43d0-a891-3dbd829e2c14",
+      "input": 2
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000013",
+      "output": 0,
+      "to": "a5c8d7cb-6021-43d0-a891-3dbd829e2c14",
+      "input": 3
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000014",
+      "output": 0,
+      "to": "22e925bb-91a8-4d8c-b816-1a59db070e90",
+      "input": 4
+    },
+    {
+      "from": "a5c8d7cb-6021-43d0-a891-3dbd829e2c14",
+      "output": 0,
+      "to": "22e925bb-91a8-4d8c-b816-1a59db070e90",
+      "input": 2
+    },
+    {
+      "from": "768adccd-4c31-4baf-aed2-86383fed1fd8",
+      "output": 0,
+      "to": "22e925bb-91a8-4d8c-b816-1a59db070e90",
+      "input": 3
+    },
+    {
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
+      "output": 7,
+      "to": "df189d96-1a79-483f-ada5-72c015208cb0",
+      "input": 0
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000028",
+      "output": 0,
+      "to": "df189d96-1a79-483f-ada5-72c015208cb0",
+      "input": 1
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000012",
+      "output": 0,
+      "to": "b76bac12-6d9b-42d5-a758-7683c9b90b57",
+      "input": 2
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000013",
+      "output": 0,
+      "to": "b76bac12-6d9b-42d5-a758-7683c9b90b57",
+      "input": 3
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000014",
+      "output": 0,
+      "to": "df189d96-1a79-483f-ada5-72c015208cb0",
+      "input": 4
+    },
+    {
+      "from": "b76bac12-6d9b-42d5-a758-7683c9b90b57",
+      "output": 0,
+      "to": "df189d96-1a79-483f-ada5-72c015208cb0",
+      "input": 2
+    },
+    {
+      "from": "47fe469e-cace-477a-927a-5947a64a7c6a",
+      "output": 0,
+      "to": "df189d96-1a79-483f-ada5-72c015208cb0",
+      "input": 3
+    },
+    {
+      "from": "de5bbbb6-250b-4fe4-b747-53a55db2a7f0",
+      "output": 8,
+      "to": "15034461-b469-45cb-832e-8f2b6e3c9ce6",
+      "input": 0
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000030",
+      "output": 0,
+      "to": "15034461-b469-45cb-832e-8f2b6e3c9ce6",
+      "input": 1
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000012",
+      "output": 0,
+      "to": "e30a1503-b506-4340-8dc9-0c5892d86d96",
+      "input": 2
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000013",
+      "output": 0,
+      "to": "e30a1503-b506-4340-8dc9-0c5892d86d96",
+      "input": 3
+    },
+    {
+      "from": "00000000-0000-0000-0007-000000000014",
+      "output": 0,
+      "to": "15034461-b469-45cb-832e-8f2b6e3c9ce6",
+      "input": 4
+    },
+    {
+      "from": "e30a1503-b506-4340-8dc9-0c5892d86d96",
+      "output": 0,
+      "to": "15034461-b469-45cb-832e-8f2b6e3c9ce6",
+      "input": 2
+    },
+    {
+      "from": "9cf8cc6b-0348-45d6-bfda-09e7a3667158",
+      "output": 0,
+      "to": "15034461-b469-45cb-832e-8f2b6e3c9ce6",
+      "input": 3
     }
   ],
   "components": [
@@ -2302,7 +2381,7 @@
         "format": "nodus-graph",
         "version": 1,
         "meta": {
-          "description": "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). Geometrie ueber Slider, Profile/Material als Text. \u0027In Tekla erzeugen\u0027 einschalten, um die Teile anzulegen; Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. Nur Geometrie: ersetzt weder Statik noch Normpruefung (EN 1090-2, EN ISO 14122-3); Anschluesse, Schweissnaehte und Fussplatten sind nicht enthalten."
+          "description": "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). Geometrie ueber Slider, Profile/Material als Text. 'In Tekla erzeugen' einschalten, um die Teile anzulegen; Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. Nur Geometrie: ersetzt weder Statik noch Normpruefung (EN 1090-2, EN ISO 14122-3); Anschluesse, Schweissnaehte und Fussplatten sind nicht enthalten."
         },
         "nodes": [
           {
@@ -2365,7 +2444,7 @@
             "type": "custom.combine-reverse-combine.e3d435",
             "x": 1832,
             "y": 18,
-            "label": "Cmbn\u0026Rvs\u0026Cmbn",
+            "label": "Cmbn&Rvs&Cmbn",
             "inputs": [
               {
                 "name": "D1",
@@ -2449,7 +2528,7 @@
           {
             "format": "nodus-component",
             "id": "custom.combine-reverse-combine.e3d435",
-            "name": "Cmbn\u0026Rvs\u0026Cmbn",
+            "name": "Cmbn&Rvs&Cmbn",
             "category": "Custom",
             "subcategory": "",
             "description": "",
@@ -2461,7 +2540,7 @@
               "format": "nodus-graph",
               "version": 1,
               "meta": {
-                "description": "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). Geometrie ueber Slider, Profile/Material als Text. \u0027In Tekla erzeugen\u0027 einschalten, um die Teile anzulegen; Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. Nur Geometrie: ersetzt weder Statik noch Normpruefung (EN 1090-2, EN ISO 14122-3); Anschluesse, Schweissnaehte und Fussplatten sind nicht enthalten."
+                "description": "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). Geometrie ueber Slider, Profile/Material als Text. 'In Tekla erzeugen' einschalten, um die Teile anzulegen; Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. Nur Geometrie: ersetzt weder Statik noch Normpruefung (EN 1090-2, EN ISO 14122-3); Anschluesse, Schweissnaehte und Fussplatten sind nicht enthalten."
               },
               "nodes": [
                 {
@@ -2596,7 +2675,7 @@
     {
       "format": "nodus-component",
       "id": "custom.combine-reverse-combine.e3d435",
-      "name": "Cmbn\u0026Rvs\u0026Cmbn",
+      "name": "Cmbn&Rvs&Cmbn",
       "category": "Custom",
       "subcategory": "",
       "description": "",
@@ -2608,7 +2687,7 @@
         "format": "nodus-graph",
         "version": 1,
         "meta": {
-          "description": "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). Geometrie ueber Slider, Profile/Material als Text. \u0027In Tekla erzeugen\u0027 einschalten, um die Teile anzulegen; Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. Nur Geometrie: ersetzt weder Statik noch Normpruefung (EN 1090-2, EN ISO 14122-3); Anschluesse, Schweissnaehte und Fussplatten sind nicht enthalten."
+          "description": "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). Geometrie ueber Slider, Profile/Material als Text. 'In Tekla erzeugen' einschalten, um die Teile anzulegen; Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. Nur Geometrie: ersetzt weder Statik noch Normpruefung (EN 1090-2, EN ISO 14122-3); Anschluesse, Schweissnaehte und Fussplatten sind nicht enthalten."
         },
         "nodes": [
           {
@@ -2739,20 +2818,20 @@
     },
     {
       "format": "nodus-component",
-      "id": "custom.podesttr\u00E4ger.d40f30",
-      "name": "Podesttr\u00E4ger",
+      "id": "custom.podestträger.875cdf866e",
+      "name": "Podestträger",
       "category": "Custom",
       "subcategory": "",
       "description": "",
       "keywords": "",
       "symbol": "",
-      "revision": 4,
+      "revision": 1,
       "kind": "component",
       "graph": {
         "format": "nodus-graph",
         "version": 1,
         "meta": {
-          "description": "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). Geometrie ueber Slider, Profile/Material als Text. \u0027In Tekla erzeugen\u0027 einschalten, um die Teile anzulegen; Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. Nur Geometrie: ersetzt weder Statik noch Normpruefung (EN 1090-2, EN ISO 14122-3); Anschluesse, Schweissnaehte und Fussplatten sind nicht enthalten."
+          "description": "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). Geometrie ueber Slider, Profile/Material als Text. 'In Tekla erzeugen' einschalten, um die Teile anzulegen; Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. Nur Geometrie: ersetzt weder Statik noch Normpruefung (EN 1090-2, EN ISO 14122-3); Anschluesse, Schweissnaehte und Fussplatten sind nicht enthalten."
         },
         "nodes": [
           {
@@ -2823,7 +2902,7 @@
             "type": "core.input.textbox",
             "x": -16,
             "y": 1021,
-            "label": "Name Podesttr\u00E4ger",
+            "label": "Name Podestträger",
             "inputs": [
               {
                 "name": "Input",
@@ -2985,7 +3064,7 @@
             "type": "core.input.textbox",
             "x": 258,
             "y": 380,
-            "label": "Profil Podesttr\u00E4ger",
+            "label": "Profil Podestträger",
             "inputs": [
               {
                 "name": "Input",
@@ -3000,54 +3079,11 @@
             }
           },
           {
-            "id": "01fd9c06-ac89-4ab5-b308-1fa5719f7903",
-            "type": "std.geo.line",
-            "x": 467,
-            "y": 168,
-            "inputs": [
-              {
-                "name": "Start",
-                "data": {
-                  "{0}": [
-                    {
-                      "t": "pt",
-                      "v": "0;0;0"
-                    }
-                  ]
-                }
-              },
-              {
-                "name": "End",
-                "data": {
-                  "{0}": [
-                    {
-                      "t": "pt",
-                      "v": "1000;0;0"
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          {
             "id": "a6dad11c-daea-4bda-80eb-5c401456de60",
             "type": "core.component.input",
             "x": 166,
             "y": 123,
-            "label": "Start",
-            "inputs": [
-              {
-                "name": "Default",
-                "data": {}
-              }
-            ]
-          },
-          {
-            "id": "eb217b24-f2fd-43a0-bf9f-68e853f05ed7",
-            "type": "core.component.input",
-            "x": 166,
-            "y": 232,
-            "label": "End",
+            "label": "Line",
             "inputs": [
               {
                 "name": "Default",
@@ -3152,12 +3188,6 @@
             "input": 4
           },
           {
-            "from": "01fd9c06-ac89-4ab5-b308-1fa5719f7903",
-            "output": 0,
-            "to": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
-            "input": 0
-          },
-          {
             "from": "00000000-0000-0000-0007-000000000020",
             "output": 0,
             "to": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
@@ -3182,21 +3212,15 @@
             "input": 4
           },
           {
-            "from": "a6dad11c-daea-4bda-80eb-5c401456de60",
-            "output": 0,
-            "to": "01fd9c06-ac89-4ab5-b308-1fa5719f7903",
-            "input": 0
-          },
-          {
-            "from": "eb217b24-f2fd-43a0-bf9f-68e853f05ed7",
-            "output": 0,
-            "to": "01fd9c06-ac89-4ab5-b308-1fa5719f7903",
-            "input": 1
-          },
-          {
             "from": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
             "output": 0,
             "to": "e7e7bc6d-70c7-40e0-8206-1c95e28fdee6",
+            "input": 0
+          },
+          {
+            "from": "a6dad11c-daea-4bda-80eb-5c401456de60",
+            "output": 0,
+            "to": "c0631eb2-5fd2-4e7c-8e5f-6f255a78aadc",
             "input": 0
           }
         ]
