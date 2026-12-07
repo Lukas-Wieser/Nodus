@@ -6,3 +6,8 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 # NodusBridge – connects Nodus to this FreeCAD (see nodus_bridge.py).
+
+import FreeCAD
+
+# File > Export: FreeCAD's IFC export plus Nodus' base quantities, without hidden helper objects (nodus_bridge.export)
+FreeCAD.addExportType("IFC with Nodus quantities (*.ifc)", "nodus_bridge")
