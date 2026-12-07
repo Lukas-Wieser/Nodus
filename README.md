@@ -91,6 +91,17 @@ Extrude, Polyline, Boolean, Objects, Selected Objects, Object Info, Get/Set Prop
 Document, Recompute, Save Document. Created objects are tracked as in Tekla: re-solving updates the same objects,
 surplus ones are deleted, `Run = false` leaves them unchanged.
 
+**IFC:** Beam, Column, Poly Beam and Contour Plate carry IFC data (shared table `nodus_ifc.py`, Blender copy `ifc.py`):
+IFC type (IfcBeam/IfcColumn/IfcPlate), material, `Pset_BeamCommon`/`Pset_ColumnCommon`/`Pset_PlateCommon` (Reference =
+profile, LoadBearing), `Nodus Common` (Name, Profile, Material, Class, Finish, Phase, prefixes, user attributes) and
+`Nodus Quantity` (Length, Height, Width, CrossSectionArea, OuterSurfaceArea, GrossSurfaceArea, Volume, Density, Weight;
+SI units; weight from the table cross-section incl. root radii and the density of the grade). Export with
+*File → Export → "IFC with Nodus quantities (\*.ifc)"*: FreeCAD's IFC export without Nodus' hidden helper objects,
+shared members (App::Link) as clones of their master, plus `Qto_*BaseQuantities` and the part name as IFC Name.
+FreeCAD's plain "IFC" export type writes no geometry or material for App::Links ("share equal beams" in the Solution
+menu); use the Nodus export type or switch sharing off. In Blender the same sets are custom properties of the object
+(`ifc_type`, one dictionary per set).
+
 ### Blender setup
 
 1. Start Nodus with host Blender, then *Solution → Blender: install bridge addon* (copies `blender/nodus_bridge` to
@@ -223,6 +234,13 @@ Without Tekla the editor still starts; all non-Tekla nodes work, Tekla nodes rep
   | **Reverse** | Reverses the item order in every branch (paths stay) | `{0}: a, b, c` → `{0}: c, b, a` |
 
   The behaviour follows the .gh file format exactly, so imported and exported files give the same trees.
+- **Port expressions** (right-click an input or output → "Expression…"): a formula applied to every item, with the item
+  as `x` (e.g. `x - 1`, `x * 2`, `round(x)`; same functions as the Formula node). Applied after the modifiers, on
+  inputs to the collected data (wired or stored), on outputs before the data goes on. Numbers, integers, booleans and
+  numeric text work; integers stay integers when the result is whole, booleans stay booleans (non-zero = true), null
+  stays null. Other data gives an error on the node. A green "f" badge next to the port name shows it; the tooltip
+  shows the formula. Saved as `inputs[].expression` / `outputs[].expression`; in .gh files it is the expression of the
+  parameter, so import and export keep it on the port instead of adding a Formula node.
 - **Stored values**: unconnected inputs keep persistent values (right-click → "Set value(s)…").
 - **Type conversion** centrally via `ValueConverter` (text → number, point ↔ vector, Tekla point ↔ Point3, GUID → ModelObject, enum from text, …).
 

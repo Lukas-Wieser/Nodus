@@ -156,6 +156,43 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void PortExpressionsApplyToEveryItem()
+        {
+            var g = new NodeGraph();
+            var series = g.Add(new SeriesNode());
+            series.Inputs[2].PersistentData = DataTree.FromItem(3);     // 0, 1, 2
+            series.Outputs[0].SetExpression("x * 2");                   // 0, 2, 4
+            var len = g.Add(new ListLengthNode());
+            Assert.True(g.Connect(series.Outputs[0], len.Inputs[0]));
+            len.Outputs[0].SetExpression("x - 1");
+            g.Solve();
+            Assert.Equal(new object[] { 0.0, 2.0, 4.0 }, series.Outputs[0].Data.AllData().ToArray());
+            Assert.Equal(2, len.Outputs[0].Data.FirstItem);              // integers stay integers
+            series.Inputs[2].SetExpression("x + 1");                    // count 4
+            g.Solve();
+            Assert.Equal(3, len.Outputs[0].Data.FirstItem);
+            Assert.Equal(new object[] { true, false }, NodeSolver.ApplyExpression(DataTree.FromList(new object[] { false, true }), "1 - x").AllData().ToArray());
+            // not a number: error on the node, no data
+            series.Outputs[0].SetExpression("x +");
+            g.Solve();
+            Assert.Equal(NodeState.Error, series.State);
+            Assert.True(series.Outputs[0].Data.IsEmpty);
+        }
+
+        [Fact]
+        public void PortExpressionsAreSaved()
+        {
+            var g = new NodeGraph();
+            var series = g.Add(new SeriesNode());
+            series.Inputs[2].SetExpression("x+1");
+            series.Outputs[0].SetExpression("x*2");
+            var back = GraphSerializer.Deserialize(GraphSerializer.Serialize(g)).Graph.Nodes.Single();
+            Assert.Equal("x+1", back.Inputs[2].Expression);
+            Assert.Equal("x*2", back.Outputs[0].Expression);
+            Assert.Null(back.Inputs[0].Expression);
+        }
+
+        [Fact]
         public void CyclesAreRejected()
         {
             var g = new NodeGraph();
@@ -585,14 +622,22 @@ namespace Nodus.Core.Tests
             g.Solve();
             var st = g.Nodes.OfType<StairTowerFrameNode>().Single();
             Assert.DoesNotContain(st.Messages, m => m.Level == MessageLevel.Error);
-            Assert.Equal(8, st.Outputs[0].Data.AllData().Count());                 // columns
-            Assert.Equal(8, st.Outputs[39].Data.BranchCount);                       // stringer polylines
-            Assert.True(st.Outputs[25].Data.BranchCount > 40);                      // treads
-            int braces = st.Outputs[27].Data.AllData().Count();
-            Assert.Equal(2 * braces, st.Outputs[43].Data.BranchCount);              // two gussets per vertical brace
-            Assert.Equal(braces, st.Outputs[41].Data.AllData().Count());            // rotation per brace
-            Assert.Equal(2 * st.Outputs[37].Data.AllData().Count(), st.Outputs[47].Data.BranchCount);
-            Assert.Contains("EN ISO 14122-3", (string)st.Outputs[36].Data.AllData().First());
+            DataTree O(string name) => st.Outputs.Single(o => o.Name == name).Data;
+            Assert.Equal(8, O("Column Base").AllData().Count());                   // columns
+            Assert.Equal(8, O("Stringer Polyline").BranchCount);                    // stringer polylines
+            Assert.True(O("Tread Outline").BranchCount > 40);                       // treads
+            Assert.Contains("EN ISO 14122-3", (string)O("Report").AllData().First());
+            Assert.All(O("Main Beam").AllData(), v => Assert.IsType<Line3>(v));     // members as lines
+            int braces = O("Brace").AllData().Count();
+            Assert.Equal(2 * braces, O("Brace Gusset Outline").BranchCount);        // two gussets per vertical brace
+            Assert.Equal(braces, O("Brace Rotation").AllData().Count());            // rotation per brace
+            Assert.Equal(2 * O("Plan Brace").AllData().Count(), O("Plan Gusset Outline").BranchCount);
+            // railing: one bolted foot plate per post, handrails as polylines bent down into the end posts
+            Assert.Equal(O("Post Base").AllData().Count(), O("Post Plate Outline").BranchCount);
+            Assert.Equal(O("Post Base").AllData().Count(), O("Post Plate Bolt Point").AllData().Count());
+            Assert.True(O("Handrail").BranchCount > 8);
+            Assert.All(O("Handrail").Branches, b => Assert.True(b.Count >= 4));
+            Assert.DoesNotContain(st.Messages, m => m.Text.Contains("> 120 mm"));
         }
     }
 

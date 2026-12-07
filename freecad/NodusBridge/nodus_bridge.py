@@ -26,9 +26,10 @@ import fnmatch
 import FreeCAD as App
 
 import nodus_profiles as profiles
+import nodus_ifc
 import nodus_aet
 
-VERSION = "0.6.1"
+VERSION = "0.7.0"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -284,7 +285,7 @@ def _remove(d, o):
         nodus_aet.remove(d, o)
         return
     try:
-        if hasattr(o, "Base") and o.Base is not None and o.Base.Name.startswith("Profile"):
+        if hasattr(o, "Base") and o.Base is not None and o.Base.Name.startswith(("Profile", "PlateOutline", "PolyBeamShape")):
             base = o.Base
             o.Base = None
             d.removeObject(base.Name)
@@ -317,9 +318,75 @@ def _apply_common(d, o, a):
         _set(o, k, str(v))
 
 
-# section geometry version of member profiles: "start" = mirrored as seen from the start point (Tekla), bridge 0.6.1;
-# profile objects and shared masters of older bridges are rebuilt
-SECTION_VIEW = "start"
+IFC_SETS = ("Nodus Common", "Nodus Quantity") + tuple(nodus_ifc.COMMON_PSETS.values())
+
+
+def _ifc_attributes(o, ifc, profile, quantities, a):
+    """IFC data for FreeCAD's IFC export (see nodus_ifc): property sets in IfcProperties ("name;;pset" ->
+    "type;;value"), ObjectType = part name, Description = profile, a stable GlobalId; other sets are kept.
+    App::Links (shared members) can't hold these (their properties are the master's): they get the same data as
+    JSON in their own property NodusIfc, and the Nodus IFC export turns them into Arch clones (see export)."""
+    sets = nodus_ifc.psets(ifc, profile, a.get("material") or "", quantities, a.get("props"))
+    entries = {}
+    for pset, vals in sets.items():
+        for name, (typ, val) in vals.items():
+            if isinstance(val, bool):
+                val = "True" if val else "False"
+            elif isinstance(val, float):
+                val = repr(round(val, 9))
+            entries["%s;;%s" % (name, pset)] = "%s;;%s" % (typ, val)
+    attrs = {"ObjectType": sets["Nodus Common"]["Name"][1], "Description": profile or ""}
+    name = a.get("label") or o.Label
+    if o.TypeId == "App::Link":
+        if "NodusIfc" not in o.PropertiesList:
+            o.addProperty("App::PropertyString", "NodusIfc", "Nodus", "IFC data of this shared part (Nodus IFC export)")
+            if App.GuiUp:
+                o.setEditorMode("NodusIfc", 2)
+        try:
+            guid = json.loads(o.NodusIfc or "{}").get("guid")
+        except ValueError:
+            guid = None
+        data = {"type": ifc, "name": name, "guid": guid or nodus_ifc.new_guid(), "attrs": attrs, "props": entries}
+        _set(o, "NodusIfc", json.dumps(data, sort_keys=True))
+        return
+    if "IfcProperties" not in o.PropertiesList:
+        return
+    old = dict(o.IfcProperties or {})
+    new = {k: v for k, v in old.items() if k.split(";;")[-1] not in IFC_SETS}
+    new.update(entries)
+    if new != old:
+        o.IfcProperties = new
+    for prop, val in attrs.items():
+        if prop in o.PropertiesList:
+            _set(o, prop, val)
+    if "GlobalId" in o.PropertiesList and not o.GlobalId:
+        o.GlobalId = nodus_ifc.new_guid()            # stable id; FreeCAD's exporter writes it as GlobalId
+    if "NodusIfcName" not in o.PropertiesList:
+        o.addProperty("App::PropertyString", "NodusIfcName", "Nodus", "Name in the IFC export (the label may get a number)")
+        if App.GuiUp:
+            o.setEditorMode("NodusIfcName", 2)
+    _set(o, "NodusIfcName", name)
+
+
+def _table_area(name):
+    """Cross-section area of a table profile with root radii (producer tables), else None (modelled polygon)."""
+    try:
+        sec = profiles.resolve(name)
+        return profiles.area(sec) if sec is not None else None
+    except Exception:
+        return None
+
+
+def _section(prof, base):
+    """Section values (mm) of a Nodus table profile, or of a FreeCAD catalogue profile shape."""
+    if prof[3] == "NODUS":
+        return nodus_ifc.section_values(prof[4][0], prof[4][1], _table_area(prof[2]))
+    shp = base.Shape
+    bb = shp.BoundBox
+    outer = max(shp.Wires, key=lambda w: w.BoundBox.DiagonalLength) if shp.Wires else None
+    per_o = outer.Length if outer is not None else 0.0
+    return dict(area=shp.Area, outer_perimeter=per_o, inner_perimeter=sum(w.Length for w in shp.Wires) - per_o,
+                width=bb.XLength, height=bb.YLength)
 
 
 def _profile_name(base):
@@ -445,13 +512,19 @@ def member(a, default_ifc):
         _remove(d, o)
         o = None
     label = a.get("label") or "%s %s" % (ifc, prof[2])
+    a = dict(a)
+    a["label"] = label
     if share:
-        outer = prof[4][0] if prof[3] == "NODUS" else None
-        if outer is None:
+        tmp = None
+        if prof[3] == "NODUS":
+            outer = prof[4][0]
+        else:
             # catalogue profile: bounding box of the profile shape for the placement rules
             tmp = _make_profile_base(d, prof)
             d.recompute()
             outer = _outer_loop(prof, tmp)
+        sec = _section(prof, tmp)
+        if tmp is not None:
             d.removeObject(tmp.Name)
         origin, u, v, w, length = profiles.member_frame(tuple(a["start"]), tuple(a["end"]), outer, **_position(a))
         m = _master(d, prof, length, ifc, a)
@@ -461,6 +534,7 @@ def member(a, default_ifc):
             o.LinkedObject = m
         _set(o, "Placement", placement(list(origin), list(u), list(v)))
         _set(o, "Label", label)
+        _ifc_attributes(o, ifc, prof[2], nodus_ifc.member_quantities(sec, length, a.get("material")), a)
         return info(o)
     if o is not None:
         base = o.Base
@@ -487,9 +561,8 @@ def member(a, default_ifc):
     _set(o, "Normal", App.Vector(0, 0, 1))
     _set(o, "Placement", placement(list(origin), list(u), list(v)))
     _set(o, "IfcType", ifc)
-    a = dict(a)
-    a["label"] = label
     _apply_common(d, o, a)
+    _ifc_attributes(o, ifc, prof[2], nodus_ifc.member_quantities(_section(prof, base), length, a.get("material")), a)
     return info(o)
 
 
@@ -514,20 +587,38 @@ def polybeam(a):
     shape = _loft(rings)
     if inner_rings:
         shape = shape.cut(_loft(inner_rings))
+    import Arch
     o = find(d, a.get("name"))
-    if o is not None and o.TypeId != "Part::Feature":
+    # Arch component on a hidden shape (a bare Part::Feature had no IFC type or property sets in the IFC export)
+    if o is not None and not (o.TypeId == "Part::FeaturePython" and getattr(o, "Base", None) is not None
+                              and o.Base.Name.startswith("PolyBeamShape")):
         _remove(d, o)
         o = None
     if o is None:
-        o = d.addObject("Part::Feature", "PolyBeam")
-    o.Shape = shape
+        base = d.addObject("Part::Feature", "PolyBeamShape")
+        base.Shape = shape
+        o = Arch.makeComponent(base, name="PolyBeam")
+    else:
+        o.Base.Shape = shape
+    if App.GuiUp:
+        try:
+            o.Base.ViewObject.Visibility = False
+        except Exception:
+            pass
     if "NodusProfile" not in o.PropertiesList:
         o.addProperty("App::PropertyString", "NodusProfile", "Nodus", "Section name (Nodus section table)")
     o.NodusProfile = prof[2]
+    ifc = a.get("ifcType") or "Beam"
+    _set(o, "IfcType", ifc)
+    a = dict(a)
     if not a.get("label"):
-        a = dict(a)
         a["label"] = "PolyBeam %s" % prof[2]
     _apply_common(d, o, a)
+    pts = [tuple(p) for p in a["points"]]
+    length = sum(math.sqrt(sum((q[k] - p[k]) ** 2 for k in range(3))) for p, q in zip(pts, pts[1:]))
+    q = nodus_ifc.member_quantities(nodus_ifc.section_values(outer, inner, _table_area(prof[2])), length,
+                                    a.get("material"), surface=shape.Area)
+    _ifc_attributes(o, ifc, prof[2], q, a)
     return info(o)
 
 
@@ -561,11 +652,14 @@ def plate(a):
         except Exception:
             pass
     o.Normal = App.Vector(*vec).normalize()
-    o.IfcType = a.get("ifcType") or "Plate"
+    ifc = a.get("ifcType") or "Plate"
+    _set(o, "IfcType", ifc)
+    a = dict(a)
     if not a.get("label"):
-        a = dict(a)
         a["label"] = "Plate %s" % a.get("profile", "PL20")
     _apply_common(d, o, a)
+    _ifc_attributes(o, ifc, a.get("profile", "PL20"),
+                    nodus_ifc.plate_quantities(base_pts, t, a.get("material")), a)
     return info(o)
 
 
@@ -710,10 +804,13 @@ def object_details(a):
             r["valid"] = shp.isValid()
         if hasattr(t, "Height"):
             r["height"] = to_json(t.Height)
-        if hasattr(t, "Material") and t.Material is not None:
-            r["material"] = t.Material.Label
+        mo = o if getattr(o, "Material", None) is not None else t
+        if hasattr(mo, "Material") and mo.Material is not None:
+            r["material"] = getattr(mo.Material, "NodusMaterial", None) or mo.Material.Label
         if hasattr(t, "Base") and _profile_name(t.Base):
             r["profile"] = _profile_name(t.Base)
+        elif "NodusProfile" in t.PropertiesList:
+            r["profile"] = t.NodusProfile
         if t is not o:
             r["shared"] = t.Name
         res.append(r)
@@ -974,6 +1071,145 @@ def save_doc(a):
     return doc_info(a)
 
 
+# ---------------------------------------------------------------- IFC export
+
+def _exportable(objs):
+    """Objects to hand to FreeCAD's IFC exporter: groups expanded, without the hidden shared masters, their profiles
+    and the hidden base shapes (the exporter takes those through their components)."""
+    res, seen = [], set()
+
+    def add(o):
+        if o is None or o.Name in seen:
+            return
+        seen.add(o.Name)
+        if o.Name == "NodusShared" or "NodusShareKey" in o.PropertiesList or _is_material(o):
+            return                                            # helpers; materials are written with their parts
+        if o.isDerivedFrom("App::DocumentObjectGroup"):
+            for c in o.Group:
+                add(c)
+            return
+        if any(getattr(x, "Base", None) == o or getattr(x, "CloneOf", None) == o for x in o.InList):
+            return                                            # base shape / profile of a component
+        if o.TypeId == "App::Link" and "NodusIfc" not in o.PropertiesList:
+            App.Console.PrintWarning("Nodus IFC export: '%s' is an App::Link without IFC data (older Nodus version) "
+                                     "and has no geometry in IFC. Run the Nodus definition again.\n" % o.Label)
+        res.append(o)
+
+    for o in objs:
+        add(o)
+    return res
+
+
+def _complete_ifc(path, d):
+    """Post-processing with IfcOpenShell: IFC names without FreeCAD's label numbers, Qto_*BaseQuantities from
+    "Nodus Quantity", mass units."""
+    import ifcopenshell
+    import ifcopenshell.util.element as ue
+    f = ifcopenshell.open(path)
+    by_guid = {}
+    for o in d.Objects:
+        if "NodusIfcName" in o.PropertiesList and getattr(o, "GlobalId", ""):
+            by_guid[o.GlobalId] = o
+    proj = f.by_type("IfcProject")
+    ua = proj[0].UnitsInContext if proj else None
+    if ua is not None:
+        have = {getattr(u, "UnitType", None) for u in ua.Units}
+        units = list(ua.Units)
+        if "MASSUNIT" not in have:
+            units.append(f.create_entity("IfcSIUnit", UnitType="MASSUNIT", Prefix="KILO", Name="GRAM"))
+        if "MASSDENSITYUNIT" not in have:
+            kg = [u for u in units if getattr(u, "UnitType", None) == "MASSUNIT"][0]
+            m = [u for u in units if getattr(u, "UnitType", None) == "LENGTHUNIT"]
+            if m:
+                dims = [f.create_entity("IfcDerivedUnitElement", Unit=kg, Exponent=1),
+                        f.create_entity("IfcDerivedUnitElement", Unit=m[0], Exponent=-3)]
+                units.append(f.create_entity("IfcDerivedUnit", Elements=dims, UnitType="MASSDENSITYUNIT"))
+        ua.Units = units
+    history = (f.by_type("IfcOwnerHistory") or [None])[0]
+    value_attr = {"IfcQuantityLength": "LengthValue", "IfcQuantityArea": "AreaValue",
+                  "IfcQuantityVolume": "VolumeValue", "IfcQuantityWeight": "WeightValue"}
+    count = 0
+    for e in f.by_type("IfcElement"):
+        o = by_guid.get(e.GlobalId)
+        if o is not None and o.NodusIfcName:
+            e.Name = o.NodusIfcName
+        ps = ue.get_psets(e)
+        q = ps.get("Nodus Quantity")
+        kind = e.is_a()[3:]
+        if not q or kind not in nodus_ifc.QUANTITY_SETS:
+            continue
+        qto, spec = nodus_ifc.QUANTITY_SETS[kind]
+        if qto in ps:
+            continue
+        quantities = [f.create_entity(ent, Name=name, **{value_attr[ent]: float(q[src])})
+                      for src, name, ent in spec if src in q]
+        if not quantities:
+            continue
+        eq = f.create_entity("IfcElementQuantity", GlobalId=ifcopenshell.guid.new(), OwnerHistory=history, Name=qto,
+                             MethodOfMeasurement="BaseQuantities", Quantities=quantities)
+        f.create_entity("IfcRelDefinesByProperties", GlobalId=ifcopenshell.guid.new(), OwnerHistory=history,
+                        RelatedObjects=[e], RelatingPropertyDefinition=eq)
+        count += 1
+    f.write(path)
+    return count
+
+
+def _clone_for_ifc(d, link):
+    """Temporary Arch clone of a shared member (App::Link) with its own IFC data: FreeCAD's IFC exporter writes no
+    geometry or material for App::Links, but writes clones as mapped items of the master's shape."""
+    import ArchComponent
+    data = json.loads(link.NodusIfc)
+    m = link.getLinkedObject(True)
+    c = d.addObject("Part::FeaturePython", "NodusIfcClone")
+    ArchComponent.Component(c)
+    c.CloneOf = m
+    c.Placement = link.Placement
+    c.Label = link.Label
+    c.IfcType = data["type"]
+    if getattr(m, "Material", None) is not None:
+        c.Material = m.Material
+    c.IfcProperties = data["props"]
+    for k, v in data["attrs"].items():
+        if k in c.PropertiesList:
+            setattr(c, k, v)
+    c.GlobalId = data["guid"]
+    c.addProperty("App::PropertyString", "NodusIfcName", "Nodus", "Name in the IFC export")
+    c.NodusIfcName = data["name"]
+    return c
+
+
+def export(objs, filename):
+    """File > Export, type "IFC with Nodus quantities": FreeCAD's IFC export of the selection without Nodus' hidden
+    helper objects, then names and base quantities completed (_complete_ifc)."""
+    from importers import exportIFC
+    objs = _exportable(objs)
+    d = objs[0].Document if objs else App.ActiveDocument
+    temps = []
+    try:
+        for i, o in enumerate(objs):
+            if o.TypeId == "App::Link" and "NodusIfc" in o.PropertiesList:
+                objs[i] = _clone_for_ifc(d, o)
+                temps.append(objs[i])
+        d.recompute()
+        exportIFC.export(objs, filename)
+        try:
+            n = _complete_ifc(filename, d)
+            App.Console.PrintMessage("Nodus IFC export: %d parts with base quantities\n" % n)
+        except Exception as e:
+            App.Console.PrintWarning("Nodus IFC export: base quantities not added (%s)\n" % e)
+    finally:
+        for c in temps:
+            d.removeObject(c.Name)
+    return len(objs)
+
+
+def export_ifc(a):
+    """Bridge command: exports the document (or the named objects) like File > Export > IFC with Nodus quantities."""
+    d = doc(a)
+    objs = [find(d, n) for n in a["names"]] if a.get("names") else [o for o in d.Objects if not o.InList]
+    return {"path": a["path"], "objects": export([o for o in objs if o is not None], a["path"])}
+
+
 COMMANDS = {
     "ping": lambda a: {"bridge": VERSION, "freecad": ".".join(App.Version()[:3]), "gui": bool(App.GuiUp), "doc": doc_info(a)},
     "doc.info": doc_info,
@@ -995,6 +1231,7 @@ COMMANDS = {
     "exists": lambda a: [find(doc(a), n) is not None for n in a.get("names", [])],
     "python": run_python,
     "selection": selection,
+    "ifc.export": export_ifc,
     "aet.info": nodus_aet.available,
     "aet.bolts": _owned(lambda a: nodus_aet.bolts(a, doc, find, _put_in_group)),
 }

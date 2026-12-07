@@ -287,13 +287,6 @@ namespace Nodus.GhImport
             {
                 var chain = new List<(string, int)>();
                 var anchor = new GObj { Guid = p.Guid, Pivot = p.Pivot };
-                if (!string.IsNullOrEmpty(p.Expr))
-                {
-                    var f = Node(anchor, "std.math.formula", tag + "expr", p.Expr, tag == "in" ? -170 : 170, inputCount: 3);
-                    SetData(f, 0, One(D("str", p.Expr)));
-                    chain.Add((f, 1));
-                    _cv._stats.Add("param expressions");
-                }
                 if (p.Invert)
                 {
                     var m = Node(anchor, "std.logic.not", tag + "inv", "Invert", tag == "in" ? -90 : 90);
@@ -315,6 +308,7 @@ namespace Nodus.GhImport
                 foreach (var (n, i) in targets)
                 {
                     SetMod(n, i, Modifier(p));
+                    if (!string.IsNullOrEmpty(p.Expr)) { Inp(n, i)["expression"] = p.Expr; _cv._stats.Add("param expressions"); }
                     if (p.Sources.Count > 0 && (p.WireDisplay == 1 || p.WireDisplay == 2)) Inp(n, i)["wires"] = p.WireDisplay == 2 ? "hidden" : "faint";
                     if (p.Sources.Count > 0)
                         foreach (var s in p.Sources) _pending.Add((s, n, i));
@@ -334,13 +328,13 @@ namespace Nodus.GhImport
                     cur = (m, 0);
                 }
                 var mod = Modifier(p);
-                if (mod != null)
+                if (mod != null || !string.IsNullOrEmpty(p.Expr))
                 {
                     var nd = ById[cur.Item1];
                     if (!(nd.TryGetValue("outputs", out var ol) && ol is List<J> outs)) nd["outputs"] = outs = new List<J>();
                     while (outs.Count <= cur.Item2) outs.Add(new J());
-                    outs[cur.Item2]["modifier"] = mod;
-                    _cv._stats.Add("output modifiers");
+                    if (mod != null) { outs[cur.Item2]["modifier"] = mod; _cv._stats.Add("output modifiers"); }
+                    if (!string.IsNullOrEmpty(p.Expr)) { outs[cur.Item2]["expression"] = p.Expr; _cv._stats.Add("param expressions"); }
                 }
                 Src[p.Guid ?? ""] = cur;
             }
@@ -462,6 +456,35 @@ namespace Nodus.GhImport
             // tekla
             ["Part Attributes"] = ("tekla.part.attributes", I(7), I(1)),
             ["Position"] = ("tekla.part.positionsettings", I(6), I(1)),
+            // standard components (ids from Standard-Components.gh)
+            ["Construct Point"] = ("std.geo.pointxyz", I(3), I(1)),
+            ["Distance"] = ("std.geo.distance", I(2), I(1)),
+            ["Curve Closest Point"] = ("std.geo.closestpoint", I(2), L(0, null, 2)),
+            ["Divide Curve"] = ("std.geo.dividecount", L(0, 1, null), L(0, null, null)),
+            ["Line SDL"] = ("std.geo.linedir", I(3), I(1)),
+            ["Line | Line"] = ("std.geo.lineline", I(2), L(null, null, 0, 1)),
+            ["Construct Plane"] = ("std.geo.planeaxes", I(3), I(1)),
+            ["Deconstruct Plane"] = ("std.geo.planeprops", I(1), I(4)),
+            ["Amplitude"] = ("std.geo.scalevector", I(2), I(1)),
+            ["Reverse List"] = ("std.list.reverseorder", I(1), I(1)),
+            ["Shift List"] = ("std.list.rotate", I(3), I(1)),
+            ["Gate Xor"] = ("std.logic.xor", I(2), I(1)),
+            ["Minimum"] = ("std.math.minimum", I(2), I(1)),
+            ["Maximum"] = ("std.math.maximum", I(2), I(1)),
+            ["Sine"] = ("std.math.sin", I(1), I(1)),
+            ["Cosine"] = ("std.math.cos", I(1), I(1)),
+            ["Square Root"] = ("std.math.sqrt", I(1), I(1)),
+            ["Power"] = ("std.math.power", I(2), I(1)),
+            ["Random"] = ("std.math.random", I(3), I(1)),
+            ["Remap Numbers"] = ("std.math.mapvalue", I(3), L(0, null)),
+            ["Integer Division"] = ("std.math.integerdivide", I(2), I(1)),
+            ["Degrees"] = ("std.math.todegrees", I(1), I(1)),
+            ["Pi"] = ("std.math.constant", I(1), L(0)),
+            ["Set Intersection"] = ("std.set.intersection", I(2), I(1)),
+            ["Set Difference"] = ("std.set.difference", I(2), I(1)),
+            ["Set Difference (S)"] = ("std.set.symdifference", I(2), I(1)),
+            ["Text Fragment"] = ("std.text.substring", I(3), I(1)),
+            ["Tree Item"] = ("std.tree.itemat", I(4), I(1)),
         };
 
         private static readonly HashSet<string> Docless = new HashSet<string> { "Divide Distance Sequence" };
@@ -491,8 +514,8 @@ namespace Nodus.GhImport
 
         // ------------------------------------------------------------ converters
         // quick switch of the Tekla Position component ("Left, Top"): Plane and Depth when the input has no wire and no stored value
-        private static readonly Dictionary<string, string> SwitchPlane = new Dictionary<string, string> { ["Left"] = "LEFT", ["Center"] = "MIDDLE", ["Right"] = "RIGHT" };
-        private static readonly Dictionary<string, string> SwitchDepth = new Dictionary<string, string> { ["Top"] = "FRONT", ["Mid"] = "MIDDLE", ["Bottom"] = "BEHIND" };
+        internal static readonly Dictionary<string, string> SwitchPlane = new Dictionary<string, string> { ["Left"] = "LEFT", ["Center"] = "MIDDLE", ["Right"] = "RIGHT" };
+        internal static readonly Dictionary<string, string> SwitchDepth = new Dictionary<string, string> { ["Top"] = "FRONT", ["Mid"] = "MIDDLE", ["Bottom"] = "BEHIND" };
 
         private static void TeklaPositionSwitch(Ctx ctx, GObj o, string n)
         {
@@ -830,7 +853,7 @@ namespace Nodus.GhImport
                 ctx.Output(o, outs[0], n, 0);
                 return;
             }
-            if (t == "Rotate")
+            if (t == "Rotate" && o.CGuid == "b6d7ba20-cf74-4191-a756-2216a36e30a7")   // the vector one (geometry rotation has another id)
             {
                 var n = ctx.Node(o, "std.geo.rotate");
                 var d = ctx.Node(o, "std.math.todegrees", "deg", "rad → °", -200, 80);

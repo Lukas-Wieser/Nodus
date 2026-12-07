@@ -30,8 +30,9 @@ import bmesh
 from mathutils import Matrix, Vector
 
 from . import profiles
+from . import ifc as nodus_ifc
 
-VERSION = "0.6.1"
+VERSION = "0.7.0"
 DEFAULT_PORT = 47801
 COLLECTION = "Nodus"
 _server = None
@@ -343,6 +344,30 @@ def _apply_common(o, a):
             o[k] = v
 
 
+def _table_area(name):
+    """Cross-section area of a table profile with root radii (producer tables), else None (modelled polygon)."""
+    try:
+        sec = profiles.resolve(name)
+        return profiles.area(sec) if sec is not None else None
+    except Exception:
+        return None
+
+
+def _ifc_props(o, ifc, profile, quantities, a):
+    """IFC data as custom properties, same sets and values (SI units) as the FreeCAD bridge (see ifc.py):
+    ifc_type = IfcBeam / IfcColumn / IfcPlate, one dictionary per property set (Pset_BeamCommon, Nodus Common,
+    Nodus Quantity)."""
+    sets = nodus_ifc.plain(nodus_ifc.psets(ifc, profile, a.get("material") or "", quantities, a.get("props")))
+    if o.get("ifc_type") != "Ifc" + ifc:
+        o["ifc_type"] = "Ifc" + ifc
+    for old in [k for k in o.keys() if k.startswith("Pset_") and k not in sets]:
+        del o[old]
+    for name, vals in sets.items():
+        cur = o.get(name)
+        if not hasattr(cur, "to_dict") or cur.to_dict() != vals:
+            o[name] = vals
+
+
 def _position(a):
     return dict(rotation=a.get("rotation", "TOP"), rotation_offset=float(a.get("rotation_offset", 0.0)),
                 plane=a.get("plane", "MIDDLE"), plane_offset=float(a.get("plane_offset", 0.0)),
@@ -384,7 +409,10 @@ def member(a, kind):
     else:
         me = prism_mesh(prof, outer, inner, length * S)
     r = _upsert(_auto_label(a, kind, prof), kind, me, kind, m)
-    find(r["name"])["nodus_profile"] = prof
+    o = find(r["name"])
+    o["nodus_profile"] = prof
+    _ifc_props(o, a.get("ifcType") or kind, prof,
+               nodus_ifc.member_quantities(nodus_ifc.section_values(outer, inner, _table_area(prof)), length, a.get("material")), a)
     return r
 
 
@@ -394,7 +422,14 @@ def polybeam(a):
     rings, inner_rings = profiles.polybeam_rings([tuple(p) for p in a["points"]], outer, inner, float(a.get("radius", 0.0)), **_position(a))
     me = rings_mesh(prof, rings, inner_rings)
     r = _upsert(_auto_label(a, "PolyBeam", prof), "PolyBeam", me, "PolyBeam")
-    find(r["name"])["nodus_profile"] = prof
+    o = find(r["name"])
+    o["nodus_profile"] = prof
+    pts = [tuple(p) for p in a["points"]]
+    length = sum(math.sqrt(sum((q[k] - p[k]) ** 2 for k in range(3))) for p, q in zip(pts, pts[1:]))
+    surface = sum(f.area for f in o.data.polygons) / (S ** 2)
+    _ifc_props(o, a.get("ifcType") or "Beam", prof,
+               nodus_ifc.member_quantities(nodus_ifc.section_values(outer, inner, _table_area(prof)), length,
+                                           a.get("material"), surface=surface), a)
     return r
 
 
@@ -405,7 +440,9 @@ def plate(a):
     base, vec = profiles.plate_solid([tuple(p) for p in a["points"]], a.get("chamfers"), t, a.get("depth", "MIDDLE"), float(a.get("depth_offset", 0.0)))
     me = polygon_prism_mesh("Plate", base, vec)
     r = _upsert(_auto_label(a, "Plate", prof), "Plate", me, "Plate")
-    find(r["name"])["nodus_profile"] = prof
+    o = find(r["name"])
+    o["nodus_profile"] = prof
+    _ifc_props(o, a.get("ifcType") or "Plate", prof, nodus_ifc.plate_quantities(base, t, a.get("material")), a)
     return r
 
 

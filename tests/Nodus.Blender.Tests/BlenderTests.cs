@@ -679,7 +679,7 @@ namespace Nodus.Blender.Tests
             var dir = Path.Combine(Path.GetTempPath(), "nodus-addons-" + Guid.NewGuid().ToString("N"));
             BlenderInstaller.InstallTo(dir);
             var files = Directory.GetFiles(Path.Combine(dir, "nodus_bridge")).Select(Path.GetFileName).OrderBy(x => x, StringComparer.Ordinal).ToArray();
-            Assert.Equal(new[] { "__init__.py", "bridge.py", "profiles.py" }, files);
+            Assert.Equal(new[] { "__init__.py", "bridge.py", "ifc.py", "profiles.py" }, files);
             Directory.Delete(dir, true);
         }
 

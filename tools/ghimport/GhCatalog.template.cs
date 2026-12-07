@@ -20,7 +20,12 @@ namespace Nodus.GhImport
     public sealed class GhPort
     {
         public readonly string Name, Nick, TypeId;
-        public GhPort(string name, string nick, string typeId) { Name = name; Nick = nick; TypeId = typeId; }
+        /// <summary>Settings every instance of this parameter carries (name, archive type code, value), e.g. Access.</summary>
+        public readonly (string Name, int Type, object Value)[] Extras;
+        public GhPort(string name, string nick, string typeId, (string, int, object)[] extras = null)
+        {
+            Name = name; Nick = nick; TypeId = typeId; Extras = extras ?? new (string, int, object)[0];
+        }
     }
 
     public sealed class GhType

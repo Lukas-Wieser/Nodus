@@ -18,6 +18,8 @@ namespace Nodus.GhImport
     public sealed class PortNames
     {
         public string[] Inputs = new string[0], Outputs = new string[0];
+        /// <summary>Default value of each input as stored value ({"t":..,"v":..}), null where the input has none.</summary>
+        public JsonNode[] Defaults = new JsonNode[0];
     }
 
     /// <summary>Result of an export: file bytes and report.</summary>
@@ -77,7 +79,10 @@ namespace Nodus.GhImport
         }
 
         // ------------------------------------------------------------ document
-        private void FillDocument(ArchiveChunk d, Ctx ctx, string name)
+        /// <summary>Fixed date for embedded documents, so the same definition always gives the same bytes.</summary>
+        private static readonly long FixedDate = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc).Ticks;
+
+        private void FillDocument(ArchiveChunk d, Ctx ctx, string name, long? date = null)
         {
             d.Set("plugin_version", new[] { 1, 0, 8 });
             var h = d.Add("DocumentHeader");
@@ -87,13 +92,18 @@ namespace Nodus.GhImport
             h.Set("PreviewNormal", "#64960000", ArchiveType.Colour);
             h.Set("PreviewSelected", "#64009600", ArchiveType.Colour);
             var p = d.Add("DefinitionProperties");
-            p.Set("Date", DateTime.Now.Ticks, ArchiveType.Date);
+            p.Set("Date", date ?? DateTime.Now.Ticks, ArchiveType.Date);
             p.Set("Description", "Exported from Nodus.");
             p.Set("KeepOpen", false);
             p.Set("Name", name ?? "");
             p.Add("Revisions").Set("RevisionCount", 0);
+            // the reader expects a canvas position, an author block and a view list in every document
+            var pr = p.Add("Projection");
+            pr.Set("Target", new[] { 0, 0 }, ArchiveType.Point);
+            pr.Set("Zoom", 1f, ArchiveType.Float);
             p.Add("Views").Set("ViewCount", 0);
             d.Add("RcpLayout").Set("GroupCount", 0);
+            d.Add("Author").Set("Company", "").Set("Copyright", "").Set("EMail", "").Set("Name", "").Set("Website", "");
             var libs = ctx.Libs.Select(GhCatalog.Library).Where(l => l != null).ToList();
             var gl = d.Add("GHALibraries");
             gl.Set("Count", libs.Count);
@@ -112,8 +122,55 @@ namespace Nodus.GhImport
             for (int i = 0; i < ctx.Objects.Count; i++)
             {
                 ctx.Objects[i].Index = i;
+                TypeDefaults(ctx.Objects[i]);
+                Dedupe(ctx.Objects[i]);
                 objs.Chunks.Add(ctx.Objects[i]);
             }
+        }
+
+        /// <summary>Settings some object types always carry (missing ones make the reader fail); only added where not set.</summary>
+        private static void TypeDefaults(ArchiveChunk obj)
+        {
+            var name = obj.Items.FirstOrDefault(i => i.Name == "Name")?.Value as string;
+            var c = obj.Chunks.FirstOrDefault(k => k.Name == "Container");
+            var a = c?.Chunks.FirstOrDefault(k => k.Name == "Attributes");
+            if (c == null || a == null) return;
+            void Def(ArchiveChunk k, string n, object v, int? t = null) { if (!k.Items.Any(i => i.Name == n)) k.Set(n, v, t); }
+            switch (name)
+            {
+                case "Panel":
+                    Def(a, "MarginLeft", 0); Def(a, "MarginRight", 0); Def(a, "MarginTop", 0);
+                    break;
+                case "Colour Picker":
+                    Def(c, "PickedColour", "#FFBE00BD", ArchiveType.Colour);
+                    Def(a, "ColourSpace", 1);
+                    break;
+            }
+        }
+
+        /// <summary>Tekla position quick switch ("Left, Mid") from the plane / depth values the node holds.</summary>
+        private static void PositionSwitch(ArchiveChunk c, JsonObject n)
+        {
+            string Val(int i) => (Data(n, i)?.Select(kv => kv.Value as JsonArray).FirstOrDefault(x => x != null && x.Count > 0)?[0] is JsonObject o) ? Str(o["v"]) : null;
+            string Key(Dictionary<string, string> table, string v) => table.FirstOrDefault(kv => kv.Value == v).Key;
+            var plane = Key(Converter.SwitchPlane, Val(0));
+            var depth = Key(Converter.SwitchDepth, Val(4));
+            if (plane != null && depth != null) c.Set("Position", plane + ", " + depth);
+        }
+
+        /// <summary>Removes repeated items (same name and index): the value written last wins.</summary>
+        private static void Dedupe(ArchiveChunk c)
+        {
+            var seen = new HashSet<(string, int)>();
+            for (int i = c.Items.Count - 1; i >= 0; i--)
+                if (!seen.Add((c.Items[i].Name, c.Items[i].Index))) c.Items.RemoveAt(i);
+            foreach (var k in c.Chunks) Dedupe(k);
+        }
+
+        private static void PortExtras(ArchiveChunk p, GhPort port)
+        {
+            foreach (var (name, type, value) in port.Extras)
+                if (!p.Items.Any(i => i.Name == name && i.Index < 0)) p.Set(name, value, type);
         }
 
         private string Report(string fileName)
@@ -306,6 +363,9 @@ namespace Nodus.GhImport
                     if (mods.Contains("Compact")) l.Add(("SimplifyData", true));
                     if (mods.Contains("Reverse")) l.Add(("ReverseData", true));
                 }
+                if (id != null && _json.TryGetValue(id, out var nx) && (nx["outputs"] as JsonArray)?.ElementAtOrDefault(output) is JsonObject je
+                    && !string.IsNullOrEmpty((string)je["expression"]))
+                    l.Add(("InternalExpression", (string)je["expression"]));
                 if (OutFlags.TryGetValue((id, output), out var f))
                     foreach (var x in f) if (!l.Any(y => y.Item1 == x.name)) l.Add(x);
                 return l.Count > 0 ? l : null;
@@ -384,8 +444,8 @@ namespace Nodus.GhImport
                 s.Add(v);
             }
 
-            public HashSet<int> WiredIn(string id) => id != null && _wiredIn.TryGetValue(id, out var s) ? s : new HashSet<int>();
-            public HashSet<int> WiredOut(string id) => id != null && _wiredOut.TryGetValue(id, out var s) ? s : new HashSet<int>();
+            public HashSet<int> WiredIn(string id) => id != null && _wiredIn != null && _wiredIn.TryGetValue(id, out var s) ? s : new HashSet<int>();
+            public HashSet<int> WiredOut(string id) => id != null && _wiredOut != null && _wiredOut.TryGetValue(id, out var s) ? s : new HashSet<int>();
             public int MaxOut(string id) => WiredOut(id).DefaultIfEmpty(-1).Max();
 
             public void Sender(string key, Guid g) => _senders.Add((key, g));
@@ -441,7 +501,7 @@ namespace Nodus.GhImport
                     o.Set("Lib", Guid.Parse(lib), ArchiveType.Guid);
                     Libs.Add(lib);
                 }
-                o.Set("Name", name);
+                o.Set("Name", PlainName(name));
                 container = o.Add("Container");
                 Objects.Add(o);
                 return o;
@@ -478,8 +538,14 @@ namespace Nodus.GhImport
         }
 
         /// <summary>Common container items; disabled = locked, preview off = hidden.</summary>
+        /// <summary>Catalog name without the id the catalog appends when two object types share a name ("Rotate [b7798b74]").</summary>
+        internal static string PlainName(string name) =>
+            name != null && name.Length > 11 && name.EndsWith("]") && name[name.Length - 10] == '[' && name[name.Length - 11] == ' ' ? name.Substring(0, name.Length - 11) : name;
+
         private static void Head(ArchiveChunk c, Guid id, string name, string nick, JsonObject n, string description = null)
         {
+            name = PlainName(name);
+            nick = PlainName(nick);
             c.Set("Description", description ?? name);
             if (n != null && n["preview"] != null && !(bool)n["preview"]) c.Set("Hidden", true);
             c.Set("InstanceGuid", id, ArchiveType.Guid);
@@ -489,20 +555,36 @@ namespace Nodus.GhImport
         }
 
         /// <summary>Wire display, input modifiers and stored values of a node input, written on the archive param.</summary>
-        private void InputSettings(ArchiveChunk p, JsonObject n, int i)
+        private void InputSettings(Ctx ctx, ArchiveChunk p, JsonObject n, int i)
         {
             var ji = InputJson(n, i);
+            if (!(ji?["data"] is JsonObject) && !ctx.WiredIn((string)n["id"]).Contains(i) && DefaultOf(n, i) is JsonNode dv)
+            {
+                // the default of the node is not stored in the graph, the object needs it as value
+                PersistentData(p, new JsonObject { ["{0}"] = new JsonArray(dv.DeepClone()) }, $"{(string)n["type"]} input {i}");
+            }
             if (ji == null) return;
             var mods = ((string)ji["modifier"] ?? "").Split(',').Select(s => s.Trim()).ToList();
             if (mods.Contains("Collapse") || mods.Contains("Flatten")) p.Set("Mapping", 1);
             else if (mods.Contains("Separate") || mods.Contains("Graft")) p.Set("Mapping", 2);
             if (mods.Contains("Compact") || mods.Contains("Simplify")) p.Set("SimplifyData", true);
             if (mods.Contains("Reverse")) p.Set("ReverseData", true);
+            if (!string.IsNullOrEmpty((string)ji["expression"])) p.Set("InternalExpression", (string)ji["expression"]);
             var wd = (string)ji["wires"];
             if (wd == "faint") p.Set("WireDisplay", 1);
             else if (wd == "hidden") p.Set("WireDisplay", 2);
             if (ji["data"] is JsonObject data) PersistentData(p, data, $"{(string)n["type"]} input {i}");
         }
+
+        private JsonNode DefaultOf(JsonObject n, int i)
+        {
+            var type = (string)n["type"];
+            if (type == null || type.StartsWith("custom.", StringComparison.Ordinal)) return null;
+            if (!_defaults.TryGetValue(type, out var d)) _defaults[type] = d = _ports?.Invoke(type)?.Defaults ?? new JsonNode[0];
+            return i < d.Length ? d[i] : null;
+        }
+
+        private readonly Dictionary<string, JsonNode[]> _defaults = new Dictionary<string, JsonNode[]>();
 
         private void PersistentData(ArchiveChunk p, JsonObject data, string where)
         {
@@ -576,7 +658,8 @@ namespace Nodus.GhImport
             p.Set("Name", port.Name);
             p.Set("NickName", string.IsNullOrEmpty(port.Nick) ? port.Name : port.Nick);
             p.Set("Optional", true);
-            if (nodeInput >= 0 && n != null) InputSettings(p, n, nodeInput);
+            if (nodeInput >= 0 && n != null) InputSettings(ctx, p, n, nodeInput);
+            PortExtras(p, port);
             Attributes(p, x, y, 40, 20, true);
             return ctx.Input(p);
         }
@@ -591,6 +674,7 @@ namespace Nodus.GhImport
             p.Set("NickName", string.IsNullOrEmpty(port.Nick) ? port.Name : port.Nick);
             p.Set("Optional", false);
             p.Set("SourceCount", 0);
+            PortExtras(p, port);
             Attributes(p, x, y, 40, 20, true);
         }
 
@@ -656,7 +740,7 @@ namespace Nodus.GhImport
             extra?.Invoke(c);
             if (input)
             {
-                InputSettings(c, n, 0);
+                InputSettings(ctx, c, n, 0);
                 no.Ins[0] = ctx.Input(c);
             }
             else
@@ -681,7 +765,7 @@ namespace Nodus.GhImport
                 if (make != null) { r[k] = make(k); continue; }
                 var last = known.Length > 0 ? known[known.Length - 1] : new GhPort("Data 0", "D0", GhCatalog.DataParamGuid);
                 int d = k - (known.Length - 1);
-                r[k] = new GhPort(Bump(last.Name, d), Bump(last.Nick, d), last.TypeId);
+                r[k] = new GhPort(Bump(last.Name, d), Bump(last.Nick, d), last.TypeId, last.Extras);
             }
             return r;
         }
@@ -716,7 +800,7 @@ namespace Nodus.GhImport
                 // object inputs: vector, axis, angle (radians, fed by the input of the conversion)
                 var no = WriteComponent(ctx, n, rot, rot.Inputs, rot.Outputs, new int?[] { 0, 2, -1 }, Seq(1), null, 1);
                 var prm = ctx.Objects[ctx.Objects.Count - 1].Chunks[0].Chunks.Where(c => c.Name == "param_input").ToList();
-                InputSettings(prm[2], deg, 0);
+                InputSettings(ctx, prm[2], deg, 0);
                 ctx.Nodes[(string)deg["id"]] = new NodeOut { Object = no.Object, Ins = { [0] = prm[2] } };
                 return;
             }
@@ -740,9 +824,9 @@ namespace Nodus.GhImport
                     for (int k = 0; k < all.Count; k++)
                     {
                         var target = k == all.Count - 1 ? no : new NodeOut { Object = no.Object };
-                        if (k == 0) { target.Ins[0] = obj[0]; InputSettings(obj[0], all[0], 0); }
+                        if (k == 0) { target.Ins[0] = obj[0]; InputSettings(ctx, obj[0], all[0], 0); }
                         target.Ins[1] = obj[k + 1];
-                        InputSettings(obj[k + 1], all[k], 1);
+                        InputSettings(ctx, obj[k + 1], all[k], 1);
                         if (k < all.Count - 1) ctx.Nodes[(string)all[k]["id"]] = target;
                     }
                     return;
@@ -885,6 +969,7 @@ namespace Nodus.GhImport
                         int vars = Math.Max(1, InputCount(n) - 1);
                         var names = new[] { "x", "y", "z", "u", "v", "w" };
                         var ports = Enumerable.Range(0, vars).Select(k => k < names.Length ? new GhPort(names[k], names[k], ExprParam) : new GhPort("x" + k, "x" + k, ExprParam)).ToArray();
+                        ports = ports.Select(q => new GhPort(q.Name, q.Nick, q.TypeId, t.Inputs.FirstOrDefault()?.Extras)).ToArray();
                         WriteComponent(ctx, n, t, ports, new[] { new GhPort("Result", "R", GhCatalog.DataParamGuid) },
                                        Enumerable.Range(1, vars).Select(k => (int?)k).ToArray(), Seq(1), c => c.Set("Expression", e), 0);
                         return;
@@ -893,7 +978,7 @@ namespace Nodus.GhImport
                     {
                         var t = Component("List Item");
                         if (t == null || t.Inputs.Length < 3) break;
-                        WriteComponent(ctx, n, t, t.Inputs.Take(3).ToArray(), new[] { new GhPort("Item", "i", GhCatalog.DataParamGuid) }, Seq(3), Seq(1),
+                        WriteComponent(ctx, n, t, t.Inputs.Take(3).ToArray(), new[] { new GhPort("Item", "i", GhCatalog.DataParamGuid, t.Outputs.FirstOrDefault()?.Extras) }, Seq(3), Seq(1),
                                        c => { c.Items.RemoveAll(i => i.Name == "BaseOutputIndex"); c.Set("BaseOutputIndex", 0); });
                         return;
                     }
@@ -987,7 +1072,8 @@ namespace Nodus.GhImport
                     .FirstOrDefault();
                 if (best != null)
                 {
-                    WriteComponent(ctx, n, best.Type, best.Type.Inputs, best.Type.Outputs, best.Ins, best.Outs);
+                    WriteComponent(ctx, n, best.Type, best.Type.Inputs, best.Type.Outputs, best.Ins, best.Outs,
+                                   best.Type.Name == "Position" && best.Type.Lib != null ? (Action<ArchiveChunk>)(c => PositionSwitch(c, n)) : null);
                     return;
                 }
             }
@@ -998,7 +1084,12 @@ namespace Nodus.GhImport
         private bool WriteImported(Ctx ctx, JsonObject n)
         {
             var original = State(n, "original");
-            var t = GhCatalog.Find(original);
+            // several types can share the name: the one with the same port names
+            var same = GhCatalog.Types.Where(x => PlainName(x.Name) == original).ToList();
+            var pin = State(n, "inputs") ?? "";
+            var pout = State(n, "outputs") ?? "";
+            var t = same.FirstOrDefault(x => string.Join("|", x.Inputs.Select(p => p.Name)) == pin && string.Join("|", x.Outputs.Select(p => p.Name)) == pout)
+                    ?? GhCatalog.Find(original);
             if (t == null) return false;
             if (t.Style == GhStyle.Floating)
             {
@@ -1052,9 +1143,7 @@ namespace Nodus.GhImport
             finally { _defsInProgress.Remove(defId); }
             libs = ctx.Libs.ToList();
             var doc = new ArchiveChunk { Name = "Document", Index = -1 };
-            FillDocument(doc, ctx, defId);
-            doc.Items.RemoveAll(i => i.Name == "Date");
-            foreach (var p in doc.Chunks.Where(c => c.Name == "DefinitionProperties")) p.Items.RemoveAll(i => i.Name == "Date");
+            FillDocument(doc, ctx, defId, FixedDate);
             return ArchiveWriter.Write(doc);
         }
 
@@ -1087,6 +1176,7 @@ namespace Nodus.GhImport
             c.Set("ClusterDocument", doc, ArchiveType.Bytes);
             Head(c, no.Object, "Cluster", nick, n, "Contains a cluster of objects");
             c.Set("PreviewDocument", false);
+            c.Add("Author").Set("Company", "").Set("Copyright", "").Set("EMail", "").Set("Name", "").Set("Website", "");
             var pm = c.Add("ParamMap");
             var (px, py) = Pivot(n);
             double h = Math.Max(1, Math.Max(ins.Count, outs.Count)) * 20 + 4;
@@ -1198,8 +1288,7 @@ namespace Nodus.GhImport
             }
             inner.Build(new JsonObject());
             var doc = new ArchiveChunk { Name = "Document", Index = -1 };
-            FillDocument(doc, inner, type);
-            foreach (var p in doc.Chunks.Where(c => c.Name == "DefinitionProperties")) p.Items.RemoveAll(i => i.Name == "Date");
+            FillDocument(doc, inner, type, FixedDate);
             WriteClusterObject(ctx, n, ArchiveWriter.Write(doc), Label(n) ?? key, hooksIn, hooksOut);
             _res.Problems.Add($"{Label(n) ?? type}: no counterpart for {key}, written as placeholder cluster");
         }
