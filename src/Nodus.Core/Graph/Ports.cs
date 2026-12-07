@@ -133,6 +133,17 @@ namespace Nodus.Core.Graph
             Modifier = mod;
             Owner?.Expire();
         }
+
+        /// <summary>Expression applied to every item (variable x), e.g. "x - 1"; null or empty: none.</summary>
+        public string Expression { get; set; }
+
+        public void SetExpression(string expression)
+        {
+            expression = string.IsNullOrWhiteSpace(expression) ? null : expression.Trim();
+            if (Expression == expression) return;
+            Expression = expression;
+            Owner?.Expire();
+        }
     }
 
     public sealed class OutputPort : Port
@@ -151,6 +162,17 @@ namespace Nodus.Core.Graph
         {
             if (Modifier == mod) return;
             Modifier = mod;
+            Owner?.Expire();
+        }
+
+        /// <summary>Expression applied to every item (variable x), e.g. "x - 1"; null or empty: none.</summary>
+        public string Expression { get; set; }
+
+        public void SetExpression(string expression)
+        {
+            expression = string.IsNullOrWhiteSpace(expression) ? null : expression.Trim();
+            if (Expression == expression) return;
+            Expression = expression;
             Owner?.Expire();
         }
 

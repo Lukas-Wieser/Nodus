@@ -9,7 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 
-namespace Nodus.Nodes.Standard
+namespace Nodus.Core.Data
 {
     /// <summary>
     /// Small recursive-descent expression evaluator.

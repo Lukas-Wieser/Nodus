@@ -226,17 +226,19 @@ namespace Nodus.Core.Serialization
                     var ji = new JsonObject { ["name"] = i.Name };
                     if (!string.IsNullOrEmpty(i.Label)) ji["label"] = i.Label;
                     if (i.Modifier != PortModifier.None) ji["modifier"] = i.Modifier.ToString();
+                    if (!string.IsNullOrEmpty(i.Expression)) ji["expression"] = i.Expression;
                     if (i.WireDisplay != WireDisplay.Normal) ji["wires"] = i.WireDisplay.ToString().ToLowerInvariant();
                     ji["data"] = ValueSerializer.WriteTree(i.PersistentData ?? new DataTree());
                     ins.Add(ji);
                 }
                 jn["inputs"] = ins;
-                if (n.Outputs.Any(o => !string.IsNullOrEmpty(o.Label) || o.Modifier != PortModifier.None))
+                if (n.Outputs.Any(o => !string.IsNullOrEmpty(o.Label) || o.Modifier != PortModifier.None || !string.IsNullOrEmpty(o.Expression)))
                     jn["outputs"] = new JsonArray(n.Outputs.Select(o =>
                     {
                         var jo = new JsonObject { ["name"] = o.Name };
                         if (!string.IsNullOrEmpty(o.Label)) jo["label"] = o.Label;
                         if (o.Modifier != PortModifier.None) jo["modifier"] = o.Modifier.ToString();
+                        if (!string.IsNullOrEmpty(o.Expression)) jo["expression"] = o.Expression;
                         return (JsonNode)jo;
                     }).ToArray());
 
@@ -357,6 +359,7 @@ namespace Nodus.Core.Serialization
                         if (ji["label"] != null) port.Label = (string)ji["label"];
                         if (ji["modifier"] != null && Enum.TryParse<PortModifier>(((string)ji["modifier"]).Replace("Flatten", "Collapse").Replace("Graft", "Separate").Replace("Simplify", "Compact"), out var mod)) port.Modifier = mod;
                         if (ji["wires"] != null && Enum.TryParse<WireDisplay>((string)ji["wires"], true, out var wd)) port.WireDisplay = wd;
+                        if (ji["expression"] != null) port.Expression = (string)ji["expression"];
                         if (ji["data"] is JsonObject data)
                         {
                             try { port.PersistentData = ValueSerializer.ReadTree(data); }
@@ -372,6 +375,7 @@ namespace Nodus.Core.Serialization
                         if (!(outs[i] is JsonObject jo)) continue;
                         if (jo["label"] != null) node.Outputs[i].Label = (string)jo["label"];
                         if (jo["modifier"] != null && Enum.TryParse<PortModifier>((string)jo["modifier"], out var om)) node.Outputs[i].Modifier = om;
+                        if (jo["expression"] != null) node.Outputs[i].Expression = (string)jo["expression"];
                     }
 
                 if (!stateFirst && jn["state"] is JsonObject js)

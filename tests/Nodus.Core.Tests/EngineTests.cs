@@ -156,6 +156,43 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void PortExpressionsApplyToEveryItem()
+        {
+            var g = new NodeGraph();
+            var series = g.Add(new SeriesNode());
+            series.Inputs[2].PersistentData = DataTree.FromItem(3);     // 0, 1, 2
+            series.Outputs[0].SetExpression("x * 2");                   // 0, 2, 4
+            var len = g.Add(new ListLengthNode());
+            Assert.True(g.Connect(series.Outputs[0], len.Inputs[0]));
+            len.Outputs[0].SetExpression("x - 1");
+            g.Solve();
+            Assert.Equal(new object[] { 0.0, 2.0, 4.0 }, series.Outputs[0].Data.AllData().ToArray());
+            Assert.Equal(2, len.Outputs[0].Data.FirstItem);              // integers stay integers
+            series.Inputs[2].SetExpression("x + 1");                    // count 4
+            g.Solve();
+            Assert.Equal(3, len.Outputs[0].Data.FirstItem);
+            Assert.Equal(new object[] { true, false }, NodeSolver.ApplyExpression(DataTree.FromList(new object[] { false, true }), "1 - x").AllData().ToArray());
+            // not a number: error on the node, no data
+            series.Outputs[0].SetExpression("x +");
+            g.Solve();
+            Assert.Equal(NodeState.Error, series.State);
+            Assert.True(series.Outputs[0].Data.IsEmpty);
+        }
+
+        [Fact]
+        public void PortExpressionsAreSaved()
+        {
+            var g = new NodeGraph();
+            var series = g.Add(new SeriesNode());
+            series.Inputs[2].SetExpression("x+1");
+            series.Outputs[0].SetExpression("x*2");
+            var back = GraphSerializer.Deserialize(GraphSerializer.Serialize(g)).Graph.Nodes.Single();
+            Assert.Equal("x+1", back.Inputs[2].Expression);
+            Assert.Equal("x*2", back.Outputs[0].Expression);
+            Assert.Null(back.Inputs[0].Expression);
+        }
+
+        [Fact]
         public void CyclesAreRejected()
         {
             var g = new NodeGraph();

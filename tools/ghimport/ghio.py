@@ -46,7 +46,7 @@ def val(r,t):
     if t==54: return [r.f64() for _ in range(4)]
     if t==55: return [r.f64() for _ in range(6)]
     if t==56: return [r.f64() for _ in range(6)]
-    if t==57: return [r.f64() for _ in range(9)]
+    if t==57 or t==72: return [r.f64() for _ in range(9)]
     if t==60: return [r.f64() for _ in range(2)]
     if t==61: return [r.f64() for _ in range(4)]
     if t==80: return [r.i32() for _ in range(3)]
