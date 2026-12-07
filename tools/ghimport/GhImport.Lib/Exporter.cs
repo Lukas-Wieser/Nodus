@@ -27,7 +27,7 @@ namespace Nodus.GhImport
     {
         public byte[] Data;
         public string Report;
-        public int Objects, Components, Clusters, Placeholders, Wires, DroppedWires, Groups;
+        public int Objects, Components, Clusters, Placeholders, Emulated, Wires, DroppedWires, Groups;
         public List<string> Problems = new List<string>();
     }
 
@@ -178,7 +178,7 @@ namespace Nodus.GhImport
             var l = new List<string>
             {
                 $"# Export report: {fileName}", "",
-                $"- objects written: {_res.Objects} (top level), components: {_res.Components}, cluster instances: {_res.Clusters}, groups: {_res.Groups}",
+                $"- objects written: {_res.Objects} (top level), components: {_res.Components}, cluster instances: {_res.Clusters}, groups: {_res.Groups}, built from several objects: {_res.Emulated}",
                 $"- wires: {_res.Wires}, dropped: {_res.DroppedWires}", "",
                 "## Placeholders (no counterpart in .gh, kept as cluster with the same ports)",
             };
@@ -857,6 +857,12 @@ namespace Nodus.GhImport
                 }
             }
             if (ParamTypes.TryGetValue(type, out var pname) && GhCatalog.Find(pname, GhStyle.Floating) is GhType pt) { WriteFloating(ctx, n, pt, label ?? pt.Name); return; }
+            if (type.StartsWith(ObjectPrefix, StringComparison.Ordinal) && GhCatalog.ById(type.Substring(ObjectPrefix.Length)) is GhType objType)
+            {
+                // only inside graphs built by Emulation: one object with its own ports
+                WriteComponent(ctx, n, objType, objType.Inputs, objType.Outputs, Seq(objType.Inputs.Length), Seq(objType.Outputs.Length));
+                return;
+            }
             switch (type)
             {
                 case "core.input.textbox":
@@ -949,7 +955,7 @@ namespace Nodus.GhImport
                     }
                 case "core.component.input":
                 case "core.component.output":
-                    if (ctx.Scope.StartsWith("def:", StringComparison.Ordinal)) { WriteHook(ctx, n, type == "core.component.input"); return; }
+                    if (ctx.Scope.StartsWith("def:", StringComparison.Ordinal) || ctx.Scope.StartsWith("ph:", StringComparison.Ordinal)) { WriteHook(ctx, n, type == "core.component.input"); return; }
                     break;
                 case "core.import.placeholder":
                     if (WriteImported(ctx, n)) return;
@@ -1032,7 +1038,7 @@ namespace Nodus.GhImport
                     }
                 case "tekla.model.beamfromline":
                     {
-                        var t = Component("Beam");
+                        var t = GhCatalog.ById(TeklaBeamSteel) ?? Component("Beam");
                         if (t == null) break;
                         WriteComponent(ctx, n, t, t.Inputs, t.Outputs, Seq(4), Seq(1));
                         return;
@@ -1088,7 +1094,8 @@ namespace Nodus.GhImport
             var same = GhCatalog.Types.Where(x => PlainName(x.Name) == original).ToList();
             var pin = State(n, "inputs") ?? "";
             var pout = State(n, "outputs") ?? "";
-            var t = same.FirstOrDefault(x => string.Join("|", x.Inputs.Select(p => p.Name)) == pin && string.Join("|", x.Outputs.Select(p => p.Name)) == pout)
+            var t = (State(n, "id") is string gid ? GhCatalog.ById(gid) : null)
+                    ?? same.FirstOrDefault(x => string.Join("|", x.Inputs.Select(p => p.Name)) == pin && string.Join("|", x.Outputs.Select(p => p.Name)) == pout)
                     ?? GhCatalog.Find(original);
             if (t == null) return false;
             if (t.Style == GhStyle.Floating)
@@ -1098,6 +1105,110 @@ namespace Nodus.GhImport
             }
             WriteComponent(ctx, n, t, t.Inputs, t.Outputs, Seq(t.Inputs.Length), Seq(t.Outputs.Length));
             return true;
+        }
+
+        // ------------------------------------------------------------ nodes built from several objects
+        private static readonly HashSet<string> BeamTypes = new HashSet<string> { "tekla.model.beam", "freecad.bim.beam", "blender.struct.beam" };
+        private static readonly HashSet<string> ColumnTypes = new HashSet<string> { "tekla.model.column", "freecad.bim.column", "blender.struct.column" };
+
+        // part objects of the current Tekla link (steel and concrete each have their own)
+        public const string TeklaBeamSteel = "ee36625b-6e2a-459c-85bf-e4b37012021c", TeklaBeamConcrete = "0c482770-0eca-4100-85b1-7bc5e27f7be1",
+            TeklaColumnSteel = "70e34977-d197-4775-9e12-65981146c7f5", TeklaColumnConcrete = "87167a97-411f-4342-a0c0-7572bb8d08e3";
+        /// <summary>Node type "obj:{id}" in an emulation graph: the catalog object with that id, ports 1:1.</summary>
+        private const string ObjectPrefix = "obj:";
+
+        /// <summary>Material given as a value and named like a concrete grade (C30/37, CONCRETE_UNDEFINED, Beton ...).</summary>
+        private static bool IsConcrete(JsonObject n, int i)
+        {
+            var v = (Data(n, i)?.Select(kv => kv.Value as JsonArray).FirstOrDefault(a => a != null && a.Count > 0)?[0] as JsonObject)?["v"];
+            var m = (Str(v) ?? "").Trim().ToUpperInvariant();
+            return m.Length > 1 && ((m[0] == 'C' || m[0] == 'B') && char.IsDigit(m[1]) || m.StartsWith("LC", StringComparison.Ordinal) && m.Length > 2 && char.IsDigit(m[2]))
+                || m.Contains("CONCRETE") || m.Contains("BETON");
+        }
+
+        private static JsonObject Emu(params JsonObject[] nodes) => new JsonObject { ["nodes"] = new JsonArray(nodes), ["wires"] = new JsonArray() };
+        private static JsonObject ENode(string id, string type, double x, double y, JsonObject input = null, int inputIdx = -1)
+        {
+            var n = new JsonObject { ["id"] = id, ["type"] = type, ["x"] = x, ["y"] = y };
+            if (input != null)
+            {
+                var ins = new JsonArray();
+                for (int k = 0; k < inputIdx; k++) ins.Add(new JsonObject());
+                ins.Add(input);
+                n["inputs"] = ins;
+            }
+            return n;
+        }
+        private static void EWire(JsonObject g, string a, int o, string b, int i) =>
+            ((JsonArray)g["wires"]).Add(new JsonObject { ["from"] = a, ["output"] = o, ["to"] = b, ["input"] = i });
+        private static JsonObject Val(string t, string v) => new JsonObject { ["data"] = new JsonObject { ["{0}"] = new JsonArray(new JsonObject { ["t"] = t, ["v"] = v }) } };
+
+        /// <summary>
+        /// Inner graph (made of nodes that have counterparts) for a node without one; hooks are "in{k}" / "out{k}".
+        /// Null: no such graph, the cluster stays a placeholder.
+        /// </summary>
+        private JsonObject Emulation(Ctx ctx, JsonObject n, string type)
+        {
+            if (BeamTypes.Contains(type) || ColumnTypes.Contains(type))
+            {
+                // Start, End | Base, Height; then Profile, Material, Class, Name, Part Prefix, Assembly Prefix, Finish,
+                // Position Plane, Plane Offset, Rotation, Rotation Offset, Position Depth, Depth Offset, Run -> axis + attributes + position + beam/column
+                bool column = ColumnTypes.Contains(type);
+                bool concrete = !ctx.WiredIn((string)n["id"]).Contains(3) && IsConcrete(n, 3);
+                var part = column ? (concrete ? TeklaColumnConcrete : TeklaColumnSteel) : (concrete ? TeklaBeamConcrete : TeklaBeamSteel);
+                if (GhCatalog.ById(part) == null || Component("Part Attributes") == null || Component("Position") == null) return null;
+                var g = column
+                    ? Emu(ENode("axis", "std.geo.linedir", 200, 0, Val("vec", "0;0;1"), 1))
+                    : Emu(ENode("axis", "std.geo.line", 200, 0));
+                ((JsonArray)g["nodes"]).Add(ENode("attr", "tekla.part.attributes", 200, 150));
+                ((JsonArray)g["nodes"]).Add(ENode("pos", "tekla.part.positionsettings", 200, 450));
+                ((JsonArray)g["nodes"]).Add(ENode("beam", ObjectPrefix + part, 500, 150));
+                if (column) { EWire(g, "in0", 0, "axis", 0); EWire(g, "in1", 0, "axis", 2); }
+                else { EWire(g, "in0", 0, "axis", 0); EWire(g, "in1", 0, "axis", 1); }
+                EWire(g, "axis", 0, "beam", 0);
+                EWire(g, "in2", 0, "beam", 1);                       // profile
+                EWire(g, "in3", 0, "attr", 2);                       // material
+                EWire(g, "in4", 0, "attr", 4);                       // class
+                EWire(g, "in5", 0, "attr", 0);                       // name
+                EWire(g, "in8", 0, "attr", 3);                       // finish
+                for (int k = 0; k < 6; k++) EWire(g, "in" + (9 + k), 0, "pos", k);
+                EWire(g, "attr", 0, "beam", 2);
+                EWire(g, "pos", 0, "beam", 3);
+                EWire(g, "beam", 0, "out0", 0);
+                return g;
+            }
+            if (type == "std.list.pairs")
+            {
+                // A = items without the last, B = items without the first; closed: A = all, B = shifted around
+                var closedIn = InputJson(n, 1);
+                bool wired = ctx.WiredIn((string)n["id"]).Contains(1);
+                if (wired) return null;
+                var cv = (closedIn?["data"] as JsonObject)?.Select(kv => kv.Value as JsonArray).FirstOrDefault(a => a != null && a.Count > 0)?[0];
+                bool closed = cv is JsonObject co && (Str(co["v"]) == "1" || Str(co["v"]) == "True" || Str(co["v"]) == "true");
+                if (Component("Shift List") == null || Component("Reverse List") == null) return null;
+                JsonObject Shift(string id, double x, double y, bool wrap) => new JsonObject
+                {
+                    ["id"] = id, ["type"] = "std.list.rotate", ["x"] = x, ["y"] = y,
+                    ["inputs"] = new JsonArray(new JsonObject(), Val("int", "1"), Val("bool", wrap ? "1" : "0")),
+                };
+                var g = Emu(Shift("b", 300, 120, closed));
+                EWire(g, "in0", 0, "b", 0);
+                EWire(g, "b", 0, "out1", 0);
+                if (closed)
+                    EWire(g, "in0", 0, "out0", 0);
+                else
+                {
+                    ((JsonArray)g["nodes"]).Add(ENode("r1", "std.list.reverseorder", 200, 0));
+                    ((JsonArray)g["nodes"]).Add(Shift("a", 400, 0, false));
+                    ((JsonArray)g["nodes"]).Add(ENode("r2", "std.list.reverseorder", 600, 0));
+                    EWire(g, "in0", 0, "r1", 0);
+                    EWire(g, "r1", 0, "a", 0);
+                    EWire(g, "a", 0, "r2", 0);
+                    EWire(g, "r2", 0, "out0", 0);
+                }
+                return g;
+            }
+            return null;
         }
 
         // ------------------------------------------------------------ clusters
@@ -1257,25 +1368,30 @@ namespace Nodus.GhImport
             var inner = new Ctx(this, scope);
             var hooksIn = new List<(Guid, string)>();
             var hooksOut = new List<(Guid, string)>();
+            var emuGraph = Emulation(ctx, n, type);
             for (int k = 0; k < ports.Inputs.Length; k++)
             {
                 var h = new JsonObject { ["id"] = "in" + k, ["type"] = "core.component.input", ["label"] = ports.Inputs[k], ["x"] = 0.0, ["y"] = 60.0 * k };
-                WriteHook(inner, h, true);
+                if (emuGraph != null) ((JsonArray)emuGraph["nodes"]).Add(h);
+                else WriteHook(inner, h, true);
                 hooksIn.Add((inner.Id("in" + k), ports.Inputs[k]));
             }
             for (int k = 0; k < ports.Outputs.Length; k++)
             {
                 var h = new JsonObject { ["id"] = "out" + k, ["type"] = "core.component.output", ["label"] = ports.Outputs[k], ["x"] = 900.0, ["y"] = 60.0 * k };
-                WriteHook(inner, h, false);
+                if (emuGraph != null) ((JsonArray)emuGraph["nodes"]).Add(h);
+                else WriteHook(inner, h, false);
                 hooksOut.Add((inner.Id("out" + k), ports.Outputs[k]));
             }
+            var emu = emuGraph;
             var panelType = GhCatalog.Find("Panel", GhStyle.Floating);
             if (panelType != null)
             {
-                var pn = new JsonObject { ["id"] = "panel", ["type"] = "core.input.textbox", ["x"] = 300.0, ["y"] = 0.0 };
+                var pn = new JsonObject { ["id"] = "panel", ["type"] = "core.input.textbox", ["x"] = 300.0, ["y"] = emu != null ? -200.0 : 0.0 };
                 WriteFloating(inner, pn, panelType, "Nodus", c =>
                 {
-                    c.Set("UserText", text + "\r\n" + $"Nodus node \"{Label(n) ?? type}\" ({type}) has no counterpart here.");
+                    c.Set("UserText", text + "\r\n" + (emu != null ? $"Nodus node \"{Label(n) ?? type}\" ({type}), built from the objects below."
+                                                                         : $"Nodus node \"{Label(n) ?? type}\" ({type}) has no counterpart here."));
                     var pp = c.Add("PanelProperties");
                     pp.Set("Colour", "#FFFFC8C8", ArchiveType.Colour);
                     pp.Set("DrawIndices", false);
@@ -1286,11 +1402,19 @@ namespace Nodus.GhImport
                     pp.Set("Wrap", true);
                 }, true, 300, 120);
             }
-            inner.Build(new JsonObject());
+            inner.Build(emu ?? new JsonObject());
             var doc = new ArchiveChunk { Name = "Document", Index = -1 };
             FillDocument(doc, inner, type, FixedDate);
-            WriteClusterObject(ctx, n, ArchiveWriter.Write(doc), Label(n) ?? key, hooksIn, hooksOut);
-            _res.Problems.Add($"{Label(n) ?? type}: no counterpart for {key}, written as placeholder cluster");
+            foreach (var l in inner.Libs) ctx.Libs.Add(l);
+            string nick = Label(n) ?? key;
+            if (emu != null && Label(n) == null)
+            {
+                var last = key.Substring(key.LastIndexOf('.') + 1);
+                nick = last.Length > 0 ? char.ToUpperInvariant(last[0]) + last.Substring(1) : key;
+            }
+            WriteClusterObject(ctx, n, ArchiveWriter.Write(doc), nick, hooksIn, hooksOut);
+            if (emu != null) { _res.Placeholders--; _placeholderTypes[key]--; if (_placeholderTypes[key] == 0) _placeholderTypes.Remove(key); _res.Emulated++; }
+            else _res.Problems.Add($"{Label(n) ?? type}: no counterpart for {key}, written as placeholder cluster");
         }
 
     }

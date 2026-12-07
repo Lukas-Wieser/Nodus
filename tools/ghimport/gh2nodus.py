@@ -395,8 +395,9 @@ def placeholder(ctx, o, reason='no counterpart'):
     placeholders[o['type']] += 1
     ins = [p['name'] for p in o['inputs']] if 'self' not in o else ['In']
     outs = [p['name'] for p in o['outputs']] if 'self' not in o else ['Out']
-    n = ctx.node(o, 'core.import.placeholder', label=o['nick'] or o['type'],
-                 state={'original': o['type'], 'inputs': '|'.join(ins), 'outputs': '|'.join(outs)})
+    st = {'original': o['type'], 'inputs': '|'.join(ins), 'outputs': '|'.join(outs)}
+    if o.get('cguid') is not None: st['id'] = o['cguid']
+    n = ctx.node(o, 'core.import.placeholder', label=o['nick'] or o['type'], state=st)
     if 'self' in o:
         ctx.connect_param(o['self'], [(n, 0)])
         ctx.src[o['self']['guid']] = (n, 0)
@@ -639,11 +640,23 @@ def conv_component(ctx, o):
     if t == 'Line' and len(ins) == 2:
         generic(ctx, o, 'std.geo.line', I(2), I(1))
         return
-    if t == 'Beam':
+    if t in ('Beam', 'Column') and len(ins) >= 4 and ins[0]['name'] == 'Curve':  # steel or concrete; a column becomes a beam along the curve
         n = ctx.node(o, 'tekla.model.beamfromline')
         for k in range(4): ctx.connect_param(ins[k], [(n, k)])
         for k in (4, 5):
-            if k < len(ins) and ins[k]['sources']: approx['Beam (Numbering/Deforming)'] += 1
+            if k < len(ins) and ins[k]['sources']: approx[t + ' (Numbering/Deforming)'] += 1
+        if t == 'Column': approx['Column (created as beam)'] += 1
+        ctx.output(o, outs[0], n, 0)
+        return
+    if t == 'Beam 2Pt' and len(ins) >= 5:
+        n = ctx.node(o, 'tekla.model.beamfromline')
+        l = ctx.node(o, 'std.geo.line', suffix='axis', label='Axis', dx=-200, dy=0)
+        ctx.wire(l, 0, n, 0)
+        ctx.connect_param(ins[0], [(l, 0)])
+        ctx.connect_param(ins[1], [(l, 1)])
+        for k in range(2, 5): ctx.connect_param(ins[k], [(n, k - 1)])
+        for k in (5, 6):
+            if k < len(ins) and ins[k]['sources']: approx[t + ' (Numbering/Deforming)'] += 1
         ctx.output(o, outs[0], n, 0)
         return
     if t == 'Cluster' and 'cluster' in o:

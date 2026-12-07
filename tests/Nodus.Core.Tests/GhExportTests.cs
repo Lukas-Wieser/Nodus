@@ -208,6 +208,69 @@ namespace Nodus.Core.Tests
             Assert.Equal(types.Select(t => t.Item1).OrderBy(x => x), Nodes(back).Select(n => (string)n["type"]).OrderBy(x => x));
         }
 
+        private static readonly string[] PartPorts = { "Profile", "Material", "Class", "Name", "Part Prefix", "Assembly Prefix", "Finish",
+            "Position Plane", "Plane Offset", "Rotation", "Rotation Offset", "Position Depth", "Depth Offset", "Run" };
+
+        // the Tekla nodes are not registered in these tests: their ports as the Tekla host defines them
+        private static PortNames TeklaPorts(string type) =>
+            type == "tekla.model.beam" ? new PortNames { Inputs = new[] { "Start", "End" }.Concat(PartPorts).ToArray(), Outputs = new[] { "Beam" } }
+            : type == "tekla.model.column" ? new PortNames { Inputs = new[] { "Base", "Height" }.Concat(PartPorts).ToArray(), Outputs = new[] { "Column" } }
+            : Ports(type);
+
+        private static List<string> InnerObjects(ArchiveChunk cluster) =>
+            ArchiveReader.Read((byte[])cluster.First("Container").Map()["ClusterDocument"]).First("DefinitionObjects").Chunks.Select(ObjName).ToList();
+        private static List<string> InnerIds(ArchiveChunk cluster) =>
+            ArchiveReader.Read((byte[])cluster.First("Container").Map()["ClusterDocument"]).First("DefinitionObjects").Chunks.Select(o => o.Map()["GUID"].ToString()).ToList();
+        private static ArchiveChunk ClusterNamed(List<ArchiveChunk> cl, string nick) => cl.Single(c => (string)c.First("Container").Map()["NickName"] == nick);
+
+        [Fact]
+        public void BeamAndColumnAreBuiltFromTeklaObjects()
+        {
+            var json = Graph(new[]
+            {
+                Node(Id(1), "core.param.point", 0, 0, null, null, In(("pt", "0;0;0"))),
+                Node(Id(2), "tekla.model.beam", 300, 0),
+                Node(Id(3), "tekla.model.column", 300, 300),
+                Node(Id(4), "tekla.model.column", 300, 600, null, null, new JsonObject(), new JsonObject(), new JsonObject(), In(("str", "C30/37"))),
+            }, new[] { Wire(Id(1), 0, Id(2), 0), Wire(Id(1), 0, Id(2), 1), Wire(Id(1), 0, Id(3), 0), Wire(Id(1), 0, Id(4), 0) });
+            var ex = Exporter.ExportFile(json, "t.gh", TeklaPorts);
+            Assert.Equal(0, ex.Placeholders);
+            Assert.Equal(3, ex.Emulated);
+            Assert.Equal(0, ex.DroppedWires);
+            var cl = Objects(ex.Data).Where(o => ObjName(o) == "Cluster").ToList();
+            var beam = InnerObjects(ClusterNamed(cl, "Beam"));
+            Assert.Contains("Line", beam);
+            Assert.Contains("Part Attributes", beam);
+            Assert.Contains("Position", beam);
+            Assert.Contains("Beam", beam);
+            Assert.Equal(16 + 1 + 4 + 1, beam.Count);   // input hooks, output hook, line + attributes + position + beam, marker panel
+            // the objects of the current Tekla link: steel beam, steel column, concrete column for a concrete grade
+            Assert.Contains(Exporter.TeklaBeamSteel, InnerIds(ClusterNamed(cl, "Beam")));
+            var columns = cl.Where(c => (string)c.First("Container").Map()["NickName"] == "Column").ToList();
+            Assert.All(columns, c => Assert.Contains("Line SDL", InnerObjects(c)));
+            Assert.Single(columns, c => InnerIds(c).Contains(Exporter.TeklaColumnSteel));
+            Assert.Single(columns, c => InnerIds(c).Contains(Exporter.TeklaColumnConcrete));
+            // the import gives the original nodes back
+            var back = (JsonObject)JsonNode.Parse(new Converter().Convert(ex.Data, "t.gh").Json);
+            Assert.Equal(new[] { "core.param.point", "tekla.model.beam", "tekla.model.column", "tekla.model.column" }, Nodes(back).Select(n => (string)n["type"]).OrderBy(x => x));
+            Assert.Equal(4, Wires(back).Count);
+        }
+
+        [Fact]
+        public void ConsecutivePairsAreBuiltFromListObjects()
+        {
+            var open = Node(Id(2), "std.list.pairs", 300, 0);
+            var closed = Node(Id(3), "std.list.pairs", 300, 300, null, null, new JsonObject(), In(("bool", "1")));
+            var json = Graph(new[] { Node(Id(1), "core.param.number", 0, 0, null, null, In(("num", "1.0"), ("num", "2.0"))), open, closed },
+                             new[] { Wire(Id(1), 0, Id(2), 0), Wire(Id(1), 0, Id(3), 0) });
+            var (ex, back) = RoundTrip(json);
+            Assert.Equal(2, ex.Emulated);
+            var cl = Objects(ex.Data).Where(o => ObjName(o) == "Cluster").Select(InnerObjects).ToList();
+            Assert.Contains(cl, x => x.Count(o => o == "Shift List") == 2 && x.Contains("Reverse List"));   // open: both ends cut
+            Assert.Contains(cl, x => x.Count(o => o == "Shift List") == 1 && !x.Contains("Reverse List"));  // closed: shifted around
+            Assert.Equal(2, Nodes(back).Count(n => (string)n["type"] == "std.list.pairs"));
+        }
+
         [Fact]
         public void TwoTypesWithOneNameStayApart()
         {
@@ -554,6 +617,7 @@ namespace Nodus.Core.Tests
             var root = ArchiveReader.Read(ex.Data);
             var obj = Objects(ex.Data).Single();
             Assert.Equal("Beam", ObjName(obj));
+            Assert.Equal(Exporter.TeklaBeamSteel, obj.Map()["GUID"].ToString());
             var lib = (string)obj.Map()["Lib"];
             Assert.NotNull(lib);
             var libs = root.First("Definition").First("GHALibraries");

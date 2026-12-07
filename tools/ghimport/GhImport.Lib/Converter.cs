@@ -550,7 +550,8 @@ namespace Nodus.GhImport
             var ins = o.Self == null ? o.Inputs.Select(p => Str(p.Name)) : new[] { "In" };
             var outs = o.Self == null ? o.Outputs.Select(p => Str(p.Name)) : new[] { "Out" };
             var n = ctx.Node(o, "core.import.placeholder", label: !string.IsNullOrEmpty(o.Nick) ? o.Nick : o.Type,
-                             state: S(("original", o.Type), ("inputs", string.Join("|", ins)), ("outputs", string.Join("|", outs))));
+                             state: S(("original", o.Type), ("inputs", string.Join("|", ins)), ("outputs", string.Join("|", outs)))
+                                    .Concat(o.CGuid != null ? S(("id", o.CGuid)) : S()));
             if (o.Self != null)
             {
                 ctx.ConnectParam(o.Self, n, 0);
@@ -869,12 +870,26 @@ namespace Nodus.GhImport
                 Generic(ctx, o, "std.geo.line", I(2), I(1));
                 return;
             }
-            if (t == "Beam")
+            if ((t == "Beam" || t == "Column") && ins.Count >= 4 && ins[0].Name == "Curve")   // steel or concrete; a column becomes a beam along the curve
             {
                 var n = ctx.Node(o, "tekla.model.beamfromline");
                 for (int k = 0; k < 4; k++) ctx.ConnectParam(ins[k], n, k);
                 foreach (var k in new[] { 4, 5 })
-                    if (k < ins.Count && ins[k].Sources.Count > 0) _approx.Add("Beam (Numbering/Deforming)");
+                    if (k < ins.Count && ins[k].Sources.Count > 0) _approx.Add(t + " (Numbering/Deforming)");
+                if (t == "Column") _approx.Add("Column (created as beam)");
+                ctx.Output(o, outs[0], n, 0);
+                return;
+            }
+            if (t == "Beam 2Pt" && ins.Count >= 5)
+            {
+                var n = ctx.Node(o, "tekla.model.beamfromline");
+                var l = ctx.Node(o, "std.geo.line", "axis", "Axis", -200, 0);
+                ctx.Wire(l, 0, n, 0);
+                ctx.ConnectParam(ins[0], l, 0);
+                ctx.ConnectParam(ins[1], l, 1);
+                for (int k = 2; k < 5; k++) ctx.ConnectParam(ins[k], n, k - 1);
+                foreach (var k in new[] { 5, 6 })
+                    if (k < ins.Count && ins[k].Sources.Count > 0) _approx.Add(t + " (Numbering/Deforming)");
                 ctx.Output(o, outs[0], n, 0);
                 return;
             }
