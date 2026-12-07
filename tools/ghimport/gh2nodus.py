@@ -311,6 +311,35 @@ SPEC = {
     # tekla
     'Part Attributes': ('tekla.part.attributes', I(7), I(1)),
     'Position': ('tekla.part.positionsettings', I(6), I(1)),
+    # standard components (ids from Standard-Components.gh)
+    'Construct Point': ('std.geo.pointxyz', I(3), I(1)),
+    'Distance': ('std.geo.distance', I(2), I(1)),
+    'Curve Closest Point': ('std.geo.closestpoint', I(2), [0, None, 2]),
+    'Divide Curve': ('std.geo.dividecount', [0, 1, None], [0, None, None]),
+    'Line SDL': ('std.geo.linedir', I(3), I(1)),
+    'Line | Line': ('std.geo.lineline', I(2), [None, None, 0, 1]),
+    'Construct Plane': ('std.geo.planeaxes', I(3), I(1)),
+    'Deconstruct Plane': ('std.geo.planeprops', I(1), I(4)),
+    'Amplitude': ('std.geo.scalevector', I(2), I(1)),
+    'Reverse List': ('std.list.reverseorder', I(1), I(1)),
+    'Shift List': ('std.list.rotate', I(3), I(1)),
+    'Gate Xor': ('std.logic.xor', I(2), I(1)),
+    'Minimum': ('std.math.minimum', I(2), I(1)),
+    'Maximum': ('std.math.maximum', I(2), I(1)),
+    'Sine': ('std.math.sin', I(1), I(1)),
+    'Cosine': ('std.math.cos', I(1), I(1)),
+    'Square Root': ('std.math.sqrt', I(1), I(1)),
+    'Power': ('std.math.power', I(2), I(1)),
+    'Random': ('std.math.random', I(3), I(1)),
+    'Remap Numbers': ('std.math.mapvalue', I(3), [0, None]),
+    'Integer Division': ('std.math.integerdivide', I(2), I(1)),
+    'Degrees': ('std.math.todegrees', I(1), I(1)),
+    'Pi': ('std.math.constant', I(1), [0]),
+    'Set Intersection': ('std.set.intersection', I(2), I(1)),
+    'Set Difference': ('std.set.difference', I(2), I(1)),
+    'Set Difference (S)': ('std.set.symdifference', I(2), I(1)),
+    'Text Fragment': ('std.text.substring', I(3), I(1)),
+    'Tree Item': ('std.tree.itemat', I(4), I(1)),
 }
 # clusters without an embedded document, recognised by name
 DOCLESS = {'Divide Distance Sequence'}
@@ -598,7 +627,7 @@ def conv_component(ctx, o):
         ctx.set_data(n, 1, {'{0}': [{'t': 'num', 'v': '-1.0'}]})
         ctx.output(o, outs[0], n, 0)
         return
-    if t == 'Rotate':  # vector, axis, angle [rad]
+    if t == 'Rotate' and o.get('cguid') == 'b6d7ba20-cf74-4191-a756-2216a36e30a7':  # vector, axis, angle [rad]; geometry rotation has another id
         n = ctx.node(o, 'std.geo.rotate')
         d = ctx.node(o, 'std.math.todegrees', suffix='deg', label='rad → °', dx=-200, dy=80)
         ctx.wire(d, 0, n, 1)

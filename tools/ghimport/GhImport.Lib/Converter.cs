@@ -456,6 +456,35 @@ namespace Nodus.GhImport
             // tekla
             ["Part Attributes"] = ("tekla.part.attributes", I(7), I(1)),
             ["Position"] = ("tekla.part.positionsettings", I(6), I(1)),
+            // standard components (ids from Standard-Components.gh)
+            ["Construct Point"] = ("std.geo.pointxyz", I(3), I(1)),
+            ["Distance"] = ("std.geo.distance", I(2), I(1)),
+            ["Curve Closest Point"] = ("std.geo.closestpoint", I(2), L(0, null, 2)),
+            ["Divide Curve"] = ("std.geo.dividecount", L(0, 1, null), L(0, null, null)),
+            ["Line SDL"] = ("std.geo.linedir", I(3), I(1)),
+            ["Line | Line"] = ("std.geo.lineline", I(2), L(null, null, 0, 1)),
+            ["Construct Plane"] = ("std.geo.planeaxes", I(3), I(1)),
+            ["Deconstruct Plane"] = ("std.geo.planeprops", I(1), I(4)),
+            ["Amplitude"] = ("std.geo.scalevector", I(2), I(1)),
+            ["Reverse List"] = ("std.list.reverseorder", I(1), I(1)),
+            ["Shift List"] = ("std.list.rotate", I(3), I(1)),
+            ["Gate Xor"] = ("std.logic.xor", I(2), I(1)),
+            ["Minimum"] = ("std.math.minimum", I(2), I(1)),
+            ["Maximum"] = ("std.math.maximum", I(2), I(1)),
+            ["Sine"] = ("std.math.sin", I(1), I(1)),
+            ["Cosine"] = ("std.math.cos", I(1), I(1)),
+            ["Square Root"] = ("std.math.sqrt", I(1), I(1)),
+            ["Power"] = ("std.math.power", I(2), I(1)),
+            ["Random"] = ("std.math.random", I(3), I(1)),
+            ["Remap Numbers"] = ("std.math.mapvalue", I(3), L(0, null)),
+            ["Integer Division"] = ("std.math.integerdivide", I(2), I(1)),
+            ["Degrees"] = ("std.math.todegrees", I(1), I(1)),
+            ["Pi"] = ("std.math.constant", I(1), L(0)),
+            ["Set Intersection"] = ("std.set.intersection", I(2), I(1)),
+            ["Set Difference"] = ("std.set.difference", I(2), I(1)),
+            ["Set Difference (S)"] = ("std.set.symdifference", I(2), I(1)),
+            ["Text Fragment"] = ("std.text.substring", I(3), I(1)),
+            ["Tree Item"] = ("std.tree.itemat", I(4), I(1)),
         };
 
         private static readonly HashSet<string> Docless = new HashSet<string> { "Divide Distance Sequence" };
@@ -824,7 +853,7 @@ namespace Nodus.GhImport
                 ctx.Output(o, outs[0], n, 0);
                 return;
             }
-            if (t == "Rotate")
+            if (t == "Rotate" && o.CGuid == "b6d7ba20-cf74-4191-a756-2216a36e30a7")   // the vector one (geometry rotation has another id)
             {
                 var n = ctx.Node(o, "std.geo.rotate");
                 var d = ctx.Node(o, "std.math.todegrees", "deg", "rad → °", -200, 80);

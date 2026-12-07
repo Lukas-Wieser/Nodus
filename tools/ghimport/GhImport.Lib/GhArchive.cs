@@ -124,7 +124,7 @@ namespace Nodus.GhImport
                     case 51: return Doubles(3);
                     case 52: case 54: case 61: return Doubles(4);
                     case 55: case 56: return Doubles(6);
-                    case 57: return Doubles(9);
+                    case 57: case 72: return Doubles(9);   // 72: plane (origin, x axis, y axis)
                     case 80: return Ints(3);
                 }
                 throw new InvalidDataException($"Unknown value type {t} at {_p}.");

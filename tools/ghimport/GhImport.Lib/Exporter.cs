@@ -501,7 +501,7 @@ namespace Nodus.GhImport
                     o.Set("Lib", Guid.Parse(lib), ArchiveType.Guid);
                     Libs.Add(lib);
                 }
-                o.Set("Name", name);
+                o.Set("Name", PlainName(name));
                 container = o.Add("Container");
                 Objects.Add(o);
                 return o;
@@ -538,8 +538,14 @@ namespace Nodus.GhImport
         }
 
         /// <summary>Common container items; disabled = locked, preview off = hidden.</summary>
+        /// <summary>Catalog name without the id the catalog appends when two object types share a name ("Rotate [b7798b74]").</summary>
+        internal static string PlainName(string name) =>
+            name != null && name.Length > 11 && name.EndsWith("]") && name[name.Length - 10] == '[' && name[name.Length - 11] == ' ' ? name.Substring(0, name.Length - 11) : name;
+
         private static void Head(ArchiveChunk c, Guid id, string name, string nick, JsonObject n, string description = null)
         {
+            name = PlainName(name);
+            nick = PlainName(nick);
             c.Set("Description", description ?? name);
             if (n != null && n["preview"] != null && !(bool)n["preview"]) c.Set("Hidden", true);
             c.Set("InstanceGuid", id, ArchiveType.Guid);
@@ -1078,7 +1084,12 @@ namespace Nodus.GhImport
         private bool WriteImported(Ctx ctx, JsonObject n)
         {
             var original = State(n, "original");
-            var t = GhCatalog.Find(original);
+            // several types can share the name: the one with the same port names
+            var same = GhCatalog.Types.Where(x => PlainName(x.Name) == original).ToList();
+            var pin = State(n, "inputs") ?? "";
+            var pout = State(n, "outputs") ?? "";
+            var t = same.FirstOrDefault(x => string.Join("|", x.Inputs.Select(p => p.Name)) == pin && string.Join("|", x.Outputs.Select(p => p.Name)) == pout)
+                    ?? GhCatalog.Find(original);
             if (t == null) return false;
             if (t.Style == GhStyle.Floating)
             {

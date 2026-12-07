@@ -103,9 +103,14 @@ def cs(s): return '"' + str(s).replace('\\', '\\\\').replace('"', '\\"') + '"'
 def main():
     out = sys.argv[1]
     for f in sys.argv[2:]: doc(load(open(f, 'rb').read()))
+    # one name, several ids (e.g. two kinds of Rotate): the most used keeps the name, the others get the id appended
+    names = {g: e['names'].most_common(1)[0][0] for g, e in types.items()}
+    for nm in set(names.values()):
+        gs = sorted((g for g in names if names[g] == nm), key=lambda g: -sum(types[g]['names'].values()))
+        for g in gs[1:]: names[g] = '%s [%s]' % (nm, g[:8])
     L = []
-    for g, e in sorted(types.items(), key=lambda x: x[1]['names'].most_common(1)[0][0].lower()):
-        name = e['names'].most_common(1)[0][0]
+    for g, e in sorted(types.items(), key=lambda x: names[x[0]].lower()):
+        name = names[g]
         ins, outs = merge(e['sigs']) if e['sigs'] else ((), ())
         V = lambda t, v: ('true' if v else 'false') if t == 1 else (repr(float(v)) if t == 6 else (str(v) if t == 3 else (str(v) + 'm' if t == 7 else cs(v))))
         X = lambda ex: 'new (string, int, object)[] { ' + ', '.join('(%s, %d, %s)' % (cs(k), t, V(t, v)) for k, (t, v) in sorted(ex.items())) + ' }'

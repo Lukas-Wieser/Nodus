@@ -17,7 +17,7 @@ namespace Nodus.GhImport
     public static class ArchiveType
     {
         public const int Bool = 1, Int = 3, Long = 4, Float = 5, Double = 6, Decimal = 7, Date = 8, Guid = 9, String = 10, Bytes = 20, Point = 30,
-                         PointF = 31, RectangleF = 35, Colour = 36, Point3D = 51, Interval = 60, Version = 80;
+                         PointF = 31, RectangleF = 35, Colour = 36, Point3D = 51, Interval = 60, Plane = 72, Version = 80;
     }
 
     /// <summary>Builder helpers for <see cref="ArchiveChunk"/>.</summary>
@@ -131,7 +131,7 @@ namespace Nodus.GhImport
                         w.Write(uint.Parse(s, NumberStyles.HexNumber, CultureInfo.InvariantCulture));
                         return;
                     }
-                case ArchiveType.Point3D: case ArchiveType.Interval: foreach (var d in (double[])v) w.Write(d); return;
+                case ArchiveType.Point3D: case ArchiveType.Interval: case ArchiveType.Plane: foreach (var d in (double[])v) w.Write(d); return;
                 case ArchiveType.Point: case ArchiveType.Version: foreach (var i in (int[])v) w.Write(i); return;
             }
             throw new ArgumentException($"Archive type {t} cannot be written.");

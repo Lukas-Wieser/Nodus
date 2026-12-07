@@ -99,6 +99,7 @@ namespace Nodus.Core.Tests
                 .Set("iv", new[] { 0.5, 9.0 }, ArchiveType.Interval).Set("c", "#2940C5", ArchiveType.Colour).Set("raw", new byte[] { 1, 2, 3 })
                 .Set("x", "idx", null, 3).Set("t", 638000000000000000L, ArchiveType.Date)
                 .Set("f", 0.25f).Set("ip", new[] { 570, -222 }).Set("dec", 0.6m);
+            root.Set("pl", new[] { 1.0, 2, 3, 1, 0, 0, 0, 1, 0 }, ArchiveType.Plane);
             root.Add("Child", 7).Set("n", new string('a', 300));
             var back = ArchiveReader.Read(ArchiveWriter.Write(root));
             var m = back.Map();
@@ -119,6 +120,7 @@ namespace Nodus.Core.Tests
             Assert.Equal(0.25, m["f"]);
             Assert.Equal(new[] { 570, -222 }, (int[])m["ip"]);
             Assert.Equal("decimal", m["dec"]);
+            Assert.Equal(new[] { 1.0, 2, 3, 1, 0, 0, 0, 1, 0 }, (double[])m["pl"]);
             Assert.Equal("ip", back.Items[back.Items.FindIndex(i => i.Name == "dec") - 1].Name);   // 16 bytes read, next item intact
             var child = back.Chunks.Single();
             Assert.Equal(("Child", 7), (child.Name, child.Index));
@@ -191,6 +193,32 @@ namespace Nodus.Core.Tests
             Assert.Equal("x+1", (string)b["inputs"][0]["expression"]);
             Assert.Equal("x-2", (string)b["outputs"][0]["expression"]);
             Assert.DoesNotContain(Nodes(back), n => (string)n["type"] == "std.math.formula");
+        }
+
+        [Fact]
+        public void StandardNodesHaveTheirCounterparts()
+        {
+            var types = new[] { ("std.geo.pointxyz", "Construct Point"), ("std.math.minimum", "Minimum"), ("std.math.sin", "Sine"),
+                                ("std.list.reverseorder", "Reverse List"), ("std.list.rotate", "Shift List"), ("std.tree.itemat", "Tree Item"),
+                                ("std.set.intersection", "Set Intersection"), ("std.text.substring", "Text Fragment") };
+            var json = Graph(types.Select((t, k) => Node(Id(k + 1), t.Item1, 0, 100 * k)), new JsonObject[0]);
+            var (ex, back) = RoundTrip(json);
+            Assert.Equal(0, ex.Placeholders);
+            Assert.Equal(types.Select(t => t.Item2).OrderBy(x => x), Objects(ex.Data).Select(ObjName).OrderBy(x => x));
+            Assert.Equal(types.Select(t => t.Item1).OrderBy(x => x), Nodes(back).Select(n => (string)n["type"]).OrderBy(x => x));
+        }
+
+        [Fact]
+        public void TwoTypesWithOneNameStayApart()
+        {
+            // geometry rotation (another id than the vector one) is kept as import placeholder and written as itself again
+            var ph = Node(Id(1), "core.import.placeholder", 0, 0, "Rotate", new JsonObject { ["original"] = "Rotate", ["inputs"] = "Geometry|Angle|Plane", ["outputs"] = "Geometry|Transform" });
+            var ex = Exporter.ExportFile(Graph(new[] { ph }, new JsonObject[0]), "t.gh", Ports);
+            var o = Objects(ex.Data).Single();
+            Assert.Equal("b7798b74-037e-4f0c-8ac7-dc1043d093e0", o.Map()["GUID"]);
+            Assert.Equal("Rotate", ObjName(o));
+            var back = (JsonObject)JsonNode.Parse(new Converter().Convert(ex.Data, "t.gh").Json);
+            Assert.Equal("core.import.placeholder", (string)Nodes(back).Single()["type"]);
         }
 
         [Fact]
