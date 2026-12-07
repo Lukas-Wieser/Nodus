@@ -55,5 +55,19 @@ namespace Nodus.FreeCAD.Tests
             }
             finally { l.Stop(); }
         }
+
+        [Fact]
+        public void ModFoldersIncludeEveryFreeCadVersionFolder()
+        {
+            var root = Path.Combine(Path.GetTempPath(), "nodus-fcmod-" + System.Guid.NewGuid().ToString("N"));
+            try
+            {
+                foreach (var d in new[] { "Mod", "v1-1", "v26-3", "v27-0", "Macro", "vX-1" }) Directory.CreateDirectory(Path.Combine(root, d));
+                var names = new List<string>();
+                foreach (var m in BridgeInstaller.ModFoldersIn(root)) names.Add(Path.GetRelativePath(root, m).Replace('\\', '/'));
+                Assert.Equal(new[] { "Mod", "v1-1/Mod", "v26-3/Mod", "v27-0/Mod" }, names);
+            }
+            finally { Directory.Delete(root, true); }
+        }
     }
 }

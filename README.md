@@ -78,7 +78,7 @@ lengths always in mm). A new Python-capable host therefore only needs a bridge a
 ### FreeCAD setup
 
 1. Start Nodus with host FreeCAD, then *Solution → FreeCAD: install bridge addon* (copies `freecad/NodusBridge` to
-   `%APPDATA%\FreeCAD\Mod` or `...\FreeCAD\v1-1\Mod`, on Linux `~/.local/share/FreeCAD/Mod`). Alternatively copy the
+   `%APPDATA%\FreeCAD\Mod` and every version folder such as `...\FreeCAD\v1-1\Mod` or `...\FreeCAD\v26-3\Mod`, on Linux `~/.local/share/FreeCAD/Mod`). Alternatively copy the
    folder `FreeCAD\NodusBridge` next to the exe manually.
 2. Restart FreeCAD (1.0+). The bridge starts automatically (report view: "Nodus bridge … listening on 127.0.0.1:47800").
    Commands `Nodus_StartBridge`/`Nodus_StopBridge` via *Tools → Customize*; autostart/port via the parameters
