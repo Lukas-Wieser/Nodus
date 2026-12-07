@@ -56,7 +56,7 @@ namespace Nodus.Editor.Avalonia
             _items = _quick != null ? new List<NodeInfo> { _quick.Info } : (q.TrimStart().StartsWith("//") ? NodeRegistry.All.Where(i => i.Id == "core.input.textbox")
                     : q.Trim().Length == 0 ? NodeRegistry.All.Where(i => !i.Hidden).OrderBy(i => i.Category).ThenBy(i => i.Subcategory).ThenBy(i => i.Name)
                     : NodeRegistry.Search(q)).Take(200).ToList();
-            Results.ItemsSource = _items.Select((i, k) => k == 0 && _quick != null ? _quick.Title : $"{i.Name}    ·  {i.Category} › {i.Subcategory}").ToList();
+            Results.ItemsSource = _items.Select((i, k) => new AddNodeEntry(i, k == 0 && _quick != null ? _quick.Title : $"{i.Name}    ·  {i.Category} › {i.Subcategory}")).ToList();
             if (_items.Count > 0) Results.SelectedIndex = 0;
         }
 
@@ -71,6 +71,15 @@ namespace Nodus.Editor.Avalonia
             var q = (Search.Text ?? "").TrimStart();
             if (n is Nodus.Core.Nodes.PanelNode pn && q.StartsWith("//") && q.Length > 2) { pn.Text = q.Substring(2).Trim(); _canvas.MarkChanged(); }
         }
+    }
+
+    /// <summary>Row of the node search: node icon and text.</summary>
+    public sealed class AddNodeEntry
+    {
+        public AddNodeEntry(NodeInfo info, string title) { Info = info; Title = title; }
+        public NodeInfo Info { get; }
+        public string Title { get; }
+        public override string ToString() => Title;
     }
 
     /// <summary>

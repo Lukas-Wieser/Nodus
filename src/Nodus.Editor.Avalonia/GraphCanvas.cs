@@ -421,8 +421,8 @@ namespace Nodus.Editor.Avalonia
                 return l;
             }
             double w = Math.Max(MinW, Txt(n.DisplayName, HeaderFont, null, FontWeight.SemiBold).Width + 24 + IconW + 4 + MarkW(n));
-            double inW = n.Inputs.Count == 0 ? 0 : n.Inputs.Max(p => Txt(p.DisplayName + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •"), 11, null).Width + ModifiersW(p.Modifier));
-            double outW = n.Outputs.Count == 0 ? 0 : n.Outputs.Max(p => Txt(p.DisplayName, 11, null).Width + ModifiersW(p.Modifier));
+            double inW = n.Inputs.Count == 0 ? 0 : n.Inputs.Max(p => Txt(p.DisplayName + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •"), 11, null).Width + ModifiersW(p.Modifier)) + TypeW;
+            double outW = n.Outputs.Count == 0 ? 0 : n.Outputs.Max(p => Txt(p.DisplayName, 11, null).Width + ModifiersW(p.Modifier)) + TypeW;
             w = Math.Max(w, inW + outW + 40);
             if (n is PanelNode pn)
             {
@@ -701,8 +701,9 @@ namespace Nodus.Editor.Avalonia
                     var label = p.DisplayName + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •");
                     var lb = wireOver && st.Brush != null ? st.Brush : hp ? EditorTheme.BodyText : p.Optional && !p.IsConnected ? EditorTheme.BodyTextDim : EditorTheme.BodyText;
                     var it = Txt(label, 11, lb, hp ? FontWeight.Bold : FontWeight.Normal);
-                    ctx.DrawText(it, new Point(pos.X + 8, pos.Y - 7.5));
-                    DrawModifiers(ctx, p.Modifier, pos.X + 8 + it.Width + ModGap, pos.Y);
+                    DrawPortType(ctx, p, pos.X + 8, pos.Y, lb, hp);
+                    ctx.DrawText(it, new Point(pos.X + 8 + TypeW, pos.Y - 7.5));
+                    DrawModifiers(ctx, p.Modifier, pos.X + 8 + TypeW + it.Width + ModGap, pos.Y);
                 }
                 finally { pushed?.Dispose(); }
             }
@@ -719,9 +720,11 @@ namespace Nodus.Editor.Avalonia
                     if (wireOver && st.Brush != null) ctx.DrawEllipse(Glow(st.Brush), null, pos, r + (st.Hot ? 5 : 3), r + (st.Hot ? 5 : 3));
                     ctx.DrawEllipse(fill, new Pen(EditorTheme.Background, 1), pos, r, r);
                     if (!detail || n is PanelNode) continue;
-                    var t = Txt(p.DisplayName, 11, wireOver && st.Brush != null ? st.Brush : EditorTheme.BodyText, hp ? FontWeight.Bold : FontWeight.Normal);
-                    ctx.DrawText(t, new Point(pos.X - 8 - t.Width, pos.Y - 7.5));
-                    DrawModifiers(ctx, p.Modifier, pos.X - 8 - t.Width - ModifiersW(p.Modifier), pos.Y);
+                    var ob = wireOver && st.Brush != null ? st.Brush : EditorTheme.BodyText;
+                    var t = Txt(p.DisplayName, 11, ob, hp ? FontWeight.Bold : FontWeight.Normal);
+                    DrawPortType(ctx, p, pos.X - 8 - PortTypeIcons.Size, pos.Y, ob, hp);
+                    ctx.DrawText(t, new Point(pos.X - 8 - TypeW - t.Width, pos.Y - 7.5));
+                    DrawModifiers(ctx, p.Modifier, pos.X - 8 - TypeW - t.Width - ModifiersW(p.Modifier), pos.Y);
                 }
                 finally { pushed?.Dispose(); }
             }
@@ -748,6 +751,20 @@ namespace Nodus.Editor.Avalonia
         }
 
         /// <summary>"Preview off" mark: a small crossed-out eye.</summary>
+        // ------------------------------------------------------------------ port type symbols
+
+        /// <summary>Room of the type symbol between port dot and label.</summary>
+        private const double TypeW = PortTypeIcons.Size + PortTypeIcons.Gap;
+
+        /// <summary>Data type symbol of a port: label colour, a little dimmer unless highlighted (keeps the label the main text).</summary>
+        private void DrawPortType(DrawingContext ctx, Port p, double x, double cy, IBrush label, bool hot)
+        {
+            var kind = PortTypeIcons.KindOf(p.DataType);
+            IBrush b = label;
+            if (!hot && label is ISolidColorBrush sb) b = new SolidColorBrush(EditorTheme.Mix(sb.Color, EditorTheme.NodeBody.Color, 0.3));
+            PortTypeIcons.Draw(ctx, kind, x, cy, b, (s, size, br) => Txt(s, size, br, FontWeight.SemiBold));
+        }
+
         // ------------------------------------------------------------------ port modifier badges
 
         private const double ModBadge = 12, ModGap = 3;
@@ -1148,7 +1165,7 @@ namespace Nodus.Editor.Avalonia
 
         public static string PortTipText(Port p)
         {
-            var head = $"{p.DisplayName}" + (string.IsNullOrEmpty(p.Label) ? "" : $" [{p.Name}]") + $" ({p.DataType?.Name ?? "object"})" + (string.IsNullOrEmpty(p.Description) ? "" : " – " + p.Description)
+            var head = $"{p.DisplayName}" + (string.IsNullOrEmpty(p.Label) ? "" : $" [{p.Name}]") + $" ({PortTypeIcons.Name(PortTypeIcons.KindOf(p.DataType))}{(p.DataType == null || p.DataType == typeof(object) ? "" : ": " + p.DataType.Name)})" + (string.IsNullOrEmpty(p.Description) ? "" : " – " + p.Description)
                 + (ModOf(p) != PortModifier.None ? "\nmodifiers: " + ModifierNames(ModOf(p)) : "");
             Nodus.Core.Data.DataTree data;
             string note = "";
