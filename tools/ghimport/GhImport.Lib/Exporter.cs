@@ -857,6 +857,12 @@ namespace Nodus.GhImport
                 }
             }
             if (ParamTypes.TryGetValue(type, out var pname) && GhCatalog.Find(pname, GhStyle.Floating) is GhType pt) { WriteFloating(ctx, n, pt, label ?? pt.Name); return; }
+            if (type.StartsWith(ObjectPrefix, StringComparison.Ordinal) && GhCatalog.ById(type.Substring(ObjectPrefix.Length)) is GhType objType)
+            {
+                // only inside graphs built by Emulation: one object with its own ports
+                WriteComponent(ctx, n, objType, objType.Inputs, objType.Outputs, Seq(objType.Inputs.Length), Seq(objType.Outputs.Length));
+                return;
+            }
             switch (type)
             {
                 case "core.input.textbox":
@@ -1032,7 +1038,7 @@ namespace Nodus.GhImport
                     }
                 case "tekla.model.beamfromline":
                     {
-                        var t = Component("Beam");
+                        var t = GhCatalog.ById(TeklaBeamSteel) ?? Component("Beam");
                         if (t == null) break;
                         WriteComponent(ctx, n, t, t.Inputs, t.Outputs, Seq(4), Seq(1));
                         return;
@@ -1088,7 +1094,8 @@ namespace Nodus.GhImport
             var same = GhCatalog.Types.Where(x => PlainName(x.Name) == original).ToList();
             var pin = State(n, "inputs") ?? "";
             var pout = State(n, "outputs") ?? "";
-            var t = same.FirstOrDefault(x => string.Join("|", x.Inputs.Select(p => p.Name)) == pin && string.Join("|", x.Outputs.Select(p => p.Name)) == pout)
+            var t = (State(n, "id") is string gid ? GhCatalog.ById(gid) : null)
+                    ?? same.FirstOrDefault(x => string.Join("|", x.Inputs.Select(p => p.Name)) == pin && string.Join("|", x.Outputs.Select(p => p.Name)) == pout)
                     ?? GhCatalog.Find(original);
             if (t == null) return false;
             if (t.Style == GhStyle.Floating)
@@ -1103,6 +1110,21 @@ namespace Nodus.GhImport
         // ------------------------------------------------------------ nodes built from several objects
         private static readonly HashSet<string> BeamTypes = new HashSet<string> { "tekla.model.beam", "freecad.bim.beam", "blender.struct.beam" };
         private static readonly HashSet<string> ColumnTypes = new HashSet<string> { "tekla.model.column", "freecad.bim.column", "blender.struct.column" };
+
+        // part objects of the current Tekla link (steel and concrete each have their own)
+        public const string TeklaBeamSteel = "ee36625b-6e2a-459c-85bf-e4b37012021c", TeklaBeamConcrete = "0c482770-0eca-4100-85b1-7bc5e27f7be1",
+            TeklaColumnSteel = "70e34977-d197-4775-9e12-65981146c7f5", TeklaColumnConcrete = "87167a97-411f-4342-a0c0-7572bb8d08e3";
+        /// <summary>Node type "obj:{id}" in an emulation graph: the catalog object with that id, ports 1:1.</summary>
+        private const string ObjectPrefix = "obj:";
+
+        /// <summary>Material given as a value and named like a concrete grade (C30/37, CONCRETE_UNDEFINED, Beton ...).</summary>
+        private static bool IsConcrete(JsonObject n, int i)
+        {
+            var v = (Data(n, i)?.Select(kv => kv.Value as JsonArray).FirstOrDefault(a => a != null && a.Count > 0)?[0] as JsonObject)?["v"];
+            var m = (Str(v) ?? "").Trim().ToUpperInvariant();
+            return m.Length > 1 && ((m[0] == 'C' || m[0] == 'B') && char.IsDigit(m[1]) || m.StartsWith("LC", StringComparison.Ordinal) && m.Length > 2 && char.IsDigit(m[2]))
+                || m.Contains("CONCRETE") || m.Contains("BETON");
+        }
 
         private static JsonObject Emu(params JsonObject[] nodes) => new JsonObject { ["nodes"] = new JsonArray(nodes), ["wires"] = new JsonArray() };
         private static JsonObject ENode(string id, string type, double x, double y, JsonObject input = null, int inputIdx = -1)
@@ -1130,15 +1152,17 @@ namespace Nodus.GhImport
             if (BeamTypes.Contains(type) || ColumnTypes.Contains(type))
             {
                 // Start, End | Base, Height; then Profile, Material, Class, Name, Part Prefix, Assembly Prefix, Finish,
-                // Position Plane, Plane Offset, Rotation, Rotation Offset, Position Depth, Depth Offset, Run -> axis + attributes + position + beam
-                if (Component("Beam") == null || Component("Part Attributes") == null || Component("Position") == null) return null;
+                // Position Plane, Plane Offset, Rotation, Rotation Offset, Position Depth, Depth Offset, Run -> axis + attributes + position + beam/column
                 bool column = ColumnTypes.Contains(type);
+                bool concrete = !ctx.WiredIn((string)n["id"]).Contains(3) && IsConcrete(n, 3);
+                var part = column ? (concrete ? TeklaColumnConcrete : TeklaColumnSteel) : (concrete ? TeklaBeamConcrete : TeklaBeamSteel);
+                if (GhCatalog.ById(part) == null || Component("Part Attributes") == null || Component("Position") == null) return null;
                 var g = column
                     ? Emu(ENode("axis", "std.geo.linedir", 200, 0, Val("vec", "0;0;1"), 1))
                     : Emu(ENode("axis", "std.geo.line", 200, 0));
                 ((JsonArray)g["nodes"]).Add(ENode("attr", "tekla.part.attributes", 200, 150));
                 ((JsonArray)g["nodes"]).Add(ENode("pos", "tekla.part.positionsettings", 200, 450));
-                ((JsonArray)g["nodes"]).Add(ENode("beam", "tekla.model.beamfromline", 500, 150));
+                ((JsonArray)g["nodes"]).Add(ENode("beam", ObjectPrefix + part, 500, 150));
                 if (column) { EWire(g, "in0", 0, "axis", 0); EWire(g, "in1", 0, "axis", 2); }
                 else { EWire(g, "in0", 0, "axis", 0); EWire(g, "in1", 0, "axis", 1); }
                 EWire(g, "axis", 0, "beam", 0);

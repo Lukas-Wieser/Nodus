@@ -78,6 +78,9 @@ namespace Nodus.GhImport
             return Types.FirstOrDefault(x => x.Name == name && x.Style == style);
         }
 
+        /// <summary>Type by its id (several types can share a name, e.g. steel and concrete beams).</summary>
+        public static GhType ById(string guid) => Types.FirstOrDefault(x => string.Equals(x.Guid, guid, StringComparison.OrdinalIgnoreCase));
+
         public static GhLibrary Library(string id) => Libraries.FirstOrDefault(l => string.Equals(l.Id, id, StringComparison.OrdinalIgnoreCase));
     }
 }
