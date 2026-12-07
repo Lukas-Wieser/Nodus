@@ -160,6 +160,7 @@ namespace Nodus.Editor.Avalonia
         private void OnFit3D(object sender, RoutedEventArgs e) => _preview.Surface.Fit();
         private void OnColorMode(object sender, RoutedEventArgs e) { if ((sender as MenuItem)?.Tag is string mode) _ = SetColorMode(mode); }
         private void OnUiSizes(object sender, RoutedEventArgs e) => _ = EditUiSizes();
+        private void OnPreviewColors(object sender, RoutedEventArgs e) => _ = EditPreviewColors();
 
         private void OnAutoSolve(object sender, RoutedEventArgs e) => SetAutoSolve(!_canvas.AutoSolve);
         private void OnRecompute(object sender, RoutedEventArgs e) => _canvas.Recompute();
@@ -382,6 +383,22 @@ namespace Nodus.Editor.Avalonia
             }
             UiSettings.Set(view.NodeScale, view.RibbonFont, view.RibbonIcon, view.HeaderFont, view.HeaderIcon);
             _canvas.InvalidateVisual();
+        }
+
+        /// <summary>3D preview colours per category and selection; stored in user-settings.json (live, Cancel restores).</summary>
+        private async Task EditPreviewColors()
+        {
+            var view = new PreviewColorsView();
+            var old = PreviewColors.Snapshot();
+            view.ColorsChanged += () => PreviewColors.Preview(view.Colors);
+            var ok = await Dialog("Nodus – 3D preview colours", view, "OK", "Cancel") == 0;
+            if (!ok || !view.IsValid)
+            {
+                PreviewColors.Preview(old);
+                if (ok) await Info("Nodus", "Colours not understood – use #RRGGBB or leave the box empty.");
+                return;
+            }
+            PreviewColors.Set(view.Colors);
         }
 
         private void RefreshColors()

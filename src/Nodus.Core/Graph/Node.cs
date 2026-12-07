@@ -70,6 +70,10 @@ namespace Nodus.Core.Graph
         /// <summary>Show the geometry of this node in the 3D preview (editor only, does not affect solving).</summary>
         public bool Preview { get; set; } = true;
 
+        /// <summary>Colour "#RRGGBB" of this node's geometry in the 3D preview; null = colour from the editor settings (category).
+        /// On a custom node it overrides the colours of all nodes inside; null keeps the inner nodes' own colours.</summary>
+        public string PreviewColor { get; set; }
+
         /// <summary>Name of the custom preset this node was created from (shown with a star). Null for normal nodes.</summary>
         public string PresetName { get; set; }
         public virtual string DisplayName => string.IsNullOrEmpty(Label) ? Info?.Name ?? GetType().Name : Label;

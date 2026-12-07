@@ -38,7 +38,7 @@ namespace Nodus.Editor.Avalonia.Tests
             var windows = new Window[]
             {
                 new HostPickerWindow(), new DialogWindow(), new AddNodeWindow(), new ComponentPropertiesDialog(), new ComponentEditorWindow(),
-                Host(new CustomColorsView()), Host(new UiSizesView()), Host(new ShortcutsView()), Host(new ColorPaletteView()), Host(new PaneHeader()),
+                Host(new CustomColorsView()), Host(new PreviewColorsView()), Host(new UiSizesView()), Host(new ShortcutsView()), Host(new ColorPaletteView()), Host(new PaneHeader()),
             };
             foreach (var w in windows)
             {
