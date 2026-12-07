@@ -654,7 +654,8 @@ def restore_node(ctx, o):
                  inputCount=int(info['inputCount']) if isinstance(info.get('inputCount'), (int, float)) else None,
                  collapse=int(info['collapse']) if isinstance(info.get('collapse'), (int, float)) else None)
     nd = ctx.byid[n]
-    if o.get('nick') == key or not o.get('nick'):
+    # import placeholders always carry the name (see placeholder); other nodes only a name of their own
+    if not o.get('nick') or (o.get('nick') == key and type_ != 'core.import.placeholder'):
         nd.pop('label', None)
     else:
         nd['label'] = o['nick']

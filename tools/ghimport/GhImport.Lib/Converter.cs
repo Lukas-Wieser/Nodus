@@ -894,7 +894,8 @@ namespace Nodus.GhImport
             var n = ctx.Node(o, type, state: st?.Select(kv => new KeyValuePair<string, object>(kv.Key, kv.Value is string v ? v : Str(kv.Value))),
                              inputCount: Get(info, "inputCount") is double ic ? (int?)ic : null, collapse: Get(info, "collapse") is double cl ? (int)cl : 0);
             var nd = ctx.ById[n];
-            if (o.Nick == key || string.IsNullOrEmpty(o.Nick)) nd.Remove("label"); else nd["label"] = o.Nick;
+            // import placeholders always carry the name (see Placeholder); other nodes only a name of their own
+            if (string.IsNullOrEmpty(o.Nick) || (o.Nick == key && type != "core.import.placeholder")) nd.Remove("label"); else nd["label"] = o.Nick;
             if (Get(info, "lacing") is string lac) nd["lacing"] = lac;
             if (Get(info, "outputs") is List<object> outl) nd["outputs"] = outl.Select(x => x as J ?? new J()).ToList();
             for (int k = 0; k < o.Cin.Count; k++) ctx.ConnectParam(o.Cin[k], n, k);

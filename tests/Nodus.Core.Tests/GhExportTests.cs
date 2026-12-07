@@ -231,6 +231,40 @@ namespace Nodus.Core.Tests
             Assert.Equal(1, (int)Wires(back).Single()["input"]);
         }
 
+        [Fact]
+        public void RotationInRadiansBecomesOneRotateObject()
+        {
+            // as the import writes a rotation: degree conversion feeding the angle of Rotate
+            var json = Graph(new[]
+            {
+                Node(Id(1), "core.param.number", 0, 0, null, null, In(("num", "1.5"))),
+                Node(Id(2), "std.math.todegrees", 200, 80, "rad → °", null, new JsonObject()),
+                Node(Id(3), "std.geo.rotate", 400, 0, null, null, In(("vec", "1.0;0.0;0.0")), new JsonObject(), In(("vec", "0.0;0.0;1.0"))),
+            }, new[] { Wire(Id(1), 0, Id(2), 0), Wire(Id(2), 0, Id(3), 1) });
+            var (ex, back) = RoundTrip(json);
+            Assert.Equal("Rotate", ObjName(Objects(ex.Data).Single(o => ObjName(o) != "Number")));
+            Assert.Equal(0, ex.Placeholders);
+            Assert.Equal(new[] { "core.param.number", "std.geo.rotate", "std.math.todegrees" }, Nodes(back).Select(n => (string)n["type"]).OrderBy(x => x));
+            Assert.Equal(2, Wires(back).Count);
+        }
+
+        [Fact]
+        public void TextContainsBecomesAnExpression()
+        {
+            var json = Graph(new[]
+            {
+                Node(Id(1), "core.param.text", 0, 0, null, null, In(("str", "a*b"))),
+                Node(Id(2), "std.text.info", 300, 0, null, null, new JsonObject(), In(("str", "*"))),
+                Node(Id(3), "core.param.boolean", 600, 0, null, null, new JsonObject()),
+            }, new[] { Wire(Id(1), 0, Id(2), 0), Wire(Id(2), 1, Id(3), 0) });
+            var (ex, back) = RoundTrip(json);
+            var e = Objects(ex.Data).Single(o => ObjName(o) == "Expression");
+            Assert.Equal("Contains(x, \"*\")", e.First("Container").Map()["Expression"]);
+            var n = OfType(back, "std.text.info");
+            Assert.Equal("*", (string)n["inputs"][1]["data"]["{0}"][0]["v"]);
+            Assert.Contains(Wires(back), w => (string)w["from"] == (string)n["id"] && (int)w["output"] == 1);
+        }
+
         // ------------------------------------------------------------ output flags
         [Fact]
         public void ModifierNodeBehindAnOutputBecomesAnOutputFlag()

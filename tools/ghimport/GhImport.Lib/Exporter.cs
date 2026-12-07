@@ -212,6 +212,7 @@ namespace Nodus.GhImport
                 }
                 foreach (var kv in folded) OutFlags[kv.Key] = kv.Value.Select(x => (x.Item1, x.Item2)).ToList();
                 FindChains(nodes, _wires);
+                FindRotations(nodes, _wires);
                 foreach (var n in nodes) _ex.ExportNode(this, n);
                 foreach (var w in _wires)
                 {
@@ -343,6 +344,26 @@ namespace Nodus.GhImport
                     // the wires inside the chain disappear in the merged object
                     var inner = new HashSet<string>(chain.Select(x => (string)x["id"]));
                     wires.RemoveAll(w => inner.Contains((string)w["from"]));
+                }
+            }
+
+            /// <summary>Rotate node -> its degree conversion (the import writes a rotation in radians as conversion + rotate).</summary>
+            public readonly Dictionary<string, JsonObject> RotateDeg = new Dictionary<string, JsonObject>();
+
+            private void FindRotations(List<JsonObject> nodes, List<JsonObject> wires)
+            {
+                if (Component("Rotate")?.Inputs.Length != 3) return;
+                var byId = nodes.Where(n => n["id"] != null).GroupBy(n => (string)n["id"]).ToDictionary(g => g.Key, g => g.First());
+                foreach (var r in nodes.Where(n => (string)n["type"] == "std.geo.rotate"))
+                {
+                    var rid = (string)r["id"];
+                    var inc = wires.Where(w => (string)w["to"] == rid && (int)w["input"] == 1).ToList();
+                    if (inc.Count != 1 || !byId.TryGetValue((string)inc[0]["from"], out var d) || (string)d["type"] != "std.math.todegrees") continue;
+                    var did = (string)d["id"];
+                    if (wires.Count(w => (string)w["from"] == did) != 1 || Absorbed.Contains(did)) continue;
+                    RotateDeg[rid] = d;
+                    Absorbed.Add(did);
+                    wires.Remove(inc[0]);
                 }
             }
 
@@ -690,6 +711,22 @@ namespace Nodus.GhImport
             var label = Label(n);
 
             if (ctx.Absorbed.Contains(id)) return;   // written with the end of its chain
+            if (ctx.RotateDeg.TryGetValue(id, out var deg) && Component("Rotate") is GhType rot)
+            {
+                // object inputs: vector, axis, angle (radians, fed by the input of the conversion)
+                var no = WriteComponent(ctx, n, rot, rot.Inputs, rot.Outputs, new int?[] { 0, 2, -1 }, Seq(1), null, 1);
+                var prm = ctx.Objects[ctx.Objects.Count - 1].Chunks[0].Chunks.Where(c => c.Name == "param_input").ToList();
+                InputSettings(prm[2], deg, 0);
+                ctx.Nodes[(string)deg["id"]] = new NodeOut { Object = no.Object, Ins = { [0] = prm[2] } };
+                return;
+            }
+            if (type == "std.text.info" && !ctx.WiredIn(id).Contains(1) && SingleValue(n, 1) is string needle && !needle.Contains("\"") && !needle.Contains("\\")
+                && ctx.WiredOut(id).All(o => o == 1) && Component("Expression") is GhType ext)
+            {
+                WriteComponent(ctx, n, ext, new[] { new GhPort("x", "x", ExprParam) }, new[] { new GhPort("Result", "R", GhCatalog.DataParamGuid) },
+                               new int?[] { 0 }, new int?[] { 1 }, c => c.Set("Expression", $"Contains(x, \"{needle}\")"), 1);
+                return;
+            }
             if (ctx.Chains.TryGetValue(id, out var chainNodes))
             {
                 var ot = Component(OpName(type));
