@@ -31,7 +31,7 @@ from mathutils import Matrix, Vector
 
 from . import profiles
 
-VERSION = "0.6.0"
+VERSION = "0.6.1"
 DEFAULT_PORT = 47801
 COLLECTION = "Nodus"
 _server = None
@@ -174,7 +174,7 @@ def matrix_plane(m):
 
 def parse_profile(text):
     """(outer loop, inner loop or None) in mm from the shared section table (profiles.section)."""
-    return profiles.section(text)
+    return profiles.member_section(text)
 
 
 # ---------------------------------------------------------------- mesh building
@@ -379,7 +379,7 @@ def member(a, kind):
     o_mm, u, v, w, length = profiles.member_frame(tuple(a["start"]), tuple(a["end"]), outer, **_position(a))
     m = frame(V(o_mm), u, v)
     if a.get("share", True):
-        key = json.dumps([prof, round(length, 4), a.get("material") or "", a.get("color") or ""], default=str)
+        key = json.dumps([prof, "start", round(length, 4), a.get("material") or "", a.get("color") or ""], default=str)
         me = _shared_mesh(key, lambda: prism_mesh(prof, outer, inner, length * S))
     else:
         me = prism_mesh(prof, outer, inner, length * S)

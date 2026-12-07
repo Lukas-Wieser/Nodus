@@ -28,7 +28,7 @@ import FreeCAD as App
 import nodus_profiles as profiles
 import nodus_aet
 
-VERSION = "0.6.0"
+VERSION = "0.6.1"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -216,7 +216,7 @@ def parse_profile(text):
     (nodus_profiles.section, same loops as every other host), else the FreeCAD profile catalogue as fallback."""
     t = (text or "").strip()
     try:
-        return [0, "Nodus", profiles.section_name(t), "NODUS", profiles.section(t, corner_segments=6)]
+        return [0, "Nodus", profiles.section_name(t), "NODUS", profiles.member_section(t, corner_segments=6)]
     except ValueError:
         p = presets().get(t.replace(" ", "").upper())
         if p is not None:
@@ -317,6 +317,11 @@ def _apply_common(d, o, a):
         _set(o, k, str(v))
 
 
+# section geometry version of member profiles: "start" = mirrored as seen from the start point (Tekla), bridge 0.6.1;
+# profile objects and shared masters of older bridges are rebuilt
+SECTION_VIEW = "start"
+
+
 def _profile_name(base):
     if base is None:
         return None
@@ -344,6 +349,8 @@ def _make_profile_base(d, prof):
     o.Shape = face
     o.addProperty("App::PropertyString", "NodusProfile", "Nodus", "Section name (Nodus section table)")
     o.NodusProfile = prof[2]
+    o.addProperty("App::PropertyString", "NodusSectionView", "Nodus", "Section seen from the member start (Tekla)")
+    o.NodusSectionView = SECTION_VIEW
     o.Label = prof[2]
     return o
 
@@ -379,7 +386,7 @@ def _masters(d):
 
 
 def _share_key(prof, length, ifc, a):
-    return json.dumps([prof[2], round(length, 4), ifc, a.get("material") or "", a.get("color") or "",
+    return json.dumps([prof[2], SECTION_VIEW, round(length, 4), ifc, a.get("material") or "", a.get("color") or "",
                        sorted((a.get("props") or {}).items())], sort_keys=True, default=str)
 
 
@@ -457,7 +464,7 @@ def member(a, default_ifc):
         return info(o)
     if o is not None:
         base = o.Base
-        same = _profile_name(base) == prof[2] and (prof[3] == "NODUS" or list(getattr(getattr(base, "Proxy", None), "Profile", None) or [])[2:] == prof[2:])
+        same = _profile_name(base) == prof[2] and ((prof[3] == "NODUS" and getattr(base, "NodusSectionView", "") == SECTION_VIEW) or list(getattr(getattr(base, "Proxy", None), "Profile", None) or [])[2:] == prof[2:])
         if not same:
             if base is not None:
                 o.Base = None

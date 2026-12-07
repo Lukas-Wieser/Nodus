@@ -458,6 +458,30 @@ namespace Nodus.Blender.Tests
             Assert.Equal("3", (string)GetProp(o, "Class"));
         }
 
+        [Theory]
+        [InlineData("TOP", 1, -1)]       // as Tekla: section seen from the start point, web of a U on the left (+Y), flanges open to the right
+        [InlineData("BELOW", -1, 1)]
+        public void ChannelWebLiesOnTheSameSideAsInTekla(string rotation, int webSide, int openSide)
+        {
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var b = g.Add(new BlBeamNode());
+            Set(b, "Start", new Point3(0, 0, 0)); Set(b, "End", new Point3(3000, 0, 0)); Set(b, "Profile", "UPE200"); Set(b, "Rotation", rotation);
+            var py = g.Add(new BlPythonNode());
+            g.Connect(b.Outputs[0], py.Inputs[1]);
+            // y of the vertices of the flange tips (|z| = 100 - tf = 89) and of the web outer face corners (|z| = 100)
+            Set(py, "Code", "import bpy\no = bpy.data.objects[x] if isinstance(x, str) else None\n" +
+                            "o = o or [ob for ob in scene.objects if ob.get('nodus_kind') == 'Beam'][-1]\n" +
+                            "vs = [o.matrix_world @ v.co for v in o.data.vertices]\n" +
+                            "result = [round(sum(v.y for v in vs if abs(abs(v.z) * 1000 - 89) < 0.5 and abs(v.y * 1000) > 39) * 1000, 1)]");
+            g.Solve();
+            var o = (BlObject)b.Outputs[0].Data.FirstItem;
+            Assert.True(o != null, Errors(b));
+            var tipsY = Convert.ToDouble(py.Outputs[0].Data.FirstItem);
+            Assert.Equal(openSide, Math.Sign(tipsY));
+            Assert.Equal(-openSide, webSide);
+        }
+
         [Fact]
         public void TeklaFileColumnPolyBeamAndPlateGiveTheSameParts()
         {
