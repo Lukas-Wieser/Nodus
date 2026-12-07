@@ -1,0 +1,4902 @@
+{
+ "format": "nodus-graph",
+ "version": 1,
+ "nodes": [
+  {
+   "id": "e7ede85a-5721-5a8f-badc-e7e29ee53d13",
+   "type": "core.input.slider",
+   "x": 0,
+   "y": 0,
+   "label": "Höhe oberstes Podest [mm]",
+   "state": {
+    "min": "2000",
+    "max": "30000",
+    "decimals": "0",
+    "value": "9000"
+   }
+  },
+  {
+   "id": "819b94ea-e1d5-582d-813e-63b01610857f",
+   "type": "core.input.slider",
+   "x": 0,
+   "y": 120,
+   "label": "Anzahl Läufe",
+   "state": {
+    "min": "2",
+    "max": "20",
+    "decimals": "0",
+    "value": "4"
+   }
+  },
+  {
+   "id": "ef80dceb-2d84-55b7-aa1c-2f6b8ec2f01b",
+   "type": "core.input.slider",
+   "x": 0,
+   "y": 240,
+   "label": "Laufbreite lichte [mm]",
+   "state": {
+    "min": "600",
+    "max": "1600",
+    "decimals": "0",
+    "value": "800"
+   }
+  },
+  {
+   "id": "52baa9a0-2684-5f96-a12d-7616482d14cd",
+   "type": "core.input.slider",
+   "x": 0,
+   "y": 360,
+   "label": "Treppenauge [mm]",
+   "state": {
+    "min": "0",
+    "max": "1000",
+    "decimals": "0",
+    "value": "200"
+   }
+  },
+  {
+   "id": "75d19fa3-1546-5190-9177-9857002a94f9",
+   "type": "core.input.slider",
+   "x": 0,
+   "y": 480,
+   "label": "Podesttiefe Achsmaß [mm]",
+   "state": {
+    "min": "1000",
+    "max": "2500",
+    "decimals": "0",
+    "value": "1200"
+   }
+  },
+  {
+   "id": "1aa848b7-67d3-5c8d-a2c2-291d92cd552b",
+   "type": "core.input.slider",
+   "x": 0,
+   "y": 600,
+   "label": "Ziel-Steigung [mm]",
+   "state": {
+    "min": "150",
+    "max": "220",
+    "decimals": "0",
+    "value": "190"
+   }
+  },
+  {
+   "id": "8eb9c646-cfc3-50b7-8f1b-e83d2bbe7f26",
+   "type": "core.input.slider",
+   "x": 0,
+   "y": 720,
+   "label": "Drehung [Grad]",
+   "state": {
+    "min": "0",
+    "max": "360",
+    "decimals": "0",
+    "value": "0"
+   }
+  },
+  {
+   "id": "1935bc37-3bd9-5b52-93f0-43dba4f1c807",
+   "type": "core.input.slider",
+   "x": 0,
+   "y": 840,
+   "label": "Pfostenabstand max. [mm]",
+   "state": {
+    "min": "800",
+    "max": "1500",
+    "decimals": "0",
+    "value": "1500"
+   }
+  },
+  {
+   "id": "07ea5d67-1b4e-569f-91b7-2298aac7f77d",
+   "type": "core.input.textbox",
+   "x": 0,
+   "y": 960,
+   "label": "Podesthöhen einzeln [mm] (leer = gleichmäßig), z. B. 2000;4250;6500;9000",
+   "state": {
+    "text": "",
+    "multiline": "0",
+    "w": "420",
+    "h": "28"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "0443b2cd-a559-513e-ab6e-6340154db967",
+   "type": "std.text.split",
+   "x": 250,
+   "y": 1020,
+   "label": "Podesthöhen",
+   "inputs": [
+    {
+     "name": "Text"
+    },
+    {
+     "name": "Separators",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": ";"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Remove Empty",
+     "data": {
+      "{0}": [
+       {
+        "t": "bool",
+        "v": "1"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "f4ea3fd0-fe67-5d38-b253-d4a7c1176619",
+   "type": "std.text.tonumber",
+   "x": 450,
+   "y": 1020,
+   "inputs": [
+    {
+     "name": "Text"
+    }
+   ]
+  },
+  {
+   "id": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "type": "std.struct.stairtowerframe",
+   "x": 700,
+   "y": 300,
+   "label": "Treppenturm mit Anschlüssen",
+   "inputs": [
+    {
+     "name": "Origin"
+    },
+    {
+     "name": "Rotation"
+    },
+    {
+     "name": "Height"
+    },
+    {
+     "name": "Flights"
+    },
+    {
+     "name": "Landing Levels"
+    },
+    {
+     "name": "Flight Width"
+    },
+    {
+     "name": "Flight Gap"
+    },
+    {
+     "name": "Landing Depth"
+    },
+    {
+     "name": "Target Rise"
+    },
+    {
+     "name": "Step Rule",
+     "data": {
+      "{0}": [
+       {
+        "t": "num",
+        "v": "630.0"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Column Clearance",
+     "data": {
+      "{0}": [
+       {
+        "t": "num",
+        "v": "250.0"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Column Depth",
+     "data": {
+      "{0}": [
+       {
+        "t": "num",
+        "v": "190.0"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Column Web",
+     "data": {
+      "{0}": [
+       {
+        "t": "num",
+        "v": "6.5"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Beam Depth",
+     "data": {
+      "{0}": [
+       {
+        "t": "num",
+        "v": "200.0"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Beam Width",
+     "data": {
+      "{0}": [
+       {
+        "t": "num",
+        "v": "80.0"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Beam Flange",
+     "data": {
+      "{0}": [
+       {
+        "t": "num",
+        "v": "11.0"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Stringer Depth",
+     "data": {
+      "{0}": [
+       {
+        "t": "num",
+        "v": "200.0"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Stringer Width",
+     "data": {
+      "{0}": [
+       {
+        "t": "num",
+        "v": "80.0"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Floor Thickness",
+     "data": {
+      "{0}": [
+       {
+        "t": "num",
+        "v": "30.0"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Plate Thickness",
+     "data": {
+      "{0}": [
+       {
+        "t": "num",
+        "v": "15.0"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Fin Plate Thickness",
+     "data": {
+      "{0}": [
+       {
+        "t": "num",
+        "v": "10.0"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Base Plate",
+     "data": {
+      "{0}": [
+       {
+        "t": "num",
+        "v": "300.0"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Base Plate Thickness",
+     "data": {
+      "{0}": [
+       {
+        "t": "num",
+        "v": "20.0"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Handrail Height",
+     "data": {
+      "{0}": [
+       {
+        "t": "num",
+        "v": "1100.0"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Stair Handrail Height",
+     "data": {
+      "{0}": [
+       {
+        "t": "num",
+        "v": "1000.0"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Post Spacing"
+    },
+    {
+     "name": "Toe Board",
+     "data": {
+      "{0}": [
+       {
+        "t": "num",
+        "v": "100.0"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Brace Every",
+     "data": {
+      "{0}": [
+       {
+        "t": "int",
+        "v": "1"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "fbd9a37e-6e17-5724-ad6e-ebc7018a3002",
+   "type": "core.input.textbox",
+   "x": 700,
+   "y": 1500,
+   "label": "Kontrolle EN ISO 14122-3",
+   "state": {
+    "text": "",
+    "multiline": "1",
+    "w": "560",
+    "h": "190"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "cbc9a303-f320-51c1-a7af-fc5214873a5e",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 0,
+   "label": "Material tragend",
+   "state": {
+    "text": "S355J2",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "0a0879fc-d422-5179-8c22-344feacb919f",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 90,
+   "label": "Material Geländer / Roste",
+   "state": {
+    "text": "S235JR",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 180,
+   "label": "Oberfläche",
+   "state": {
+    "text": "FEUERVERZINKT",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
+   "type": "core.input.toggle",
+   "x": 1250,
+   "y": 270,
+   "label": "In FreeCAD erzeugen",
+   "state": {
+    "value": "0"
+   }
+  },
+  {
+   "id": "3ee79adb-1f12-5070-b96d-4aa0995e4c11",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 360,
+   "label": "Schraubengröße (Festigkeitsklasse 8.8)",
+   "state": {
+    "text": "M16",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "08351963-ae5f-54d1-b01b-2d6e5e2ceddf",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 450,
+   "label": "Profil Stützen",
+   "state": {
+    "text": "HEA200",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "987c06fb-4a77-5800-a119-bed211f0238b",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 540,
+   "label": "Profil Podestträger",
+   "state": {
+    "text": "UPE200",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "cf41760e-0211-5e40-bd06-291d79079cf0",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 630,
+   "label": "Profil Treppenwangen",
+   "state": {
+    "text": "UPE200",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "2664fce3-bddd-51a8-93a3-f62a756b7871",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 720,
+   "label": "Profil Verbände",
+   "state": {
+    "text": "L60*6",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "3ff3a83b-6d9a-5c25-b290-ed00962eb0dd",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 810,
+   "label": "Profil Handlauf",
+   "state": {
+    "text": "RO42.4*3.2",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "1be55bbb-e54e-5d4a-9745-0aad29e255e2",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 900,
+   "label": "Profil Knieleiste",
+   "state": {
+    "text": "RO33.7*3.2",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "aee96ae6-cb3a-5c89-96eb-7b735abe4e47",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 990,
+   "label": "Profil Pfosten",
+   "state": {
+    "text": "RO48.3*3.2",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "f83077a1-127e-5983-9e81-674bfaed7735",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 1080,
+   "label": "Profil Stirnplatten",
+   "state": {
+    "text": "PL15",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "796726b7-0a4c-5f9e-8921-5324a5ba1de3",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 1170,
+   "label": "Profil Fahnenbleche",
+   "state": {
+    "text": "PL10",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "968bf7dc-e93e-5591-9406-c685cacbb475",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 1260,
+   "label": "Profil Fußplatten",
+   "state": {
+    "text": "PL20",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "a644c0d5-3a10-5738-9084-98fef03d9c69",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 1350,
+   "label": "Profil Stufen",
+   "state": {
+    "text": "PL30",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "0a257287-273b-5d96-9dbf-3d8f35e60393",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 1440,
+   "label": "Profil Gitterroste",
+   "state": {
+    "text": "PL30",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "15ae3290-7cdb-5a0f-af61-9cd86eb74cc1",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 1530,
+   "label": "Profil Fußleisten",
+   "state": {
+    "text": "PL5",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "995721b2-f7c8-567c-b9e3-90ba5aa8f470",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 1620,
+   "label": "Eigenschaft Ausführungsklasse",
+   "state": {
+    "text": "ExecutionClass",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "a6e6d90c-56b1-5021-90b0-103d18e602d7",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 1710,
+   "label": "Wert Ausführungsklasse",
+   "state": {
+    "text": "EN 1090-2 EXC2",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "10101344-a6c7-5a50-8251-1c28a0e52d51",
+   "type": "custom.treppenturm-stuetze.st1",
+   "x": 1750,
+   "y": 0,
+   "label": "Stützen mit Fußplatten",
+   "state": {
+    "revision": "1"
+   },
+   "inputs": [
+    {
+     "name": "Base"
+    },
+    {
+     "name": "Height"
+    },
+    {
+     "name": "Base Plate Outline"
+    },
+    {
+     "name": "Profile"
+    },
+    {
+     "name": "Plate Profile"
+    },
+    {
+     "name": "Material"
+    },
+    {
+     "name": "Finish"
+    },
+    {
+     "name": "Run"
+    }
+   ]
+  },
+  {
+   "id": "baf434ae-abb4-586f-8c86-3007eb92190e",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 1800,
+   "label": "Lochbild X Podestträger mit Stirnplatten",
+   "state": {
+    "text": "130",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "076f779b-7bd7-540f-8a83-8789e7f75730",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 1890,
+   "label": "Lochbild Y Podestträger mit Stirnplatten",
+   "state": {
+    "text": "100",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "52203c7c-a0ab-557c-bae5-54c56a720bbe",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 1980,
+   "label": "Name Podestträger mit Stirnplatten",
+   "state": {
+    "text": "PODESTTRAEGER",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "e143bc39-5c1c-54ad-8946-807f8e383b49",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 2070,
+   "label": "Klasse Podestträger mit Stirnplatten",
+   "state": {
+    "text": "3",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "f64db427-1415-5791-a455-9800362d0c15",
+   "type": "custom.treppenturm-traeger-anschluss.st1",
+   "x": 1750,
+   "y": 700,
+   "label": "Podestträger mit Stirnplatten",
+   "state": {
+    "revision": "1"
+   },
+   "inputs": [
+    {
+     "name": "Start"
+    },
+    {
+     "name": "End"
+    },
+    {
+     "name": "Rotation"
+    },
+    {
+     "name": "Plate Outline"
+    },
+    {
+     "name": "Bolt Point"
+    },
+    {
+     "name": "Bolt Normal"
+    },
+    {
+     "name": "Bolt X"
+    },
+    {
+     "name": "Profile"
+    },
+    {
+     "name": "Plate Profile"
+    },
+    {
+     "name": "Spacing X"
+    },
+    {
+     "name": "Spacing Y"
+    },
+    {
+     "name": "Bolt Size"
+    },
+    {
+     "name": "Material"
+    },
+    {
+     "name": "Finish"
+    },
+    {
+     "name": "Name"
+    },
+    {
+     "name": "Class"
+    },
+    {
+     "name": "Run"
+    }
+   ]
+  },
+  {
+   "id": "ff8eae1f-f5fe-58f2-94cc-76bc18bf18da",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 2160,
+   "label": "Lochbild X Randträger mit Fahnenblechen",
+   "state": {
+    "text": "70",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "e2594e66-f159-50ed-b7d9-56b1277543df",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 2250,
+   "label": "Lochbild Y Randträger mit Fahnenblechen",
+   "state": {
+    "text": "",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "89390c98-93b4-5f93-aeb7-fcf2834a8cab",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 2340,
+   "label": "Name Randträger mit Fahnenblechen",
+   "state": {
+    "text": "RANDTRAEGER",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "3869b16a-cece-5497-ba08-41dc1af59d49",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 2430,
+   "label": "Klasse Randträger mit Fahnenblechen",
+   "state": {
+    "text": "3",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "type": "custom.treppenturm-traeger-anschluss.st1",
+   "x": 1750,
+   "y": 1400,
+   "label": "Randträger mit Fahnenblechen",
+   "state": {
+    "revision": "1"
+   },
+   "inputs": [
+    {
+     "name": "Start"
+    },
+    {
+     "name": "End"
+    },
+    {
+     "name": "Rotation"
+    },
+    {
+     "name": "Plate Outline"
+    },
+    {
+     "name": "Bolt Point"
+    },
+    {
+     "name": "Bolt Normal"
+    },
+    {
+     "name": "Bolt X"
+    },
+    {
+     "name": "Profile"
+    },
+    {
+     "name": "Plate Profile"
+    },
+    {
+     "name": "Spacing X"
+    },
+    {
+     "name": "Spacing Y"
+    },
+    {
+     "name": "Bolt Size"
+    },
+    {
+     "name": "Material"
+    },
+    {
+     "name": "Finish"
+    },
+    {
+     "name": "Name"
+    },
+    {
+     "name": "Class"
+    },
+    {
+     "name": "Run"
+    }
+   ]
+  },
+  {
+   "id": "b87e3f91-2918-54f3-b88f-d48d084ceb69",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 2520,
+   "label": "Lochbild X Wangen",
+   "state": {
+    "text": "140",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "b0a3c513-afbb-523e-81e1-d94eb641881f",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 2610,
+   "label": "Lochbild Y Wangen",
+   "state": {
+    "text": "",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "88cfd2cc-e61e-57ed-9dd7-573eb6841c2f",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 2700,
+   "label": "Name Wangen",
+   "state": {
+    "text": "TREPPENWANGE",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "type": "core.input.textbox",
+   "x": 1250,
+   "y": 2790,
+   "label": "Klasse Wangen",
+   "state": {
+    "text": "6",
+    "multiline": "0"
+   },
+   "inputs": [
+    {
+     "name": "Input"
+    }
+   ]
+  },
+  {
+   "id": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "type": "custom.treppenturm-wange.st1",
+   "x": 1750,
+   "y": 2100,
+   "label": "Treppenwangen mit Stirnplatten",
+   "state": {
+    "revision": "1"
+   },
+   "inputs": [
+    {
+     "name": "Points"
+    },
+    {
+     "name": "Rotation"
+    },
+    {
+     "name": "Plate Outline"
+    },
+    {
+     "name": "Bolt Point"
+    },
+    {
+     "name": "Bolt Normal"
+    },
+    {
+     "name": "Bolt X"
+    },
+    {
+     "name": "Profile"
+    },
+    {
+     "name": "Plate Profile"
+    },
+    {
+     "name": "Spacing X"
+    },
+    {
+     "name": "Spacing Y"
+    },
+    {
+     "name": "Bolt Size"
+    },
+    {
+     "name": "Material"
+    },
+    {
+     "name": "Finish"
+    },
+    {
+     "name": "Name"
+    },
+    {
+     "name": "Class"
+    },
+    {
+     "name": "Run"
+    }
+   ]
+  },
+  {
+   "id": "e62e28f3-1e3a-5a81-af80-f4cbdb093341",
+   "type": "freecad.bim.plate",
+   "x": 1750,
+   "y": 2800,
+   "label": "Fußplatten Treppenwangen",
+   "state": {
+    "deleteOnRemove": "1"
+   },
+   "inputs": [
+    {
+     "name": "Outline"
+    },
+    {
+     "name": "Chamfer"
+    },
+    {
+     "name": "Profile"
+    },
+    {
+     "name": "Material"
+    },
+    {
+     "name": "Class",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": "99"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Name",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": "FUSSPLATTE"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Part Prefix",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": "P"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Assembly Prefix"
+    },
+    {
+     "name": "Finish"
+    },
+    {
+     "name": "Position Depth",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": "BEHIND"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Depth Offset"
+    },
+    {
+     "name": "Run"
+    }
+   ]
+  },
+  {
+   "id": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "type": "freecad.bim.plate",
+   "x": 1750,
+   "y": 3250,
+   "label": "Stufen (Gitterrost)",
+   "state": {
+    "deleteOnRemove": "1"
+   },
+   "inputs": [
+    {
+     "name": "Outline"
+    },
+    {
+     "name": "Chamfer"
+    },
+    {
+     "name": "Profile"
+    },
+    {
+     "name": "Material"
+    },
+    {
+     "name": "Class",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": "10"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Name",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": "STUFE"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Part Prefix",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": "P"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Assembly Prefix"
+    },
+    {
+     "name": "Finish"
+    },
+    {
+     "name": "Position Depth",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": "BEHIND"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Depth Offset"
+    },
+    {
+     "name": "Run"
+    }
+   ]
+  },
+  {
+   "id": "e6cfaadb-8191-5d81-a39c-6c83395b77f7",
+   "type": "freecad.bim.plate",
+   "x": 1750,
+   "y": 3700,
+   "label": "Podestbelag (Gitterrost)",
+   "state": {
+    "deleteOnRemove": "1"
+   },
+   "inputs": [
+    {
+     "name": "Outline"
+    },
+    {
+     "name": "Chamfer"
+    },
+    {
+     "name": "Profile"
+    },
+    {
+     "name": "Material"
+    },
+    {
+     "name": "Class",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": "11"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Name",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": "GITTERROST"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Part Prefix",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": "P"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Assembly Prefix"
+    },
+    {
+     "name": "Finish"
+    },
+    {
+     "name": "Position Depth",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": "BEHIND"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Depth Offset"
+    },
+    {
+     "name": "Run"
+    }
+   ]
+  },
+  {
+   "id": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "type": "freecad.bim.beam",
+   "x": 1750,
+   "y": 4150,
+   "label": "Verbände",
+   "state": {
+    "deleteOnRemove": "1"
+   },
+   "inputs": [
+    {
+     "name": "Start"
+    },
+    {
+     "name": "End"
+    },
+    {
+     "name": "Profile"
+    },
+    {
+     "name": "Material"
+    },
+    {
+     "name": "Class",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": "8"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Name",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": "VERBAND"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Part Prefix",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": "V"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Assembly Prefix"
+    },
+    {
+     "name": "Finish"
+    },
+    {
+     "name": "Position Plane"
+    },
+    {
+     "name": "Plane Offset"
+    },
+    {
+     "name": "Rotation"
+    },
+    {
+     "name": "Rotation Offset"
+    },
+    {
+     "name": "Position Depth"
+    },
+    {
+     "name": "Depth Offset"
+    },
+    {
+     "name": "Run"
+    }
+   ]
+  },
+  {
+   "id": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
+   "type": "freecad.bim.beam",
+   "x": 1750,
+   "y": 4600,
+   "label": "Horizontalverbände",
+   "state": {
+    "deleteOnRemove": "1"
+   },
+   "inputs": [
+    {
+     "name": "Start"
+    },
+    {
+     "name": "End"
+    },
+    {
+     "name": "Profile"
+    },
+    {
+     "name": "Material"
+    },
+    {
+     "name": "Class",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": "8"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Name",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": "VERBAND"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Part Prefix",
+     "data": {
+      "{0}": [
+       {
+        "t": "str",
+        "v": "V"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Assembly Prefix"
+    },
+    {
+     "name": "Finish"
+    },
+    {
+     "name": "Position Plane"
+    },
+    {
+     "name": "Plane Offset"
+    },
+    {
+     "name": "Rotation"
+    },
+    {
+     "name": "Rotation Offset"
+    },
+    {
+     "name": "Position Depth"
+    },
+    {
+     "name": "Depth Offset"
+    },
+    {
+     "name": "Run"
+    }
+   ]
+  },
+  {
+   "id": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
+   "type": "custom.treppenturm-gelaender.st1",
+   "x": 1750,
+   "y": 5050,
+   "label": "Geländer",
+   "state": {
+    "revision": "1"
+   },
+   "inputs": [
+    {
+     "name": "Handrail Start"
+    },
+    {
+     "name": "Handrail End"
+    },
+    {
+     "name": "Knee Rail Start"
+    },
+    {
+     "name": "Knee Rail End"
+    },
+    {
+     "name": "Post Base"
+    },
+    {
+     "name": "Post Height"
+    },
+    {
+     "name": "Toe Board Outline"
+    },
+    {
+     "name": "Handrail Profile"
+    },
+    {
+     "name": "Knee Rail Profile"
+    },
+    {
+     "name": "Post Profile"
+    },
+    {
+     "name": "Toe Board Profile"
+    },
+    {
+     "name": "Material"
+    },
+    {
+     "name": "Finish"
+    },
+    {
+     "name": "Run"
+    }
+   ]
+  },
+  {
+   "id": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
+   "type": "std.tree.combine",
+   "x": 2250,
+   "y": 2000,
+   "label": "Alle Teile",
+   "inputCount": 10,
+   "inputs": [
+    {
+     "name": "D1"
+    },
+    {
+     "name": "D2"
+    },
+    {
+     "name": "D3"
+    },
+    {
+     "name": "D4"
+    },
+    {
+     "name": "D5"
+    },
+    {
+     "name": "D6"
+    },
+    {
+     "name": "D7"
+    },
+    {
+     "name": "D8"
+    },
+    {
+     "name": "D9"
+    },
+    {
+     "name": "D10"
+    }
+   ]
+  },
+  {
+   "id": "b6be4d97-cd13-5673-94e7-a04e50dd34f8",
+   "type": "freecad.model.setprop",
+   "x": 2550,
+   "y": 2000,
+   "label": "Ausführungsklasse setzen",
+   "inputs": [
+    {
+     "name": "Object"
+    },
+    {
+     "name": "Property"
+    },
+    {
+     "name": "Value"
+    },
+    {
+     "name": "Create",
+     "data": {
+      "{0}": [
+       {
+        "t": "bool",
+        "v": "1"
+       }
+      ]
+     }
+    },
+    {
+     "name": "Run"
+    }
+   ]
+  }
+ ],
+ "wires": [
+  {
+   "from": "07ea5d67-1b4e-569f-91b7-2298aac7f77d",
+   "output": 0,
+   "to": "0443b2cd-a559-513e-ab6e-6340154db967",
+   "input": 0
+  },
+  {
+   "from": "0443b2cd-a559-513e-ab6e-6340154db967",
+   "output": 0,
+   "to": "f4ea3fd0-fe67-5d38-b253-d4a7c1176619",
+   "input": 0
+  },
+  {
+   "from": "e7ede85a-5721-5a8f-badc-e7e29ee53d13",
+   "output": 0,
+   "to": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "input": 2
+  },
+  {
+   "from": "819b94ea-e1d5-582d-813e-63b01610857f",
+   "output": 0,
+   "to": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "input": 3
+  },
+  {
+   "from": "ef80dceb-2d84-55b7-aa1c-2f6b8ec2f01b",
+   "output": 0,
+   "to": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "input": 5
+  },
+  {
+   "from": "52baa9a0-2684-5f96-a12d-7616482d14cd",
+   "output": 0,
+   "to": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "input": 6
+  },
+  {
+   "from": "75d19fa3-1546-5190-9177-9857002a94f9",
+   "output": 0,
+   "to": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "input": 7
+  },
+  {
+   "from": "1aa848b7-67d3-5c8d-a2c2-291d92cd552b",
+   "output": 0,
+   "to": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "input": 8
+  },
+  {
+   "from": "8eb9c646-cfc3-50b7-8f1b-e83d2bbe7f26",
+   "output": 0,
+   "to": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "input": 1
+  },
+  {
+   "from": "1935bc37-3bd9-5b52-93f0-43dba4f1c807",
+   "output": 0,
+   "to": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "input": 25
+  },
+  {
+   "from": "f4ea3fd0-fe67-5d38-b253-d4a7c1176619",
+   "output": 0,
+   "to": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "input": 4
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 36,
+   "to": "fbd9a37e-6e17-5724-ad6e-ebc7018a3002",
+   "input": 0
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 0,
+   "to": "10101344-a6c7-5a50-8251-1c28a0e52d51",
+   "input": 0
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 1,
+   "to": "10101344-a6c7-5a50-8251-1c28a0e52d51",
+   "input": 1
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 2,
+   "to": "10101344-a6c7-5a50-8251-1c28a0e52d51",
+   "input": 2
+  },
+  {
+   "from": "08351963-ae5f-54d1-b01b-2d6e5e2ceddf",
+   "output": 0,
+   "to": "10101344-a6c7-5a50-8251-1c28a0e52d51",
+   "input": 3
+  },
+  {
+   "from": "968bf7dc-e93e-5591-9406-c685cacbb475",
+   "output": 0,
+   "to": "10101344-a6c7-5a50-8251-1c28a0e52d51",
+   "input": 4
+  },
+  {
+   "from": "cbc9a303-f320-51c1-a7af-fc5214873a5e",
+   "output": 0,
+   "to": "10101344-a6c7-5a50-8251-1c28a0e52d51",
+   "input": 5
+  },
+  {
+   "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
+   "output": 0,
+   "to": "10101344-a6c7-5a50-8251-1c28a0e52d51",
+   "input": 6
+  },
+  {
+   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
+   "output": 0,
+   "to": "10101344-a6c7-5a50-8251-1c28a0e52d51",
+   "input": 7
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 3,
+   "to": "f64db427-1415-5791-a455-9800362d0c15",
+   "input": 0
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 4,
+   "to": "f64db427-1415-5791-a455-9800362d0c15",
+   "input": 1
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 5,
+   "to": "f64db427-1415-5791-a455-9800362d0c15",
+   "input": 2
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 6,
+   "to": "f64db427-1415-5791-a455-9800362d0c15",
+   "input": 3
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 7,
+   "to": "f64db427-1415-5791-a455-9800362d0c15",
+   "input": 4
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 8,
+   "to": "f64db427-1415-5791-a455-9800362d0c15",
+   "input": 5
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 9,
+   "to": "f64db427-1415-5791-a455-9800362d0c15",
+   "input": 6
+  },
+  {
+   "from": "987c06fb-4a77-5800-a119-bed211f0238b",
+   "output": 0,
+   "to": "f64db427-1415-5791-a455-9800362d0c15",
+   "input": 7
+  },
+  {
+   "from": "f83077a1-127e-5983-9e81-674bfaed7735",
+   "output": 0,
+   "to": "f64db427-1415-5791-a455-9800362d0c15",
+   "input": 8
+  },
+  {
+   "from": "baf434ae-abb4-586f-8c86-3007eb92190e",
+   "output": 0,
+   "to": "f64db427-1415-5791-a455-9800362d0c15",
+   "input": 9
+  },
+  {
+   "from": "076f779b-7bd7-540f-8a83-8789e7f75730",
+   "output": 0,
+   "to": "f64db427-1415-5791-a455-9800362d0c15",
+   "input": 10
+  },
+  {
+   "from": "3ee79adb-1f12-5070-b96d-4aa0995e4c11",
+   "output": 0,
+   "to": "f64db427-1415-5791-a455-9800362d0c15",
+   "input": 11
+  },
+  {
+   "from": "cbc9a303-f320-51c1-a7af-fc5214873a5e",
+   "output": 0,
+   "to": "f64db427-1415-5791-a455-9800362d0c15",
+   "input": 12
+  },
+  {
+   "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
+   "output": 0,
+   "to": "f64db427-1415-5791-a455-9800362d0c15",
+   "input": 13
+  },
+  {
+   "from": "52203c7c-a0ab-557c-bae5-54c56a720bbe",
+   "output": 0,
+   "to": "f64db427-1415-5791-a455-9800362d0c15",
+   "input": 14
+  },
+  {
+   "from": "e143bc39-5c1c-54ad-8946-807f8e383b49",
+   "output": 0,
+   "to": "f64db427-1415-5791-a455-9800362d0c15",
+   "input": 15
+  },
+  {
+   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
+   "output": 0,
+   "to": "f64db427-1415-5791-a455-9800362d0c15",
+   "input": 16
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 10,
+   "to": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "input": 0
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 11,
+   "to": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "input": 1
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 12,
+   "to": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "input": 2
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 13,
+   "to": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "input": 3
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 14,
+   "to": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "input": 4
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 15,
+   "to": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "input": 5
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 16,
+   "to": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "input": 6
+  },
+  {
+   "from": "987c06fb-4a77-5800-a119-bed211f0238b",
+   "output": 0,
+   "to": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "input": 7
+  },
+  {
+   "from": "796726b7-0a4c-5f9e-8921-5324a5ba1de3",
+   "output": 0,
+   "to": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "input": 8
+  },
+  {
+   "from": "ff8eae1f-f5fe-58f2-94cc-76bc18bf18da",
+   "output": 0,
+   "to": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "input": 9
+  },
+  {
+   "from": "e2594e66-f159-50ed-b7d9-56b1277543df",
+   "output": 0,
+   "to": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "input": 10
+  },
+  {
+   "from": "3ee79adb-1f12-5070-b96d-4aa0995e4c11",
+   "output": 0,
+   "to": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "input": 11
+  },
+  {
+   "from": "cbc9a303-f320-51c1-a7af-fc5214873a5e",
+   "output": 0,
+   "to": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "input": 12
+  },
+  {
+   "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
+   "output": 0,
+   "to": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "input": 13
+  },
+  {
+   "from": "89390c98-93b4-5f93-aeb7-fcf2834a8cab",
+   "output": 0,
+   "to": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "input": 14
+  },
+  {
+   "from": "3869b16a-cece-5497-ba08-41dc1af59d49",
+   "output": 0,
+   "to": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "input": 15
+  },
+  {
+   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
+   "output": 0,
+   "to": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "input": 16
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 39,
+   "to": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "input": 0
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 40,
+   "to": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "input": 1
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 20,
+   "to": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "input": 2
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 21,
+   "to": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "input": 3
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 22,
+   "to": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "input": 4
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 23,
+   "to": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "input": 5
+  },
+  {
+   "from": "cf41760e-0211-5e40-bd06-291d79079cf0",
+   "output": 0,
+   "to": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "input": 6
+  },
+  {
+   "from": "f83077a1-127e-5983-9e81-674bfaed7735",
+   "output": 0,
+   "to": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "input": 7
+  },
+  {
+   "from": "b87e3f91-2918-54f3-b88f-d48d084ceb69",
+   "output": 0,
+   "to": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "input": 8
+  },
+  {
+   "from": "b0a3c513-afbb-523e-81e1-d94eb641881f",
+   "output": 0,
+   "to": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "input": 9
+  },
+  {
+   "from": "3ee79adb-1f12-5070-b96d-4aa0995e4c11",
+   "output": 0,
+   "to": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "input": 10
+  },
+  {
+   "from": "cbc9a303-f320-51c1-a7af-fc5214873a5e",
+   "output": 0,
+   "to": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "input": 11
+  },
+  {
+   "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
+   "output": 0,
+   "to": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "input": 12
+  },
+  {
+   "from": "88cfd2cc-e61e-57ed-9dd7-573eb6841c2f",
+   "output": 0,
+   "to": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "input": 13
+  },
+  {
+   "from": "bdfe6467-5bef-5a31-be5a-46cab11360c7",
+   "output": 0,
+   "to": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "input": 14
+  },
+  {
+   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
+   "output": 0,
+   "to": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "input": 15
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 24,
+   "to": "e62e28f3-1e3a-5a81-af80-f4cbdb093341",
+   "input": 0
+  },
+  {
+   "from": "968bf7dc-e93e-5591-9406-c685cacbb475",
+   "output": 0,
+   "to": "e62e28f3-1e3a-5a81-af80-f4cbdb093341",
+   "input": 2
+  },
+  {
+   "from": "cbc9a303-f320-51c1-a7af-fc5214873a5e",
+   "output": 0,
+   "to": "e62e28f3-1e3a-5a81-af80-f4cbdb093341",
+   "input": 3
+  },
+  {
+   "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
+   "output": 0,
+   "to": "e62e28f3-1e3a-5a81-af80-f4cbdb093341",
+   "input": 8
+  },
+  {
+   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
+   "output": 0,
+   "to": "e62e28f3-1e3a-5a81-af80-f4cbdb093341",
+   "input": 11
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 25,
+   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "input": 0
+  },
+  {
+   "from": "a644c0d5-3a10-5738-9084-98fef03d9c69",
+   "output": 0,
+   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "input": 2
+  },
+  {
+   "from": "0a0879fc-d422-5179-8c22-344feacb919f",
+   "output": 0,
+   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "input": 3
+  },
+  {
+   "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
+   "output": 0,
+   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "input": 8
+  },
+  {
+   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
+   "output": 0,
+   "to": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "input": 11
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 26,
+   "to": "e6cfaadb-8191-5d81-a39c-6c83395b77f7",
+   "input": 0
+  },
+  {
+   "from": "0a257287-273b-5d96-9dbf-3d8f35e60393",
+   "output": 0,
+   "to": "e6cfaadb-8191-5d81-a39c-6c83395b77f7",
+   "input": 2
+  },
+  {
+   "from": "0a0879fc-d422-5179-8c22-344feacb919f",
+   "output": 0,
+   "to": "e6cfaadb-8191-5d81-a39c-6c83395b77f7",
+   "input": 3
+  },
+  {
+   "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
+   "output": 0,
+   "to": "e6cfaadb-8191-5d81-a39c-6c83395b77f7",
+   "input": 8
+  },
+  {
+   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
+   "output": 0,
+   "to": "e6cfaadb-8191-5d81-a39c-6c83395b77f7",
+   "input": 11
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 27,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 0
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 28,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 1
+  },
+  {
+   "from": "2664fce3-bddd-51a8-93a3-f62a756b7871",
+   "output": 0,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 2
+  },
+  {
+   "from": "cbc9a303-f320-51c1-a7af-fc5214873a5e",
+   "output": 0,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 3
+  },
+  {
+   "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
+   "output": 0,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 8
+  },
+  {
+   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
+   "output": 0,
+   "to": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "input": 15
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 37,
+   "to": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
+   "input": 0
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 38,
+   "to": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
+   "input": 1
+  },
+  {
+   "from": "2664fce3-bddd-51a8-93a3-f62a756b7871",
+   "output": 0,
+   "to": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
+   "input": 2
+  },
+  {
+   "from": "cbc9a303-f320-51c1-a7af-fc5214873a5e",
+   "output": 0,
+   "to": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
+   "input": 3
+  },
+  {
+   "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
+   "output": 0,
+   "to": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
+   "input": 8
+  },
+  {
+   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
+   "output": 0,
+   "to": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
+   "input": 15
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 29,
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
+   "input": 0
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 30,
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
+   "input": 1
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 31,
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
+   "input": 2
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 32,
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
+   "input": 3
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 33,
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
+   "input": 4
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 34,
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
+   "input": 5
+  },
+  {
+   "from": "ea7fff2e-7e18-5e5f-9b03-23c4d6b60054",
+   "output": 35,
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
+   "input": 6
+  },
+  {
+   "from": "3ff3a83b-6d9a-5c25-b290-ed00962eb0dd",
+   "output": 0,
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
+   "input": 7
+  },
+  {
+   "from": "1be55bbb-e54e-5d4a-9745-0aad29e255e2",
+   "output": 0,
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
+   "input": 8
+  },
+  {
+   "from": "aee96ae6-cb3a-5c89-96eb-7b735abe4e47",
+   "output": 0,
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
+   "input": 9
+  },
+  {
+   "from": "15ae3290-7cdb-5a0f-af61-9cd86eb74cc1",
+   "output": 0,
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
+   "input": 10
+  },
+  {
+   "from": "0a0879fc-d422-5179-8c22-344feacb919f",
+   "output": 0,
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
+   "input": 11
+  },
+  {
+   "from": "2a7862cb-5eee-5b5c-ab5a-1a9f589447c2",
+   "output": 0,
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
+   "input": 12
+  },
+  {
+   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
+   "output": 0,
+   "to": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
+   "input": 13
+  },
+  {
+   "from": "10101344-a6c7-5a50-8251-1c28a0e52d51",
+   "output": 0,
+   "to": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
+   "input": 0
+  },
+  {
+   "from": "f64db427-1415-5791-a455-9800362d0c15",
+   "output": 0,
+   "to": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
+   "input": 1
+  },
+  {
+   "from": "199da55a-c9e7-5e6a-bb7d-1c482dc899e5",
+   "output": 0,
+   "to": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
+   "input": 2
+  },
+  {
+   "from": "a1d5c77a-a3c9-5565-beaa-588fb982aed3",
+   "output": 0,
+   "to": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
+   "input": 3
+  },
+  {
+   "from": "e62e28f3-1e3a-5a81-af80-f4cbdb093341",
+   "output": 0,
+   "to": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
+   "input": 4
+  },
+  {
+   "from": "dbe7c50d-da7f-511f-b703-9dc3f008f3ba",
+   "output": 0,
+   "to": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
+   "input": 5
+  },
+  {
+   "from": "e6cfaadb-8191-5d81-a39c-6c83395b77f7",
+   "output": 0,
+   "to": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
+   "input": 6
+  },
+  {
+   "from": "f2eae279-2433-5ae4-92fc-0a8767755350",
+   "output": 0,
+   "to": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
+   "input": 7
+  },
+  {
+   "from": "7e0f59ba-fa35-507c-ae50-cd94d58db4f3",
+   "output": 0,
+   "to": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
+   "input": 8
+  },
+  {
+   "from": "6bf910e3-240a-53b4-9913-c03e3ad8a65f",
+   "output": 0,
+   "to": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
+   "input": 9
+  },
+  {
+   "from": "2e80f72c-5247-50b6-8669-2cb2c1da5040",
+   "output": 0,
+   "to": "b6be4d97-cd13-5673-94e7-a04e50dd34f8",
+   "input": 0
+  },
+  {
+   "from": "995721b2-f7c8-567c-b9e3-90ba5aa8f470",
+   "output": 0,
+   "to": "b6be4d97-cd13-5673-94e7-a04e50dd34f8",
+   "input": 1
+  },
+  {
+   "from": "a6e6d90c-56b1-5021-90b0-103d18e602d7",
+   "output": 0,
+   "to": "b6be4d97-cd13-5673-94e7-a04e50dd34f8",
+   "input": 2
+  },
+  {
+   "from": "6530766d-ffb4-53b9-a4d8-2e1f7026f4ce",
+   "output": 0,
+   "to": "b6be4d97-cd13-5673-94e7-a04e50dd34f8",
+   "input": 4
+  }
+ ],
+ "meta": {
+  "description": "Vorlage: freistehender Industrie-Treppenturm (zweiläufig gegenläufig) mit Anschlüssen für FreeCAD. Podesthöhen gleichmäßig (Höhe/Läufe) oder einzeln als Liste. Geometrie und Kontrollen nach EN ISO 14122-3 (Steigungswinkel 30–38°, 600 ≤ 2s+a ≤ 660, Lauf ≤ 3 m, lichte Breite ≥ 800, Geländer 1100 mit Knieleiste und Fußleiste, Handlauf 1000 über Stufenvorderkante, Pfosten ≤ 1500). Anschlüsse: Podestträger mit Stirnplatten an den Stützenflanschen, Randträger mit Fahnenblechen an den Stützenstegen, Treppenwangen mit Stirnplatten an den Podestträgerstegen, Fußplatten. Schrauben M16 8.8 als Garnituren von AET4FreeCAD (benötigt die FreeCAD-Addons AET4FreeCAD und Fasteners), Lochspiel 2 mm (EN 1090-2), Bohrungen werden in alle geklemmten Teile geschnitten. Ausführungsklasse EN 1090-2 EXC2 als Eigenschaft. Profile nach statischer Vorbemessung (docs/stair-tower-statics.md) – ersetzt keine prüffähige Statik. Nicht modelliert: Schweißnähte, Knotenbleche der Verbände, Anker."
+ },
+ "components": [
+  {
+   "format": "nodus-component",
+   "id": "custom.treppenturm-traeger-anschluss.st1",
+   "name": "Träger mit Anschlussblechen",
+   "category": "Custom",
+   "subcategory": "Treppenturm",
+   "description": "Träger (Rotation je Stück vom Treppenturm-Node) mit Anschlussblechen und Schraubengarnituren (AET4FreeCAD): Stirnplatten, Fahnenbleche. Die Bleche sind mit dem Träger bzw. der Stütze verschweißt gedacht.",
+   "keywords": "stair tower treppenturm",
+   "symbol": "",
+   "revision": 1,
+   "kind": "component",
+   "graph": {
+    "format": "nodus-graph",
+    "version": 1,
+    "nodes": [
+     {
+      "id": "45f77bac-b29d-5cd3-9ee7-3e2f005a304e",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 0,
+      "label": "Start",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "e16a3fd3-8ced-58d1-ae0c-d08d931533e9",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 100,
+      "label": "End",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "6383bf11-7e31-5f38-b668-65c072d48263",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 200,
+      "label": "Rotation",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "b6c031d9-b352-5eb2-a65e-8d42e3b9f12a",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 300,
+      "label": "Plate Outline",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "9545a93b-c775-5e2b-a8e9-4007ca0cf682",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 400,
+      "label": "Bolt Point",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "479cb192-1f7c-5046-92ee-fbdff6c8f856",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 500,
+      "label": "Bolt Normal",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "8f959a41-c8f8-5a25-bbbd-044c18fb0499",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 600,
+      "label": "Bolt X",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "55ee72b9-bd88-54a2-b067-3dd237b20ce6",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 700,
+      "label": "Profile",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "8509296d-b8fa-5789-a070-a45a7e717cac",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 800,
+      "label": "Plate Profile",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "64dcc8fa-cb71-5ec6-a801-ed3f9a7e7ef7",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 900,
+      "label": "Spacing X",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "2b203590-14a5-54a0-9ad7-48f5ed8424d3",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1000,
+      "label": "Spacing Y",
+      "state": {
+       "optional": "1"
+      },
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "ddce5f25-2725-59bd-9780-835b84781650",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1100,
+      "label": "Bolt Size",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "728187e1-4cba-51c2-a13d-396d249dc42e",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1200,
+      "label": "Material",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "b0ac962b-8c92-54ee-8977-e758b0829971",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1300,
+      "label": "Finish",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "7939f450-35b1-5703-9517-080d0fb5aa45",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1400,
+      "label": "Name",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "5dd74623-dd01-5902-850e-a4ea3d1cfb9b",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1500,
+      "label": "Class",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "f4e05fa2-211d-5702-8179-e721f1c1e5e1",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1600,
+      "label": "Run",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "7da1e054-e39d-5d33-a220-e77c32681841",
+      "type": "freecad.bim.beam",
+      "x": 500,
+      "y": 0,
+      "label": "Träger",
+      "state": {
+       "share": "0",
+       "deleteOnRemove": "1"
+      },
+      "inputs": [
+       {
+        "name": "Start"
+       },
+       {
+        "name": "End"
+       },
+       {
+        "name": "Profile"
+       },
+       {
+        "name": "Material"
+       },
+       {
+        "name": "Class"
+       },
+       {
+        "name": "Name"
+       },
+       {
+        "name": "Part Prefix",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "B"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Assembly Prefix",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "A"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Finish"
+       },
+       {
+        "name": "Position Plane",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "MIDDLE"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Plane Offset"
+       },
+       {
+        "name": "Rotation"
+       },
+       {
+        "name": "Rotation Offset"
+       },
+       {
+        "name": "Position Depth",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "BEHIND"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Depth Offset"
+       },
+       {
+        "name": "Run"
+       }
+      ]
+     },
+     {
+      "id": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
+      "type": "freecad.bim.plate",
+      "x": 500,
+      "y": 700,
+      "label": "Anschlussbleche",
+      "state": {
+       "deleteOnRemove": "1"
+      },
+      "inputs": [
+       {
+        "name": "Outline"
+       },
+       {
+        "name": "Chamfer"
+       },
+       {
+        "name": "Profile"
+       },
+       {
+        "name": "Material"
+       },
+       {
+        "name": "Class",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "99"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Name",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "BLECH"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Part Prefix",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "P"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Assembly Prefix"
+       },
+       {
+        "name": "Finish"
+       },
+       {
+        "name": "Position Depth",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "FRONT"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Depth Offset"
+       },
+       {
+        "name": "Run"
+       }
+      ]
+     },
+     {
+      "id": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
+      "type": "freecad.aet.bolts",
+      "x": 950,
+      "y": 700,
+      "label": "Schrauben",
+      "state": {
+       "deleteOnRemove": "1"
+      },
+      "inputs": [
+       {
+        "name": "Part"
+       },
+       {
+        "name": "Point"
+       },
+       {
+        "name": "Normal"
+       },
+       {
+        "name": "X Direction"
+       },
+       {
+        "name": "Spacing X"
+       },
+       {
+        "name": "Spacing Y"
+       },
+       {
+        "name": "Size"
+       },
+       {
+        "name": "Standard",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "ISO4014"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Hole Clearance",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "2"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Holes",
+        "data": {
+         "{0}": [
+          {
+           "t": "bool",
+           "v": "1"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Checking Distance"
+       },
+       {
+        "name": "Run"
+       }
+      ]
+     },
+     {
+      "id": "8ee07381-e7ae-50be-ba8d-936dbade83db",
+      "type": "core.component.output",
+      "x": 1400,
+      "y": 0,
+      "label": "Members",
+      "inputs": [
+       {
+        "name": "Data"
+       }
+      ]
+     },
+     {
+      "id": "f254bbf1-abcf-52d3-a3a2-13dfbbc8893f",
+      "type": "core.component.output",
+      "x": 1400,
+      "y": 100,
+      "label": "Plates",
+      "inputs": [
+       {
+        "name": "Data"
+       }
+      ]
+     },
+     {
+      "id": "439694cb-cfed-5d86-a033-e7124c716916",
+      "type": "core.component.output",
+      "x": 1400,
+      "y": 200,
+      "label": "Bolts",
+      "inputs": [
+       {
+        "name": "Data"
+       }
+      ]
+     },
+     {
+      "id": "480697a3-eafa-5ac9-bed8-da2897c58484",
+      "type": "core.component.output",
+      "x": 1400,
+      "y": 300,
+      "label": "Bolt Length",
+      "inputs": [
+       {
+        "name": "Data"
+       }
+      ]
+     }
+    ],
+    "wires": [
+     {
+      "from": "45f77bac-b29d-5cd3-9ee7-3e2f005a304e",
+      "output": 0,
+      "to": "7da1e054-e39d-5d33-a220-e77c32681841",
+      "input": 0
+     },
+     {
+      "from": "e16a3fd3-8ced-58d1-ae0c-d08d931533e9",
+      "output": 0,
+      "to": "7da1e054-e39d-5d33-a220-e77c32681841",
+      "input": 1
+     },
+     {
+      "from": "6383bf11-7e31-5f38-b668-65c072d48263",
+      "output": 0,
+      "to": "7da1e054-e39d-5d33-a220-e77c32681841",
+      "input": 11
+     },
+     {
+      "from": "55ee72b9-bd88-54a2-b067-3dd237b20ce6",
+      "output": 0,
+      "to": "7da1e054-e39d-5d33-a220-e77c32681841",
+      "input": 2
+     },
+     {
+      "from": "728187e1-4cba-51c2-a13d-396d249dc42e",
+      "output": 0,
+      "to": "7da1e054-e39d-5d33-a220-e77c32681841",
+      "input": 3
+     },
+     {
+      "from": "b0ac962b-8c92-54ee-8977-e758b0829971",
+      "output": 0,
+      "to": "7da1e054-e39d-5d33-a220-e77c32681841",
+      "input": 8
+     },
+     {
+      "from": "7939f450-35b1-5703-9517-080d0fb5aa45",
+      "output": 0,
+      "to": "7da1e054-e39d-5d33-a220-e77c32681841",
+      "input": 5
+     },
+     {
+      "from": "5dd74623-dd01-5902-850e-a4ea3d1cfb9b",
+      "output": 0,
+      "to": "7da1e054-e39d-5d33-a220-e77c32681841",
+      "input": 4
+     },
+     {
+      "from": "f4e05fa2-211d-5702-8179-e721f1c1e5e1",
+      "output": 0,
+      "to": "7da1e054-e39d-5d33-a220-e77c32681841",
+      "input": 15
+     },
+     {
+      "from": "b6c031d9-b352-5eb2-a65e-8d42e3b9f12a",
+      "output": 0,
+      "to": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
+      "input": 0
+     },
+     {
+      "from": "8509296d-b8fa-5789-a070-a45a7e717cac",
+      "output": 0,
+      "to": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
+      "input": 2
+     },
+     {
+      "from": "728187e1-4cba-51c2-a13d-396d249dc42e",
+      "output": 0,
+      "to": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
+      "input": 3
+     },
+     {
+      "from": "b0ac962b-8c92-54ee-8977-e758b0829971",
+      "output": 0,
+      "to": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
+      "input": 8
+     },
+     {
+      "from": "f4e05fa2-211d-5702-8179-e721f1c1e5e1",
+      "output": 0,
+      "to": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
+      "input": 11
+     },
+     {
+      "from": "9545a93b-c775-5e2b-a8e9-4007ca0cf682",
+      "output": 0,
+      "to": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
+      "input": 1
+     },
+     {
+      "from": "479cb192-1f7c-5046-92ee-fbdff6c8f856",
+      "output": 0,
+      "to": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
+      "input": 2
+     },
+     {
+      "from": "8f959a41-c8f8-5a25-bbbd-044c18fb0499",
+      "output": 0,
+      "to": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
+      "input": 3
+     },
+     {
+      "from": "64dcc8fa-cb71-5ec6-a801-ed3f9a7e7ef7",
+      "output": 0,
+      "to": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
+      "input": 4
+     },
+     {
+      "from": "2b203590-14a5-54a0-9ad7-48f5ed8424d3",
+      "output": 0,
+      "to": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
+      "input": 5
+     },
+     {
+      "from": "ddce5f25-2725-59bd-9780-835b84781650",
+      "output": 0,
+      "to": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
+      "input": 6
+     },
+     {
+      "from": "f4e05fa2-211d-5702-8179-e721f1c1e5e1",
+      "output": 0,
+      "to": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
+      "input": 11
+     },
+     {
+      "from": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
+      "output": 0,
+      "to": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
+      "input": 0
+     },
+     {
+      "from": "7da1e054-e39d-5d33-a220-e77c32681841",
+      "output": 0,
+      "to": "8ee07381-e7ae-50be-ba8d-936dbade83db",
+      "input": 0
+     },
+     {
+      "from": "81b947ef-a74d-577b-95a0-bb7f8c72317c",
+      "output": 0,
+      "to": "f254bbf1-abcf-52d3-a3a2-13dfbbc8893f",
+      "input": 0
+     },
+     {
+      "from": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
+      "output": 0,
+      "to": "439694cb-cfed-5d86-a033-e7124c716916",
+      "input": 0
+     },
+     {
+      "from": "66414d58-dd36-58cc-9524-a4f49f1ff05c",
+      "output": 1,
+      "to": "480697a3-eafa-5ac9-bed8-da2897c58484",
+      "input": 0
+     }
+    ]
+   }
+  },
+  {
+   "format": "nodus-component",
+   "id": "custom.treppenturm-wange.st1",
+   "name": "Treppenwange mit Stirnplatten",
+   "category": "Custom",
+   "subcategory": "Treppenturm",
+   "description": "Treppenwange als Polybeam: geneigtes Stück und horizontale Stücke gleichen Profils an den Podesten, auf Gehrung geschnitten und verschweißt; Stirnplatten am Podestträgersteg mit Schraubengarnituren (AET4FreeCAD).",
+   "keywords": "stair tower treppenturm",
+   "symbol": "",
+   "revision": 1,
+   "kind": "component",
+   "graph": {
+    "format": "nodus-graph",
+    "version": 1,
+    "nodes": [
+     {
+      "id": "9c69f966-20e4-58b4-98dd-fdbeea0bdc95",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 0,
+      "label": "Points",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "daa87535-10c8-59f1-8214-0264f9ee46f6",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 100,
+      "label": "Rotation",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "af4c06ab-bbbd-5ff3-98f4-86382cb7f27a",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 200,
+      "label": "Plate Outline",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "4e05a66c-4d75-530f-874f-2d9833bb5581",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 300,
+      "label": "Bolt Point",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "f05fe2bb-0772-560e-8a1d-adce53124f70",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 400,
+      "label": "Bolt Normal",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "0a106828-56d8-50f5-9852-f2698dec1c94",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 500,
+      "label": "Bolt X",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "c173011f-341b-5787-8d09-e159ccff30ed",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 600,
+      "label": "Profile",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "34d864d8-b1e3-5291-99ca-b776b582116f",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 700,
+      "label": "Plate Profile",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "42bb6a74-bfee-5978-9963-bd6137989418",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 800,
+      "label": "Spacing X",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "2b267b22-e7f0-5d51-a498-ea53988428d9",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 900,
+      "label": "Spacing Y",
+      "state": {
+       "optional": "1"
+      },
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "39d902f4-8e81-5b9a-a964-c6b83ee27dfe",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1000,
+      "label": "Bolt Size",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "bb48a4a8-4c20-5468-ab90-536db6be0d0e",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1100,
+      "label": "Material",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "118dbf6d-d84b-52a5-b33f-b91bf40a6b50",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1200,
+      "label": "Finish",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "b8270c43-4ed4-5041-a2a4-1180b4f0c694",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1300,
+      "label": "Name",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "70c040d7-9427-5091-9298-794a1cbb7610",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1400,
+      "label": "Class",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "47a8afce-c805-585b-84e8-f3a60075eca1",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1500,
+      "label": "Run",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "5df258e9-2837-58fc-8346-3178805f559d",
+      "type": "freecad.bim.polybeam",
+      "x": 500,
+      "y": 0,
+      "label": "Wange (Polybeam, Gehrung)",
+      "state": {
+       "share": "0",
+       "deleteOnRemove": "1"
+      },
+      "inputs": [
+       {
+        "name": "Points"
+       },
+       {
+        "name": "Chamfer Radius"
+       },
+       {
+        "name": "Profile"
+       },
+       {
+        "name": "Material"
+       },
+       {
+        "name": "Class"
+       },
+       {
+        "name": "Name"
+       },
+       {
+        "name": "Part Prefix",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "B"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Assembly Prefix",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "A"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Finish"
+       },
+       {
+        "name": "Position Plane",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "MIDDLE"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Plane Offset"
+       },
+       {
+        "name": "Rotation"
+       },
+       {
+        "name": "Rotation Offset"
+       },
+       {
+        "name": "Position Depth",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "BEHIND"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Depth Offset"
+       },
+       {
+        "name": "Run"
+       }
+      ]
+     },
+     {
+      "id": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
+      "type": "freecad.bim.plate",
+      "x": 500,
+      "y": 700,
+      "label": "Anschlussbleche",
+      "state": {
+       "deleteOnRemove": "1"
+      },
+      "inputs": [
+       {
+        "name": "Outline"
+       },
+       {
+        "name": "Chamfer"
+       },
+       {
+        "name": "Profile"
+       },
+       {
+        "name": "Material"
+       },
+       {
+        "name": "Class",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "99"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Name",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "BLECH"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Part Prefix",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "P"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Assembly Prefix"
+       },
+       {
+        "name": "Finish"
+       },
+       {
+        "name": "Position Depth",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "FRONT"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Depth Offset"
+       },
+       {
+        "name": "Run"
+       }
+      ]
+     },
+     {
+      "id": "939814e9-29d2-5083-b512-b6a9587d7f16",
+      "type": "freecad.aet.bolts",
+      "x": 950,
+      "y": 700,
+      "label": "Schrauben",
+      "state": {
+       "deleteOnRemove": "1"
+      },
+      "inputs": [
+       {
+        "name": "Part"
+       },
+       {
+        "name": "Point"
+       },
+       {
+        "name": "Normal"
+       },
+       {
+        "name": "X Direction"
+       },
+       {
+        "name": "Spacing X"
+       },
+       {
+        "name": "Spacing Y"
+       },
+       {
+        "name": "Size"
+       },
+       {
+        "name": "Standard",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "ISO4014"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Hole Clearance",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "2"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Holes",
+        "data": {
+         "{0}": [
+          {
+           "t": "bool",
+           "v": "1"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Checking Distance"
+       },
+       {
+        "name": "Run"
+       }
+      ]
+     },
+     {
+      "id": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
+      "type": "core.component.output",
+      "x": 1400,
+      "y": 0,
+      "label": "Members",
+      "inputs": [
+       {
+        "name": "Data"
+       }
+      ]
+     },
+     {
+      "id": "945aeed4-0eb8-53c1-a7e9-56f4ffcf10ff",
+      "type": "core.component.output",
+      "x": 1400,
+      "y": 100,
+      "label": "Plates",
+      "inputs": [
+       {
+        "name": "Data"
+       }
+      ]
+     },
+     {
+      "id": "a5d0394f-de50-51ba-8185-015f933ce81c",
+      "type": "core.component.output",
+      "x": 1400,
+      "y": 200,
+      "label": "Bolts",
+      "inputs": [
+       {
+        "name": "Data"
+       }
+      ]
+     },
+     {
+      "id": "376cf3ea-0957-5ca4-ba56-c15774a1cb39",
+      "type": "core.component.output",
+      "x": 1400,
+      "y": 300,
+      "label": "Bolt Length",
+      "inputs": [
+       {
+        "name": "Data"
+       }
+      ]
+     }
+    ],
+    "wires": [
+     {
+      "from": "9c69f966-20e4-58b4-98dd-fdbeea0bdc95",
+      "output": 0,
+      "to": "5df258e9-2837-58fc-8346-3178805f559d",
+      "input": 0
+     },
+     {
+      "from": "daa87535-10c8-59f1-8214-0264f9ee46f6",
+      "output": 0,
+      "to": "5df258e9-2837-58fc-8346-3178805f559d",
+      "input": 11
+     },
+     {
+      "from": "c173011f-341b-5787-8d09-e159ccff30ed",
+      "output": 0,
+      "to": "5df258e9-2837-58fc-8346-3178805f559d",
+      "input": 2
+     },
+     {
+      "from": "bb48a4a8-4c20-5468-ab90-536db6be0d0e",
+      "output": 0,
+      "to": "5df258e9-2837-58fc-8346-3178805f559d",
+      "input": 3
+     },
+     {
+      "from": "118dbf6d-d84b-52a5-b33f-b91bf40a6b50",
+      "output": 0,
+      "to": "5df258e9-2837-58fc-8346-3178805f559d",
+      "input": 8
+     },
+     {
+      "from": "b8270c43-4ed4-5041-a2a4-1180b4f0c694",
+      "output": 0,
+      "to": "5df258e9-2837-58fc-8346-3178805f559d",
+      "input": 5
+     },
+     {
+      "from": "70c040d7-9427-5091-9298-794a1cbb7610",
+      "output": 0,
+      "to": "5df258e9-2837-58fc-8346-3178805f559d",
+      "input": 4
+     },
+     {
+      "from": "47a8afce-c805-585b-84e8-f3a60075eca1",
+      "output": 0,
+      "to": "5df258e9-2837-58fc-8346-3178805f559d",
+      "input": 15
+     },
+     {
+      "from": "af4c06ab-bbbd-5ff3-98f4-86382cb7f27a",
+      "output": 0,
+      "to": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
+      "input": 0
+     },
+     {
+      "from": "34d864d8-b1e3-5291-99ca-b776b582116f",
+      "output": 0,
+      "to": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
+      "input": 2
+     },
+     {
+      "from": "bb48a4a8-4c20-5468-ab90-536db6be0d0e",
+      "output": 0,
+      "to": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
+      "input": 3
+     },
+     {
+      "from": "118dbf6d-d84b-52a5-b33f-b91bf40a6b50",
+      "output": 0,
+      "to": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
+      "input": 8
+     },
+     {
+      "from": "47a8afce-c805-585b-84e8-f3a60075eca1",
+      "output": 0,
+      "to": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
+      "input": 11
+     },
+     {
+      "from": "4e05a66c-4d75-530f-874f-2d9833bb5581",
+      "output": 0,
+      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
+      "input": 1
+     },
+     {
+      "from": "f05fe2bb-0772-560e-8a1d-adce53124f70",
+      "output": 0,
+      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
+      "input": 2
+     },
+     {
+      "from": "0a106828-56d8-50f5-9852-f2698dec1c94",
+      "output": 0,
+      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
+      "input": 3
+     },
+     {
+      "from": "42bb6a74-bfee-5978-9963-bd6137989418",
+      "output": 0,
+      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
+      "input": 4
+     },
+     {
+      "from": "2b267b22-e7f0-5d51-a498-ea53988428d9",
+      "output": 0,
+      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
+      "input": 5
+     },
+     {
+      "from": "39d902f4-8e81-5b9a-a964-c6b83ee27dfe",
+      "output": 0,
+      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
+      "input": 6
+     },
+     {
+      "from": "47a8afce-c805-585b-84e8-f3a60075eca1",
+      "output": 0,
+      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
+      "input": 11
+     },
+     {
+      "from": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
+      "output": 0,
+      "to": "939814e9-29d2-5083-b512-b6a9587d7f16",
+      "input": 0
+     },
+     {
+      "from": "5df258e9-2837-58fc-8346-3178805f559d",
+      "output": 0,
+      "to": "a4fa8746-bc2a-58aa-85bb-e2c005d98d2f",
+      "input": 0
+     },
+     {
+      "from": "e561e2de-6b10-5fc6-9c6e-73b21ca7e242",
+      "output": 0,
+      "to": "945aeed4-0eb8-53c1-a7e9-56f4ffcf10ff",
+      "input": 0
+     },
+     {
+      "from": "939814e9-29d2-5083-b512-b6a9587d7f16",
+      "output": 0,
+      "to": "a5d0394f-de50-51ba-8185-015f933ce81c",
+      "input": 0
+     },
+     {
+      "from": "939814e9-29d2-5083-b512-b6a9587d7f16",
+      "output": 1,
+      "to": "376cf3ea-0957-5ca4-ba56-c15774a1cb39",
+      "input": 0
+     }
+    ]
+   }
+  },
+  {
+   "format": "nodus-component",
+   "id": "custom.treppenturm-stuetze.st1",
+   "name": "Stütze mit Fußplatte",
+   "category": "Custom",
+   "subcategory": "Treppenturm",
+   "description": "Stützen (Profilhöhe in Y-Richtung) mit Fußplatten.",
+   "keywords": "stair tower treppenturm",
+   "symbol": "",
+   "revision": 1,
+   "kind": "component",
+   "graph": {
+    "format": "nodus-graph",
+    "version": 1,
+    "nodes": [
+     {
+      "id": "ef3f0bbb-a430-5b91-b4ad-21f36ee11a69",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 0,
+      "label": "Base",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "7000a1ea-ac58-5388-a63a-03118dde64d7",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 100,
+      "label": "Height",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "0126614d-f107-5b3b-892a-051142eefaec",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 200,
+      "label": "Base Plate Outline",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "43cb9a31-c8ac-53c2-8913-3f571d331d71",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 300,
+      "label": "Profile",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "b1f7bf88-4b17-5e0a-b93e-a4887139b943",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 400,
+      "label": "Plate Profile",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "d1d33ecc-90f2-57f3-832c-87b18380a888",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 500,
+      "label": "Material",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "91794003-34bb-5ade-8487-2423c824abd4",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 600,
+      "label": "Finish",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "be59434e-891b-5c5f-889e-cdf4e0f4cab7",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 700,
+      "label": "Run",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "8e60a73a-01bb-512f-92f8-51354c13e886",
+      "type": "freecad.bim.column",
+      "x": 500,
+      "y": 0,
+      "label": "Stützen",
+      "state": {
+       "share": "0",
+       "deleteOnRemove": "1"
+      },
+      "inputs": [
+       {
+        "name": "Base"
+       },
+       {
+        "name": "Height"
+       },
+       {
+        "name": "Profile"
+       },
+       {
+        "name": "Material"
+       },
+       {
+        "name": "Class",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "4"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Name",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "STUETZE"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Part Prefix",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "C"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Assembly Prefix",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "S"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Finish"
+       },
+       {
+        "name": "Position Plane"
+       },
+       {
+        "name": "Plane Offset"
+       },
+       {
+        "name": "Rotation",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "FRONT"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Rotation Offset"
+       },
+       {
+        "name": "Position Depth"
+       },
+       {
+        "name": "Depth Offset"
+       },
+       {
+        "name": "Run"
+       }
+      ]
+     },
+     {
+      "id": "bbda737b-fb90-55cd-a7e1-e0d33348d8c7",
+      "type": "freecad.bim.plate",
+      "x": 500,
+      "y": 600,
+      "label": "Fußplatten",
+      "state": {
+       "deleteOnRemove": "1"
+      },
+      "inputs": [
+       {
+        "name": "Outline"
+       },
+       {
+        "name": "Chamfer"
+       },
+       {
+        "name": "Profile"
+       },
+       {
+        "name": "Material"
+       },
+       {
+        "name": "Class",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "99"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Name",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "FUSSPLATTE"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Part Prefix",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "P"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Assembly Prefix"
+       },
+       {
+        "name": "Finish"
+       },
+       {
+        "name": "Position Depth",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "BEHIND"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Depth Offset"
+       },
+       {
+        "name": "Run"
+       }
+      ]
+     },
+     {
+      "id": "c808d695-089b-5a04-83d9-58c633512bbd",
+      "type": "core.component.output",
+      "x": 1000,
+      "y": 0,
+      "label": "Columns",
+      "inputs": [
+       {
+        "name": "Data"
+       }
+      ]
+     },
+     {
+      "id": "404404d4-3beb-52af-8ea1-22a2907bae23",
+      "type": "core.component.output",
+      "x": 1000,
+      "y": 100,
+      "label": "Base Plates",
+      "inputs": [
+       {
+        "name": "Data"
+       }
+      ]
+     }
+    ],
+    "wires": [
+     {
+      "from": "ef3f0bbb-a430-5b91-b4ad-21f36ee11a69",
+      "output": 0,
+      "to": "8e60a73a-01bb-512f-92f8-51354c13e886",
+      "input": 0
+     },
+     {
+      "from": "7000a1ea-ac58-5388-a63a-03118dde64d7",
+      "output": 0,
+      "to": "8e60a73a-01bb-512f-92f8-51354c13e886",
+      "input": 1
+     },
+     {
+      "from": "43cb9a31-c8ac-53c2-8913-3f571d331d71",
+      "output": 0,
+      "to": "8e60a73a-01bb-512f-92f8-51354c13e886",
+      "input": 2
+     },
+     {
+      "from": "d1d33ecc-90f2-57f3-832c-87b18380a888",
+      "output": 0,
+      "to": "8e60a73a-01bb-512f-92f8-51354c13e886",
+      "input": 3
+     },
+     {
+      "from": "91794003-34bb-5ade-8487-2423c824abd4",
+      "output": 0,
+      "to": "8e60a73a-01bb-512f-92f8-51354c13e886",
+      "input": 8
+     },
+     {
+      "from": "be59434e-891b-5c5f-889e-cdf4e0f4cab7",
+      "output": 0,
+      "to": "8e60a73a-01bb-512f-92f8-51354c13e886",
+      "input": 15
+     },
+     {
+      "from": "0126614d-f107-5b3b-892a-051142eefaec",
+      "output": 0,
+      "to": "bbda737b-fb90-55cd-a7e1-e0d33348d8c7",
+      "input": 0
+     },
+     {
+      "from": "b1f7bf88-4b17-5e0a-b93e-a4887139b943",
+      "output": 0,
+      "to": "bbda737b-fb90-55cd-a7e1-e0d33348d8c7",
+      "input": 2
+     },
+     {
+      "from": "d1d33ecc-90f2-57f3-832c-87b18380a888",
+      "output": 0,
+      "to": "bbda737b-fb90-55cd-a7e1-e0d33348d8c7",
+      "input": 3
+     },
+     {
+      "from": "91794003-34bb-5ade-8487-2423c824abd4",
+      "output": 0,
+      "to": "bbda737b-fb90-55cd-a7e1-e0d33348d8c7",
+      "input": 8
+     },
+     {
+      "from": "be59434e-891b-5c5f-889e-cdf4e0f4cab7",
+      "output": 0,
+      "to": "bbda737b-fb90-55cd-a7e1-e0d33348d8c7",
+      "input": 11
+     },
+     {
+      "from": "8e60a73a-01bb-512f-92f8-51354c13e886",
+      "output": 0,
+      "to": "c808d695-089b-5a04-83d9-58c633512bbd",
+      "input": 0
+     },
+     {
+      "from": "bbda737b-fb90-55cd-a7e1-e0d33348d8c7",
+      "output": 0,
+      "to": "404404d4-3beb-52af-8ea1-22a2907bae23",
+      "input": 0
+     }
+    ]
+   }
+  },
+  {
+   "format": "nodus-component",
+   "id": "custom.treppenturm-gelaender.st1",
+   "name": "Geländer EN ISO 14122-3",
+   "category": "Custom",
+   "subcategory": "Treppenturm",
+   "description": "Handlauf, Knieleiste, Pfosten und Fußleisten nach EN ISO 14122-3.",
+   "keywords": "stair tower treppenturm",
+   "symbol": "",
+   "revision": 1,
+   "kind": "component",
+   "graph": {
+    "format": "nodus-graph",
+    "version": 1,
+    "nodes": [
+     {
+      "id": "f321e26e-9ebf-5ae6-a9f2-78ea16d62bb6",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 0,
+      "label": "Handrail Start",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "e8e2c048-4929-5698-9721-ac0011bbd1a4",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 100,
+      "label": "Handrail End",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "49f0c605-10db-53f4-84ff-7d8b97b456ce",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 200,
+      "label": "Knee Rail Start",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "5cfd3c71-e0d4-5b02-be38-e24484d29cf4",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 300,
+      "label": "Knee Rail End",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "dd0f2cc3-16c7-5d1f-8de1-a17bcee12f99",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 400,
+      "label": "Post Base",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "90020a30-0a8b-5bd5-88b4-57040024cf68",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 500,
+      "label": "Post Height",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "258b5353-2bcb-5c16-b612-d6d828181517",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 600,
+      "label": "Toe Board Outline",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "fa102637-1388-553d-bc5e-67f11033ca81",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 700,
+      "label": "Handrail Profile",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "e22bbd73-9477-5aab-82ca-cf10d827ee44",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 800,
+      "label": "Knee Rail Profile",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "57ad9fae-a91c-509f-9e8d-dd53035e0c7a",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 900,
+      "label": "Post Profile",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "eacbbbbf-a3d4-525d-8994-03724d2b41c8",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1000,
+      "label": "Toe Board Profile",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "5fb28d6d-8886-5cf6-b48a-03bef6738074",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1100,
+      "label": "Material",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "9e7bde9e-0e93-5047-bbac-078c76d03564",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1200,
+      "label": "Finish",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "0a7c8496-1c2f-5221-b6b7-ab25aa929c63",
+      "type": "core.component.input",
+      "x": 0,
+      "y": 1300,
+      "label": "Run",
+      "inputs": [
+       {
+        "name": "Default"
+       }
+      ]
+     },
+     {
+      "id": "fcfbd1cd-bfa7-5515-bcbf-3c23a54f7e56",
+      "type": "freecad.bim.beam",
+      "x": 500,
+      "y": 0,
+      "label": "Handlauf",
+      "state": {
+       "deleteOnRemove": "1"
+      },
+      "inputs": [
+       {
+        "name": "Start"
+       },
+       {
+        "name": "End"
+       },
+       {
+        "name": "Profile"
+       },
+       {
+        "name": "Material"
+       },
+       {
+        "name": "Class",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "12"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Name",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "HANDLAUF"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Part Prefix",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "R"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Assembly Prefix"
+       },
+       {
+        "name": "Finish"
+       },
+       {
+        "name": "Position Plane"
+       },
+       {
+        "name": "Plane Offset"
+       },
+       {
+        "name": "Rotation"
+       },
+       {
+        "name": "Rotation Offset"
+       },
+       {
+        "name": "Position Depth"
+       },
+       {
+        "name": "Depth Offset"
+       },
+       {
+        "name": "Run"
+       }
+      ]
+     },
+     {
+      "id": "fa7081ef-94b7-5054-b1cb-971ba12c9ddc",
+      "type": "freecad.bim.beam",
+      "x": 500,
+      "y": 600,
+      "label": "Knieleiste",
+      "state": {
+       "deleteOnRemove": "1"
+      },
+      "inputs": [
+       {
+        "name": "Start"
+       },
+       {
+        "name": "End"
+       },
+       {
+        "name": "Profile"
+       },
+       {
+        "name": "Material"
+       },
+       {
+        "name": "Class",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "12"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Name",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "KNIELEISTE"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Part Prefix",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "R"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Assembly Prefix"
+       },
+       {
+        "name": "Finish"
+       },
+       {
+        "name": "Position Plane"
+       },
+       {
+        "name": "Plane Offset"
+       },
+       {
+        "name": "Rotation"
+       },
+       {
+        "name": "Rotation Offset"
+       },
+       {
+        "name": "Position Depth"
+       },
+       {
+        "name": "Depth Offset"
+       },
+       {
+        "name": "Run"
+       }
+      ]
+     },
+     {
+      "id": "9fc2935d-5828-5dc0-b2a3-f7eb5f86a7a2",
+      "type": "freecad.bim.column",
+      "x": 500,
+      "y": 1200,
+      "label": "Pfosten",
+      "state": {
+       "deleteOnRemove": "1"
+      },
+      "inputs": [
+       {
+        "name": "Base"
+       },
+       {
+        "name": "Height"
+       },
+       {
+        "name": "Profile"
+       },
+       {
+        "name": "Material"
+       },
+       {
+        "name": "Class",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "12"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Name",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "PFOSTEN"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Part Prefix",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "R"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Assembly Prefix"
+       },
+       {
+        "name": "Finish"
+       },
+       {
+        "name": "Position Plane"
+       },
+       {
+        "name": "Plane Offset"
+       },
+       {
+        "name": "Rotation"
+       },
+       {
+        "name": "Rotation Offset"
+       },
+       {
+        "name": "Position Depth"
+       },
+       {
+        "name": "Depth Offset"
+       },
+       {
+        "name": "Run"
+       }
+      ]
+     },
+     {
+      "id": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
+      "type": "freecad.bim.plate",
+      "x": 500,
+      "y": 1800,
+      "label": "Fußleisten",
+      "state": {
+       "deleteOnRemove": "1"
+      },
+      "inputs": [
+       {
+        "name": "Outline"
+       },
+       {
+        "name": "Chamfer"
+       },
+       {
+        "name": "Profile"
+       },
+       {
+        "name": "Material"
+       },
+       {
+        "name": "Class",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "12"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Name",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "FUSSLEISTE"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Part Prefix",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "R"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Assembly Prefix"
+       },
+       {
+        "name": "Finish"
+       },
+       {
+        "name": "Position Depth",
+        "data": {
+         "{0}": [
+          {
+           "t": "str",
+           "v": "MIDDLE"
+          }
+         ]
+        }
+       },
+       {
+        "name": "Depth Offset"
+       },
+       {
+        "name": "Run"
+       }
+      ]
+     },
+     {
+      "id": "21ff77c1-b0dc-5e6c-80b1-b2e619552e76",
+      "type": "std.tree.combine",
+      "x": 950,
+      "y": 600,
+      "label": "Alle",
+      "inputCount": 4,
+      "inputs": [
+       {
+        "name": "D1"
+       },
+       {
+        "name": "D2"
+       },
+       {
+        "name": "D3"
+       },
+       {
+        "name": "D4"
+       }
+      ]
+     },
+     {
+      "id": "8f6fabe5-23ce-5524-b975-9a8003c45973",
+      "type": "core.component.output",
+      "x": 1300,
+      "y": 0,
+      "label": "Parts",
+      "inputs": [
+       {
+        "name": "Data"
+       }
+      ]
+     }
+    ],
+    "wires": [
+     {
+      "from": "f321e26e-9ebf-5ae6-a9f2-78ea16d62bb6",
+      "output": 0,
+      "to": "fcfbd1cd-bfa7-5515-bcbf-3c23a54f7e56",
+      "input": 0
+     },
+     {
+      "from": "e8e2c048-4929-5698-9721-ac0011bbd1a4",
+      "output": 0,
+      "to": "fcfbd1cd-bfa7-5515-bcbf-3c23a54f7e56",
+      "input": 1
+     },
+     {
+      "from": "fa102637-1388-553d-bc5e-67f11033ca81",
+      "output": 0,
+      "to": "fcfbd1cd-bfa7-5515-bcbf-3c23a54f7e56",
+      "input": 2
+     },
+     {
+      "from": "5fb28d6d-8886-5cf6-b48a-03bef6738074",
+      "output": 0,
+      "to": "fcfbd1cd-bfa7-5515-bcbf-3c23a54f7e56",
+      "input": 3
+     },
+     {
+      "from": "9e7bde9e-0e93-5047-bbac-078c76d03564",
+      "output": 0,
+      "to": "fcfbd1cd-bfa7-5515-bcbf-3c23a54f7e56",
+      "input": 8
+     },
+     {
+      "from": "0a7c8496-1c2f-5221-b6b7-ab25aa929c63",
+      "output": 0,
+      "to": "fcfbd1cd-bfa7-5515-bcbf-3c23a54f7e56",
+      "input": 15
+     },
+     {
+      "from": "49f0c605-10db-53f4-84ff-7d8b97b456ce",
+      "output": 0,
+      "to": "fa7081ef-94b7-5054-b1cb-971ba12c9ddc",
+      "input": 0
+     },
+     {
+      "from": "5cfd3c71-e0d4-5b02-be38-e24484d29cf4",
+      "output": 0,
+      "to": "fa7081ef-94b7-5054-b1cb-971ba12c9ddc",
+      "input": 1
+     },
+     {
+      "from": "e22bbd73-9477-5aab-82ca-cf10d827ee44",
+      "output": 0,
+      "to": "fa7081ef-94b7-5054-b1cb-971ba12c9ddc",
+      "input": 2
+     },
+     {
+      "from": "5fb28d6d-8886-5cf6-b48a-03bef6738074",
+      "output": 0,
+      "to": "fa7081ef-94b7-5054-b1cb-971ba12c9ddc",
+      "input": 3
+     },
+     {
+      "from": "9e7bde9e-0e93-5047-bbac-078c76d03564",
+      "output": 0,
+      "to": "fa7081ef-94b7-5054-b1cb-971ba12c9ddc",
+      "input": 8
+     },
+     {
+      "from": "0a7c8496-1c2f-5221-b6b7-ab25aa929c63",
+      "output": 0,
+      "to": "fa7081ef-94b7-5054-b1cb-971ba12c9ddc",
+      "input": 15
+     },
+     {
+      "from": "dd0f2cc3-16c7-5d1f-8de1-a17bcee12f99",
+      "output": 0,
+      "to": "9fc2935d-5828-5dc0-b2a3-f7eb5f86a7a2",
+      "input": 0
+     },
+     {
+      "from": "90020a30-0a8b-5bd5-88b4-57040024cf68",
+      "output": 0,
+      "to": "9fc2935d-5828-5dc0-b2a3-f7eb5f86a7a2",
+      "input": 1
+     },
+     {
+      "from": "57ad9fae-a91c-509f-9e8d-dd53035e0c7a",
+      "output": 0,
+      "to": "9fc2935d-5828-5dc0-b2a3-f7eb5f86a7a2",
+      "input": 2
+     },
+     {
+      "from": "5fb28d6d-8886-5cf6-b48a-03bef6738074",
+      "output": 0,
+      "to": "9fc2935d-5828-5dc0-b2a3-f7eb5f86a7a2",
+      "input": 3
+     },
+     {
+      "from": "9e7bde9e-0e93-5047-bbac-078c76d03564",
+      "output": 0,
+      "to": "9fc2935d-5828-5dc0-b2a3-f7eb5f86a7a2",
+      "input": 8
+     },
+     {
+      "from": "0a7c8496-1c2f-5221-b6b7-ab25aa929c63",
+      "output": 0,
+      "to": "9fc2935d-5828-5dc0-b2a3-f7eb5f86a7a2",
+      "input": 15
+     },
+     {
+      "from": "258b5353-2bcb-5c16-b612-d6d828181517",
+      "output": 0,
+      "to": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
+      "input": 0
+     },
+     {
+      "from": "eacbbbbf-a3d4-525d-8994-03724d2b41c8",
+      "output": 0,
+      "to": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
+      "input": 2
+     },
+     {
+      "from": "5fb28d6d-8886-5cf6-b48a-03bef6738074",
+      "output": 0,
+      "to": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
+      "input": 3
+     },
+     {
+      "from": "9e7bde9e-0e93-5047-bbac-078c76d03564",
+      "output": 0,
+      "to": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
+      "input": 8
+     },
+     {
+      "from": "0a7c8496-1c2f-5221-b6b7-ab25aa929c63",
+      "output": 0,
+      "to": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
+      "input": 11
+     },
+     {
+      "from": "fcfbd1cd-bfa7-5515-bcbf-3c23a54f7e56",
+      "output": 0,
+      "to": "21ff77c1-b0dc-5e6c-80b1-b2e619552e76",
+      "input": 0
+     },
+     {
+      "from": "fa7081ef-94b7-5054-b1cb-971ba12c9ddc",
+      "output": 0,
+      "to": "21ff77c1-b0dc-5e6c-80b1-b2e619552e76",
+      "input": 1
+     },
+     {
+      "from": "9fc2935d-5828-5dc0-b2a3-f7eb5f86a7a2",
+      "output": 0,
+      "to": "21ff77c1-b0dc-5e6c-80b1-b2e619552e76",
+      "input": 2
+     },
+     {
+      "from": "685378d4-a51f-5bc5-a32f-80f4c8e93a8a",
+      "output": 0,
+      "to": "21ff77c1-b0dc-5e6c-80b1-b2e619552e76",
+      "input": 3
+     },
+     {
+      "from": "21ff77c1-b0dc-5e6c-80b1-b2e619552e76",
+      "output": 0,
+      "to": "8f6fabe5-23ce-5524-b975-9a8003c45973",
+      "input": 0
+     }
+    ]
+   }
+  }
+ ]
+}

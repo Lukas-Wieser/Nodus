@@ -551,11 +551,23 @@ namespace Nodus.Core.Tests
             var file = System.IO.Path.Combine(System.AppContext.BaseDirectory, "../../../../../examples/stair-tower-exc2.nodus");
             Assert.True(System.IO.File.Exists(file), file);
             var res = GraphSerializer.Load(file);
-            var g = res.Graph;
+            Assert.True(res.Graph.Nodes.Count > 10);
+            res.Graph.Solve();      // no host connected: bake nodes only warn
+        }
+
+        [Fact]
+        public void StairTowerFrameTemplateSolves()
+        {
+            var file = System.IO.Path.Combine(System.AppContext.BaseDirectory, "../../../../../examples/stair-tower-frame-exc2.nodus");
+            Assert.True(System.IO.File.Exists(file), file);
+            var g = GraphSerializer.Load(file).Graph;
             g.Solve();
-            var st = g.Nodes.OfType<StairTowerLayoutNode>().Single();
+            var st = g.Nodes.OfType<StairTowerFrameNode>().Single();
             Assert.DoesNotContain(st.Messages, m => m.Level == MessageLevel.Error);
-            Assert.True(st.Outputs[6].Data.BranchCount > 20);
+            Assert.Equal(8, st.Outputs[0].Data.AllData().Count());                 // columns
+            Assert.Equal(8, st.Outputs[39].Data.BranchCount);                       // stringer polylines
+            Assert.True(st.Outputs[25].Data.BranchCount > 40);                      // treads
+            Assert.Contains("EN ISO 14122-3", (string)st.Outputs[36].Data.AllData().First());
         }
     }
 

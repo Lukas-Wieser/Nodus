@@ -107,6 +107,8 @@ namespace Nodus.Nodes.Standard
             AddOutput<string>("Report", "Rep", "Step geometry and EN ISO 14122-3 checks", Access.Item);                   // 36
             AddOutput<Point3>("Plan Brace Start", "PBS", "Horizontal bracing under every ring (one diagonal, below the beams)", Access.List); // 37
             AddOutput<Point3>("Plan Brace End", "PBE", "", Access.List);                                                  // 38
+            AddOutput<Point3>("Stringer Polyline", "SPL", "Stringers as polybeams (top edge): horizontal piece at each landing, mitred to the raked piece; one branch per stringer", Access.Tree); // 39
+            AddOutput<string>("Stringer Polyline Rotation", "SPR", "Rotation per stringer polyline (same branches)", Access.Tree); // 40
         }
 
         private sealed class Lines
@@ -170,7 +172,10 @@ namespace Nodus.Nodes.Standard
                 }
                 steps[i] = best; rr[i] = Rise(i) / best; gg[i] = runW / best;
             }
-            double L = 2 * lp + runW;
+            // the stringers get a horizontal piece (same section, mitred) at every landing: the raked part starts
+            // kneeX = 150 mm beyond the landing beam axis, so the horizontal piece is long enough for the end plate
+            double kneeX = Math.Max(150, bb / 2 + tp + 100);
+            double L = 2 * lp + runW + 2 * kneeX;
 
             // ---- plan in Y: outer stringer flight 1 | flight 1 | inner stringer | gap | inner stringer | flight 2 | outer stringer
             double yO1 = e, yI1 = yO1 + b + bs, yI2 = yI1 + bs + gap, yO2 = yI2 + b + bs, W = yO2 + e;
@@ -264,6 +269,7 @@ namespace Nodus.Nodes.Standard
 
             // ---- flights
             var stringers = new Lines(); var strPl = new Plates(); var footPl = new Plates();
+            var strPoly = new DataTree(); var strRot = new DataTree(); int si = 0;
             var treads = new DataTree(); int ti = 0;
             var rails = new Lines(); var knees = new Lines();
             var posts = new List<Point3>(); var postH = new List<double>();
@@ -276,7 +282,8 @@ namespace Nodus.Nodes.Standard
                 double z0 = i == 0 ? 0 : z[i - 1], z1 = z[i], r = rr[i], gi = gg[i];
                 double slope = r / gi, alpha = Math.Atan(slope);
                 double ca = Math.Cos(alpha), sa = Math.Sin(alpha), hv = hs / ca;
-                double Nose(double x) => z0 + (x - xe0) * dir * slope;      // nosing line (= top edge of the stringers)
+                double xs0 = xe0 + dir * kneeX, xs1 = xe1 - dir * kneeX;      // knees of the stringers = first / last riser line
+                double Nose(double x) => z0 + (x - xs0) * dir * slope;      // nosing line (= top edge of the stringers)
                 double yo = up ? yO1 : yO2, yi = up ? yI1 : yI2;
                 double yc0 = Math.Min(yo, yi) + bs / 2, yc1 = Math.Max(yo, yi) - bs / 2;   // clear width between the webs
 
@@ -290,6 +297,7 @@ namespace Nodus.Nodes.Standard
                     string rotS = Web(dir, 0, 0, webY);
                     // the member ends are square to the axis: start at the top corner, end so the bottom corner touches the plate
                     double xStart, zStart;
+                    var poly = new List<Point3>();
                     if (i == 0)
                     {
                         // ground: lowest corner (bottom of the square start face) on the foot plate
@@ -297,22 +305,27 @@ namespace Nodus.Nodes.Standard
                         xStart = xe0 + dir * (zt0 - z0) / slope; zStart = zt0;
                         double xc = xStart + dir * hs * sa;
                         footPl.Add(Rect(xc, y, tp, (1, 0, 0), (0, 1, 0), 125, 100));
+                        poly.Add(P(xStart, y, zStart));
                     }
                     else
                     {
-                        xStart = xb0; zStart = Nose(xb0);
-                        double zt = Math.Min(zStart, zWebTop0) - 5, zb = Math.Max(zStart - hv, zWebBot0) + 5;
+                        // horizontal piece: top flush with the landing surface, from the end plate to the knee
+                        xStart = xb0; zStart = z0;
+                        double zt = Math.Min(z0, zWebTop0) - 5, zb = Math.Max(z0 - hs, zWebBot0) + 5;
                         AddStringerPlate(xe0 + dir * bb / 2, dir, y, zb, zt);
+                        poly.Add(P(xb0, y, z0)); poly.Add(P(xs0, y, z0));
                     }
-                    double xEnd = xb1 - dir * hs * sa, zEnd = Nose(xEnd);
+                    double xEnd = xb1, zEnd = z1;
+                    poly.Add(P(xs1, y, z1)); poly.Add(P(xb1, y, z1));
                     stringers.Add(P(xStart, y, zStart), P(xEnd, y, zEnd), rotS);
+                    strPoly.AddRange(poly.Cast<object>().ToArray(), new DataPath(si)); strRot.Add(rotS, new DataPath(si)); si++;
                     {
-                        double zt = Math.Min(Nose(xb1), zWebTop1) - 5, zb = Math.Max(Nose(xb1) - hv, zWebBot1) + 5;
+                        double zt = Math.Min(z1, zWebTop1) - 5, zb = Math.Max(z1 - hs, zWebBot1) + 5;
                         AddStringerPlate(xe1 - dir * bb / 2, -dir, y, zb, zt);
                     }
                     // railing on the outside of the stringer
                     double yr = y - webY * (bs / 2 + 40);
-                    double pa = xStart + dir * 150, pe = xEnd - dir * 150;      // posts clear of the plates and landing beams
+                    double pa = i == 0 ? xStart + dir * 150 : xs0, pe = xs1;     // posts at the knees (clear of the plates)
                     double len = Math.Abs(pe - pa);
                     int k = Math.Max(1, (int)Math.Ceiling(len / postMax));
                     for (int p = 0; p <= k; p++)
@@ -320,8 +333,9 @@ namespace Nodus.Nodes.Standard
                         double x = pa + (pe - pa) * p / k;
                         posts.Add(P(x, yr, Nose(x) - 100)); postH.Add(hStair + 100);
                     }
-                    rails.Add(P(xStart, yr, Nose(xStart) + hStair), P(xEnd, yr, Nose(xEnd) + hStair));
-                    knees.Add(P(xStart, yr, Nose(xStart) + hStair / 2), P(xEnd, yr, Nose(xEnd) + hStair / 2));
+                    double ra = i == 0 ? xStart : xs0;
+                    rails.Add(P(ra, yr, Nose(ra) + hStair), P(xs1, yr, Nose(xs1) + hStair));
+                    knees.Add(P(ra, yr, Nose(ra) + hStair / 2), P(xs1, yr, Nose(xs1) + hStair / 2));
                 }
 
                 void AddStringerPlate(double xFace, double nrm, double y, double zb, double zt)
@@ -334,10 +348,11 @@ namespace Nodus.Nodes.Standard
 
                 // treads (top = nosing level); tread 0 = landing level step between the landing beam and the first riser
                 double xClip = xe1 - dir * (bb / 2 + tp + 5);
-                for (int j = (i == 0 ? 1 : 0); j < steps[i]; j++)
+                for (int j = (i == 0 ? 1 : 0); j <= steps[i]; j++)      // j = steps: landing-level filler before the upper beam
                 {
-                    double xf = j == 0 ? xe0 + dir * (bb / 2 + tp + 5) : xe0 + dir * j * gi;
-                    double xr = xe0 + dir * ((j + 1) * gi + 10);
+                    double xf = j == 0 ? xe0 + dir * (bb / 2 + tp + 5) : xs0 + dir * j * gi;
+                    double xr = xs0 + dir * ((j + 1) * gi + 10);
+                    if ((xClip - xf) * dir < 20) continue;
                     if ((xr - xClip) * dir > 0) xr = xClip;
                     double zt = z0 + j * r;
                     treads.AddRange(new object[] { P(xf, yc0 + 5, zt), P(xr, yc0 + 5, zt), P(xr, yc1 - 5, zt), P(xf, yc1 - 5, zt) }, new DataPath(ti++));
@@ -459,6 +474,7 @@ namespace Nodus.Nodes.Standard
             da.SetList(33, keep.Select(i => posts[i]).ToList()); da.SetList(34, keep.Select(i => postH[i]).ToList());
             da.SetTree(35, toeBoards);
             da.SetList(37, planBr.S); da.SetList(38, planBr.E);
+            da.SetTree(39, strPoly); da.SetTree(40, strRot);
 
             if (bs + gap < 205) hints.Add($"flight gap {gap:0} mm: the end plates of the inner stringers (200 mm wide) overlap – use ≥ {205 - bs:0} mm");
             if (b < 600) hints.Add($"clear flight width {b:0} mm < 600 mm (EN ISO 14122-3 minimum; 800 recommended)");

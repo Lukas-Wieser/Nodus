@@ -592,7 +592,7 @@ GROUP_SEC = {"column": "column", "main": "beam", "edge": "beam", "stringer": "st
 def constructive(P, extra, key):
     """Detailing rules: end plate of the main beams (beam width + 2 x 25 + 2 x 30, at least 170 mm) fits on the
     column flange; tension diagonals not slenderer than 300 (sag, vibration); stringer at least as deep as needed for
-    the tread connection (160) and not deeper than the landing beam it is bolted to."""
+    the tread connection ((riser + 50) cos(pitch), at least 160) and not deeper than the landing beam it is bolted to."""
     if key == "column":
         return P["column"]["b"] >= max(P["beam"]["b"] + 110, 170)
     if key == "beam":    # also: the stringer end plates sit on the landing beam web -> beam at least as deep as the stringer
@@ -600,7 +600,7 @@ def constructive(P, extra, key):
     if key == "brace":
         return extra.get("brace_lambda", 0) <= 300
     if key == "stringer":
-        return 160 <= P["stringer"]["h"] <= P["beam"]["h"]
+        return max(160, P.get("tread_depth", 160)) <= P["stringer"]["h"] <= P["beam"]["h"]
     return True
 
 
@@ -610,13 +610,19 @@ def run(geom_file, out_file, iterations=3, start=None):
     mats = {"column": "S355J2", "beam": "S355J2", "stringer": "S355J2", "brace": "S235JR", "post": "S235JR"}
     rep = geom["Report"][0][0]
     levels = []
+    # vertical depth the treads need on the stringer web: riser (rear end of a tread below the nosing line) + 50 mm
+    # for the tread side plate / bolts, measured square to the stringer axis
+    import re
+    fl = [(float(a), float(b)) for a, b in re.findall(r"x ([0-9.]+), going [0-9.]+, pitch ([0-9.]+)", rep)]
+    tread_depth = max((r + 50) * math.cos(math.radians(a)) for r, a in fl) if fl else 160.0
     for br in geom["Landing Outline"]:
         levels.append(br[0][2])
     history = []
     for it in range(1, iterations + 1):
         P = {k: props(v) for k, v in names.items()}
         P.update(flight_width=float(os.environ.get("ST_B", 800)), landing_depth=float(os.environ.get("ST_LP", 1200)),
-                 levels=sorted(levels), floor=30.0, post_spacing=float(os.environ.get("ST_PS", 1500)), mat_brace=mats["brace"])
+                 levels=sorted(levels), floor=30.0, post_spacing=float(os.environ.get("ST_PS", 1500)), mat_brace=mats["brace"],
+                 tread_depth=tread_depth)
         fy = {g: STEEL[mats[GROUP_SEC[g]]][0] for g in GROUP_SEC}
         res, extra, m, span = check(geom, P, fy)
         mass = sum(el["sec"]["mass"] * math.dist(m.nodes[el["a"]], m.nodes[el["b"]]) / 1000 for el in m.elems if el["kind"] in ("column", "brace", "main", "edge"))
@@ -633,7 +639,7 @@ def run(geom_file, out_file, iterations=3, start=None):
             for cand in cands:
                 trial = dict(names); trial[sec_key] = cand
                 Pt = {k: props(v) for k, v in trial.items()}
-                Pt.update({k: P[k] for k in ("flight_width", "landing_depth", "levels", "floor", "post_spacing", "mat_brace")})
+                Pt.update({k: P[k] for k in ("flight_width", "landing_depth", "levels", "floor", "post_spacing", "mat_brace", "tread_depth")})
                 rt, et, _, _ = check(geom, Pt, fy)
                 if all(rt[g]["util"] <= 0.95 for g in groups) and constructive(Pt, et, sec_key):
                     new[sec_key] = cand

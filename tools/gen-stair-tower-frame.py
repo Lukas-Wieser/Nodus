@@ -19,8 +19,9 @@ import uuid
 
 # ------------------------------------------------------------------ profiles / materials (see statics report)
 PROFILES = {
-    # result of tools/stair-tower-statics.py (iteration 4/5, docs/stair-tower-statics.md); start was HEA200/UPE200/UPE200/L70*7
-    "column": "HEA180", "beam": "UPE160", "stringer": "UPE160", "brace": "L60*6",
+    # result of tools/stair-tower-statics.py (docs/stair-tower-statics.md): columns, beams and stringers are governed by
+    # detailing (tread connection -> stringer UPE200 -> landing beam UPE200 -> column flange HEA200), not by strength
+    "column": "HEA200", "beam": "UPE200", "stringer": "UPE200", "brace": "L60*6",
     "handrail": "RO42.4*3.2", "knee": "RO33.7*3.2", "post": "RO48.3*3.2",
     "endplate": "PL15", "finplate": "PL10", "baseplate": "PL20", "tread": "PL30", "grating": "PL30", "toe": "PL5",
 }
@@ -36,6 +37,8 @@ RUN = "--run" in sys.argv
 PORTS = {
     "freecad.bim.beam": ["Start", "End", "Profile", "Material", "Class", "Name", "Part Prefix", "Assembly Prefix", "Finish",
                          "Position Plane", "Plane Offset", "Rotation", "Rotation Offset", "Position Depth", "Depth Offset", "Run"],
+    "freecad.bim.polybeam": ["Points", "Chamfer Radius", "Profile", "Material", "Class", "Name", "Part Prefix", "Assembly Prefix", "Finish",
+                             "Position Plane", "Plane Offset", "Rotation", "Rotation Offset", "Position Depth", "Depth Offset", "Run"],
     "freecad.bim.column": ["Base", "Height", "Profile", "Material", "Class", "Name", "Part Prefix", "Assembly Prefix", "Finish",
                            "Position Plane", "Plane Offset", "Rotation", "Rotation Offset", "Position Depth", "Depth Offset", "Run"],
     "freecad.bim.plate": ["Outline", "Chamfer", "Profile", "Material", "Class", "Name", "Part Prefix", "Assembly Prefix", "Finish",
@@ -57,7 +60,8 @@ OUT = ["Column Base", "Column Height", "Base Plate Outline", "Main Beam Start", 
        "Edge Beam Rotation", "Fin Plate Outline", "Fin Plate Bolt Point", "Fin Plate Bolt Normal", "Fin Plate Bolt X",
        "Stringer Start", "Stringer End", "Stringer Rotation", "Stringer Plate Outline", "Stringer Plate Bolt Point", "Stringer Plate Bolt Normal",
        "Stringer Plate Bolt X", "Stringer Foot Outline", "Tread Outline", "Landing Outline", "Brace Start", "Brace End", "Handrail Start",
-       "Handrail End", "Knee Rail Start", "Knee Rail End", "Post Base", "Post Height", "Toe Board Outline", "Report", "Plan Brace Start", "Plan Brace End"]
+       "Handrail End", "Knee Rail Start", "Knee Rail End", "Post Base", "Post Height", "Toe Board Outline", "Report", "Plan Brace Start", "Plan Brace End",
+       "Stringer Polyline", "Stringer Polyline Rotation"]
 O = {k: i for i, k in enumerate(OUT)}
 
 
@@ -127,18 +131,24 @@ NO_SHARE = {"share": "0", "deleteOnRemove": "1"}
 # ------------------------------------------------------------------ component: member with bolted connection plates
 
 
-def build_member(g):
-    """Beam + plates + bolt groups: inputs in this order (sorted by y)."""
+def build_member(g, poly=False):
+    """Beam (or mitred polybeam) + plates + bolt groups: inputs in this order (sorted by y)."""
     ys = iter(range(0, 3000, 100))
-    S, E, R = cin(g, "Start", next(ys)), cin(g, "End", next(ys)), cin(g, "Rotation", next(ys))
+    if poly:
+        S, R = cin(g, "Points", next(ys)), cin(g, "Rotation", next(ys))
+        E = None
+    else:
+        S, E, R = cin(g, "Start", next(ys)), cin(g, "End", next(ys)), cin(g, "Rotation", next(ys))
     PO, BP, BN, BX = cin(g, "Plate Outline", next(ys)), cin(g, "Bolt Point", next(ys)), cin(g, "Bolt Normal", next(ys)), cin(g, "Bolt X", next(ys))
     PR, PPR = cin(g, "Profile", next(ys)), cin(g, "Plate Profile", next(ys))
     SX, SY, SZ = cin(g, "Spacing X", next(ys)), cin(g, "Spacing Y", next(ys), optional=True), cin(g, "Bolt Size", next(ys))
     MAT, FIN, NAME, CLS = cin(g, "Material", next(ys)), cin(g, "Finish", next(ys)), cin(g, "Name", next(ys)), cin(g, "Class", next(ys))
     RUN_ = cin(g, "Run", next(ys))
-    t = "freecad.bim.beam"
-    b = g.add(t, 500, 0, "Träger", state=dict(NO_SHARE), data={"Position Plane": "MIDDLE", "Position Depth": "BEHIND", "Part Prefix": "B", "Assembly Prefix": "A"})
-    for src, port in [(S, "Start"), (E, "End"), (R, "Rotation"), (PR, "Profile"), (MAT, "Material"), (FIN, "Finish"), (NAME, "Name"), (CLS, "Class"), (RUN_, "Run")]:
+    t = "freecad.bim.polybeam" if poly else "freecad.bim.beam"
+    b = g.add(t, 500, 0, "Wange (Polybeam, Gehrung)" if poly else "Träger", state=dict(NO_SHARE),
+              data={"Position Plane": "MIDDLE", "Position Depth": "BEHIND", "Part Prefix": "B", "Assembly Prefix": "A"})
+    geo = [(S, "Points")] if poly else [(S, "Start"), (E, "End")]
+    for src, port in geo + [(R, "Rotation"), (PR, "Profile"), (MAT, "Material"), (FIN, "Finish"), (NAME, "Name"), (CLS, "Class"), (RUN_, "Run")]:
         g.w(src, 0, b, port, t)
     t = "freecad.bim.plate"
     p = g.add(t, 500, 700, "Anschlussbleche", state={"deleteOnRemove": "1"}, data={"Position Depth": "FRONT", "Class": "99", "Name": "BLECH", "Part Prefix": "P"})
@@ -203,6 +213,10 @@ def build_railing(g):
 COMP_MEMBER = component("custom.treppenturm-traeger-anschluss.st1", "Träger mit Anschlussblechen",
                         "Träger (Rotation je Stück vom Treppenturm-Node) mit Anschlussblechen und Schraubengarnituren (AET4FreeCAD): "
                         "Stirnplatten, Fahnenbleche. Die Bleche sind mit dem Träger bzw. der Stütze verschweißt gedacht.", build_member)
+COMP_STRINGER = component("custom.treppenturm-wange.st1", "Treppenwange mit Stirnplatten",
+                          "Treppenwange als Polybeam: geneigtes Stück und horizontale Stücke gleichen Profils an den Podesten, "
+                          "auf Gehrung geschnitten und verschweißt; Stirnplatten am Podestträgersteg mit Schraubengarnituren (AET4FreeCAD).",
+                          lambda g: build_member(g, poly=True))
 COMP_COLUMN = component("custom.treppenturm-stuetze.st1", "Stütze mit Fußplatte",
                         "Stützen (Profilhöhe in Y-Richtung) mit Fußplatten.", build_column)
 COMP_RAIL = component("custom.treppenturm-gelaender.st1", "Geländer EN ISO 14122-3",
@@ -295,7 +309,12 @@ PL = {"Main Beam": "End Plate", "Edge Beam": "Fin Plate", "Stringer": "Stringer 
 gauge = max(beam["b"] + 50, 110)
 member("Podestträger mit Stirnplatten", "Main Beam", "Podestträger", "Stirnplatten", "%g" % gauge, "%g" % max(70, beam["h"] - 100), "PODESTTRAEGER", "3")
 member("Randträger mit Fahnenblechen", "Edge Beam", "Podestträger", "Fahnenbleche", "70", "", "RANDTRAEGER", "3")
-member("Treppenwangen mit Stirnplatten", "Stringer", "Treppenwangen", "Stirnplatten", "140", "", "TREPPENWANGE", "6")
+inst(COMP_STRINGER, "Treppenwangen mit Stirnplatten", [(FR, "Stringer Polyline", "Points"), (FR, "Stringer Polyline Rotation", "Rotation"),
+                    (FR, "Stringer Plate Outline", "Plate Outline"), (FR, "Stringer Plate Bolt Point", "Bolt Point"),
+                    (FR, "Stringer Plate Bolt Normal", "Bolt Normal"), (FR, "Stringer Plate Bolt X", "Bolt X"),
+                    (P["Treppenwangen"], 0, "Profile"), (P["Stirnplatten"], 0, "Plate Profile"), (text("Lochbild X Wangen", "140"), 0, "Spacing X"),
+                    (text("Lochbild Y Wangen", ""), 0, "Spacing Y"), (BOLT, 0, "Bolt Size"), (MAT1, 0, "Material"), (FIN, 0, "Finish"),
+                    (text("Name Wangen", "TREPPENWANGE"), 0, "Name"), (text("Klasse Wangen", "6"), 0, "Class"), (RUN_T, 0, "Run")])
 
 
 def plate(label, outline, prof, mat, cls, name, depth):
@@ -346,6 +365,6 @@ desc = ("Vorlage: freistehender Industrie-Treppenturm (zweiläufig gegenläufig)
         "Profile nach statischer Vorbemessung (docs/stair-tower-statics.md) – ersetzt keine prüffähige Statik. "
         "Nicht modelliert: Schweißnähte, Knotenbleche der Verbände, Anker.")
 g = G.json(desc)
-g["components"] = [COMP_MEMBER, COMP_COLUMN, COMP_RAIL]
+g["components"] = [COMP_MEMBER, COMP_STRINGER, COMP_COLUMN, COMP_RAIL]
 json.dump(g, open(sys.argv[1], "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 print(len(G.nodes), "nodes", len(G.wires), "wires")
