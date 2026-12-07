@@ -31,7 +31,7 @@ from mathutils import Matrix, Vector
 
 from . import profiles
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 DEFAULT_PORT = 47801
 COLLECTION = "Nodus"
 _server = None

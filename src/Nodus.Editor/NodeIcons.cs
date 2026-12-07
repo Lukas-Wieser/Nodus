@@ -128,6 +128,7 @@ namespace Nodus.Editor
 
             // Geometry
             ["std.struct.stairtower"] = "s:M2,14 H5 V11 H8 V8 H11 V5 H14 V2 M2,2 V14",
+            ["std.struct.stairtowerframe"] = "s:M3,14 V2 M13,14 V2 M3,5 H13 M3,10 H13 M4,10 L12,5",
             ["std.geo.pointxyz"] = "sf:M2,14 L2,2 M2,14 L14,14|" + Dot,
             ["std.geo.pointcoords"] = "sf:M8,8 V14 M8,8 H2|" + Dot,
             ["std.geo.vectorxyz"] = "s:M3,13 L13,3 M13,3 H8 M13,3 V8",
@@ -247,6 +248,7 @@ namespace Nodus.Editor
             ["freecad.bim.beam"] = "sf:M1,5 H15 M1,11 H15 M1,5 V11 M15,5 V11|M1,7.5 H15 V8.5 H1 Z",
             ["freecad.bim.column"] = "sf:M5,1 V15 M11,1 V15 M5,1 H11 M5,15 H11|M7.5,1 H8.5 V15 H7.5 Z",
             ["freecad.bim.plate"] = "sf:M2,12 L4,3 H12 L14,9 L9,14 Z|M2,12 L4,3 H12 L14,9 L9,14 Z",
+            ["freecad.aet.bolts"] = "sf:M5,2 H11 V5 H5 Z|M7,5 V14 H9 V5 M5,2 H11 V5 H5 Z M7,5 V14 H9 V5 M4,11 H12",
             ["freecad.part.box"] = "s:M2,5 L8,2 L14,5 V11 L8,14 L2,11 Z M2,5 L8,8 L14,5 M8,8 V14",
             ["freecad.part.cylinder"] = "s:M3,4 A5,2 0 1 0 13,4 A5,2 0 1 0 3,4 M3,4 V12 A5,2 0 0 0 13,12 V4",
             ["freecad.part.sphere"] = "s:M8,2 A6,6 0 1 1 7.99,2 M2,8 A6,2 0 0 0 14,8",
