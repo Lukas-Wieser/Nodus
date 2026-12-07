@@ -33,6 +33,27 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void SolutionEndingIsRaisedOnceWhileStillSolving()
+        {
+            var g = new NodeGraph();
+            var a = g.Add(new Step(), 0, 0);
+            var b = g.Add(new Step(), 200, 0);
+            g.Connect(a.Outputs[0], b.Inputs[0]);
+            var thread = System.Threading.Thread.CurrentThread;
+            int calls = 0; bool solving = false;
+            Action h = () => { if (System.Threading.Thread.CurrentThread != thread) return; calls++; solving = SolveControl.IsSolving; };
+            SolveControl.SolutionEnding += h;
+            try
+            {
+                g.Solve();
+                Assert.Equal(1, calls);
+                Assert.True(solving);
+                Assert.False(SolveControl.IsSolving);
+            }
+            finally { SolveControl.SolutionEnding -= h; }
+        }
+
+        [Fact]
         public void CancelStopsAtTheNextNodeAndLeavesTheRestExpired()
         {
             var g = new NodeGraph();

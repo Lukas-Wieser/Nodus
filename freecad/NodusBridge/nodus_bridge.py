@@ -29,7 +29,7 @@ import nodus_profiles as profiles
 import nodus_ifc
 import nodus_aet
 
-VERSION = "0.7.3"
+VERSION = "0.8.0"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -127,6 +127,13 @@ def find(d, name):
             d = App.getDocument(dn)
         name = on
     return d.getObject(name)
+
+
+def recompute_touched(d):
+    """Recomputes the document when objects are touched. Nodus recomputes once at the end of a solution (not after every
+    node), so commands that read shapes (details, properties, Python, bolt groups) bring the model up to date first."""
+    if any("Touched" in o.State for o in d.Objects):
+        d.recompute()
 
 
 def _target(o):
@@ -863,7 +870,7 @@ def list_objects(a):
 
 def object_details(a):
     d = doc(a)
-    d.recompute()
+    recompute_touched(d)
     res = []
     for n in a["names"]:
         o = find(d, n)
@@ -898,7 +905,7 @@ def object_details(a):
 
 def get_props(a):
     d = doc(a)
-    d.recompute()
+    recompute_touched(d)
     o = find(d, a["name"])
     if o is None:
         raise ValueError("Object '%s' not found" % a["name"])
@@ -1091,6 +1098,7 @@ def delete(a):
 
 def run_python(a):
     d = doc(a)
+    recompute_touched(d)
     ns = {"App": App, "FreeCAD": App, "doc": d, "result": None}
     try:
         import Part
@@ -1312,7 +1320,7 @@ COMMANDS = {
     "selection": selection,
     "ifc.export": export_ifc,
     "aet.info": nodus_aet.available,
-    "aet.bolts": _owned(lambda a: nodus_aet.bolts(a, doc, find, _put_in_group)),
+    "aet.bolts": _owned(lambda a: nodus_aet.bolts(a, doc, find, _put_in_group, recompute_touched)),
 }
 
 

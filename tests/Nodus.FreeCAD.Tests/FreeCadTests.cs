@@ -582,6 +582,44 @@ for e in f.by_type('IfcElement'):
         }
 
         [Fact]
+        public void SolutionRecomputesTheDocumentOnceAtTheEnd()
+        {
+            // a recompute after every bake node made FreeCAD rebuild (and in the GUI redraw) the model many times per solution
+            if (!Available()) return;
+            Host.Current = new FreeCadHost();
+            FreeCadContext.Call("python", new JsonObject { ["code"] =
+                "import FreeCAD, builtins\n" +
+                "class _NodusCount:\n" +
+                "    n = 0\n" +
+                "    def slotRecomputedDocument(self, d):\n" +
+                "        _NodusCount.n += 1\n" +
+                "if not hasattr(builtins, '_nodus_count'):\n" +
+                "    builtins._nodus_count = _NodusCount()\n" +
+                "    FreeCAD.addDocumentObserver(builtins._nodus_count)\n" });
+            int Recomputes() => (int)((JsonArray)FreeCadContext.Call("python", new JsonObject { ["code"] = "import builtins\nresult = [type(builtins._nodus_count).n]" }))[0].GetValue<long>();
+
+            var g = new NodeGraph();
+            var beams = Enumerable.Range(0, 4).Select(i =>
+            {
+                var b = g.Add(new FcBeamNode());
+                Set(b, "Start", new Point3(0, i * 1000, 0));
+                Set(b, "End", new[] { new Point3(5000, i * 1000, 0), new Point3(6000, i * 1000, 0) });
+                Set(b, "Profile", "HEA200");
+                return b;
+            }).ToList();
+            var before = Recomputes();
+            g.Solve();
+            Assert.All(beams, b => Assert.True(b.Outputs[0].Data.AllData().Count() == 2, Errors(b)));
+            Assert.Equal(1, Recomputes() - before);
+
+            // the parts are up to date after the solution (nothing left touched)
+            var touched = (JsonArray)FreeCadContext.Call("python", new JsonObject { ["code"] = "result = [o.Name for o in doc.Objects if 'Touched' in o.State]" });
+            Assert.Empty(touched);
+            var bb = BBox((FcObject)beams[3].Outputs[0].Data.AllData().Last());
+            Assert.Equal(6000, bb[3] - bb[0], 3);
+        }
+
+        [Fact]
         public void RoundPolyBeamSurvivesFreeCadAreaError()
         {
             // FreeCAD 26.3 raises ValueError "Null shape" while fusing the projected horizontal faces of some round
