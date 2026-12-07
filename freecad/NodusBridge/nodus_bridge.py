@@ -940,6 +940,7 @@ def recompute(a):
         return 0
     cleanup_masters(d)
     cleanup_groups(d)
+    nodus_aet.flush(d)
     n = d.recompute()
     if App.GuiUp and a.get("fit"):
         try:

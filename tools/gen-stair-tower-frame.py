@@ -23,7 +23,7 @@ PROFILES = {
     # detailing (tread connection -> stringer UPE200 -> landing beam UPE200 -> column flange HEA200), not by strength
     "column": "HEA200", "beam": "UPE200", "stringer": "UPE200", "brace": "L60*6",
     "handrail": "RO42.4*3.2", "knee": "RO33.7*3.2", "post": "RO48.3*3.2",
-    "endplate": "PL15", "finplate": "PL10", "baseplate": "PL20", "tread": "PL30", "grating": "PL30", "toe": "PL5",
+    "endplate": "PL15", "gusset": "PL10", "finplate": "PL10", "baseplate": "PL20", "tread": "PL30", "grating": "PL30", "toe": "PL5",
 }
 SECTION = {   # dimensions the frame node needs (from the section tables, EN 10365)
     "HEA160": dict(h=152, tw=6), "HEA180": dict(h=171, tw=6), "HEA200": dict(h=190, tw=6.5), "HEA220": dict(h=210, tw=7), "HEA240": dict(h=230, tw=7.5), "HEB200": dict(h=200, tw=9),
@@ -50,7 +50,7 @@ PORTS = {
                                    "Landing Depth", "Target Rise", "Step Rule", "Column Clearance", "Column Depth", "Column Web",
                                    "Beam Depth", "Beam Width", "Beam Flange", "Stringer Depth", "Stringer Width", "Floor Thickness",
                                    "Plate Thickness", "Fin Plate Thickness", "Base Plate", "Base Plate Thickness", "Handrail Height",
-                                   "Stair Handrail Height", "Post Spacing", "Toe Board", "Brace Every"],
+                                   "Stair Handrail Height", "Post Spacing", "Toe Board", "Brace Every", "Brace Leg", "Gusset Thickness"],
     "std.tree.combine": None, "core.input.textbox": ["Input"], "core.input.slider": [], "core.input.toggle": [],
     "core.component.input": ["Default"], "core.component.output": ["Data"],
     "std.text.split": ["Text", "Separators", "Remove Empty"], "std.text.tonumber": ["Text"],
@@ -61,7 +61,9 @@ OUT = ["Column Base", "Column Height", "Base Plate Outline", "Main Beam Start", 
        "Stringer Start", "Stringer End", "Stringer Rotation", "Stringer Plate Outline", "Stringer Plate Bolt Point", "Stringer Plate Bolt Normal",
        "Stringer Plate Bolt X", "Stringer Foot Outline", "Tread Outline", "Landing Outline", "Brace Start", "Brace End", "Handrail Start",
        "Handrail End", "Knee Rail Start", "Knee Rail End", "Post Base", "Post Height", "Toe Board Outline", "Report", "Plan Brace Start", "Plan Brace End",
-       "Stringer Polyline", "Stringer Polyline Rotation"]
+       "Stringer Polyline", "Stringer Polyline Rotation", "Brace Rotation", "Brace Plane Offset", "Brace Gusset Outline",
+       "Brace Gusset Bolt Point", "Brace Gusset Bolt Normal", "Brace Gusset Bolt X", "Plan Gusset Outline", "Plan Gusset Bolt Point",
+       "Plan Gusset Bolt Normal", "Plan Gusset Bolt X"]
 O = {k: i for i, k in enumerate(OUT)}
 
 
@@ -131,8 +133,9 @@ NO_SHARE = {"share": "0", "deleteOnRemove": "1"}
 # ------------------------------------------------------------------ component: member with bolted connection plates
 
 
-def build_member(g, poly=False):
-    """Beam (or mitred polybeam) + plates + bolt groups: inputs in this order (sorted by y)."""
+def build_member(g, poly=False, brace=False):
+    """Beam (or mitred polybeam) + plates + bolt groups: inputs in this order (sorted by y).
+    brace: angles with plane/depth offset, gusset outlines in the plate mid-plane."""
     ys = iter(range(0, 3000, 100))
     if poly:
         S, R = cin(g, "Points", next(ys)), cin(g, "Rotation", next(ys))
@@ -144,19 +147,25 @@ def build_member(g, poly=False):
     SX, SY, SZ = cin(g, "Spacing X", next(ys)), cin(g, "Spacing Y", next(ys), optional=True), cin(g, "Bolt Size", next(ys))
     MAT, FIN, NAME, CLS = cin(g, "Material", next(ys)), cin(g, "Finish", next(ys)), cin(g, "Name", next(ys)), cin(g, "Class", next(ys))
     RUN_ = cin(g, "Run", next(ys))
+    RUNC = cin(g, "Run Connections", next(ys))
+    if brace:
+        POF, DOF = cin(g, "Plane Offset", next(ys), optional=True), cin(g, "Depth Offset", next(ys), optional=True)
     t = "freecad.bim.polybeam" if poly else "freecad.bim.beam"
     b = g.add(t, 500, 0, "Wange (Polybeam, Gehrung)" if poly else "Träger", state=dict(NO_SHARE),
-              data={"Position Plane": "MIDDLE", "Position Depth": "BEHIND", "Part Prefix": "B", "Assembly Prefix": "A"})
+              data={"Position Plane": "MIDDLE", "Position Depth": "MIDDLE" if brace else "BEHIND", "Part Prefix": "V" if brace else "B", "Assembly Prefix": "A"})
     geo = [(S, "Points")] if poly else [(S, "Start"), (E, "End")]
+    if brace:
+        geo += [(POF, "Plane Offset"), (DOF, "Depth Offset")]
     for src, port in geo + [(R, "Rotation"), (PR, "Profile"), (MAT, "Material"), (FIN, "Finish"), (NAME, "Name"), (CLS, "Class"), (RUN_, "Run")]:
         g.w(src, 0, b, port, t)
     t = "freecad.bim.plate"
-    p = g.add(t, 500, 700, "Anschlussbleche", state={"deleteOnRemove": "1"}, data={"Position Depth": "FRONT", "Class": "99", "Name": "BLECH", "Part Prefix": "P"})
-    for src, port in [(PO, "Outline"), (PPR, "Profile"), (MAT, "Material"), (FIN, "Finish"), (RUN_, "Run")]:
+    p = g.add(t, 500, 700, "Knotenbleche" if brace else "Anschlussbleche", state={"deleteOnRemove": "1"},
+              data={"Position Depth": "MIDDLE" if brace else "FRONT", "Class": "99", "Name": "KNOTENBLECH" if brace else "BLECH", "Part Prefix": "P"})
+    for src, port in [(PO, "Outline"), (PPR, "Profile"), (MAT, "Material"), (FIN, "Finish"), (RUNC, "Run")]:
         g.w(src, 0, p, port, t)
     t = "freecad.aet.bolts"
     bo = g.add(t, 950, 700, "Schrauben", state={"deleteOnRemove": "1"}, data={"Standard": "ISO4014", "Hole Clearance": "2", "Holes": True})
-    for src, port in [(BP, "Point"), (BN, "Normal"), (BX, "X Direction"), (SX, "Spacing X"), (SY, "Spacing Y"), (SZ, "Size"), (RUN_, "Run")]:
+    for src, port in [(BP, "Point"), (BN, "Normal"), (BX, "X Direction"), (SX, "Spacing X"), (SY, "Spacing Y"), (SZ, "Size"), (RUNC, "Run")]:
         g.w(src, 0, bo, port, t)
     g.w(p, 0, bo, "Part", t)
     g.w(b, 0, cout(g, "Members", 0), 0)
@@ -168,6 +177,7 @@ def build_member(g, poly=False):
 def build_column(g):
     B, H, PO = cin(g, "Base", 0), cin(g, "Height", 100), cin(g, "Base Plate Outline", 200)
     PR, PPR, MAT, FIN, RUN_ = cin(g, "Profile", 300), cin(g, "Plate Profile", 400), cin(g, "Material", 500), cin(g, "Finish", 600), cin(g, "Run", 700)
+    RUNC = cin(g, "Run Connections", 800)
     t = "freecad.bim.column"
     # Rotation FRONT: section depth along global Y (main beams on the flanges, edge beams on the web)
     c = g.add(t, 500, 0, "Stützen", state=dict(NO_SHARE), data={"Rotation": "FRONT", "Class": "4", "Name": "STUETZE", "Part Prefix": "C", "Assembly Prefix": "S"})
@@ -175,7 +185,7 @@ def build_column(g):
         g.w(src, 0, c, port, t)
     t = "freecad.bim.plate"
     p = g.add(t, 500, 600, "Fußplatten", state={"deleteOnRemove": "1"}, data={"Position Depth": "BEHIND", "Class": "99", "Name": "FUSSPLATTE", "Part Prefix": "P"})
-    for src, port in [(PO, "Outline"), (PPR, "Profile"), (MAT, "Material"), (FIN, "Finish"), (RUN_, "Run")]:
+    for src, port in [(PO, "Outline"), (PPR, "Profile"), (MAT, "Material"), (FIN, "Finish"), (RUNC, "Run")]:
         g.w(src, 0, p, port, t)
     g.w(c, 0, cout(g, "Columns", 0, 1000), 0)
     g.w(p, 0, cout(g, "Base Plates", 100, 1000), 0)
@@ -217,6 +227,10 @@ COMP_STRINGER = component("custom.treppenturm-wange.st1", "Treppenwange mit Stir
                           "Treppenwange als Polybeam: geneigtes Stück und horizontale Stücke gleichen Profils an den Podesten, "
                           "auf Gehrung geschnitten und verschweißt; Stirnplatten am Podestträgersteg mit Schraubengarnituren (AET4FreeCAD).",
                           lambda g: build_member(g, poly=True))
+COMP_BRACE = component("custom.treppenturm-verband.st1", "Verband mit Knotenblechen",
+                       "Winkelverbände (Rotation und Ebenen-Versatz je Stab vom Treppenturm-Node: angeschlossener Schenkel am Knotenblech) "
+                       "mit Knotenblechen und je 2 Schrauben pro Ende (AET4FreeCAD). Die Knotenbleche sind an Stütze bzw. Träger geschweißt.",
+                       lambda g: build_member(g, brace=True))
 COMP_COLUMN = component("custom.treppenturm-stuetze.st1", "Stütze mit Fußplatte",
                         "Stützen (Profilhöhe in Y-Richtung) mit Fußplatten.", build_column)
 COMP_RAIL = component("custom.treppenturm-gelaender.st1", "Geländer EN ISO 14122-3",
@@ -239,13 +253,14 @@ TON = G.add("std.text.tonumber", 450, Y + 60)
 G.w(LV, 0, SPL, "Text", "std.text.split")
 G.w(SPL, 0, TON, "Text", "std.text.tonumber")
 
+BRACE_LEG = int(PROFILES["brace"][1:].split("*")[0])
 col, beam, strg = SECTION[PROFILES["column"]], SECTION[PROFILES["beam"]], SECTION[PROFILES["stringer"]]
 FR = G.add("std.struct.stairtowerframe", 700, 300, "Treppenturm mit Anschlüssen", data={
     "Step Rule": 630.0, "Column Clearance": 250.0, "Column Depth": float(col["h"]), "Column Web": float(col["tw"]),
     "Beam Depth": float(beam["h"]), "Beam Width": float(beam["b"]), "Beam Flange": float(beam["tf"]),
     "Stringer Depth": float(strg["h"]), "Stringer Width": float(strg["b"]), "Floor Thickness": 30.0, "Plate Thickness": 15.0,
     "Fin Plate Thickness": 10.0, "Base Plate": 300.0, "Base Plate Thickness": 20.0, "Handrail Height": 1100.0,
-    "Stair Handrail Height": 1000.0, "Toe Board": 100.0, "Brace Every": 1})
+    "Stair Handrail Height": 1000.0, "Toe Board": 100.0, "Brace Every": 1, "Brace Leg": float(BRACE_LEG), "Gusset Thickness": 10.0})
 for k, s in S.items():
     G.w(s, 0, FR, k, "std.struct.stairtowerframe")
 G.w(TON, 0, FR, "Landing Levels", "std.struct.stairtowerframe")
@@ -265,12 +280,15 @@ def text(label, v):
 MAT1, MAT2, FIN = text("Material tragend", MAT_MAIN), text("Material Geländer / Roste", MAT_SEC), text("Oberfläche", FINISH)
 RUN_T = G.add("core.input.toggle", TX, ty[0], "In FreeCAD erzeugen", {"value": "1" if RUN else "0"})
 ty[0] += 90
+# separate switch: plates, gussets and bolt assemblies (AET4FreeCAD) take most of the FreeCAD time
+RUN_C = G.add("core.input.toggle", TX, ty[0], "Verbindungen & Schrauben erzeugen", {"value": "1" if RUN else "0"})
+ty[0] += 90
 BOLT = text("Schraubengröße (Festigkeitsklasse 8.8)", "M16")
 P = {k: text("Profil " + k, v) for k, v in [("Stützen", PROFILES["column"]), ("Podestträger", PROFILES["beam"]), ("Treppenwangen", PROFILES["stringer"]),
                                             ("Verbände", PROFILES["brace"]), ("Handlauf", PROFILES["handrail"]), ("Knieleiste", PROFILES["knee"]),
                                             ("Pfosten", PROFILES["post"]), ("Stirnplatten", PROFILES["endplate"]), ("Fahnenbleche", PROFILES["finplate"]),
                                             ("Fußplatten", PROFILES["baseplate"]), ("Stufen", PROFILES["tread"]), ("Gitterroste", PROFILES["grating"]),
-                                            ("Fußleisten", PROFILES["toe"])]}
+                                            ("Fußleisten", PROFILES["toe"]), ("Knotenbleche", PROFILES["gusset"])]}
 EXC_N, EXC_V = text("Eigenschaft Ausführungsklasse", "ExecutionClass"), text("Wert Ausführungsklasse", "EN 1090-2 EXC2")
 
 BX, by = 1750, [0]
@@ -292,7 +310,8 @@ def consts(**kv):
 
 
 inst(COMP_COLUMN, "Stützen mit Fußplatten", [(FR, "Column Base", "Base"), (FR, "Column Height", "Height"), (FR, "Base Plate Outline", "Base Plate Outline"),
-                                             (P["Stützen"], 0, "Profile"), (P["Fußplatten"], 0, "Plate Profile"), (MAT1, 0, "Material"), (FIN, 0, "Finish"), (RUN_T, 0, "Run")])
+                                             (P["Stützen"], 0, "Profile"), (P["Fußplatten"], 0, "Plate Profile"), (MAT1, 0, "Material"), (FIN, 0, "Finish"), (RUN_T, 0, "Run"),
+                                             (RUN_C, 0, "Run Connections")])
 
 
 def member(label, prefix, prof, pplate, sx, sy, name, cls):
@@ -302,7 +321,7 @@ def member(label, prefix, prof, pplate, sx, sy, name, cls):
                               (FR, PL[prefix] + " Outline", "Plate Outline"), (FR, PL[prefix] + " Bolt Point", "Bolt Point"),
                               (FR, PL[prefix] + " Bolt Normal", "Bolt Normal"), (FR, PL[prefix] + " Bolt X", "Bolt X"),
                               (P[prof], 0, "Profile"), (P[pplate], 0, "Plate Profile"), (sxn, 0, "Spacing X"), (syn, 0, "Spacing Y"),
-                              (BOLT, 0, "Bolt Size"), (MAT1, 0, "Material"), (FIN, 0, "Finish"), (nm, 0, "Name"), (cl, 0, "Class"), (RUN_T, 0, "Run")])
+                              (BOLT, 0, "Bolt Size"), (MAT1, 0, "Material"), (FIN, 0, "Finish"), (nm, 0, "Name"), (cl, 0, "Class"), (RUN_T, 0, "Run"), (RUN_C, 0, "Run Connections")])
 
 
 PL = {"Main Beam": "End Plate", "Edge Beam": "Fin Plate", "Stringer": "Stringer Plate"}
@@ -314,35 +333,39 @@ inst(COMP_STRINGER, "Treppenwangen mit Stirnplatten", [(FR, "Stringer Polyline",
                     (FR, "Stringer Plate Bolt Normal", "Bolt Normal"), (FR, "Stringer Plate Bolt X", "Bolt X"),
                     (P["Treppenwangen"], 0, "Profile"), (P["Stirnplatten"], 0, "Plate Profile"), (text("Lochbild X Wangen", "140"), 0, "Spacing X"),
                     (text("Lochbild Y Wangen", ""), 0, "Spacing Y"), (BOLT, 0, "Bolt Size"), (MAT1, 0, "Material"), (FIN, 0, "Finish"),
-                    (text("Name Wangen", "TREPPENWANGE"), 0, "Name"), (text("Klasse Wangen", "6"), 0, "Class"), (RUN_T, 0, "Run")])
+                    (text("Name Wangen", "TREPPENWANGE"), 0, "Name"), (text("Klasse Wangen", "6"), 0, "Class"), (RUN_T, 0, "Run"), (RUN_C, 0, "Run Connections")])
 
 
-def plate(label, outline, prof, mat, cls, name, depth):
+def plate(label, outline, prof, mat, cls, name, depth, run=None):
     t = "freecad.bim.plate"
     i = G.add(t, BX, by[0], label, state={"deleteOnRemove": "1"}, data={"Class": cls, "Name": name, "Position Depth": depth, "Part Prefix": "P"})
     G.w(FR, outline, i, "Outline", t)
     G.w(P[prof], 0, i, "Profile", t)
     G.w(mat, 0, i, "Material", t)
     G.w(FIN, 0, i, "Finish", t)
-    G.w(RUN_T, 0, i, "Run", t)
+    G.w(run or RUN_T, 0, i, "Run", t)
     by[0] += 450
     parts.append(i)
 
 
-plate("Fußplatten Treppenwangen", "Stringer Foot Outline", "Fußplatten", MAT1, "99", "FUSSPLATTE", "BEHIND")
+plate("Fußplatten Treppenwangen", "Stringer Foot Outline", "Fußplatten", MAT1, "99", "FUSSPLATTE", "BEHIND", RUN_C)
 plate("Stufen (Gitterrost)", "Tread Outline", "Stufen", MAT2, "10", "STUFE", "BEHIND")
 plate("Podestbelag (Gitterrost)", "Landing Outline", "Gitterroste", MAT2, "11", "GITTERROST", "BEHIND")
-t = "freecad.bim.beam"
-VB = G.add(t, BX, by[0], "Verbände", state={"deleteOnRemove": "1"}, data={"Class": "8", "Name": "VERBAND", "Part Prefix": "V"})
-G.w(FR, "Brace Start", VB, "Start", t); G.w(FR, "Brace End", VB, "End", t)
-G.w(P["Verbände"], 0, VB, "Profile", t); G.w(MAT1, 0, VB, "Material", t); G.w(FIN, 0, VB, "Finish", t); G.w(RUN_T, 0, VB, "Run", t)
-by[0] += 450
-parts.append(VB)
-HB = G.add(t, BX, by[0], "Horizontalverbände", state={"deleteOnRemove": "1"}, data={"Class": "8", "Name": "VERBAND", "Part Prefix": "V"})
-G.w(FR, "Plan Brace Start", HB, "Start", t); G.w(FR, "Plan Brace End", HB, "End", t)
-G.w(P["Verbände"], 0, HB, "Profile", t); G.w(MAT1, 0, HB, "Material", t); G.w(FIN, 0, HB, "Finish", t); G.w(RUN_T, 0, HB, "Run", t)
-by[0] += 450
-parts.append(HB)
+inst(COMP_BRACE, "Verbände mit Knotenblechen", [(FR, "Brace Start", "Start"), (FR, "Brace End", "End"), (FR, "Brace Rotation", "Rotation"),
+                (FR, "Brace Plane Offset", "Plane Offset"), (FR, "Brace Gusset Outline", "Plate Outline"), (FR, "Brace Gusset Bolt Point", "Bolt Point"),
+                (FR, "Brace Gusset Bolt Normal", "Bolt Normal"), (FR, "Brace Gusset Bolt X", "Bolt X"), (P["Verbände"], 0, "Profile"),
+                (P["Knotenbleche"], 0, "Plate Profile"), (text("Lochbild X Verbände", "60"), 0, "Spacing X"), (text("Lochbild Y Verbände", ""), 0, "Spacing Y"),
+                (BOLT, 0, "Bolt Size"), (MAT2, 0, "Material"), (FIN, 0, "Finish"), (text("Name Verbände", "VERBAND"), 0, "Name"),
+                (text("Klasse Verbände", "8"), 0, "Class"), (RUN_T, 0, "Run"), (RUN_C, 0, "Run Connections")])
+# horizontal bracing: connected leg on top (under the gusset), outstanding leg down -> rotation BACK, depth offset -leg/2
+inst(COMP_BRACE, "Horizontalverbände mit Knotenblechen", [(FR, "Plan Brace Start", "Start"), (FR, "Plan Brace End", "End"),
+                (text("Rotation Horizontalverbände", "BACK"), 0, "Rotation"), (text("Tiefenversatz Horizontalverbände", "%g" % (-BRACE_LEG / 2)), 0, "Depth Offset"),
+                (FR, "Plan Gusset Outline", "Plate Outline"), (FR, "Plan Gusset Bolt Point", "Bolt Point"),
+                (FR, "Plan Gusset Bolt Normal", "Bolt Normal"), (FR, "Plan Gusset Bolt X", "Bolt X"), (P["Verbände"], 0, "Profile"),
+                (P["Knotenbleche"], 0, "Plate Profile"), (text("Lochbild X Horizontalverbände", "60"), 0, "Spacing X"),
+                (text("Lochbild Y Horizontalverbände", ""), 0, "Spacing Y"), (BOLT, 0, "Bolt Size"), (MAT2, 0, "Material"), (FIN, 0, "Finish"),
+                (text("Name Horizontalverbände", "VERBAND"), 0, "Name"), (text("Klasse Horizontalverbände", "8"), 0, "Class"),
+                (RUN_T, 0, "Run"), (RUN_C, 0, "Run Connections")])
 inst(COMP_RAIL, "Geländer", [(FR, "Handrail Start", "Handrail Start"), (FR, "Handrail End", "Handrail End"), (FR, "Knee Rail Start", "Knee Rail Start"),
                             (FR, "Knee Rail End", "Knee Rail End"), (FR, "Post Base", "Post Base"), (FR, "Post Height", "Post Height"),
                             (FR, "Toe Board Outline", "Toe Board Outline"), (P["Handlauf"], 0, "Handrail Profile"), (P["Knieleiste"], 0, "Knee Rail Profile"),
@@ -365,6 +388,6 @@ desc = ("Vorlage: freistehender Industrie-Treppenturm (zweiläufig gegenläufig)
         "Profile nach statischer Vorbemessung (docs/stair-tower-statics.md) – ersetzt keine prüffähige Statik. "
         "Nicht modelliert: Schweißnähte, Knotenbleche der Verbände, Anker.")
 g = G.json(desc)
-g["components"] = [COMP_MEMBER, COMP_STRINGER, COMP_COLUMN, COMP_RAIL]
+g["components"] = [COMP_MEMBER, COMP_STRINGER, COMP_BRACE, COMP_COLUMN, COMP_RAIL]
 json.dump(g, open(sys.argv[1], "w", encoding="utf-8"), indent=1, ensure_ascii=False)
 print(len(G.nodes), "nodes", len(G.wires), "wires")

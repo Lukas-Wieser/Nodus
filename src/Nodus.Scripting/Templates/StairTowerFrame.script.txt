@@ -13,6 +13,7 @@ double hs = StringerDepth, bs = StringerWidth, tf = FloorThickness, tp = PlateTh
 double bp = BasePlate, tbp = BasePlateThickness, hRail = HandrailHeight, hStair = StairHandrailHeight;
 double postMax = Math.Max(300, PostSpacing), toe = Math.Max(0, ToeBoard);
 int braceEvery = Math.Max(1, BraceEvery);
+double bl = BraceLeg, tg = GussetThickness;
 if (b <= 0 || lp <= 0 || rTarget <= 0 || hb <= 0 || hs <= 0) { Error("Flight Width, Landing Depth, Target Rise and the section depths must be > 0."); return; }
 
 // ---- landing levels
@@ -286,43 +287,117 @@ var keep = new List<int>();
 for (int i = 0; i < posts.Count; i++)
     if (!keep.Any(k => posts[k].DistanceTo(posts[i]) < 1)) keep.Add(i);
 
-// ---- vertical X-bracing on the end faces and the end bays of the long faces, between ring levels
-var braces = new Lines();
-// face(u, z, w): point in the brace plane, w = offset out of the plane. The two diagonals of a cross lie
-// back to back (second one offset by an angle width); the ends stop 'clear' (horizontal) before the column axes
-// (gusset plates are not modelled).
-void Brace(Func<double, double, double, Point3> face, double u0, double u1, IEnumerable<double> levels, double w0, double clear)
-{
-    var lv = new[] { tbp + 150 }.Concat(levels).Distinct().OrderBy(v => v).ToList();
-    var sel = new List<double>();
-    for (int i = 0; i < lv.Count; i++) if (i % braceEvery == 0 || i == lv.Count - 1) sel.Add(lv[i]);
-    for (int i = 0; i + 1 < sel.Count; i++)
-    {
-        double za = sel[i], zb = sel[i + 1], du = u1 - u0, dz = zb - za, f = clear / Math.Abs(du);
-        braces.Add(face(u0 + du * f, za + dz * f, w0), face(u1 - du * f, zb - dz * f, w0));
-        braces.Add(face(u1 - du * f, za + dz * f, w0 + 75), face(u0 + du * f, zb - dz * f, w0 + 75));
-    }
-}
-// ---- horizontal bracing: one diagonal per ring below the beams (makes every ring a diaphragm, so the
-// inner columns without vertical bracing are held by the braced faces); ends stop before the columns
-var planBr = new Lines();
+// ---- horizontal bracing: one diagonal per ring (makes every ring a diaphragm, so the inner columns without
+// vertical bracing are held by the braced faces). Gusset plates (tg) under the bottom flanges of the main and
+// edge beams, notched around the column; the angle hangs below the gusset (connected leg on top, outstanding
+// leg down), 2 bolts per end clear of the beam flanges.
+double bc = hc + 10;                                       // column flange width (HEA: b ~ h + 10)
+var planBr = new Lines(); var pgus = new Plates();
 foreach (var (far, zt, _) in rings)
 {
-    double xl = far ? L - lp : 0, xr = far ? L : lp, zb = zt - hb - 40;
-    var pa = P(xl, 0, zb); var pb = P(xr, W, zb);
-    double len = pa.DistanceTo(pb), f = (hc / 2 + 150) / len;
-    planBr.Add(P(xl + (xr - xl) * f, W * f, zb), P(xr - (xr - xl) * f, W - W * f, zb));
+    double xl = far ? L - lp : 0, xr = far ? L : lp, zg = zt - hb - tg;   // gusset bottom = top of the angle leg
+    double len = Math.Sqrt((xr - xl) * (xr - xl) + W * W);
+    var dl = (x: (xr - xl) / len, y: W / len);
+    double dp = Math.Max(260, bc / 2 + 160);
+    var ends = new List<Point3>();
+    foreach (var (cx, cy, sg) in new[] { (xl, 0.0, 1.0), (xr, W, -1.0) })
+    {
+        // local corner frame: s along +x into the bay, t along +y into the bay (sg mirrors)
+        var d = (s: dl.x, t: dl.y); var nrm = (s: d.t, t: -d.s);
+        var E = (s: d.s * dp, t: d.t * dp); var C = (s: E.s + d.s * 65, t: E.t + d.t * 65);
+        var poly = new List<(double s, double t)> { (-35, hc / 2 + 20), (bc / 2 + 10, hc / 2 + 15), (bc / 2 + 15, -35) };
+        foreach (var (fa, fb) in new[] { (-140.0, 45.0), (70.0, 45.0), (70.0, -45.0), (-140.0, -45.0) })
+            poly.Add((C.s + d.s * fa + nrm.s * fb, C.t + d.t * fa + nrm.t * fb));
+        var outline = poly.Select(q => P(cx + sg * q.s, cy + sg * q.t, zt - hb - tg / 2)).ToList();
+        pgus.Add(outline, P(cx + sg * C.s, cy + sg * C.t, zt - hb), V(0, 0, 1), V(sg * d.s, sg * d.t, 0));
+        ends.Add(P(cx + sg * E.s, cy + sg * E.t, zg));
+    }
+    planBr.Add(ends[0], ends[1]);
 }
-var nearLv = rings.Where(r => !r.far).Select(r => r.zt - hb / 2).ToList();
-var farLv = rings.Where(r => r.far).Select(r => r.zt - hb / 2).ToList();
-// end faces: in the column web plane, outside the main beams; long faces: outside the column flanges
-double wEnd = bb / 2 + 45, wLong = hc / 2 + 45, cEnd = hc / 2 + 120, cLong = 150;
-Brace((u, zz, w) => P(-w, u, zz), 0, W, nearLv, wEnd, cEnd);
-Brace((u, zz, w) => P(L + w, u, zz), 0, W, farLv, wEnd, cEnd);
-Brace((u, zz, w) => P(u, -w, zz), 0, lp, nearLv, wLong, cLong);
-Brace((u, zz, w) => P(u, W + w, zz), 0, lp, nearLv, wLong, cLong);
-Brace((u, zz, w) => P(u, -w, zz), L - lp, L, farLv, wLong, cLong);
-Brace((u, zz, w) => P(u, W + w, zz), L - lp, L, farLv, wLong, cLong);
+
+// ---- vertical X-bracing in the column planes: end faces in the web plane (gussets welded to the flange),
+// long faces (end bays) in the plane of the edge beams (gussets welded to the web, between the flanges).
+// Every bay spans from just above the lower ring (above the floor) to just below the plan gussets of the upper
+// ring, so neither gussets nor angles cross a beam or a grating. The two diagonals of a cross lie on the two
+// faces of the gussets (gusset between them, outstanding legs away from it). 2 bolts per end on the brace
+// axis (= middle of the connected leg).
+var braces = new Lines(); var braceOff = new List<double>(); var gus = new Plates();
+double tgH = tg / 2 + bl / 2;
+var ringFloor = rings.Select(r => (r.far, r.zt, floor: r.landing >= 0)).ToList();
+
+List<(double u, double z)> Hull(List<(double u, double z)> pts)
+{
+    var ps = pts.Distinct().OrderBy(q => q.u).ThenBy(q => q.z).ToList();
+    if (ps.Count < 3) return ps;
+    double Cr((double u, double z) o, (double u, double z) a, (double u, double z) c) => (a.u - o.u) * (c.z - o.z) - (a.z - o.z) * (c.u - o.u);
+    var h = new List<(double u, double z)>();
+    foreach (var q in ps) { while (h.Count >= 2 && Cr(h[h.Count - 2], h[h.Count - 1], q) <= 0) h.RemoveAt(h.Count - 1); h.Add(q); }
+    int lo = h.Count + 1;
+    for (int i = ps.Count - 2; i >= 0; i--) { var q = ps[i]; while (h.Count >= lo && Cr(h[h.Count - 2], h[h.Count - 1], q) <= 0) h.RemoveAt(h.Count - 1); h.Add(q); }
+    h.RemoveAt(h.Count - 1);
+    return h;
+}
+// gusset at the column 'uc' for the brace line a -> b (a at this column): outline, brace end, bolt centre
+(List<(double u, double z)> hull, (double u, double z) end, (double u, double z) bolt, (double u, double z) dir)
+    Gusset((double u, double z) a, (double u, double z) b, double uc, double uW, double uF)
+{
+    double du = b.u - a.u, dz = b.z - a.z, len = Math.Sqrt(du * du + dz * dz);
+    var d = (u: du / len, z: dz / len); var nrm = (u: -d.z, z: d.u);
+    double sg = Math.Sign(du), t = (uF + 30 - (a.u - uc) * sg) / Math.Abs(d.u);
+    var E = (u: a.u + d.u * t, z: a.z + d.z * t);
+    var C = (u: E.u + d.u * 65, z: E.z + d.z * 65);
+    double uw = uc + sg * uW, zw = a.z + (uw - a.u) / d.u * d.z;
+    var pts = new List<(double u, double z)> { (uw, zw - 80), (uw, zw + 80) };
+    foreach (var (fa, fb) in new[] { (-70.0, -40.0), (-70.0, 40.0), (70.0, -40.0), (70.0, 40.0) })
+        pts.Add((C.u + d.u * fa + nrm.u * fb, C.z + d.z * fa + nrm.z * fb));
+    return (Hull(pts), E, C, d);
+}
+void Brace(Func<double, double, double, Point3> face, Vector3 nFace, double u0, double u1, bool far, double uW, double uF)
+{
+    var rs = ringFloor.Where(r => r.far == far).OrderBy(r => r.zt).ToList();
+    var tops = new List<(double z, bool floor, bool ring)> { (tbp, false, false) };
+    tops.AddRange(rs.Select(r => (r.zt, r.floor, true)));
+    var sel = new List<(double z, bool floor, bool ring)>();
+    for (int i = 0; i < tops.Count; i++) if (i % braceEvery == 0 || i == tops.Count - 1) sel.Add(tops[i]);
+    for (int i = 0; i + 1 < sel.Count; i++)
+    {
+        double zLo = sel[i].ring ? sel[i].z + (sel[i].floor ? tf : 0) + 10 : sel[i].z + 10;
+        double zHi = sel[i + 1].z - hb - tg - 10;
+        foreach (var (ua, ub, side) in new[] { (u0, u1, 1.0), (u1, u0, -1.0) })
+        {
+            (double u, double z) a = (ua, zLo), b = (ub, zHi);
+            for (int it = 0; it < 6; it++)
+            {
+                var ga = Gusset(a, b, ua, uW, uF); var gb = Gusset(b, a, ub, uW, uF);
+                a.z += zLo - ga.hull.Min(q => q.z);
+                b.z += zHi - gb.hull.Max(q => q.z);
+            }
+            var g0 = Gusset(a, b, ua, uW, uF); var g1 = Gusset(b, a, ub, uW, uF);
+            if (g0.end.z >= g1.end.z - 200) { hints.Add($"bracing bay {zLo:0}–{zHi:0}: too low for gussets"); continue; }
+            Point3 ps = face(g0.end.u, g0.end.z, 0), pe = face(g1.end.u, g1.end.z, 0);
+            var x = (pe - ps).Unitize();
+            var fz = new Vector3(-x.X * x.Z, -x.Y * x.Z, 1 - x.Z * x.Z).Unitize();
+            var l = Vector3.Cross(fz, x);
+            double sl = Math.Sign(Vector3.Dot(l, nFace)) * side;
+            braces.Add(ps, pe, sl > 0 ? "TOP" : "BELOW");
+            braceOff.Add(sl * tgH);
+            foreach (var g in new[] { g0, g1 })
+            {
+                var bpt = face(g.bolt.u, g.bolt.z, -side * tg / 2);
+                var xd = face(g.bolt.u + g.dir.u, g.bolt.z + g.dir.z, 0) - face(g.bolt.u, g.bolt.z, 0);
+                gus.Add(g.hull.Select(q => face(q.u, q.z, 0)).ToList(), bpt, -side * nFace, xd.Unitize());
+            }
+        }
+    }
+}
+// end faces: x = 0 / L, u = y, gussets on the flange faces (uW = hc/2), braces start beyond the flanges
+Brace((u, zz, w) => P(w, u, zz), V(1, 0, 0), 0, W, false, hc / 2, hc / 2);
+Brace((u, zz, w) => P(L + w, u, zz), V(1, 0, 0), 0, W, true, hc / 2, hc / 2);
+// long faces: y = 0 / W, u = x, gussets on the web (uW = twc/2), braces start beyond the flange tips
+Brace((u, zz, w) => P(u, w, zz), V(0, 1, 0), 0, lp, false, twc / 2, bc / 2);
+Brace((u, zz, w) => P(u, W + w, zz), V(0, 1, 0), 0, lp, false, twc / 2, bc / 2);
+Brace((u, zz, w) => P(u, w, zz), V(0, 1, 0), L - lp, L, true, twc / 2, bc / 2);
+Brace((u, zz, w) => P(u, W + w, zz), V(0, 1, 0), L - lp, L, true, twc / 2, bc / 2);
 
 ColumnBase = colBase;
 ColumnHeight = zTop - tbp;
@@ -343,6 +418,9 @@ PostBase = keep.Select(i => posts[i]).ToList(); PostHeight = keep.Select(i => po
 ToeBoardOutline = toeBoards;
 PlanBraceStart = planBr.S; PlanBraceEnd = planBr.E;
 StringerPolyline = strPoly; StringerPolylineRotation = strRot;
+BraceRotation = braces.R; BracePlaneOffset = braceOff;
+BraceGussetOutline = gus.Outline; BraceGussetBoltPoint = gus.Point; BraceGussetBoltNormal = gus.Normal; BraceGussetBoltX = gus.X;
+PlanGussetOutline = pgus.Outline; PlanGussetBoltPoint = pgus.Point; PlanGussetBoltNormal = pgus.Normal; PlanGussetBoltX = pgus.X;
 
 if (bs + gap < 205) hints.Add($"flight gap {gap:0} mm: the end plates of the inner stringers (200 mm wide) overlap – use ≥ {205 - bs:0} mm");
 if (b < 600) hints.Add($"clear flight width {b:0} mm < 600 mm (EN ISO 14122-3 minimum; 800 recommended)");
