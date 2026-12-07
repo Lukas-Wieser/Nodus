@@ -37,6 +37,7 @@ namespace Nodus.Editor.Avalonia
             new Shortcut("Mouse wheel", "Zoom"),
             new Shortcut("F", "Zoom to fit"),
             new Shortcut("F2", "Rename node"),
+            new Shortcut("Double click (node symbol)", "Size: Full → Compact → Symbol only"),
             new Shortcut("Double click (header)", "Rename node"),
             new Shortcut("Double click (slider)", "Exact values"),
             new Shortcut("Double click (panel)", "Edit text"),

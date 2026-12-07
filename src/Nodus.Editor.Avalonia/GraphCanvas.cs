@@ -73,6 +73,10 @@ namespace Nodus.Editor.Avalonia
         private Port _pendingFrom;
         private Point _pendingEnd;
         private Flyout _suggestFlyout;
+        /// <summary>Value Picker dropdown: opened on release (not while the pointer is captured), closed on zoom/pan.</summary>
+        private ContextMenu _pickerMenu;
+        private ValuePickerNode _pickerPending, _pickerClosedNode;
+        private DateTime _pickerClosedAt;
         private static readonly IBrush SnapGuide = new SolidColorBrush(Color.FromArgb(0xC0, 0x4F, 0xC3, 0xF7));
         // snap guides (world): vertical line at X from Y0 to Y1, horizontal line at Y from X0 to X1
         private (double At, double From, double To)? _guideV, _guideH;
@@ -148,6 +152,8 @@ namespace Nodus.Editor.Avalonia
         private void LoadGraph(NodeGraph g, bool resetView)
         {
             var selected = new HashSet<Guid>(Selection.Select(n => n.Id));
+            ClosePickerMenu();
+            _pickerPending = null;
             Graph = g ?? new NodeGraph();
             Attach(Graph);
             Selection.Clear();
@@ -366,6 +372,13 @@ namespace Nodus.Editor.Avalonia
         /// <summary>Header icon and title size (View > UI sizes), in node units before NodeScale.</summary>
         private static double IconW => UiSettings.HeaderIconSize;
         private static double HeaderFont => UiSettings.HeaderFontSize;
+        /// <summary>Header icon of a (scaled) layout, in world coordinates.</summary>
+        private static Rect IconRect(NodeLayout l)
+        {
+            double k = NodeScale;
+            return new Rect(l.Header.X + (l.Level == 2 ? 7 : 5) * k, l.Header.Y + (HeaderH - IconW) / 2 * k, IconW * k, IconW * k);
+        }
+
         private static double HeaderH => Math.Ceiling(Math.Max(22, Math.Max(IconW, HeaderFont * 1.35) + 6));
         /// <summary>Room for the "preview off" mark at the right end of the header.</summary>
         private static double MarkW(Node n) => n.Preview ? 0 : 14;
@@ -573,6 +586,26 @@ namespace Nodus.Editor.Avalonia
             var pos = p is InputPort ? l.Ins.First(x => x.Port == p).Pos : l.Outs.First(x => x.Port == p).Pos;
             return ToScreen(pos);
         }
+
+        /// <summary>Centre of a node's header symbol / widget in canvas coordinates (tests, tools).</summary>
+        public Point IconScreenCenter(Node n) => ToScreen(IconRect(LayoutOf(n)).Center);
+        public Point WidgetScreenCenter(Node n) => ToScreen(LayoutOf(n).Widget.Center);
+        /// <summary>The canvas point lies on a node's header symbol (double click there cycles the size).</summary>
+        public Node SymbolAt(Point screen)
+        {
+            var world = ToWorld(screen);
+            var hit = HitNode(world);
+            return hit != null && IconRect(hit).Inflate(2).Contains(world) ? hit.Node : null;
+        }
+
+        /// <summary>Node size Full -> Compact -> Symbol only -> Full (undoable).</summary>
+        public void CycleSize(Node n)
+        {
+            Snapshot(); n.Collapse = (Math.Max(0, Math.Min(2, n.Collapse)) + 1) % 3; Changed(false);
+        }
+
+        /// <summary>The Value Picker dropdown is open.</summary>
+        public bool PickerMenuOpen => _pickerMenu != null;
 
         /// <summary>Node under a dragged wire (null = none).</summary>
         public Node WireOverNode => _drag == Drag.Wire ? _wireOverNode : null;
@@ -1040,6 +1073,11 @@ namespace Nodus.Editor.Avalonia
                 if (CanOpenAsScript(n)) { OpenAsScript(n); return; }
             }
 
+            if (e.ClickCount == 2 && SymbolAt(screen) == n)
+            {
+                CycleSize(n);
+                return;
+            }
             if (e.ClickCount == 2 && hit.Header.Contains(world))
             {
                 EditTextRequested?.Invoke("Name of the node", n.Label ?? "", s => { Snapshot(); n.Label = string.IsNullOrWhiteSpace(s) ? null : s.Trim(); Changed(false); });
@@ -1077,15 +1115,11 @@ namespace Nodus.Editor.Avalonia
                 case ButtonNode b: b.Press(); RequestSolve(); InvalidateVisual(); return true;
                 case ValuePickerNode vp:
                 {
-                    var menu = new ContextMenu();
-                    for (int i = 0; i < vp.Items.Count; i++)
-                    {
-                        var idx = i;
-                        var mi = new MenuItem { Header = vp.Items[i].Key };
-                        mi.Click += (s, e) => { Snapshot(); vp.SelectedIndex = idx; Changed(); };
-                        menu.Items.Add(mi);
-                    }
-                    menu.Open(this);
+                    // a second click on the open picker only closes it; otherwise open on release
+                    var was = ClosePickerMenu();
+                    // light dismiss may already have closed it on this very press
+                    if (was == null && _pickerClosedNode == vp && (DateTime.UtcNow - _pickerClosedAt).TotalMilliseconds < 300) was = vp;
+                    _pickerPending = was == vp ? null : vp;
                     return true;
                 }
                 case PanelNode p when clicks == 2 && !(p.Inputs.Count > 0 && p.Inputs[0].IsConnected):
@@ -1102,6 +1136,67 @@ namespace Nodus.Editor.Avalonia
                     return true;
             }
             return false;
+        }
+
+        private void OpenPickerMenu(ValuePickerNode vp)
+        {
+            ClosePickerMenu();
+            if (!Graph.Nodes.Contains(vp) || vp.Items.Count == 0) return;
+            var menu = new ContextMenu { Tag = vp, PlacementTarget = this };
+            for (int i = 0; i < vp.Items.Count; i++)
+            {
+                var idx = i;
+                var mi = new MenuItem { Header = (vp.SelectedIndex == i ? "● " : "   ") + vp.Items[i].Key };
+                mi.Click += (s, e) =>
+                {
+                    ClosePickerMenu();
+                    if (!Graph.Nodes.Contains(vp) || idx >= vp.Items.Count) return;
+                    Snapshot(); vp.SelectedIndex = idx; Changed();
+                };
+                menu.Items.Add(mi);
+            }
+            menu.Closed += (s, e) =>
+            {
+                _pickerClosedNode = vp; _pickerClosedAt = DateTime.UtcNow;
+                if (_pickerMenu == menu) _pickerMenu = null;
+            };
+            _pickerMenu = menu;
+            menu.Open(this);
+        }
+
+        private TopLevel _pickerTop;
+        protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            base.OnAttachedToVisualTree(e);
+            _pickerTop = TopLevel.GetTopLevel(this);
+            // the dropdown is a light-dismiss popup: depending on the platform the wheel never reaches the canvas while it is open
+            _pickerTop?.AddHandler(PointerWheelChangedEvent, PickerWheel, RoutingStrategies.Tunnel, true);
+        }
+
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            _pickerTop?.RemoveHandler(PointerWheelChangedEvent, PickerWheel);
+            _pickerTop = null;
+            ClosePickerMenu();
+            base.OnDetachedFromVisualTree(e);
+        }
+
+        private void PickerWheel(object sender, PointerWheelEventArgs e)
+        {
+            if (_pickerMenu == null) return;
+            // scrolling inside the dropdown itself is fine
+            if ((e.Source as global::Avalonia.Visual)?.FindAncestorOfType<ContextMenu>(true) == _pickerMenu) return;
+            ClosePickerMenu();
+        }
+
+        /// <summary>Closes the Value Picker dropdown if open; returns the node it belonged to.</summary>
+        private ValuePickerNode ClosePickerMenu()
+        {
+            var m = _pickerMenu;
+            if (m == null) return null;
+            _pickerMenu = null;
+            try { m.Close(); } catch (Exception ex) { Console.Error.WriteLine("Value picker: " + ex.Message); }
+            return m.Tag as ValuePickerNode;
         }
 
         private void ApplySlider(SliderNode s, string txt)
@@ -1233,6 +1328,7 @@ namespace Nodus.Editor.Avalonia
             {
                 case Drag.Pan:
                     CloseInlineEditor(true);
+                    ClosePickerMenu();
                     _view = _view * Matrix.CreateTranslation(screen.X - _lastScreen.X, screen.Y - _lastScreen.Y);
                     InvalidateVisual();
                     break;
@@ -1293,6 +1389,9 @@ namespace Nodus.Editor.Avalonia
             _drag = Drag.None;
             e.Pointer.Capture(null);
 
+            var picker = _pickerPending;
+            _pickerPending = null;
+            if (picker != null && e.InitialPressMouseButton == MouseButton.Left) { OpenPickerMenu(picker); return; }
             if (e.InitialPressMouseButton == MouseButton.Right && !moved) { ShowContextMenu(world); return; }
 
             switch (drag)
@@ -1358,6 +1457,7 @@ namespace Nodus.Editor.Avalonia
         {
             base.OnPointerWheelChanged(e);
             CloseInlineEditor(true);
+            ClosePickerMenu();     // the dropdown does not follow the view: zooming under it left it stale/stuck
             var p = e.GetPosition(this);
             var f = e.Delta.Y > 0 ? 1.15 : 1 / 1.15;
             var z = Zoom * f;
