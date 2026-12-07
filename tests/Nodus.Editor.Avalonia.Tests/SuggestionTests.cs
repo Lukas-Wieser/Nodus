@@ -126,6 +126,37 @@ namespace Nodus.Editor.Avalonia.Tests
         }
 
         [AvaloniaFact]
+        public void Port_modifiers_are_shown_as_badges()
+        {
+            Assert.Equal(0, GraphCanvas.ModifiersW(PortModifier.None));
+            Assert.Equal(2 * GraphCanvas.ModifiersW(PortModifier.Reverse), GraphCanvas.ModifiersW(PortModifier.Collapse | PortModifier.Reverse));
+            Assert.Equal("Collapse, Reverse", GraphCanvas.ModifierNames(PortModifier.Collapse | PortModifier.Reverse));
+            var win = new MainWindow { Width = 1000, Height = 600 };
+            win.Show();
+            var canvas = win.GetVisualDescendants().OfType<GraphCanvas>().Single();
+            var g = new NodeGraph();
+            var a = g.Add(NodeRegistry.Create("std.math.add"), 0, 0);
+            var m = g.Add(NodeRegistry.Create("std.math.multiply"), 0, 120);
+            var s = g.Add(NodeRegistry.Create("std.math.subtract"), 0, 240);
+            a.Inputs[0].SetModifier(PortModifier.Collapse);
+            a.Inputs[1].SetModifier(PortModifier.Separate);
+            a.Outputs[0].SetModifier(PortModifier.Compact);
+            m.Inputs[0].SetModifier(PortModifier.Reverse);
+            m.Inputs[1].SetModifier(PortModifier.Collapse | PortModifier.Compact | PortModifier.Reverse);
+            m.Outputs[0].SetModifier(PortModifier.Separate | PortModifier.Reverse);
+            canvas.LoadGraph(g);
+            canvas.ZoomToFit();
+            win.UpdateLayout();
+            canvas.ZoomToFit();
+            Assert.Contains("modifiers: Collapse", GraphCanvas.PortTipText(a.Inputs[0]));
+            Assert.DoesNotContain("modifiers", GraphCanvas.PortTipText(s.Inputs[0]));
+            win.CaptureRenderedFrame();
+            Shot(win.CaptureRenderedFrame(), "port-modifiers.png");
+            canvas.IsDirty = false;
+            win.Close();
+        }
+
+        [AvaloniaFact]
         public void Quick_entry_creates_operator_with_number_on_B()
         {
             var q = QuickOp.Parse("-5");

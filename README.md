@@ -211,8 +211,9 @@ Without Tekla the editor still starts; all non-Tekla nodes work, Tekla nodes rep
   List outputs are fanned out to `{path;i}` automatically when there are several item iterations.
 - **Port modifiers** (right-click an input or output): change the data tree on its way into the node (input) or out of
   it (output, applied before the data goes on to every connected node). Collapse and Separate exclude each other;
-  Compact and Reverse can be added to either. Order: Collapse/Separate → Compact → Reverse. A port with a modifier
-  shows `⁕`.
+  Compact and Reverse can be added to either. Order: Collapse/Separate → Compact → Reverse. Each active modifier
+  shows a small badge next to the port name: Collapse (blue, three lines into one), Separate (violet, one line into
+  three), Compact (teal, arrows towards a bar), Reverse (orange, two opposite arrows); the port tooltip lists them.
 
   | Modifier | Effect | Example |
   |---|---|---|

@@ -421,8 +421,8 @@ namespace Nodus.Editor.Avalonia
                 return l;
             }
             double w = Math.Max(MinW, Txt(n.DisplayName, HeaderFont, null, FontWeight.SemiBold).Width + 24 + IconW + 4 + MarkW(n));
-            double inW = n.Inputs.Count == 0 ? 0 : n.Inputs.Max(p => Txt(p.DisplayName + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •") + (p.Modifier != PortModifier.None ? " ⁕" : ""), 11, null).Width);
-            double outW = n.Outputs.Count == 0 ? 0 : n.Outputs.Max(p => Txt((p.Modifier != PortModifier.None ? "⁕ " : "") + p.DisplayName, 11, null).Width);
+            double inW = n.Inputs.Count == 0 ? 0 : n.Inputs.Max(p => Txt(p.DisplayName + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •"), 11, null).Width + ModifiersW(p.Modifier));
+            double outW = n.Outputs.Count == 0 ? 0 : n.Outputs.Max(p => Txt(p.DisplayName, 11, null).Width + ModifiersW(p.Modifier));
             w = Math.Max(w, inW + outW + 40);
             if (n is PanelNode pn)
             {
@@ -698,9 +698,11 @@ namespace Nodus.Editor.Avalonia
                     if (wireOver && st.Brush != null) ctx.DrawEllipse(Glow(st.Brush), null, pos, r + (st.Hot ? 5 : 3), r + (st.Hot ? 5 : 3));
                     ctx.DrawEllipse(fill, new Pen(EditorTheme.Background, 1), pos, r, r);
                     if (!detail || n is PanelNode) continue;
-                    var label = p.DisplayName + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •") + (p.Modifier != PortModifier.None ? " ⁕" : "");
+                    var label = p.DisplayName + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •");
                     var lb = wireOver && st.Brush != null ? st.Brush : hp ? EditorTheme.BodyText : p.Optional && !p.IsConnected ? EditorTheme.BodyTextDim : EditorTheme.BodyText;
-                    ctx.DrawText(Txt(label, 11, lb, hp ? FontWeight.Bold : FontWeight.Normal), new Point(pos.X + 8, pos.Y - 7.5));
+                    var it = Txt(label, 11, lb, hp ? FontWeight.Bold : FontWeight.Normal);
+                    ctx.DrawText(it, new Point(pos.X + 8, pos.Y - 7.5));
+                    DrawModifiers(ctx, p.Modifier, pos.X + 8 + it.Width + ModGap, pos.Y);
                 }
                 finally { pushed?.Dispose(); }
             }
@@ -717,8 +719,9 @@ namespace Nodus.Editor.Avalonia
                     if (wireOver && st.Brush != null) ctx.DrawEllipse(Glow(st.Brush), null, pos, r + (st.Hot ? 5 : 3), r + (st.Hot ? 5 : 3));
                     ctx.DrawEllipse(fill, new Pen(EditorTheme.Background, 1), pos, r, r);
                     if (!detail || n is PanelNode) continue;
-                    var t = Txt((p.Modifier != PortModifier.None ? "⁕ " : "") + p.DisplayName, 11, wireOver && st.Brush != null ? st.Brush : EditorTheme.BodyText, hp ? FontWeight.Bold : FontWeight.Normal);
+                    var t = Txt(p.DisplayName, 11, wireOver && st.Brush != null ? st.Brush : EditorTheme.BodyText, hp ? FontWeight.Bold : FontWeight.Normal);
                     ctx.DrawText(t, new Point(pos.X - 8 - t.Width, pos.Y - 7.5));
+                    DrawModifiers(ctx, p.Modifier, pos.X - 8 - t.Width - ModifiersW(p.Modifier), pos.Y);
                 }
                 finally { pushed?.Dispose(); }
             }
@@ -745,6 +748,67 @@ namespace Nodus.Editor.Avalonia
         }
 
         /// <summary>"Preview off" mark: a small crossed-out eye.</summary>
+        // ------------------------------------------------------------------ port modifier badges
+
+        private const double ModBadge = 12, ModGap = 3;
+        private static readonly PortModifier[] ModifierFlags = { PortModifier.Collapse, PortModifier.Separate, PortModifier.Compact, PortModifier.Reverse };
+
+        /// <summary>Width of the modifier badges of a port (incl. the gap to the label), 0 without modifiers.</summary>
+        public static double ModifiersW(PortModifier m)
+        {
+            int c = ModifierFlags.Count(f => (m & f) != 0);
+            return c == 0 ? 0 : c * (ModBadge + ModGap);
+        }
+
+        private static PortModifier ModOf(Port p) => p is InputPort ip ? ip.Modifier : p is OutputPort op ? op.Modifier : PortModifier.None;
+
+        /// <summary>Names of the active modifiers ("Collapse, Reverse"), empty without.</summary>
+        public static string ModifierNames(PortModifier m) => string.Join(", ", ModifierFlags.Where(f => (m & f) != 0));
+
+        /// <summary>
+        /// One small badge per active modifier, left to right from <paramref name="x"/> (vertically centred on <paramref name="cy"/>):
+        /// Collapse = three lines into one, Separate = one line into three, Compact = two arrows towards a bar, Reverse = two opposite arrows.
+        /// </summary>
+        private static void DrawModifiers(DrawingContext ctx, PortModifier m, double x, double cy)
+        {
+            if (m == PortModifier.None) return;
+            var pen = new Pen(Brushes.White, 1.3, lineCap: PenLineCap.Round);
+            foreach (var f in ModifierFlags)
+            {
+                if ((m & f) == 0) continue;
+                var box = new Rect(x, cy - ModBadge / 2, ModBadge, ModBadge);
+                ctx.DrawRectangle(ModifierBrush(f), null, box, 3, 3);
+                double ox = box.X + 2, oy = box.Y + 2;     // 8 x 8 drawing area
+                Point P(double px, double py) => new Point(ox + px, oy + py);
+                void L(double x0, double y0, double x1, double y1) => ctx.DrawLine(pen, P(x0, y0), P(x1, y1));
+                switch (f)
+                {
+                    case PortModifier.Collapse:
+                        L(0, 0.5, 5, 4); L(0, 4, 5, 4); L(0, 7.5, 5, 4); L(5, 4, 8, 4);
+                        break;
+                    case PortModifier.Separate:
+                        L(0, 4, 3, 4); L(3, 4, 8, 0.5); L(3, 4, 8, 4); L(3, 4, 8, 7.5);
+                        break;
+                    case PortModifier.Compact:
+                        L(4, 0, 4, 8);
+                        L(0, 4, 2.6, 4); L(1.4, 2.8, 2.6, 4); L(1.4, 5.2, 2.6, 4);
+                        L(8, 4, 5.4, 4); L(6.6, 2.8, 5.4, 4); L(6.6, 5.2, 5.4, 4);
+                        break;
+                    case PortModifier.Reverse:
+                        L(0.5, 2, 7.5, 2); L(5.8, 0.4, 7.5, 2); L(5.8, 3.6, 7.5, 2);
+                        L(7.5, 6, 0.5, 6); L(2.2, 4.4, 0.5, 6); L(2.2, 7.6, 0.5, 6);
+                        break;
+                }
+                x += ModBadge + ModGap;
+            }
+        }
+
+        private static readonly IBrush ModCollapse = new SolidColorBrush(Color.Parse("#3D8BFD")), ModSeparate = new SolidColorBrush(Color.Parse("#8E6CEF")),
+            ModCompact = new SolidColorBrush(Color.Parse("#1FA2A8")), ModReverse = new SolidColorBrush(Color.Parse("#E07B39"));
+
+        private static IBrush ModifierBrush(PortModifier f) =>
+            f == PortModifier.Collapse ? ModCollapse : f == PortModifier.Separate ? ModSeparate : f == PortModifier.Compact ? ModCompact : ModReverse;
+
         private static void DrawPreviewOff(DrawingContext ctx, IBrush brush, Point c)
         {
             var pen = new Pen(brush, 1.2);
@@ -1084,7 +1148,8 @@ namespace Nodus.Editor.Avalonia
 
         public static string PortTipText(Port p)
         {
-            var head = $"{p.DisplayName}" + (string.IsNullOrEmpty(p.Label) ? "" : $" [{p.Name}]") + $" ({p.DataType?.Name ?? "object"})" + (string.IsNullOrEmpty(p.Description) ? "" : " – " + p.Description);
+            var head = $"{p.DisplayName}" + (string.IsNullOrEmpty(p.Label) ? "" : $" [{p.Name}]") + $" ({p.DataType?.Name ?? "object"})" + (string.IsNullOrEmpty(p.Description) ? "" : " – " + p.Description)
+                + (ModOf(p) != PortModifier.None ? "\nmodifiers: " + ModifierNames(ModOf(p)) : "");
             Nodus.Core.Data.DataTree data;
             string note = "";
             if (p is InputPort ip)
