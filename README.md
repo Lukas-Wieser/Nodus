@@ -12,6 +12,8 @@ texts) in Tekla.
 - Import and export of `.gh`-file definitions (export: custom nodes become clusters) - not fully supported yet
 - Same `.nodus` file, same result in all hosts
 
+![Nodus editor with a portal frame, connected to Blender](docs/images/editor-blender.png)
+
 ## Quick start
 
 ```bash
@@ -163,6 +165,10 @@ load, a node ID of another host is mapped to the current one (`Nodus.Core.Hostin
 - Check file: `examples/host-compat-check.nodus` (expected bounding boxes in the text box). Verified by tests in FreeCAD
   and Blender; still to be compared in Tekla (sign of offsets, orientation of U/L sections, PL orientation).
 
+| Portal frame from the graph above in Blender | Stair tower EXC2 (`examples/stair-tower-frame-exc2.nodus`) in FreeCAD |
+|---|---|
+| ![Portal frame in Blender](docs/images/blender-portal.png) | ![Stair tower in FreeCAD](docs/images/stair-tower-freecad.png) |
+
 ## Linux
 
 On Linux Nodus (target `net8.0`) runs with the hosts FreeCAD and Blender: same graphs, nodes and bridges as on Windows,
@@ -259,6 +265,10 @@ Tekla coordinates are global (the nodes switch to the global work plane while so
 Drawing nodes only create when `Run = true` (e.g. with a *Button*) and replace their own objects on the next run.
 
 ## Editor
+
+| Light colour mode | Node suggestions (wire dropped on empty canvas) | Data type symbols at the ports |
+|---|---|---|
+| ![Editor in light colour mode](docs/images/editor-light.png) | ![Node suggestions](docs/images/wire-suggestions.png) | ![Port data type symbols](docs/images/port-types.png) |
 
 | Action | How |
 |---|---|
