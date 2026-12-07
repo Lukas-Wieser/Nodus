@@ -29,7 +29,7 @@ import nodus_profiles as profiles
 import nodus_ifc
 import nodus_aet
 
-VERSION = "0.7.0"
+VERSION = "0.7.1"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -387,6 +387,11 @@ def _section(prof, base):
     per_o = outer.Length if outer is not None else 0.0
     return dict(area=shp.Area, outer_perimeter=per_o, inner_perimeter=sum(w.Length for w in shp.Wires) - per_o,
                 width=bb.XLength, height=bb.YLength)
+
+
+# section geometry version of member profiles: "start" = mirrored as seen from the start point (Tekla), bridge 0.6.1;
+# profile objects and shared masters of older bridges are rebuilt
+SECTION_VIEW = "start"
 
 
 def _profile_name(base):
