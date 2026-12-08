@@ -292,10 +292,68 @@ def _unshare_drilled(d, G, data, point, normal, unshare_fn, shared_fn):
     return made
 
 
+def _aet_bim():
+    """FstHole of an AET that drills BIM structures itself (AET 0.6.2+: one hole feature per structure in its
+    Subtractions, kept up to date by AET also without Nodus), else None."""
+    try:
+        import FstHole
+    except Exception:
+        return None
+    return FstHole if getattr(FstHole, "BIM_HOLES", False) and hasattr(FstHole, "refreshBim") else None
+
+
+def _drop_own_holes(d, data):
+    """Remove the hole solid Nodus made for this bolt group (older AET); AET's own holes replace it."""
+    holes = d.getObject(getattr(data, HOLES, "") or "") if HOLES in data.PropertiesList else None
+    if HOLES in data.PropertiesList and getattr(data, HOLES):
+        setattr(data, HOLES, "")
+    if holes is not None:
+        _drop_holes(d, holes)
+        return True
+    return False
+
+
+_migrated = set()             # documents already checked by migrate()
+
+
+def migrate(d):
+    """Drop the hole solids Nodus made (older AET) for bolt groups that AET drills itself now (HoleBims set), so no
+    part is drilled twice. Groups AET has not rebuilt since keep the Nodus holes until their next rebuild."""
+    if _aet_bim() is None:
+        return 0
+    datas = [o for o in d.Objects if HOLES in o.PropertiesList and getattr(o, HOLES, "")
+             and list(getattr(o, "HoleBims", []) or [])]
+    return sum(_drop_own_holes(d, o) for o in datas)       # removes objects: not while walking d.Objects
+
+
+def _migrate_restored(docname):
+    if docname in App.listDocuments():
+        d = App.getDocument(docname)
+        _migrated.add(docname)
+        if migrate(d):
+            d.recompute()
+
+
 def _bim_holes(d, part, data, G, mm, put=None):
     """Hole solid (global coordinates) in the Subtractions of every clamped BIM structure."""
     import Part
     warnings = []
+    H = _aet_bim()
+    if H is not None:
+        # AET drills the BIM structures itself (its rebuild above made the holes): drop holes of older bridges and
+        # apply the clearance overrides set after the rebuild
+        if d.Name not in _migrated:
+            _migrated.add(d.Name)
+            migrate(d)
+        _drop_own_holes(d, data)
+        H.refreshBim(part)
+        for name in data.ClampedTargets:
+            o = d.getObject(name)
+            if o is not None and "NodusShareKey" in o.PropertiesList:
+                users = [x.Label for x in o.InList if x.TypeId == "App::Link"]
+                warnings.append("%s is a shared part (%s): no holes. Switch off 'Share identical parts' for its "
+                                "node." % (o.Label, ", ".join(users[:3]) or o.Label))
+        return warnings
     holes = d.getObject(getattr(data, HOLES, "") or "")
     targets = []
     for name in data.ClampedTargets:
@@ -367,7 +425,21 @@ bridge_busy = [0]             # > 0 while the bridge runs a command: changes the
 
 
 class _HoleToolObserver(object):
+    def slotFinishRestoreDocument(self, d):
+        if App.GuiUp and _aet_bim() is not None:
+            from PySide import QtCore
+            QtCore.QTimer.singleShot(0, lambda n=d.Name: _migrate_restored(n))
+
     def slotChangedObject(self, obj, prop):
+        if prop == "HoleBims":                           # AET 0.6.2+ drills the parts of a group itself now
+            try:
+                d = obj.Document
+                if bridge_busy[0] or d.Name in _batch or not getattr(obj, HOLES, "") or not list(obj.HoleBims):
+                    return
+            except Exception:
+                return
+            self._later(d, [obj])
+            return
         if prop != "Shape" or obj.TypeId != "Part::Feature":
             return
         try:
@@ -386,6 +458,10 @@ class _HoleToolObserver(object):
             return
         if not datas:
             return
+        self._later(d, datas)
+
+    @staticmethod
+    def _later(d, datas):
         first = d.Name not in _manual
         _manual.setdefault(d.Name, set()).update(x.Name for x in datas)
         if first and App.GuiUp:
@@ -400,17 +476,22 @@ def refresh_manual(docname):
         return 0
     d = App.getDocument(docname)
     G = _aet()
+    native = _aet_bim() is not None
+    dropped = 0
     for n in sorted(names):
         data = d.getObject(n)
         part = G.partOf(data) if data is not None and hasattr(G, "partOf") else None
         if part is None:
             continue
-        _bim_holes(d, part, data, G, None)
+        if native:
+            dropped += _drop_own_holes(d, data)     # AET drills these parts itself now: no second hole solid
+        else:
+            _bim_holes(d, part, data, G, None)
     todo = _pending.pop(d.Name, None)
     changed = _apply_targets(d, todo) if todo else 0
-    if changed or any("Touched" in o.State for o in d.Objects if HOLES in o.PropertiesList):
+    if changed or dropped or any("Touched" in o.State for o in d.Objects if HOLES in o.PropertiesList):
         d.recompute()
-    return changed
+    return changed + dropped
 
 
 _hole_observer = None

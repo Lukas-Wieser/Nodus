@@ -386,6 +386,63 @@ for e in f.by_type('IfcElement'):
         }
 
         [Fact]
+        public void AetDrillsBimPartsItselfAndNodusHolesOfOlderBridgesGo()
+        {
+            if (!Available()) return;
+            if (!(bool)((JsonObject)FreeCadContext.Call("aet.info"))["ok"]) { _out.WriteLine("SKIPPED: AET4FreeCAD/Fasteners not installed"); return; }
+            if (!(bool)FreeCadContext.Call("python", new JsonObject { ["code"] = "import FstHole\nresult = bool(getattr(FstHole, 'BIM_HOLES', False))" }))
+            { _out.WriteLine("SKIPPED: AET drills no BIM parts (before 0.6.2)"); return; }
+            var docName = (string)FreeCadContext.Call("doc.new", new JsonObject())?["name"] ?? (string)FreeCadContext.Call("doc.info")?["name"];
+            var g = new NodeGraph();
+            var beams = g.Add(new FcBeamNode { Share = false });
+            Set(beams, "Start", new Point3(0, 0, 0));
+            Set(beams, "End", new Point3(1000, 0, 0));
+            Set(beams, "Profile", "HEA200");
+            g.Solve();
+            var beam = (FcObject)beams.Outputs[0].Data.AllData().First();
+            var top = BBox(beam)[5];
+            FreeCadContext.Call("python", new JsonObject { ["code"] =
+                $"o = doc.addObject('Part::Box', 'Plate')\no.Length = 200\no.Width = 200\no.Height = 10\no.Placement.Base = App.Vector(400, -100, {top.ToString(CultureInfo.InvariantCulture)})\ndoc.recompute()\nresult = 1" });
+            var bolts = g.Add(new FcBoltGroupNode());
+            Set(bolts, "Part", new FcObject(docName, "Plate"));
+            Set(bolts, "Point", new Point3(500, 0, top + 10));
+            Set(bolts, "Spacing Y", "120");
+            void Old(bool old) => FreeCadContext.Call("python", new JsonObject { ["code"] = $"import FstHole\nFstHole.BIM_HOLES = {(old ? "False" : "True")}\nresult = 1" });
+            string Subs() => string.Join(",", ((JsonArray)FreeCadContext.Call("python", new JsonObject { ["code"] =
+                $"import FstHole\ndoc.recompute()\nresult = sorted('AET' if FstHole.isBim(s) else s.Name.rstrip('0123456789') for s in doc.getObject('{beam.Name}').Subtractions)" })).Select(x => (string)x));
+            string HoleY() => string.Join(",", ((JsonArray)FreeCadContext.Call("python", new JsonObject { ["code"] =
+                $"sec = doc.getObject('{beam.Name}').Shape.slice(App.Vector(0, 0, 1), {(top - 3).ToString(CultureInfo.InvariantCulture)})\n" +
+                "result = sorted(set(round(e.Curve.Center.y) for w in sec for e in w.Edges if hasattr(e.Curve, 'Radius')))" })).Select(x => x.ToString()));
+            string Leftovers() => string.Join(",", ((JsonArray)FreeCadContext.Call("python", new JsonObject { ["code"] =
+                "result = sorted(o.Name.rstrip('0123456789') for o in doc.Objects if o.Name.startswith(('BoltHoles', 'PartHoles')))" })).Select(x => (string)x));
+            try
+            {
+                Old(true);                       // bridge before AET drilled BIM parts: own hole solids
+                g.Solve();
+                Assert.Equal("AET,PartHoles", Subs());
+                Old(false);
+                bolts.Expire(); g.Solve();       // next solution: AET's holes only
+                Assert.Equal("AET", Subs());
+                Assert.Equal("", Leftovers());
+                Assert.Equal("-60,60", HoleY());
+                Assert.True(Errors(bolts) == "", Errors(bolts));
+                // file of an older bridge, bolt group changed by hand in AET: the Nodus holes go with AET's rebuild
+                Old(true); bolts.Expire(); g.Solve(); Old(false);
+                Assert.Equal("AET,PartHoles", Subs());
+                FreeCadContext.Call("python", new JsonObject { ["code"] =
+                    "import FstGarnitur as G, FstHole, nodus_aet\np = [o for o in doc.Objects if o.TypeId == 'App::Part' and G.dataOf(o) is not None][0]\n" +
+                    "FstHole.removeAll(p)\nG.dataOf(p).HoleBims = []\n" +          // as saved by AET 0.6.1
+                    "busy = nodus_aet.bridge_busy[0]\nnodus_aet.bridge_busy[0] = 0\n" +
+                    "G.dataOf(p).PatternY = '160'\nG.rebuild(p)\nnodus_aet.bridge_busy[0] = busy\nresult = nodus_aet.refresh_manual(doc.Name)" });
+                Assert.Equal("AET", Subs());
+                Assert.Equal("", Leftovers());
+                Assert.Equal("-80,80", HoleY());
+            }
+            finally { Old(false); }
+            g.Remove(bolts); g.Remove(beams);
+        }
+
+        [Fact]
         public void CutPlaneCutsSharedPostToItsFootPlate()
         {
             if (!Available()) return;
