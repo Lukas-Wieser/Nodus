@@ -183,6 +183,9 @@ namespace Nodus.Core.Serialization
 
         private static string LegacyLacing(string v) => v == "Longest" ? "RepeatLast" : v == "Shortest" ? "Truncate" : v == "Cross" ? "AllCombinations" : v;
 
+        // node fields that the editor changes (taken from the node, not from a placeholder's saved copy)
+        private static readonly HashSet<string> EditorFields = new HashSet<string> { "id", "type", "x", "y", "label", "enabled", "collapse", "preview", "color", "previewColor" };
+
         public const string Format = "nodus-graph";
         public const int Version = 1;
         public const string FileExtension = ".nodus";
@@ -241,6 +244,18 @@ namespace Nodus.Core.Serialization
                         if (!string.IsNullOrEmpty(o.Expression)) jo["expression"] = o.Expression;
                         return (JsonNode)jo;
                     }).ToArray());
+
+                if (n is Nodus.Core.Nodes.MissingNode missingNode)
+                {
+                    // placeholder: write the node as it was saved (ports, data, state, settings); only layout fields come from the editor
+                    foreach (var kv in missingNode.Saved)
+                        if (!jn.ContainsKey(kv.Key) && !EditorFields.Contains(kv.Key)) jn[kv.Key] = kv.Value?.DeepClone();
+                    jn["inputs"] = missingNode.Saved["inputs"]?.DeepClone() ?? new JsonArray();
+                    if (missingNode.Saved["outputs"] != null) jn["outputs"] = missingNode.Saved["outputs"].DeepClone(); else jn.Remove("outputs");
+                    if (missingNode.Saved["inputCount"] != null) jn["inputCount"] = missingNode.Saved["inputCount"].DeepClone();
+                    arr.Add(jn);
+                    continue;
+                }
 
                 var state = new Dictionary<string, string>();
                 n.WriteState(state);
@@ -315,6 +330,16 @@ namespace Nodus.Core.Serialization
                 catch (Exception ex) { res.Warnings.Add("Embedded component could not be loaded: " + ex.Message); }
             }
 
+            // number of outputs used by wires, per node id (for placeholders of missing nodes)
+            var outputCount = new Dictionary<string, int>();
+            foreach (var jw in (root["wires"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
+            {
+                var from = (string)jw["from"];
+                if (from == null || jw["output"] == null) continue;
+                int o = (int)jw["output"] + 1;
+                outputCount[from] = Math.Max(o, outputCount.TryGetValue(from, out var c) ? c : 0);
+            }
+
             var map = new Dictionary<string, Node>();
             var remap = new Dictionary<string, int[]>();     // saved input index -> input index, for nodes whose ports changed
             foreach (var jn in (root["nodes"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
@@ -323,11 +348,20 @@ namespace Nodus.Core.Serialization
                 Node node;
                 if (type != null && LegacyIds.TryGetValue(type, out var renamed)) type = renamed;
                 type = Nodus.Core.Hosting.HostNodes.Resolve(type);     // same node of another host program
+                bool missing = false;
                 try { node = NodeRegistry.Create(type); }
                 catch (Exception ex)
                 {
-                    res.Warnings.Add($"Node '{type}' could not be created: {ex.Message}");
-                    continue;
+                    // never drop a node: keep it as a placeholder that saves the original again (wires stay connected)
+                    var ph = new Nodus.Core.Nodes.MissingNode();
+                    var saved = (JsonObject)jn.DeepClone();
+                    saved["type"] = (string)jn["type"];
+                    ph.Setup(saved, outputCount.TryGetValue((string)jn["id"] ?? "", out var oc) ? oc : 0);
+                    node = ph;
+                    missing = true;
+                    res.Warnings.Add(ex is KeyNotFoundException
+                        ? $"Node '{type}' is not available in this host program: kept as a placeholder (saved unchanged, does nothing here)."
+                        : $"Node '{type}' could not be created ({ex.Message}): kept as a placeholder.");
                 }
                 var id = (string)jn["id"];
                 node.Id = newIds ? Guid.NewGuid() : Guid.Parse(id);
@@ -342,14 +376,14 @@ namespace Nodus.Core.Serialization
                 if (jn["collapse"] != null) node.Collapse = Math.Max(0, Math.Min(2, (int)jn["collapse"]));
                 if (jn["lacing"] != null && Enum.TryParse<Lacing>(LegacyLacing((string)jn["lacing"]), out var lac)) node.Lacing = lac;
 
-                if (node is IVariableInputs && jn["inputCount"] != null)
+                if (!missing && node is IVariableInputs && jn["inputCount"] != null)
                 {
                     int count = (int)jn["inputCount"];
                     while (node.Inputs.Count < count && node.AddVariableInput() != null) { }
                     while (node.Inputs.Count > count && node.RemoveVariableInput(node.Inputs.Count - 1)) { }
                 }
 
-                bool stateFirst = node is IDynamicPorts && jn["state"] is JsonObject;
+                bool stateFirst = !missing && node is IDynamicPorts && jn["state"] is JsonObject;
                 if (stateFirst)
                 {
                     var dict0 = ((JsonObject)jn["state"]).ToDictionary(kv => kv.Key, kv => (string)kv.Value);
@@ -357,7 +391,7 @@ namespace Nodus.Core.Serialization
                     catch (Exception ex) { res.Warnings.Add($"{node.DisplayName}: state could not be restored ({ex.Message})"); }
                 }
 
-                if (jn["inputs"] is JsonArray ins)
+                if (!missing && jn["inputs"] is JsonArray ins)
                 {
                     var inputMap = MapInputs(ins, node);
                     if (inputMap != null) remap[id] = inputMap;
@@ -380,7 +414,7 @@ namespace Nodus.Core.Serialization
                     }
                 }
 
-                if (jn["outputs"] is JsonArray outs)
+                if (!missing && jn["outputs"] is JsonArray outs)
                     for (int i = 0; i < outs.Count && i < node.Outputs.Count; i++)
                     {
                         if (!(outs[i] is JsonObject jo)) continue;
@@ -389,7 +423,7 @@ namespace Nodus.Core.Serialization
                         if (jo["expression"] != null) node.Outputs[i].Expression = (string)jo["expression"];
                     }
 
-                if (!stateFirst && jn["state"] is JsonObject js)
+                if (!missing && !stateFirst && jn["state"] is JsonObject js)
                 {
                     var dict = js.ToDictionary(kv => kv.Key, kv => (string)kv.Value);
                     try { node.ReadState(dict); }

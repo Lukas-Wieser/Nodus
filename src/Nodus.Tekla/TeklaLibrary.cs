@@ -192,6 +192,15 @@ namespace Nodus.Tekla
             return new Restore(() => handler.SetCurrentTransformationPlane(current));
         }
 
+        /// <summary>Sets <paramref name="plane"/> as the current work plane until disposed.</summary>
+        public static IDisposable UsePlane(TSM.TransformationPlane plane)
+        {
+            var handler = Model.GetWorkPlaneHandler();
+            var current = handler.GetCurrentTransformationPlane();
+            handler.SetCurrentTransformationPlane(plane);
+            return new Restore(() => handler.SetCurrentTransformationPlane(current));
+        }
+
         private sealed class Restore : IDisposable
         {
             private Action _a;

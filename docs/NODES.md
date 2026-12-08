@@ -212,6 +212,7 @@ Gesamt: **219 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Assemblies | Add To Assembly | `tekla.model.addtoassembly` | Adds parts as secondaries to the assembly of a main part (Run = true). |
 | Assemblies | Assembly Info | `tekla.model.assembly` | Assembly, main part and secondaries of a part or assembly. |
 | Connections | Bolt Group | `tekla.model.bolts` | Bolt array between parts along a line (first point -> second point). |
+| Connections | Bolt Group at Face | `tekla.model.facebolts` | Bolt group at a planar face, same ports as FreeCAD `freecad.aet.bolts` (clamped parts found along the bolt axes). |
 | Connections | Component | `tekla.model.component` | Inserts a custom/system component with input objects and/or points. |
 | Connections | Connection | `tekla.model.connection` | Inserts a connection (system or custom) between a primary and secondary parts. |
 | Connections | Weld | `tekla.model.weld` | Weld between a main and a secondary object. |
