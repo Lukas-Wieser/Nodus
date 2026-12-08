@@ -8,6 +8,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -336,6 +337,41 @@ for e in f.by_type('IfcElement'):
             Set(b, "Simplified", true); b.Expire(); g.Solve();
             Assert.Equal("True:True", Display());
             g.Remove(b);
+        }
+
+        [Fact]
+        public void SharedBeamGetsItsOwnPartWhenBoltsDrillIt()
+        {
+            if (!Available()) return;
+            if (!(bool)((JsonObject)FreeCadContext.Call("aet.info"))["ok"]) { _out.WriteLine("SKIPPED: AET4FreeCAD/Fasteners not installed"); return; }
+            var docName = (string)FreeCadContext.Call("doc.new", new JsonObject())?["name"] ?? (string)FreeCadContext.Call("doc.info")?["name"];
+            var g = new NodeGraph();
+            var beams = g.Add(new FcBeamNode { Share = true });
+            Set(beams, "Start", new object[] { new Point3(0, 0, 0), new Point3(0, 2000, 0), new Point3(0, 4000, 0) });
+            Set(beams, "End", new object[] { new Point3(1000, 0, 0), new Point3(1000, 2000, 0), new Point3(1000, 4000, 0) });
+            Set(beams, "Profile", "HEA200");
+            g.Solve();
+            var b0 = (FcObject)beams.Outputs[0].Data.AllData().First();
+            var top = BBox(b0)[5];
+            FreeCadContext.Call("python", new JsonObject { ["code"] =
+                $"o = doc.addObject('Part::Box', 'Plate')\no.Length = 200\no.Width = 200\no.Height = 10\no.Placement.Base = App.Vector(400, -100, {top.ToString(CultureInfo.InvariantCulture)})\ndoc.recompute()\nresult = 1" });
+            var bolts = g.Add(new FcBoltGroupNode());
+            Set(bolts, "Part", new FcObject(docName, "Plate"));
+            Set(bolts, "Point", new Point3(500, 0, top + 10));
+            Set(bolts, "Spacing Y", "120");
+            g.Solve();
+            Assert.True(bolts.Messages.All(m => !m.Text.Contains("shared part")), Errors(bolts));
+            string Kinds() => string.Join(",", ((JsonArray)FreeCadContext.Call("python", new JsonObject { ["code"] =
+                "result = sorted('%s:%s' % (o.TypeId, len(getattr(o, 'Subtractions', []) or [])) for o in doc.Objects if 'NodusOwner' in o.PropertiesList and o.TypeId in ('App::Link', 'Part::FeaturePython') and 'NodusShareKey' not in o.PropertiesList)" }))
+                .Select(x => (string)x));
+            Assert.Equal("App::Link:0,App::Link:0,Part::FeaturePython:1", Kinds());   // drilled beam is a part of its own, with holes
+            Assert.True((double)bolts.Outputs.First(o => o.Name == "Grip").Data.FirstItem > 15, Errors(bolts));   // plate + flange
+            // next solutions: the beam node finds its unshared beam again (no new objects), it stays unshared
+            beams.Expire(); g.Solve();
+            beams.Expire(); g.Solve();
+            Assert.Equal("App::Link:0,App::Link:0,Part::FeaturePython:1", Kinds());
+            Assert.NotEqual(b0.Name, ((FcObject)beams.Outputs[0].Data.AllData().First()).Name);
+            g.Remove(bolts); g.Remove(beams);
         }
 
         [Fact]
