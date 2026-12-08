@@ -371,6 +371,17 @@ for e in f.by_type('IfcElement'):
             beams.Expire(); g.Solve();
             Assert.Equal("App::Link:0,App::Link:0,Part::FeaturePython:1", Kinds());
             Assert.NotEqual(b0.Name, ((FcObject)beams.Outputs[0].Data.AllData().First()).Name);
+            // bolt group changed by hand (AET panel): the holes in the beam follow
+            string HoleY() => string.Join(",", ((JsonArray)FreeCadContext.Call("python", new JsonObject { ["code"] =
+                "b = [o for o in doc.Objects if o.TypeId == 'Part::FeaturePython' and 'NodusUnshared' in o.PropertiesList][0]\n" +
+                $"sec = b.Shape.slice(App.Vector(0, 0, 1), {(top - 3).ToString(CultureInfo.InvariantCulture)})\n" +
+                "result = sorted(set(round(e.Curve.Center.y) for w in sec for e in w.Edges if hasattr(e.Curve, 'Radius')))" })).Select(x => x.ToString()));
+            Assert.Equal("-60,60", HoleY());
+            FreeCadContext.Call("python", new JsonObject { ["code"] =
+                "import FstGarnitur as G, nodus_aet\np = [o for o in doc.Objects if o.TypeId == 'App::Part' and G.dataOf(o) is not None][0]\n" +
+                "busy = nodus_aet.bridge_busy[0]\nnodus_aet.bridge_busy[0] = 0        # as if typed in AET's panel, not a bridge command\n" +
+                "G.dataOf(p).PatternY = '160'\nG.rebuild(p)\nnodus_aet.bridge_busy[0] = busy\nresult = nodus_aet.refresh_manual(doc.Name)" });
+            Assert.Equal("-80,80", HoleY());
             g.Remove(bolts); g.Remove(beams);
         }
 
