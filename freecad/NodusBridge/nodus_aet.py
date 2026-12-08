@@ -150,7 +150,7 @@ def _create_takes_build(G):
         return False
 
 
-def bolts(a, doc_fn, find_fn, put_fn=None, recompute_fn=None, unshare_fn=None):
+def bolts(a, doc_fn, find_fn, put_fn=None, recompute_fn=None, unshare_fn=None, shared_fn=None):
     """Bolt group at a planar face (bolt heads on that face, pointing along 'normal').
 
     args: target (object of the head face), point (pattern centre on that face), normal (out of the face, head side),
@@ -229,7 +229,7 @@ def bolts(a, doc_fn, find_fn, put_fn=None, recompute_fn=None, unshare_fn=None):
         data.Angle = math.degrees(math.atan2(n.dot(bx.cross(xd)), bx.dot(xd)))
 
     if unshare_fn is not None and data.MakeHoles:
-        _unshare_drilled(d, G, data, point, _vec(a["normal"]).normalize(), unshare_fn)
+        _unshare_drilled(d, G, data, point, _vec(a["normal"]).normalize(), unshare_fn, shared_fn or (lambda o: True))
 
     if mm is not None and list(data.ClampedTargets):
         # update: the clamped parts are known, so the overrides go in before the (only) rebuild
@@ -253,7 +253,7 @@ def bolts(a, doc_fn, find_fn, put_fn=None, recompute_fn=None, unshare_fn=None):
     return res
 
 
-def _unshare_drilled(d, G, data, point, normal, unshare_fn):
+def _unshare_drilled(d, G, data, point, normal, unshare_fn, shared_fn):
     """Shared members (App::Links on one master, see the bridge's member()) can't get holes of their own: the members the
     bolts go through become parts of their own before AET measures (so AET clamps the new parts and every bolt group
     of this solution sees them)."""
@@ -271,6 +271,12 @@ def _unshare_drilled(d, G, data, point, normal, unshare_fn):
     made = []
     for o in [o for o in d.Objects if o.TypeId == "App::Link"]:
         try:
+            if not shared_fn(o):
+                continue
+            m = o.LinkedObject
+            mb = m.Shape.BoundBox
+            if not mb.isValid() or not mb.transformed(o.Placement.toMatrix()).intersect(box):
+                continue                         # cheap test first (bounding box of the master, placed)
             sh = Part.getShape(o)
             if sh.isNull() or not sh.BoundBox.intersect(box):
                 continue
@@ -281,8 +287,8 @@ def _unshare_drilled(d, G, data, point, normal, unshare_fn):
         n = unshare_fn(d, o)
         if n is not None:
             made.append(n)
-    if made:
-        d.recompute(made)
+    for o in made:
+        o.recompute(True)       # only the new parts (a document recompute shows FreeCAD's own progress bar)
     return made
 
 

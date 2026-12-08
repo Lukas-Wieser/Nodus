@@ -30,7 +30,7 @@ import nodus_profiles as profiles
 import nodus_ifc
 import nodus_aet
 
-VERSION = "0.8.9"
+VERSION = "0.8.10"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -1155,7 +1155,11 @@ def _owned(fn, redirect=False):
     """Bake command with "owner": the remembered object ("name") is only reused when it belongs to that node."""
     def run(a):
         owner = a.get("owner")
-        r = _redirect(doc(a), a.get("name"), owner) if redirect else None
+        r = None
+        if redirect and a.get("name"):
+            o = find(doc(a), a["name"])
+            if o is None or not _owns(o, owner):     # only after unshare(): no scan of the whole document per member
+                r = _redirect(doc(a), a["name"], owner)
         if r is not None:
             a = dict(a)
             a["name"] = r.Name
@@ -1415,7 +1419,7 @@ COMMANDS = {
     "selection": selection,
     "ifc.export": export_ifc,
     "aet.info": nodus_aet.available,
-    "aet.bolts": _owned(lambda a: nodus_aet.bolts(a, doc, find, _put_in_group, recompute_touched, unshare_fn=lambda d, o: unshare(d, o) if shared_link(o) else None)),
+    "aet.bolts": _owned(lambda a: nodus_aet.bolts(a, doc, find, _put_in_group, recompute_touched, unshare_fn=lambda d, o: unshare(d, o) if shared_link(o) else None, shared_fn=shared_link)),
 }
 
 
