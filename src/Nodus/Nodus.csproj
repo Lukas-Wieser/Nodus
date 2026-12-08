@@ -56,4 +56,8 @@
     <!-- the AppBuilder is created in Nodus.Editor.Avalonia (AvaloniaEditor.BuildApp), which enables hot reload itself -->
     <HotAvaloniaAutoEnable>false</HotAvaloniaAutoEnable>
   </PropertyGroup>
+  <!-- publish profile (FolderProfile): empty the publish folder first, so it holds exactly the release -->
+  <Target Name="NodusCleanPublishDir" BeforeTargets="PrepareForPublish" Condition="'$(NodusCleanPublishDir)' == 'true' And '$(PublishDir)' != ''">
+    <RemoveDir Directories="$(PublishDir)" ContinueOnError="WarnAndContinue" />
+  </Target>
 </Project>
