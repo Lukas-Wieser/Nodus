@@ -35,7 +35,26 @@ namespace Nodus.Editor.Avalonia
 
         public NodeGraph Graph { get; private set; } = new NodeGraph();
         public HashSet<Node> Selection { get; } = new HashSet<Node>();
-        public bool AutoSolve { get; set; } = true;
+        private bool _autoSolve = true;
+        /// <summary>Solve after every change. Off: a lock badge at the top left of the canvas shows it (click it to switch back on).</summary>
+        public bool AutoSolve
+        {
+            get => _autoSolve;
+            set
+            {
+                if (_autoSolve == value) return;
+                _autoSolve = value;
+                InvalidateVisual();
+                AutoSolveChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+        /// <summary>Switches automatic solving on or off; switching on solves what changed meanwhile.</summary>
+        public void SetAutoSolve(bool on)
+        {
+            AutoSolve = on;
+            if (on) RequestSolve();
+        }
+        public event EventHandler AutoSolveChanged;
         /// <summary>When true nothing is solved (component editor without live preview).</summary>
         public bool SolveDisabled { get; set; }
         public SolveReport LastReport { get; private set; }
@@ -467,6 +486,7 @@ namespace Nodus.Editor.Avalonia
         {
             ctx.FillRectangle(EditorTheme.Background, new Rect(Bounds.Size));
             DrawGrid(ctx);
+            DrawAutoSolveWatermark(ctx);
             var layouts = Graph.Nodes.ToDictionary(n => n, LayoutOf);
             _frameLayouts = layouts;
             // only what is on screen (big graphs: most nodes and wires are outside while working zoomed in)
@@ -509,8 +529,67 @@ namespace Nodus.Editor.Avalonia
                     if (_guideH is var (hy0, hx0, hx1)) ctx.DrawLine(gp, new Point(hx0, hy0), new Point(hx1, hy0));
                 }
             }
+            var badge = DrawAutoSolveOff(ctx);
             if (Graph.Nodes.Count == 0)
-                ctx.DrawText(Txt("Double click to add a node", 14, EditorTheme.TextDim), new Point(20, 20));
+                ctx.DrawText(Txt("Double click to add a node", 14, EditorTheme.TextDim), new Point(20, badge.Width <= 0 ? 20 : badge.Bottom + 12));
+        }
+
+        private Rect _autoSolveBadge;
+        private bool ShowsAutoSolveOff => !AutoSolve && !SolveDisabled;
+
+        /// <summary>Automatic solving off: a faint lock behind the nodes at the bottom right.</summary>
+        private void DrawAutoSolveWatermark(DrawingContext ctx)
+        {
+            if (!ShowsAutoSolveOff) return;
+            double ws = Math.Min(160, Math.Min(Bounds.Width, Bounds.Height) * 0.25);
+            if (ws > 40)
+                using (ctx.PushOpacity(0.08))
+                    DrawLock(ctx, new Rect(Bounds.Width - ws - 30, Bounds.Height - ws * 1.2 - 30, ws, ws * 1.2), EditorTheme.Text);
+        }
+
+        /// <summary>Automatic solving off: lock badge at the top left (click = switch on).</summary>
+        private Rect DrawAutoSolveOff(DrawingContext ctx)
+        {
+            _autoSolveBadge = default;
+            if (!ShowsAutoSolveOff) return default;
+            var accent = EditorTheme.Warning;
+            var t1 = Txt("Automatic solving off", 12.5, EditorTheme.Text, FontWeight.SemiBold);
+            var t2 = Txt("F5 solve · click to switch on", 11, EditorTheme.TextDim);
+            const double pad = 8, icon = 14;
+            double w = pad + icon + 8 + Math.Max(t1.Width, t2.Width) + pad + 2, h = pad + t1.Height + 1 + t2.Height + pad - 2;
+            var r = new Rect(12, 12, w, h);
+            ctx.DrawRectangle(EditorTheme.Panel, new Pen(accent, 1.2), r, 6, 6);
+            ctx.FillRectangle(accent, new Rect(r.X, r.Y + 5, 3, r.Height - 10));
+            DrawLock(ctx, new Rect(r.X + pad + 1, r.Y + (h - icon * 1.2) / 2, icon, icon * 1.2), accent);
+            double tx = r.X + pad + icon + 9;
+            ctx.DrawText(t1, new Point(tx, r.Y + pad - 2));
+            ctx.DrawText(t2, new Point(tx, r.Y + pad - 1 + t1.Height));
+            _autoSolveBadge = r;
+            return r;
+        }
+
+        /// <summary>Padlock in r (width : height about 1 : 1.2): shackle above, body below.</summary>
+        private static void DrawLock(DrawingContext ctx, Rect r, IBrush b)
+        {
+            double w = r.Width, bodyH = r.Height * 0.58, bodyY = r.Bottom - bodyH;
+            double sw = Math.Max(1.5, w * 0.13), sx = r.X + w * 0.22, sx2 = r.Right - w * 0.22, top = r.Y + sw / 2;
+            var g = new StreamGeometry();
+            using (var c = g.Open())
+            {
+                double rad = (sx2 - sx) / 2;
+                c.BeginFigure(new Point(sx, bodyY + 1), false);
+                c.LineTo(new Point(sx, top + rad));
+                c.ArcTo(new Point(sx2, top + rad), new Size(rad, rad), 0, false, SweepDirection.Clockwise);
+                c.LineTo(new Point(sx2, bodyY + 1));
+                c.EndFigure(false);
+            }
+            ctx.DrawGeometry(null, new Pen(b, sw, lineCap: PenLineCap.Round), g);
+            ctx.DrawRectangle(b, null, new Rect(r.X, bodyY, w, bodyH), w * 0.12, w * 0.12);
+            // key hole
+            var hole = EditorTheme.Background;
+            double kx = r.X + w / 2, ky = bodyY + bodyH * 0.42, kr = Math.Max(1, w * 0.09);
+            ctx.DrawEllipse(hole, null, new Point(kx, ky), kr, kr);
+            ctx.FillRectangle(hole, new Rect(kx - kr * 0.45, ky, kr * 0.9, bodyH * 0.32));
         }
 
         private void DrawGrid(DrawingContext ctx)
@@ -1007,6 +1086,13 @@ namespace Nodus.Editor.Avalonia
             _dragStartScreen = _lastScreen = screen;
 
             if (pt.Properties.IsMiddleButtonPressed) { _drag = Drag.Pan; e.Pointer.Capture(this); return; }
+            if (pt.Properties.IsLeftButtonPressed && ShowsAutoSolveOff && _autoSolveBadge.Contains(screen))
+            {
+                SetAutoSolve(true);
+                StatusMessage?.Invoke("Automatic solving on");
+                e.Handled = true;
+                return;
+            }
 
             if (pt.Properties.IsRightButtonPressed)
             {
@@ -2315,6 +2401,12 @@ namespace Nodus.Editor.Avalonia
             {
                 Item("Add node…", () => AddNodeRequested?.Invoke(world));
                 Item("Zoom to fit", ZoomToFit);
+                if (!SolveDisabled)
+                {
+                    menu.Items.Add(new Separator());
+                    Check("Automatic solving", AutoSolve, () => { SetAutoSolve(!AutoSolve); StatusMessage?.Invoke($"Automatic solving {(AutoSolve ? "on" : "off")}"); });
+                    if (!AutoSolve) Item("Solve now  (F5)", () => Recompute());
+                }
             }
             menu.Open(this);
         }
