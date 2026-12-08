@@ -474,6 +474,36 @@ namespace Nodus.Editor.Avalonia.Tests
         }
 
         [AvaloniaFact]
+        public void InfoPanelMessagesAreOneSelectableText()
+        {
+            var win = new MainWindow { Width = 1000, Height = 900 };
+            win.Show();
+            var canvas = win.GetVisualDescendants().OfType<GraphCanvas>().Single();
+            var g = new NodeGraph();
+            var p = g.Add(new PanelNode(), 0, 0);
+            canvas.LoadGraph(g);
+            canvas.SolveNow();
+            p.AddMessage(MessageLevel.Error, "first error");
+            p.AddMessage(MessageLevel.Error, "second error");
+            p.AddMessage(MessageLevel.Warning, "a warning");
+            canvas.SetSelection(p);
+            var info = win.GetVisualDescendants().OfType<InspectorPanel>().Single();
+            info.Update(canvas);
+            win.UpdateLayout();
+            Shot(win.CaptureRenderedFrame(), "info-messages.png");
+            // all messages in one block: a selection can span several lines
+            var block = info.GetVisualDescendants().OfType<global::Avalonia.Controls.SelectableTextBlock>()
+                .Single(t => t.Inlines != null && t.Inlines.OfType<global::Avalonia.Controls.Documents.Run>().Any(r => r.Text == "first error"));
+            block.SelectAll();
+            var sel = block.SelectedText;
+            Assert.Contains("first error", sel);
+            Assert.Contains("second error", sel);
+            Assert.Contains("a warning", sel);
+            canvas.IsDirty = false;
+            win.Close();
+        }
+
+        [AvaloniaFact]
         public async System.Threading.Tasks.Task HoveringAPortShowsItsData()
         {
             var win = new MainWindow { Width = 1000, Height = 600 };
