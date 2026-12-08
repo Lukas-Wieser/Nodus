@@ -30,7 +30,7 @@ import nodus_profiles as profiles
 import nodus_ifc
 import nodus_aet
 
-VERSION = "0.8.8"
+VERSION = "0.8.9"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -492,6 +492,55 @@ def _master(d, prof, length, ifc, a):
     return m
 
 
+ARGS = "NodusArgs"
+UNSHARED = "NodusUnshared"
+REPLACES = "NodusReplaces"
+
+
+def shared_link(o):
+    """o is a shared member (App::Link on a hidden master) that can be made a part of its own."""
+    return o is not None and o.TypeId == "App::Link" and ARGS in o.PropertiesList and getattr(o, ARGS, "")
+
+
+def unshare(d, link):
+    """Makes a shared member (App::Link) a part of its own, e.g. because bolt holes are cut into it: same member
+    arguments, share off. The new part keeps the owner and folder of the link, remembers the link's name (the node
+    still asks for it, see redirect) and stays unshared in later solutions."""
+    a = json.loads(link.getPropertyByName(ARGS))
+    ifc = a.pop("_ifc", "Beam")
+    a["share"], a["name"] = False, None
+    a["doc"] = d.Name
+    owner = link.getPropertyByName(OWNER) if OWNER in link.PropertiesList else None
+    group = link.getParentGroup()
+    old = link.Name
+    d.removeObject(old)
+    o = d.getObject(member(a, ifc)["name"])
+    for prop, doc_ in ((UNSHARED, "Part of its own: bolt holes (not shared with identical members)"),
+                       (REPLACES, "Shared member this part replaces")):
+        o.addProperty("App::PropertyString" if prop == REPLACES else "App::PropertyBool", prop, "Nodus", doc_)
+        o.setEditorMode(prop, 2)
+    o.NodusUnshared = True
+    o.NodusReplaces = old
+    _tag(o, owner)
+    if group is not None:
+        group.addObject(o)
+    return o
+
+
+def _redirect(d, name, owner):
+    """Part that replaced the shared member `name` of this node (unshare), else None."""
+    if not name:
+        return None
+    if "#" in name:
+        dn, name = name.split("#", 1)
+        if dn and dn in App.listDocuments():
+            d = App.getDocument(dn)
+    for o in d.Objects:
+        if REPLACES in o.PropertiesList and o.NodusReplaces == name and _owns(o, owner):
+            return o
+    return None
+
+
 def cleanup_masters(d):
     """Removes shared masters no link uses any more."""
     g = d.getObject("NodusShared")
@@ -512,6 +561,10 @@ def member(a, default_ifc):
     ifc = a.get("ifcType") or default_ifc
     share = a.get("share", True)
     o = find(d, a.get("name"))
+    if o is not None and UNSHARED in o.PropertiesList:
+        share = False                     # got bolt holes: stays a part of its own (see unshare)
+        if getattr(o, REPLACES, ""):
+            o.NodusReplaces = ""          # the node knows the new name now
     is_link = o is not None and o.TypeId == "App::Link"
     if o is not None and (is_link != bool(share) or not (is_link or (hasattr(o, "Base") and hasattr(o, "Height") and o.TypeId == "Part::FeaturePython"))):
         _remove(d, o)
@@ -540,6 +593,11 @@ def member(a, default_ifc):
         _set(o, "Placement", placement(list(origin), list(u), list(v)))
         _set(o, "Label", label)
         _ifc_attributes(o, ifc, prof[2], nodus_ifc.member_quantities(sec, length, a.get("material")), a)
+        args = json.dumps(dict({k: v for k, v in a.items() if k not in ("name", "owner", "group", "progress")}, _ifc=default_ifc), default=str)
+        if ARGS not in o.PropertiesList:
+            o.addProperty("App::PropertyString", ARGS, "Nodus", "Arguments of this shared member (to make it a part of its own)")
+            o.setEditorMode(ARGS, 2)
+        _set(o, ARGS, args)
         return info(o)
     if o is not None:
         base = o.Base
@@ -1093,10 +1151,14 @@ def cleanup_groups(d):
             d.removeObject(o.Name)
 
 
-def _owned(fn):
+def _owned(fn, redirect=False):
     """Bake command with "owner": the remembered object ("name") is only reused when it belongs to that node."""
     def run(a):
         owner = a.get("owner")
+        r = _redirect(doc(a), a.get("name"), owner) if redirect else None
+        if r is not None:
+            a = dict(a)
+            a["name"] = r.Name
         if owner and a.get("name"):
             o = find(doc(a), a["name"])
             if o is not None and not _owns(o, owner):
@@ -1336,9 +1398,9 @@ COMMANDS = {
     "doc.new": new_doc,
     "doc.save": save_doc,
     "doc.recompute": recompute,
-    "beam": _owned(lambda a: member(a, "Beam")),
-    "column": _owned(lambda a: member(a, "Column")),
-    "member": _owned(lambda a: member(a, "Beam")),
+    "beam": _owned(lambda a: member(a, "Beam"), redirect=True),
+    "column": _owned(lambda a: member(a, "Column"), redirect=True),
+    "member": _owned(lambda a: member(a, "Beam"), redirect=True),
     "polybeam": _owned(polybeam),
     "plate": _owned(plate),
     "solid": _owned(solid),
@@ -1353,7 +1415,7 @@ COMMANDS = {
     "selection": selection,
     "ifc.export": export_ifc,
     "aet.info": nodus_aet.available,
-    "aet.bolts": _owned(lambda a: nodus_aet.bolts(a, doc, find, _put_in_group, recompute_touched)),
+    "aet.bolts": _owned(lambda a: nodus_aet.bolts(a, doc, find, _put_in_group, recompute_touched, unshare_fn=lambda d, o: unshare(d, o) if shared_link(o) else None)),
 }
 
 

@@ -150,7 +150,7 @@ def _create_takes_build(G):
         return False
 
 
-def bolts(a, doc_fn, find_fn, put_fn=None, recompute_fn=None):
+def bolts(a, doc_fn, find_fn, put_fn=None, recompute_fn=None, unshare_fn=None):
     """Bolt group at a planar face (bolt heads on that face, pointing along 'normal').
 
     args: target (object of the head face), point (pattern centre on that face), normal (out of the face, head side),
@@ -228,6 +228,9 @@ def bolts(a, doc_fn, find_fn, put_fn=None, recompute_fn=None):
         bx = base.Rotation.multVec(App.Vector(1, 0, 0))
         data.Angle = math.degrees(math.atan2(n.dot(bx.cross(xd)), bx.dot(xd)))
 
+    if unshare_fn is not None and data.MakeHoles:
+        _unshare_drilled(d, G, data, point, _vec(a["normal"]).normalize(), unshare_fn)
+
     if mm is not None and list(data.ClampedTargets):
         # update: the clamped parts are known, so the overrides go in before the (only) rebuild
         data.HoleOverrides = ["%s=%g" % (t, mm) for t in data.ClampedTargets]
@@ -248,6 +251,39 @@ def bolts(a, doc_fn, find_fn, put_fn=None, recompute_fn=None):
            "clamped": list(data.ClampedTargets), "status": status, "warnings": warnings,
            "count": len(G.boltPositions(data)), "hole": data.HoleDiameter.Value, "ms": round((time.time() - t0) * 1000)}
     return res
+
+
+def _unshare_drilled(d, G, data, point, normal, unshare_fn):
+    """Shared members (App::Links on one master, see the bridge's member()) can't get holes of their own: the members the
+    bolts go through become parts of their own before AET measures (so AET clamps the new parts and every bolt group
+    of this solution sees them)."""
+    import Part
+    dist = data.CheckingDistance.Value
+    frame = G.garniturFrame(data)
+    rays = []
+    for x, y in G.boltPositions(data):
+        p = frame.multVec(App.Vector(x, y, 0))
+        rays.append(Part.LineSegment(p + normal * 0.5, p - normal * dist).toShape())
+    if not rays:
+        return []
+    box = Part.makeCompound(rays).BoundBox
+    box.enlarge(1.0)
+    made = []
+    for o in [o for o in d.Objects if o.TypeId == "App::Link"]:
+        try:
+            sh = Part.getShape(o)
+            if sh.isNull() or not sh.BoundBox.intersect(box):
+                continue
+            if not any(sh.distToShape(r)[0] < 1e-3 for r in rays):
+                continue
+        except Exception:
+            continue
+        n = unshare_fn(d, o)
+        if n is not None:
+            made.append(n)
+    if made:
+        d.recompute(made)
+    return made
 
 
 def _bim_holes(d, part, data, G, mm, put=None):

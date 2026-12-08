@@ -622,9 +622,12 @@ namespace Nodus.Core.Tests
             Assert.True(System.IO.File.Exists(file), file);
             var g = GraphSerializer.Load(file).Graph;
             g.Solve();
-            var st = g.Nodes.OfType<StairTowerFrameNode>().Single();
+            // the frame is the 'Stair Tower Frame' node or its C# script version (Lukas edits the template as a script;
+            // script outputs are named without spaces). Host nodes of the template (Tekla, FreeCAD) are not tested here.
+            var st = g.Nodes.OfType<StairTowerFrameNode>().Cast<Node>()
+                .Concat(g.Nodes.OfType<Nodus.Scripting.ScriptNode>().Where(n => n.Outputs.Any(o => o.Name == "ColumnBase"))).Single();
             Assert.DoesNotContain(st.Messages, m => m.Level == MessageLevel.Error);
-            DataTree O(string name) => st.Outputs.Single(o => o.Name == name).Data;
+            DataTree O(string name) => st.Outputs.Single(o => o.Name == name || o.Name == name.Replace(" ", "")).Data;
             Assert.Equal(8, O("Column Base").AllData().Count());                   // columns
             Assert.Equal(8, O("Stringer Polyline").BranchCount);                    // stringer polylines
             Assert.True(O("Tread Outline").BranchCount > 40);                       // treads
