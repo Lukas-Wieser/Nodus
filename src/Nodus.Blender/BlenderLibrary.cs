@@ -70,7 +70,7 @@ namespace Nodus.Blender
         public static readonly BridgeConnection Connection = new BridgeConnection("Blender",
             () => new BridgeClient(Environment.GetEnvironmentVariable("NODUS_BLENDER_HOST") ?? "127.0.0.1",
                                    BridgeClient.PortFromEnvironment("NODUS_BLENDER_PORT", DefaultPort), "Blender"),
-            "Start Blender with the Nodus Bridge addon enabled (Solution > Blender: install bridge addon / start Blender).");
+            "Start Blender (Solution > Blender: start Blender with bridge); Nodus installs the Nodus Bridge addon at its start.");
     }
 
     /// <summary>Blender side of the shared bridge nodes.</summary>
@@ -115,7 +115,6 @@ namespace Nodus.Blender
 
         public override IEnumerable<HostCommand> Commands => new[]
         {
-            new HostCommand("Blender: _install bridge addon", BlenderInstaller.Install, "Copies the Nodus Bridge addon into Blender's addon folder."),
             new HostCommand("Blender: _start Blender with bridge", BlenderInstaller.StartBlender, "Starts Blender with the Nodus Bridge addon enabled.", briefMessage: true),
             new HostCommand("Blender: identical members share _mesh on/off", () => Nodus.Bridge.BridgeSettings.ToggleShare("Blender", "linked mesh data"),
                 "On (default): beams/columns with the same section, length and material use one mesh – faster and smaller files."),
@@ -157,17 +156,31 @@ namespace Nodus.Blender
             return dir + $" ({n} files)";
         }
 
-        public static string Install()
+        /// <summary>
+        /// Start of Nodus: installs the addon into every Blender version folder that lacks it and updates the others.
+        /// After a first install the add-on is also enabled in Blender's preferences (Blender in background), so it starts
+        /// with a normally launched Blender too. Blender must have been started once (it creates the version folder).
+        /// </summary>
+        public static List<string> EnsureInstalled()
         {
+            var fresh = HostProgram.EnsureInstalled(typeof(BlenderInstaller).Assembly, "nodus_bridge/",
+                AddonFolders().Select(f => Path.Combine(f, "nodus_bridge")), "bridge.py");
+            if (fresh.Count > 0) EnableAddon();
+            return fresh;
+        }
+
+        /// <summary>Enables the add-on persistently in the user preferences of the found Blender (runs detached, no window).</summary>
+        public static void EnableAddon()
+        {
+            var exe = FindBlender();
+            if (exe == null) return;
             try
             {
-                var targets = AddonFolders().ToList();
-                if (targets.Count == 0) return "No Blender settings folder found. Start Blender once, then install again (or set NODUS_BLENDER_ADDONS).";
-                var done = targets.Select(InstallTo).ToList();
-                return "Nodus Bridge installed to:\n" + string.Join("\n", done) +
-                       "\n\nIn Blender: Edit > Preferences > Add-ons, search 'Nodus', enable it (once). Or use 'Blender: start Blender with bridge'.";
+                Process.Start(new ProcessStartInfo(exe,
+                    "--background --python-expr \"import addon_utils, bpy; addon_utils.enable('nodus_bridge', default_set=True, persistent=True); bpy.ops.wm.save_userpref()\"")
+                    { UseShellExecute = false, CreateNoWindow = true })?.Dispose();
             }
-            catch (Exception ex) { return "Install failed: " + ex.Message; }
+            catch { /* 'Start Blender with bridge' enables it per session anyway */ }
         }
 
         public static string FindBlender()
@@ -191,6 +204,7 @@ namespace Nodus.Blender
             var exe = FindBlender();
             if (BlenderContext.Connection.IsConnected) return "Blender with the Nodus bridge is already running; no second Blender started.";   // it would find the bridge port taken
             if (exe == null) return "Blender not found. Set NODUS_BLENDER_EXE to the Blender program (blender.exe or /usr/bin/blender).";
+            try { EnsureInstalled(); } catch { /* the connection check reports a missing bridge */ }
             return HostProgram.Start(exe, "--addons nodus_bridge --python-expr \"import nodus_bridge.bridge as b; b.empty_scene()\"");
         }
     }

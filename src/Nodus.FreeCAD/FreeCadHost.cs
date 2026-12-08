@@ -49,7 +49,6 @@ namespace Nodus.FreeCAD
 
         public override IEnumerable<HostCommand> Commands => new[]
         {
-            new HostCommand("FreeCAD: _install bridge addon", BridgeInstaller.Install, "Copies the NodusBridge addon into the FreeCAD Mod folder; it starts automatically with FreeCAD."),
             new HostCommand("FreeCAD: _start FreeCAD", BridgeInstaller.StartFreeCad, "Starts FreeCAD (the bridge starts with it) with an empty document.", briefMessage: true),
             new HostCommand("FreeCAD: identical members as _links on/off", () => Nodus.Bridge.BridgeSettings.ToggleShare("FreeCAD", "App::Link to one hidden master"),
                 "On (default): beams/columns with the same section, length and attributes link to one shared master – much faster for big models."),
@@ -104,21 +103,21 @@ namespace Nodus.FreeCAD
             HostProgram.UpdateInstalled(typeof(BridgeInstaller).Assembly, "NodusBridge/",
                 ModFolders().Select(f => Path.Combine(f, "NodusBridge")).Where(d => File.Exists(Path.Combine(d, "nodus_bridge.py"))));
 
-        public static string Install()
+        /// <summary>Default user Mod folder when FreeCAD has never been started (no user data folder yet).</summary>
+        public static string DefaultModFolder() => HostProgram.IsWindows
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FreeCAD", "Mod")
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share", "FreeCAD", "Mod");
+
+        /// <summary>
+        /// Start of Nodus: installs the addon into every FreeCAD user Mod folder that lacks it and updates the others.
+        /// Without any FreeCAD user folder it installs to the default one, but only if FreeCAD is found on this computer.
+        /// </summary>
+        public static List<string> EnsureInstalled()
         {
-            try
-            {
-                var targets = ModFolders().ToList();
-                if (targets.Count == 0)
-                {
-                    targets.Add(HostProgram.IsWindows
-                        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FreeCAD", "Mod")
-                        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share", "FreeCAD", "Mod"));
-                }
-                var done = targets.Select(InstallTo).ToList();
-                return "NodusBridge installed to:\n" + string.Join("\n", done) + "\n\nRestart FreeCAD; the bridge starts automatically (FreeCAD report view: 'Nodus bridge ... listening').";
-            }
-            catch (Exception ex) { return "Install failed: " + ex.Message; }
+            var mods = ModFolders().ToList();
+            if (mods.Count == 0 && FindFreeCad() != null) mods.Add(DefaultModFolder());
+            return HostProgram.EnsureInstalled(typeof(BridgeInstaller).Assembly, "NodusBridge/",
+                mods.Select(f => Path.Combine(f, "NodusBridge")), "nodus_bridge.py");
         }
 
         public static string FindFreeCad()
@@ -139,6 +138,7 @@ namespace Nodus.FreeCAD
             var exe = FindFreeCad();
             if (FreeCadContext.Connection.IsConnected) return "FreeCAD with the Nodus bridge is already running; no second FreeCAD started.";   // it would find the bridge port taken
             if (exe == null) return "FreeCAD not found. Set NODUS_FREECAD_EXE to the FreeCAD program (freecad.exe, /usr/bin/freecad or the AppImage).";
+            try { EnsureInstalled(); } catch { /* the connection check reports a missing bridge */ }
             Environment.SetEnvironmentVariable("NODUS_NEW_DOCUMENT", "1");   // the addon opens an empty document (child inherits it)
             try { return HostProgram.Start(exe); }
             finally { Environment.SetEnvironmentVariable("NODUS_NEW_DOCUMENT", null); }

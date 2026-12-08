@@ -79,13 +79,13 @@ lengths always in mm). A new Python-capable host therefore only needs a bridge a
 
 ### FreeCAD setup
 
-1. Start Nodus with host FreeCAD, then *Solution → FreeCAD: install bridge addon* (copies `freecad/NodusBridge` to
-   `%APPDATA%\FreeCAD\Mod` and every version folder such as `...\FreeCAD\v1-1\Mod` or `...\FreeCAD\v26-3\Mod`, on Linux `~/.local/share/FreeCAD/Mod`). Alternatively copy the
-   folder `FreeCAD\NodusBridge` next to the exe manually.
+1. Start Nodus with host FreeCAD. Nodus installs the bridge addon itself at every start (copies `freecad/NodusBridge` to
+   `%APPDATA%\FreeCAD\Mod` and every version folder such as `...\FreeCAD\v1-1\Mod` or `...\FreeCAD\v26-3\Mod`, on Linux
+   `~/.local/share/FreeCAD/Mod`, and updates existing copies). Alternatively copy the folder `FreeCAD\NodusBridge` next to the exe manually.
 2. Restart FreeCAD (1.0+). The bridge starts automatically (report view: "Nodus bridge … listening on 127.0.0.1:47800").
    Commands `Nodus_StartBridge`/`Nodus_StopBridge` via *Tools → Customize*; autostart/port via the parameters
    `BaseApp/Preferences/Mod/NodusBridge` (`Autostart`, `Port`).
-3. The Nodus status bar shows "FreeCAD: connected". Change the port with the environment variable `NODUS_FREECAD_PORT` (both sides).
+3. The Nodus status bar shows "FreeCAD: connected" (click it to check the connection again). Change the port with the environment variable `NODUS_FREECAD_PORT` (both sides).
 
 FreeCAD nodes (category *FreeCAD*): Beam, Column, Plate (BIM/Arch structure with a profile from the FreeCAD catalogue
 such as HEA200/IPE300 or parametric `R200x100`, `PL20*200`, `RHS200x100x8`, `CHS114.3x6`, `D60`), Box, Cylinder, Sphere,
@@ -106,12 +106,11 @@ menu); use the Nodus export type or switch sharing off. In Blender the same sets
 
 ### Blender setup
 
-1. Start Nodus with host Blender, then *Solution → Blender: install bridge addon* (copies `blender/nodus_bridge` to
+1. Start Nodus with host Blender. Nodus installs the bridge addon itself at every start (copies `blender/nodus_bridge` to
    `%APPDATA%\Blender Foundation\Blender\<version>\scripts\addons`, on Linux `~/.config/blender/<version>/scripts/addons`;
-   Blender must have been started once before).
-2. In Blender enable "Nodus Bridge" once under *Edit → Preferences → Add-ons*, or use *Solution → Blender: start Blender
-   with bridge* (`blender --addons nodus_bridge`). Panel in the 3D view: sidebar → *Nodus* (start/stop). Port in the
-   add-on preferences or `NODUS_BLENDER_PORT`.
+   Blender must have been started once before) and enables it once in Blender's preferences.
+2. Start Blender normally or with *Solution → Blender: start Blender with bridge* (`blender --addons nodus_bridge`).
+   Panel in the 3D view: sidebar → *Nodus* (start/stop). Port in the add-on preferences or `NODUS_BLENDER_PORT`.
 3. Units: Nodus works in mm, Blender in m (factor 0.001, `NODUS_BLENDER_SCALE`). Everything returned by the bridge is in mm.
 
 Blender nodes (category *Blender*): the same as for FreeCAD; beams/columns/plates are meshes (profiles: I/H catalogue

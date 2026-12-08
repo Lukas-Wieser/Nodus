@@ -659,6 +659,22 @@ namespace Nodus.Blender.Tests
         }
 
         [Fact]
+        public void MissingAddonIsInstalledAtStart()
+        {
+            var root = Path.Combine(Path.GetTempPath(), "nodus-addon-" + Guid.NewGuid().ToString("N"));
+            var fresh = Path.Combine(root, "4.2", "scripts", "addons", "nodus_bridge");
+            var old = Path.Combine(root, "4.1", "scripts", "addons", "nodus_bridge");
+            Directory.CreateDirectory(old);
+            File.WriteAllText(Path.Combine(old, "bridge.py"), "VERSION = \"0.1.0\"");
+            var installed = Nodus.Bridge.HostProgram.EnsureInstalled(typeof(BlenderInstaller).Assembly, "nodus_bridge/", new[] { fresh, old }, "bridge.py");
+            Assert.Equal(new[] { fresh }, installed);                         // only the new folder counts as installed
+            Assert.True(File.Exists(Path.Combine(fresh, "profiles.py")));
+            Assert.Contains("VERSION = \"" + Nodus.Bridge.BridgeConnection.RequiredBridgeVersion + "\"", File.ReadAllText(Path.Combine(old, "bridge.py")));
+            Assert.Empty(Nodus.Bridge.HostProgram.EnsureInstalled(typeof(BlenderInstaller).Assembly, "nodus_bridge/", new[] { fresh, old }, "bridge.py"));
+            Directory.Delete(root, true);
+        }
+
+        [Fact]
         public void BlenderAndFreeCadNodesShareTheirPorts()
         {
             // same logic class: a graph built for one host can be ported by swapping node ids

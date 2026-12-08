@@ -33,13 +33,13 @@ namespace NodusApp
             {
                 Id = "freecad", Title = "FreeCAD", Libraries = new[] { "Nodus.FreeCAD.dll" },
                 Description = "BIM beams, columns and plates, Part solids – via the NodusBridge addon (installed and updated by Nodus).",
-                Create = () => { try { BridgeInstaller.UpdateInstalled(); } catch { } return new FreeCadHost(); },
+                Create = () => { try { BridgeInstaller.EnsureInstalled(); } catch { } return new FreeCadHost(); },
             });
             list.Add(new HostOption
             {
                 Id = "blender", Title = "Blender", Libraries = new[] { "Nodus.Blender.dll" },
                 Description = "Steel parts and meshes in Blender – via the Nodus Bridge addon (installed and updated by Nodus).",
-                Create = () => { try { BlenderInstaller.UpdateInstalled(); } catch { } return new BlenderHost(); },
+                Create = () => { try { BlenderInstaller.EnsureInstalled(); } catch { } return new BlenderHost(); },
             });
 #if !NETFRAMEWORK
             if (System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows))

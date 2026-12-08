@@ -94,7 +94,7 @@ namespace Nodus.FreeCAD
         public static readonly BridgeConnection Connection = new BridgeConnection("FreeCAD",
             () => new BridgeClient(Environment.GetEnvironmentVariable("NODUS_FREECAD_HOST") ?? "127.0.0.1",
                                    BridgeClient.PortFromEnvironment("NODUS_FREECAD_PORT", DefaultPort), "FreeCAD"),
-            "Start FreeCAD with the NodusBridge addon (Solution > FreeCAD: install bridge addon).");
+            "Start FreeCAD (Solution > FreeCAD: start FreeCAD); Nodus installs the NodusBridge addon at its start.");
 
         public static BridgeClient Client { get => Connection.Client; set => Connection.Client = value; }
         public static JsonNode LastPing => Connection.LastPing;
