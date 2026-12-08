@@ -67,6 +67,23 @@ namespace Nodus.FreeCAD
     [Node("freecad.part.polyline", "Polyline", "FreeCAD", "Part", Description = "Creates/updates a wire through points (e.g. axes, reference lines).", Keywords = "wire line curve axis")]
     public sealed class FcPolylineNode : BridgePolylineNode<FcObject, FreeCadBinding> { }
 
+    [Node("freecad.model.cutplane", "Cut Plane", "FreeCAD", "Modify", Description = "Cuts a BIM part with a plane (removes the side the plane normal points to), as Tekla's Cut Plane: a hidden half-space in the part's Subtractions. A shared part becomes a part of its own.", Keywords = "cut trim plane fitting end")]
+    public sealed class FcCutPlaneNode : BridgeBakeNode<FcObject, FreeCadBinding>
+    {
+        protected override string Command => "cutplane";
+        protected override void DefineInputs()
+        {
+            AddInput<FcObject>("Part", "P", "Part to cut");
+            AddInput<Nodus.Core.Geometry.Plane3>("Plane", "Pl", "Cutting plane");
+        }
+        protected override System.Text.Json.Nodes.JsonObject BuildArgs(SolveAccess da)
+        {
+            var part = da.Get<FcObject>(0) ?? throw new SkipIterationException("No part.");
+            var pl = da.Get<Nodus.Core.Geometry.Plane3>(1);
+            return new System.Text.Json.Nodes.JsonObject { ["target"] = part.Key, ["point"] = Nodus.Bridge.BridgeJson.J(pl.Origin), ["normal"] = Nodus.Bridge.BridgeJson.J(pl.ZAxis), ["share"] = false };
+        }
+    }
+
     [Node("freecad.part.boolean", "Boolean", "FreeCAD", "Part", Description = "Cut, fuse or intersect two FreeCAD objects (parametric Part feature; the inputs are hidden).", Keywords = "difference union intersection subtract cut hole")]
     public sealed class FcBooleanNode : BridgeBooleanNode<FcObject, FreeCadBinding> { }
 

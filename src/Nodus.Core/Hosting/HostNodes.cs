@@ -48,6 +48,7 @@ namespace Nodus.Core.Hosting
             new[] { "tekla.model.getuda", "freecad.model.getprop", "blender.object.getprop" },
             new[] { "tekla.model.setuda", "freecad.model.setprop", "blender.object.setprop" },
             new[] { "tekla.model.facebolts", "freecad.aet.bolts" },
+            new[] { "tekla.model.cutplane", "freecad.model.cutplane" },
         };
 
         /// <summary>All ids that mean the same node as <paramref name="id"/> (including itself), or just the id.</summary>

@@ -404,9 +404,9 @@ inst(COMP_BRACE, "Verbände mit Knotenblechen", [(FR, "Brace", "Line"), (FR, "Br
                 (P["Knotenbleche"], 0, "Plate Profile"), (text("Lochbild X Verbände", "60"), 0, "Spacing X"), (text("Lochbild Y Verbände", ""), 0, "Spacing Y"),
                 (BOLT, 0, "Bolt Size"), (MAT2, 0, "Material"), (FIN, 0, "Finish"), (text("Name Verbände", "VERBAND"), 0, "Name"),
                 (text("Klasse Verbände", "8"), 0, "Class"), (RUN_T, 0, "Run"), (RUN_C, 0, "Run Connections"), (RUN_B, 0, "Run Bolts")])
-# horizontal bracing: connected leg on top (under the gusset), outstanding leg down -> rotation BACK, depth offset -leg/2
+# horizontal bracing: connected leg on top (under the gusset), outstanding leg down -> rotation FRONT (BACK before 2026-12-08: leg at the bottom in FreeCAD), depth offset -leg/2
 inst(COMP_BRACE, "Horizontalverbände mit Knotenblechen", [(FR, "Plan Brace", "Line"),
-                (text("Rotation Horizontalverbände", "BACK"), 0, "Rotation"), (text("Tiefenversatz Horizontalverbände", "%g" % (-BRACE_LEG / 2)), 0, "Depth Offset"),
+                (text("Rotation Horizontalverbände", "FRONT"), 0, "Rotation"), (text("Tiefenversatz Horizontalverbände", "%g" % (-BRACE_LEG / 2)), 0, "Depth Offset"),
                 (FR, "Plan Gusset Outline", "Plate Outline"), (FR, "Plan Gusset Bolt Point", "Bolt Point"),
                 (FR, "Plan Gusset Bolt Normal", "Bolt Normal"), (FR, "Plan Gusset Bolt X", "Bolt X"), (P["Verbände"], 0, "Profile"),
                 (P["Knotenbleche"], 0, "Plate Profile"), (text("Lochbild X Horizontalverbände", "60"), 0, "Spacing X"),
