@@ -375,6 +375,35 @@ for e in f.by_type('IfcElement'):
         }
 
         [Fact]
+        public void CutPlaneCutsSharedPostToItsFootPlate()
+        {
+            if (!Available()) return;
+            FreeCadContext.Call("doc.new", new JsonObject());
+            var g = new NodeGraph();
+            var cols = g.Add(new FcColumnNode { Share = true });
+            Set(cols, "Base", new object[] { new Point3(0, 0, 0), new Point3(500, 0, 0) });
+            Set(cols, "Height", 1000.0);
+            Set(cols, "Profile", "CHS48.3*3.2");
+            var cut = g.Add(new FcCutPlaneNode());
+            g.Connect(cols.Outputs[0], cut.Inputs[0]);
+            // sloped plane through the first post's base (35°), normal down: removes the part below
+            double a = 35 * Math.PI / 180;
+            Set(cut, "Plane", new object[] { new Plane3(new Point3(0, 0, 30), new Vector3(0, 1, 0), new Vector3(Math.Cos(a), 0, Math.Sin(a))),
+                                             new Plane3(new Point3(500, 0, -1), new Vector3(0, 1, 0), new Vector3(1, 0, 0)) });   // 2nd: removes nothing
+            g.Solve();
+            Assert.True(cut.Messages.All(m => m.Level != MessageLevel.Error), Errors(cut));
+            string State() => string.Join(",", ((JsonArray)FreeCadContext.Call("python", new JsonObject { ["code"] =
+                "doc.recompute()\nresult = sorted('%s:%d:%.0f' % (o.TypeId, len(getattr(o, 'Subtractions', []) or []), o.Shape.BoundBox.ZMin) for o in doc.Objects if 'NodusOwner' in o.PropertiesList and o.TypeId in ('App::Link', 'Part::FeaturePython') and 'NodusShareKey' not in o.PropertiesList)" }))
+                .Select(x => (string)x));
+            var first = State();
+            Assert.Equal("Part::FeaturePython:1:0,Part::FeaturePython:1:13", first);   // own parts; cut post: lowest point 30 - 24.15*tan35
+            cols.Expire(); g.Solve();
+            cols.Expire(); g.Solve();
+            Assert.Equal(first, State());                                    // stays cut, no new objects
+            g.Remove(cut); g.Remove(cols);
+        }
+
+        [Fact]
         public void OneMaterialPerGradeIsReused()
         {
             if (!Available()) return;

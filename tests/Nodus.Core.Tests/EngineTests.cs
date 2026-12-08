@@ -642,6 +642,10 @@ namespace Nodus.Core.Tests
             Assert.Equal(O("Post Base").AllData().Count(), O("Post Plate Bolt Point").AllData().Count());
             Assert.True(O("Handrail").BranchCount > 8);
             Assert.All(O("Handrail").Branches, b => Assert.True(b.Count >= 4));
+            Assert.Equal(O("Post Base").AllData().Count(), O("Post Cut Plane").AllData().Count());   // one cut per post
+            // first flights start with a vertical piece on the foot plate (first two points: same x/y, rising)
+            var sp = O("Stringer Polyline").Branches.First().Cast<Point3>().ToList();
+            Assert.True(Math.Abs(sp[0].X - sp[1].X) < 1e-6 && Math.Abs(sp[0].Y - sp[1].Y) < 1e-6 && sp[1].Z > sp[0].Z + 50);
             Assert.DoesNotContain(st.Messages, m => m.Text.Contains("> 120 mm"));
         }
     }

@@ -30,7 +30,7 @@ import nodus_profiles as profiles
 import nodus_ifc
 import nodus_aet
 
-VERSION = "0.8.9"
+VERSION = "0.8.10"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -289,6 +289,10 @@ def material(d, name):
 def _remove(d, o):
     if o is None:
         return
+    if CUT_TARGET in o.PropertiesList:         # cut plane: out of its part's Subtractions first
+        t = d.getObject(o.getPropertyByName(CUT_TARGET) or "")
+        if t is not None and o in (getattr(t, "Subtractions", None) or []):
+            t.Subtractions = [x for x in t.Subtractions if x != o]
     if nodus_aet.is_bolt_group(o):
         nodus_aet.remove(d, o)
         return
@@ -898,6 +902,57 @@ def boolean(a):
     return info(o)
 
 
+CUT_TARGET = "NodusCutTarget"
+
+
+def cutplane(a):
+    """Cut Plane (Tekla's CutPlane): removes the side of the part the plane normal points to. A hidden half-space solid in
+    the Subtractions of the BIM part; a shared member (App::Link) becomes a part of its own first (see unshare)."""
+    d = doc(a)
+    target = find(d, a.get("target"))
+    if target is None:
+        raise ValueError("Cut Plane: part '%s' not found" % a.get("target"))
+    if shared_link(target):
+        target = unshare(d, target)
+    if not (hasattr(target, "Subtractions") and target.TypeId == "Part::FeaturePython"):
+        raise ValueError("Cut Plane: %s is not a BIM part (no Subtractions)" % target.Label)
+    o = find(d, a.get("name"))
+    if o is not None and CUT_TARGET not in o.PropertiesList:
+        o = None
+    if o is None:
+        o = d.addObject("Part::Feature", "CutPlane")
+        o.addProperty("App::PropertyString", CUT_TARGET, "Nodus", "Part this plane cuts")
+        o.addProperty("App::PropertyString", "NodusKey", "Nodus", "Cut geometry key")
+        for prop in (CUT_TARGET, "NodusKey"):
+            o.setEditorMode(prop, 2)
+    old = d.getObject(o.getPropertyByName(CUT_TARGET) or "")
+    if old is not None and old is not target and o in (getattr(old, "Subtractions", None) or []):
+        old.Subtractions = [x for x in old.Subtractions if x != o]
+    _set(o, CUT_TARGET, target.Name)
+    if recompute_needed(target):
+        target.recompute(True)
+    bb = target.Shape.BoundBox
+    size = max(bb.DiagonalLength, 1.0) * 2 + 100.0
+    point, normal = list(a["point"]), list(a["normal"])
+    key = json.dumps([[round(v, 4) for v in point], [round(v, 6) for v in normal], round(size, -2)])
+    if o.NodusKey != key:
+        o.Shape = _halfspace(point, normal, size)
+        o.NodusKey = key
+    o.Label = a.get("label") or "Cut " + target.Label
+    if App.GuiUp:
+        try:
+            o.ViewObject.Visibility = False
+        except Exception:
+            pass
+    if o not in (target.Subtractions or []):
+        target.Subtractions = list(target.Subtractions or []) + [o]
+    return info(o)
+
+
+def recompute_needed(o):
+    return "Touched" in o.State or "Invalid" in o.State or o.Shape.isNull()
+
+
 # ---------------------------------------------------------------- query
 
 def to_json(v, depth=0):
@@ -1155,7 +1210,11 @@ def _owned(fn, redirect=False):
     """Bake command with "owner": the remembered object ("name") is only reused when it belongs to that node."""
     def run(a):
         owner = a.get("owner")
-        r = _redirect(doc(a), a.get("name"), owner) if redirect else None
+        r = None
+        if redirect and a.get("name"):
+            o = find(doc(a), a["name"])
+            if o is None or not _owns(o, owner):     # only after unshare(): no scan of the whole document per member
+                r = _redirect(doc(a), a["name"], owner)
         if r is not None:
             a = dict(a)
             a["name"] = r.Name
@@ -1414,8 +1473,9 @@ COMMANDS = {
     "python": run_python,
     "selection": selection,
     "ifc.export": export_ifc,
+    "cutplane": _owned(cutplane),
     "aet.info": nodus_aet.available,
-    "aet.bolts": _owned(lambda a: nodus_aet.bolts(a, doc, find, _put_in_group, recompute_touched, unshare_fn=lambda d, o: unshare(d, o) if shared_link(o) else None)),
+    "aet.bolts": _owned(lambda a: nodus_aet.bolts(a, doc, find, _put_in_group, recompute_touched, unshare_fn=lambda d, o: unshare(d, o) if shared_link(o) else None, shared_fn=shared_link)),
 }
 
 
@@ -1424,7 +1484,7 @@ COMMANDS = {
 # Commands that change the model. In the GUI the first one of a solution stops the window from painting until the
 # solution's "doc.recompute" (or FREEZE_IDLE seconds without such a command, e.g. a cancelled solution): otherwise the
 # bridge's pump lets FreeCAD redraw the 3D view and the tree after every part and every bolt group.
-WRITE_COMMANDS = {"beam", "column", "member", "polybeam", "plate", "solid", "boolean", "props.set", "delete", "aet.bolts"}
+WRITE_COMMANDS = {"beam", "column", "member", "polybeam", "plate", "solid", "boolean", "props.set", "delete", "aet.bolts", "cutplane"}
 FREEZE_IDLE = 2.0
 _frozen = None                # time of the last write command while the window does not paint
 _last_end = 0.0               # end of the last command (any command: Nodus is still solving while it sends some)

@@ -133,7 +133,7 @@ var treads = new DataTree(); int ti = 0;
 // railing: posts (RO48.3) on bolted foot plates (150 x flange width) on the top flanges of stringers and landing
 // beams; handrails as polylines bent down into the end posts (pipe bends = Poly Beam chamfer radius)
 var rails = new DataTree(); int ri = 0; var knees = new Lines();
-var posts = new List<Point3>(); var postH = new List<double>(); var postPl = new Plates();
+var posts = new List<Point3>(); var postH = new List<double>(); var postPl = new Plates(); var postCut = new List<Plane3>();
 const double rPost = 24.15, leg = 200;                     // post radius, vertical leg of the handrail into the end posts
 var notches = new Dictionary<int, List<(double x, double y, double depth)>>();
 List<Point3> FootPlate((double x, double y, double z) c, (double x, double y, double z) u, (double x, double y, double z) v, double hu, double hv, (double x, double y, double z) nrm)
@@ -151,6 +151,7 @@ void BeamPost(double x, double y, double zt, (double x, double y) along, double 
     postPl.Add(FootPlate((x + inw.x * c, y + inw.y * c, zt), (along.x, along.y, 0), (-along.y, along.x, 0), 75, hv, (0, 0, 1)),
                P(x, y, zt + tpp), V(0, 0, 1), V(along.x, along.y, 0));
     posts.Add(P(x + inw.x * off, y + inw.y * off, zt + tpp)); postH.Add(top - zt - tpp);
+    postCut.Add(new Plane3(P(x + inw.x * off, y + inw.y * off, zt + tpp), V(0, 1, 0), V(1, 0, 0)));   // horizontal, normal down
     if (!notches.TryGetValue(landingIdx, out var l)) notches[landingIdx] = l = new List<(double x, double y, double depth)>();
     l.Add((x, y, Math.Max(bb / 2, off + 40) + 5));
 }
@@ -181,12 +182,14 @@ for (int i = 0; i < n; i++)
         var poly = new List<Point3>();
         if (i == 0)
         {
-            // ground: lowest corner (bottom of the square start face) on the foot plate
-            double zt0 = tp + hs * ca;
-            xStart = xs0 + dir * (zt0 - z0) / slope; zStart = zt0;   // on the nosing line
-            double xc = xStart + dir * hs * sa;
-            footPl.Add(Rect(xc, y, tp, (1, 0, 0), (0, 1, 0), 125, 100));
-            poly.Add(P(xStart, y, zStart));
+            // ground: the stringer starts vertically on the foot plate (square end flat on the plate) and is
+            // mitred into the raked piece. Reference (top) edge of the vertical piece = its face against the
+            // walking direction; the inner corner of the mitre stays vStub above the plate.
+            const double vStub = 50;
+            double zK = tp + vStub + hs * (1 - sa) / ca;                // knee on the nosing line
+            xStart = xs0 + dir * (zK - z0) / slope; zStart = zK;
+            footPl.Add(Rect(xStart + dir * hs / 2, y, tp, (1, 0, 0), (0, 1, 0), 125, 100));
+            poly.Add(P(xStart, y, tp)); poly.Add(P(xStart, y, zStart));
         }
         else
         {
@@ -230,13 +233,19 @@ for (int i = 0; i < n; i++)
 
     void StairPost(double x, double y, double top)
     {
-        // foot plate in the plane of the top flange (nosing line), post welded on top (vertical, cut horizontally,
-        // its lowest point on the plate), 2 bolts along the stringer through plate and flange
+        // foot plate in the plane of the top flange (nosing line), post welded on top (vertical), 2 bolts along the
+        // stringer through plate and flange. The plate is moved up the slope by tpp*tan so the centre of its top
+        // face (= bolt pattern centre) lies on the post axis: both bolts equally clear of the post. The post starts
+        // where its downhill side meets the plate and is cut to the plate's top face (Post Cut Plane).
         var ev = (x: dir * ca, y: 0.0, z: sa); var nv = (x: -dir * sa, y: 0.0, z: ca);
-        double zN = Nose(x);
-        postPl.Add(FootPlate((x, y, zN), ev, (0, 1, 0), 75, bs / 2, nv), P(x + nv.x * tpp, y, zN + nv.z * tpp), V(nv.x, 0, nv.z), V(ev.x, 0, ev.z));
-        double zb = zN + tpp / ca + rPost * Math.Tan(alpha);
+        double sh = tpp * Math.Tan(alpha);
+        var pc = (x: x + ev.x * sh, y, z: Nose(x) + ev.z * sh);           // plate centre on the flange
+        double zTop = pc.z + nv.z * tpp;                                  // top face on the post axis (x = pc.x + nv.x*tpp)
+        var top0 = P(pc.x + nv.x * tpp, y, zTop);
+        postPl.Add(FootPlate(pc, ev, (0, 1, 0), 75, bs / 2, nv), top0, V(nv.x, 0, nv.z), V(ev.x, 0, ev.z));
+        double zb = zTop - rPost * Math.Tan(alpha);
         posts.Add(P(x, y, zb)); postH.Add(top - zb);
+        postCut.Add(new Plane3(top0, V(0, 1, 0), V(dir * ev.x, 0, dir * ev.z)));   // normal = y x (dir*ev) = -nv: into the plate
     }
 
     void AddStringerPlate(double xFace, double nrm, double y, double zb, double zt)
@@ -461,7 +470,7 @@ void AddBracing(Func<double, double, double, Point3> face, Vector3 nFace, double
             var fz = new Vector3(-x.X * x.Z, -x.Y * x.Z, 1 - x.Z * x.Z).Unitize();
             var l = Vector3.Cross(fz, x);
             double sl = Math.Sign(Vector3.Dot(l, nFace)) * side;
-            braces.Add(ps, pe, sl > 0 ? "TOP" : "BELOW");
+            braces.Add(ps, pe, sl > 0 ? "BELOW" : "TOP");
             braceOff.Add(sl * tgH);
             foreach (var g in new[] { g0, g1 })
             {
@@ -504,6 +513,7 @@ BraceRotation = braces.R; BracePlaneOffset = braceOff;
 BraceGussetOutline = gus.Outline; BraceGussetBoltPoint = gus.Point; BraceGussetBoltNormal = gus.Normal; BraceGussetBoltX = gus.X;
 PlanGussetOutline = pgus.Outline; PlanGussetBoltPoint = pgus.Point; PlanGussetBoltNormal = pgus.Normal; PlanGussetBoltX = pgus.X;
 PostPlateOutline = postPl.Outline; PostPlateBoltPoint = postPl.Point; PostPlateBoltNormal = postPl.Normal; PostPlateBoltX = postPl.X;
+PostCutPlane = postCut;
 
 if (bs + gap < 205) hints.Add($"flight gap {gap:0} mm: the end plates of the inner stringers (200 mm wide) overlap – use ≥ {205 - bs:0} mm");
 if (b < 600) hints.Add($"clear flight width {b:0} mm < 600 mm (EN ISO 14122-3 minimum; 800 recommended)");

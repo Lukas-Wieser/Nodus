@@ -256,6 +256,7 @@ namespace Nodus.Editor
             ["freecad.part.extrude"] = "s:M2,10 H9 V14 H2 Z M2,10 L7,5 H14 L9,10 M14,5 V9 L9,14",
             ["freecad.part.polyline"] = "s:M1,12 L5,4 L10,10 L15,3",
             ["freecad.part.boolean"] = "s:M2,4 H10 V12 H2 Z M6,7 H14 V15 H6 Z",
+            ["freecad.model.cutplane"] = "s:M1,5 H15 M1,11 H15 M9,2 L13,14",
             ["freecad.model.objects"] = "s:M2,3 H14 L9,9 V14 L7,13 V9 Z",
             ["freecad.model.selected"] = "s:M2,2 H14 V14 H2 Z M5,8 L7,10 L11,5",
             ["freecad.model.info"] = "s:M8,1.5 A6.5,6.5 0 1 1 7.99,1.5 M8,7 V12 M8,4.5 V5",
