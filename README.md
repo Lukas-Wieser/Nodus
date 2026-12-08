@@ -85,7 +85,7 @@ lengths always in mm). A new Python-capable host therefore only needs a bridge a
 2. Restart FreeCAD (1.0+). The bridge starts automatically (report view: "Nodus bridge … listening on 127.0.0.1:47800").
    Commands `Nodus_StartBridge`/`Nodus_StopBridge` via *Tools → Customize*; autostart/port via the parameters
    `BaseApp/Preferences/Mod/NodusBridge` (`Autostart`, `Port`).
-3. The Nodus status bar shows "FreeCAD: connected" (click it to check the connection again). Change the port with the environment variable `NODUS_FREECAD_PORT` (both sides).
+3. The Nodus status bar shows "FreeCAD 1.1.0 connected (Bridge 0.8.2)" (click it to check the connection again). Change the port with the environment variable `NODUS_FREECAD_PORT` (both sides).
 
 FreeCAD nodes (category *FreeCAD*): Beam, Column, Plate (BIM/Arch structure with a profile from the FreeCAD catalogue
 such as HEA200/IPE300 or parametric `R200x100`, `PL20*200`, `RHS200x100x8`, `CHS114.3x6`, `D60`), Box, Cylinder, Sphere,

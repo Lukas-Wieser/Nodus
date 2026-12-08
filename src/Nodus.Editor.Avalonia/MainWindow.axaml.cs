@@ -286,7 +286,7 @@ namespace Nodus.Editor.Avalonia
             var host = Host.Current;
             if (report)
             {
-                HostText.Text = $"{host.Name}: checking…";
+                HostText.Text = $"Checking {host.Name}…";
                 HostText.Foreground = EditorTheme.TextDim;
                 StatusText.Text = $"Checking the {host.Name} connection…";
             }
@@ -301,14 +301,15 @@ namespace Nodus.Editor.Avalonia
                 Dispatcher.UIThread.Post(() =>
                 {
                     _checking = false;
-                    HostText.Text = $"{host.Name}: " + (ok ? (string.IsNullOrWhiteSpace(detail) ? "connected" : detail) : "not connected");
+                    // the host words it: "FreeCAD 1.1.0 connected (Bridge 0.8.2)"; the reason of a failure goes to the tooltip
+                    HostText.Text = ok ? (string.IsNullOrWhiteSpace(detail) ? $"{host.Name} connected" : detail) : $"{host.Name} not connected.";
                     HostText.Foreground = ok ? EditorTheme.PortOut : EditorTheme.Warning;
                     ToolTip.SetTip(HostText, (ok ? "" : detail + "\n\n") + "Click to check the connection.");
                     if (report || _reportPending)
                     {
                         _reportPending = false;
                         StatusText.Text = ok
-                            ? $"{host.Name} connected" + (string.IsNullOrWhiteSpace(detail) ? "." : $" – {detail}.")
+                            ? HostText.Text + "."
                             : $"{host.Name} not connected" + (string.IsNullOrWhiteSpace(detail) ? "." : $": {detail}");
                     }
                 });

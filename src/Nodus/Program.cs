@@ -64,7 +64,14 @@ namespace NodusApp
         public override bool CheckConnection(out string detail)
         {
             var ok = Nodus.Tekla.TeklaContext.IsConnected;
-            if (ok) { detail = Nodus.Tekla.TeklaContext.ConnectionInfo(); return true; }
+            if (ok)
+            {
+                // "2024.0, model X" -> "Tekla 2024.0 connected (model X)"
+                var info = Nodus.Tekla.TeklaContext.ConnectionInfo();
+                var parts = info == "connected" ? new string[0] : info.Split(new[] { ", " }, 2, StringSplitOptions.None);
+                detail = "Tekla" + (parts.Length > 0 ? " " + parts[0] : "") + " connected" + (parts.Length > 1 ? $" ({parts[1]})" : "");
+                return true;
+            }
             detail = Nodus.Tekla.TeklaContext.LastError;
             // Tekla runs, but the loaded API belongs to another version: say so (a restart of Nodus fixes it)
             foreach (var r in TeklaAssemblyResolver.Running())

@@ -96,7 +96,7 @@ namespace Nodus.Blender
         {
             var c = BlenderContext.Connection;
             var ok = c.IsConnected;
-            detail = ok ? c.VersionProblem ?? new BlenderBinding().Describe(c.LastPing) : c.LastError;
+            detail = ok ? c.VersionProblem ?? $"Blender {(string)c.LastPing?["blender"]} connected (Bridge {(string)c.LastPing?["bridge"]})" : c.LastError;
             return ok && c.VersionProblem == null;
         }
 

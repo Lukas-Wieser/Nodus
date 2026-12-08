@@ -29,7 +29,7 @@ namespace Nodus.FreeCAD
             var ok = FreeCadContext.IsConnected;
             var p = FreeCadContext.LastPing;
             var vp = ok ? FreeCadContext.Connection.VersionProblem : null;
-            detail = ok ? vp ?? $"FreeCAD {(string)p?["freecad"]}, bridge {(string)p?["bridge"]}, document {(string)p?["doc"]?["label"] ?? "none"}" : FreeCadContext.LastError;
+            detail = ok ? vp ?? $"FreeCAD {(string)p?["freecad"]} connected (Bridge {(string)p?["bridge"]})" : FreeCadContext.LastError;
             return ok && vp == null;
         }
 
