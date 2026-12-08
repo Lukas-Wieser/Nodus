@@ -90,7 +90,7 @@ namespace Nodus.Bridge
                 var v = (string)LastPing?["bridge"];
                 if (v == null || !Version.TryParse(v, out var have) || have >= Version.Parse(RequiredBridgeVersion)) return null;
                 return $"The Nodus bridge addon in {AppName} is outdated ({v}, needs {RequiredBridgeVersion}). " +
-                       $"Use Solution > {AppName}: install bridge addon, then restart {AppName}.";
+                       $"Restart Nodus (it updates the addon), then restart {AppName}.";
             }
         }
 

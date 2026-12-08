@@ -192,7 +192,6 @@ namespace Nodus.Editor.Avalonia
                 solve.Items.Add(new Separator());
                 solve.Items.Add(M($"{hostName}: Run _on for all nodes", () => SetRunAll(true)));
                 solve.Items.Add(M($"{hostName}: Run o_ff for all nodes", () => SetRunAll(false)));
-                solve.Items.Add(M($"_Check {hostName} connection", UpdateHostStatus));
                 solve.Items.Add(M($"{hostName} _diagnostics…", () => { UpdateHostStatus(); _ = Info($"{hostName} diagnostics", HostText.Text + "\n\n" + Host.Current.Diagnostics()); }));
                 foreach (var hc in (Host.Current as HostAdapterBase)?.Commands ?? Enumerable.Empty<HostCommand>())
                 {
@@ -262,13 +261,37 @@ namespace Nodus.Editor.Avalonia
 
         private bool _checking;
 
-        /// <summary>Connection check off the UI thread (a refused or timing-out connect must not freeze the editor).</summary>
-        private void UpdateHostStatus()
+        /// <summary>Click on the connection status (status bar): checks the connection now and reports the result.</summary>
+        private void OnHostTextClick(object sender, PointerReleasedEventArgs e)
         {
-            if (Host.Current is NoHostAdapter) { HostText.Text = "no host application"; HostText.Foreground = EditorTheme.TextDim; return; }
-            if (_checking) return;
-            _checking = true;
+            if (e.InitialPressMouseButton != MouseButton.Left) return;
+            e.Handled = true;
+            UpdateHostStatus(report: true);
+        }
+
+        /// <summary>
+        /// Connection check off the UI thread (a refused or timing-out connect must not freeze the editor).
+        /// <paramref name="report"/>: asked by the user – shows "checking…" and the result in the status line.
+        /// </summary>
+        private void UpdateHostStatus() => UpdateHostStatus(false);
+
+        private void UpdateHostStatus(bool report)
+        {
+            if (Host.Current is NoHostAdapter)
+            {
+                HostText.Text = "no host application"; HostText.Foreground = EditorTheme.TextDim;
+                if (report) StatusText.Text = "No host program – choose one under Solution › Host program.";
+                return;
+            }
             var host = Host.Current;
+            if (report)
+            {
+                HostText.Text = $"Checking {host.Name}…";
+                HostText.Foreground = EditorTheme.TextDim;
+                StatusText.Text = $"Checking the {host.Name} connection…";
+            }
+            if (_checking) { if (report) _reportPending = true; return; }
+            _checking = true;
             System.Threading.Tasks.Task.Run(() =>
             {
                 bool ok;
@@ -278,12 +301,22 @@ namespace Nodus.Editor.Avalonia
                 Dispatcher.UIThread.Post(() =>
                 {
                     _checking = false;
-                    HostText.Text = $"{host.Name}: " + (ok ? (string.IsNullOrWhiteSpace(detail) ? "connected" : detail) : "not connected");
+                    // the host words it: "FreeCAD 1.1.0 connected (Bridge 0.8.2)"; the reason of a failure goes to the tooltip
+                    HostText.Text = ok ? (string.IsNullOrWhiteSpace(detail) ? $"{host.Name} connected" : detail) : $"{host.Name} not connected.";
                     HostText.Foreground = ok ? EditorTheme.PortOut : EditorTheme.Warning;
-                    ToolTip.SetTip(HostText, ok ? null : detail);
+                    ToolTip.SetTip(HostText, (ok ? "" : detail + "\n\n") + "Click to check the connection.");
+                    if (report || _reportPending)
+                    {
+                        _reportPending = false;
+                        StatusText.Text = ok
+                            ? HostText.Text + "."
+                            : $"{host.Name} not connected" + (string.IsNullOrWhiteSpace(detail) ? "." : $": {detail}");
+                    }
                 });
             });
         }
+
+        private bool _reportPending;
 
         private void UpdateTitle() =>
             Title = $"{Host.Current.AppName} – {(_file == null ? "untitled" : Path.GetFileName(_file))}{(_canvas.IsDirty ? " *" : "")}";

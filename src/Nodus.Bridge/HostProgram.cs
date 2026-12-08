@@ -76,6 +76,21 @@ namespace Nodus.Bridge
             return updated;
         }
 
+        /// <summary>
+        /// Installs the addon into every given folder (creating it) and refreshes changed files of existing copies.
+        /// <paramref name="marker"/> is a file of the addon that tells whether it was there before. Returns the folders
+        /// where the addon was newly installed.
+        /// </summary>
+        public static List<string> EnsureInstalled(System.Reflection.Assembly asm, string prefix, IEnumerable<string> addonDirs, string marker)
+        {
+            var dirs = addonDirs.Distinct().ToList();
+            var before = dirs.Where(d => File.Exists(Path.Combine(d, marker))).ToList();
+            foreach (var d in dirs.Except(before))
+                try { Directory.CreateDirectory(d); } catch { /* no rights: skipped */ }
+            UpdateInstalled(asm, prefix, dirs);
+            return dirs.Except(before).Where(d => File.Exists(Path.Combine(d, marker))).ToList();
+        }
+
         /// <summary>Starts the program detached (Windows: shell execute, Linux: direct).</summary>
         public static string Start(string exe, string args = "")
         {

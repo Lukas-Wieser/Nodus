@@ -100,7 +100,9 @@
     <local:NodeRibbon x:Name="RibbonBar" DockPanel.Dock="Top" />
 
     <DockPanel DockPanel.Dock="Bottom" Classes="statusBar">
-      <TextBlock x:Name="HostText" DockPanel.Dock="Right" Margin="8,3" VerticalAlignment="Center" />
+      <!-- connection status of the host program: a click checks the connection and reports the result -->
+      <TextBlock x:Name="HostText" DockPanel.Dock="Right" Margin="8,3" VerticalAlignment="Center" Cursor="Hand"
+                 Background="Transparent" PointerReleased="OnHostTextClick" />
       <!-- running solution: elapsed time and a cancel button (the window stays usable while the host program works) -->
       <Button x:Name="CancelButton" DockPanel.Dock="Left" Classes="statusCancel" Content="Cancel" IsVisible="False" Click="OnCancelSolve"
               ToolTip.Tip="Stop the solution after the current command (Esc). F5 solves again." />
