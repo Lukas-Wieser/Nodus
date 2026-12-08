@@ -10,8 +10,10 @@
 AET4FreeCAD places bolt assemblies (bolt, washers, nuts; length from the clamped parts) with the Fasteners
 workbench. Nodus only calls its public functions (FstGarnitur.create / rebuild / remove); nothing of AET is copied.
 
-Holes: AET cuts holes into PartDesign bodies itself. Nodus parts are BIM (Arch) structures, so the bridge adds one
-hidden hole solid per bolt group to the "Subtractions" of every clamped structure. Shared parts (App::Link) cannot
+Holes: AET cuts holes into PartDesign bodies itself. Nodus parts are BIM (Arch) structures, so the bridge keeps one
+hidden hole solid per bolt group ("BoltHoles", with the parts it drills) and one hidden collected hole solid per drilled
+structure ("PartHoles": all bolt groups of that part in one compound) as its only Nodus entry in "Subtractions": Arch
+cuts every subtraction on its own, so a column with many bolt groups runs one boolean instead of one per group. Shared parts (App::Link) cannot
 get their own holes: they are reported, the user switches off sharing for that node.
 """
 
@@ -21,6 +23,8 @@ import time
 import FreeCAD as App
 
 HOLES = "NodusHoles"          # property on the AET data object: name of the hole solid made by Nodus
+TARGETS = "NodusTargets"      # property on a bolt group's hole solid: the structures it drills
+PART_HOLES = "NodusHoleTarget"  # property on a collected hole solid: the structure it is subtracted from
 DEFAULT_SCREW = "ISO4014"     # hexagon head bolt, partly threaded (non-preloaded structural bolting, EN 15048 / ISO 4014)
 DEFAULT_NUT = "ISO4032"
 DEFAULT_WASHER = "ISO7089"
@@ -71,11 +75,34 @@ def remove(d, part):
 
 
 def _drop_holes(d, holes):
-    _pending.get(d.Name, {}).pop(holes.Name, None)
+    targets = _hole_targets(holes)
     for o in list(holes.InList):
-        if hasattr(o, "Subtractions") and holes in o.Subtractions:
+        if hasattr(o, "Subtractions") and holes in o.Subtractions:     # files before collected holes
             o.Subtractions = [s for s in o.Subtractions if s != holes]
     d.removeObject(holes.Name)
+    _apply_targets(d, targets)          # also outside a solution (e.g. a deleted bolt group)
+
+
+def _hole_targets(holes):
+    """Names of the structures a bolt group's hole solid drills."""
+    if TARGETS in holes.PropertiesList:
+        return list(getattr(holes, TARGETS))
+    # files before collected holes: the structures that subtract it
+    return [o.Name for o in holes.InList if hasattr(o, "Subtractions") and holes in o.Subtractions]
+
+
+def _hide(o):
+    # hidden also without GUI: AET's clamp measurement ignores hidden parts (a visible new part makes it walk the
+    # whole model tree again for the next bolt group)
+    try:
+        o.Visibility = False
+    except Exception:
+        pass
+    if App.GuiUp:
+        try:
+            o.ViewObject.Visibility = False
+        except Exception:
+            pass
 
 
 def _vec(p):
@@ -252,11 +279,7 @@ def _bim_holes(d, part, data, G, mm, put=None):
         holes = d.addObject("Part::Feature", "BoltHoles")
         holes.Label = "Holes " + part.Label
         setattr(data, HOLES, holes.Name)
-        if App.GuiUp:
-            try:
-                holes.ViewObject.Visibility = False
-            except Exception:
-                pass
+        _hide(holes)
         if put is not None:
             put(holes)
     key = "%s|%.3f|%.3f|%s" % (sorted(G.boltPositions(data)), r, clamp, frame)
@@ -266,13 +289,19 @@ def _bim_holes(d, part, data, G, mm, put=None):
     if holes.NodusKey != key:                       # unchanged holes do not touch the drilled parts
         holes.Shape = shape
         holes.NodusKey = key
-    # the Subtractions of the drilled parts are set in flush(): every change touches the part (a column with many
-    # bolt groups would otherwise run its boolean once per group, and AET recomputes the document per group)
-    _pending.setdefault(d.Name, {})[holes.Name] = [o.Name for o in targets]
+    # the collected holes and Subtractions of the drilled parts are set in flush(): every change touches the part
+    names = [o.Name for o in targets]
+    old = _hole_targets(holes)
+    if TARGETS not in holes.PropertiesList:
+        holes.addProperty("App::PropertyStringList", TARGETS, "Nodus", "Structures drilled by these holes")
+        holes.setEditorMode(TARGETS, 2)
+    if list(getattr(holes, TARGETS)) != names:
+        setattr(holes, TARGETS, names)
+    _pending.setdefault(d.Name, set()).update(old + names)
     return warnings
 
 
-_pending = {}
+_pending = {}                 # document name -> names of the structures whose collected holes are out of date
 
 
 def flush(d):
@@ -281,7 +310,7 @@ def flush(d):
     todo = _pending.pop(d.Name, None)
     n = 0
     if todo:
-        n = _apply_holes(d, todo)
+        n = _apply_targets(d, todo)
     _end_batch(d)
     return n
 
@@ -374,19 +403,60 @@ def _recompute_inputs(d, G):
         d.recompute(todo)
 
 
-def _apply_holes(d, todo):
+def _apply_targets(d, names):
+    """Collected hole solid of each named structure: compound of the hole solids of all bolt groups that drill it, the
+    structure's only Nodus entry in Subtractions (one boolean per structure). Unchanged holes touch nothing."""
+    import Part
+    by_target, collected, bolt_holes = {}, {}, set()
+    for o in d.Objects:
+        props = o.PropertiesList
+        if TARGETS in props:
+            bolt_holes.add(o)
+            if not o.Shape.isNull():
+                for t in getattr(o, TARGETS):
+                    by_target.setdefault(t, []).append(o)
+        elif PART_HOLES in props:
+            collected[getattr(o, PART_HOLES)] = o
     n = 0
-    for hname, tnames in todo.items():
-        holes = d.getObject(hname)
-        if holes is None:
+    # collected holes of deleted structures
+    for t, c in list(collected.items()):
+        if d.getObject(t) is None:
+            d.removeObject(c.Name)
+            del collected[t]
+    for t in set(names):
+        o = d.getObject(t)
+        if o is None or not hasattr(o, "Subtractions"):
             continue
-        targets = [o for o in (d.getObject(t) for t in tnames) if o is not None]
-        for o in list(holes.InList):
-            if hasattr(o, "Subtractions") and holes in o.Subtractions and o not in targets:
-                o.Subtractions = [x for x in o.Subtractions if x != holes]
+        hs = sorted(by_target.get(t, []), key=lambda h: h.Name)
+        c = collected.get(t)
+        subs = list(o.Subtractions)
+        keep = [x for x in subs if x not in bolt_holes and x is not c]   # files before collected holes: drop BoltHoles
+        if not hs:
+            if keep != subs:
+                o.Subtractions = keep
                 n += 1
-        for o in targets:
-            if holes not in o.Subtractions:
-                o.Subtractions = list(o.Subtractions) + [holes]
-                n += 1
+            if c is not None:
+                d.removeObject(c.Name)
+            continue
+        if c is None:
+            c = d.addObject("Part::Feature", "PartHoles")
+            c.addProperty("App::PropertyString", PART_HOLES, "Nodus", "Structure these holes are subtracted from")
+            c.setEditorMode(PART_HOLES, 2)
+            c.addProperty("App::PropertyString", "NodusKey", "Nodus", "Hole geometry key")
+            c.setEditorMode("NodusKey", 2)
+            setattr(c, PART_HOLES, t)
+            _hide(c)
+            g = hs[0].getParentGroup() if hasattr(hs[0], "getParentGroup") else None
+            if g is not None:
+                g.addObject(c)
+        label = "Holes " + o.Label
+        if c.Label != label:
+            c.Label = label
+        key = "|".join("%s:%s" % (h.Name, getattr(h, "NodusKey", "")) for h in hs)
+        if c.NodusKey != key:
+            c.Shape = Part.makeCompound([h.Shape for h in hs])
+            c.NodusKey = key
+        if keep + [c] != subs:
+            o.Subtractions = keep + [c]
+            n += 1
     return n
