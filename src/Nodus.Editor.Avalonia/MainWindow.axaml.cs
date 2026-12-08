@@ -80,6 +80,7 @@ namespace Nodus.Editor.Avalonia
             _canvas.AddNodeRequested += p => ShowAddNode(p);
             _canvas.EditTextRequested += (title, text, apply) => _ = EditText(title, text, apply);
             _canvas.StatusMessage += m => StatusText.Text = m;
+            _canvas.AutoSolveChanged += (s, e) => AutoSolveItem.IsChecked = _canvas.AutoSolve;
             _canvas.ComponentEditRequested += cn => _ = ComponentEditing.Edit(this, _canvas, cn);
             try
             {
@@ -238,9 +239,8 @@ namespace Nodus.Editor.Avalonia
 
         private void SetAutoSolve(bool on)
         {
-            _canvas.AutoSolve = on;
+            _canvas.SetAutoSolve(on);
             AutoSolveItem.IsChecked = on;
-            if (on) _canvas.RequestSolve();
         }
 
         private void SetRunAll(bool on)
