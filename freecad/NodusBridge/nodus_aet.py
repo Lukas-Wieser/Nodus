@@ -114,6 +114,15 @@ def _clearance_mm(text):
         return None
 
 
+def _create_takes_build(G):
+    """AET with create(..., build=False) (patch aet-garnituren-schneller): skips the build with the default settings (measure + parts)."""
+    try:
+        import inspect
+        return "build" in inspect.signature(G.create).parameters
+    except Exception:
+        return False
+
+
 def bolts(a, doc_fn, find_fn, put_fn=None, recompute_fn=None):
     """Bolt group at a planar face (bolt heads on that face, pointing along 'normal').
 
@@ -145,7 +154,10 @@ def bolts(a, doc_fn, find_fn, put_fn=None, recompute_fn=None):
     if part is not None and not is_bolt_group(part):
         part = None
     if part is None:
-        part = G.create(d, target.Name, face_sub)
+        if _create_takes_build(G):
+            part = G.create(d, target.Name, face_sub, build=False)    # built once below, with the real settings
+        else:
+            part = G.create(d, target.Name, face_sub)
         data = G.dataOf(part)
         data.addProperty("App::PropertyString", HOLES, "Nodus", "Hole solid made by Nodus")
         data.setEditorMode(HOLES, 2)
