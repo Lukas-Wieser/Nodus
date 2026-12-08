@@ -156,7 +156,7 @@ def bolts(a, doc_fn, find_fn, put_fn=None, recompute_fn=None):
     args: target (object of the head face), point (pattern centre on that face), normal (out of the face, head side),
     xdir (direction of the pattern X axis), pattern_x / pattern_y (spacings '70', '2*70', ''), screw, diameter,
     clearance ('fein' | 'mittel' | 'grob' or the clearance in mm), holes (bool), head_side / nut_side (lists),
-    reverse (bool), distance (checking distance), name (bolt group to update).
+    reverse (bool), distance (checking distance), simplified (AET's simplified display, default true), name (bolt group to update).
     """
     import time
     t0 = time.time()
@@ -211,6 +211,9 @@ def bolts(a, doc_fn, find_fn, put_fn=None, recompute_fn=None):
     data.PatternX = str(a.get("pattern_x") or "")
     data.PatternY = str(a.get("pattern_y") or "")
     data.PatternCentered = True
+    simple = bool(a.get("simplified", True))
+    if "Simplified" in data.PropertiesList and bool(data.Simplified) != simple:
+        data.Simplified = simple      # before the rebuild: AET builds simple solids instead of Fasteners parts
 
     # pattern centre at 'point', pattern X along 'xdir'
     data.Angle = 0

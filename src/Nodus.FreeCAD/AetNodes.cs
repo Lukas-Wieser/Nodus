@@ -24,7 +24,7 @@ namespace Nodus.FreeCAD
         Description = "Bolt assembly of AET4FreeCAD (bolt, washers, nuts from the Fasteners workbench) at a planar face: " +
                       "the bolt length follows from the clamped parts, holes are cut into the clamped parts. " +
                       "Point = centre of the bolt pattern on the head side face, Normal = out of that face. " +
-                      "Run = false deletes the bolt groups of this node (with their holes). Needs the FreeCAD addons AET4FreeCAD and Fasteners.",
+                      "Simplified (default on) = AET's simplified display without chamfers and thread. Run = false deletes the bolt groups of this node (with their holes). Needs the FreeCAD addons AET4FreeCAD and Fasteners.",
         Keywords = "bolt screw nut washer assembly hole connection fastener end plate aet garnitur")]
     public sealed class FcBoltGroupNode : BridgeBakeNode<FcObject, FreeCadBinding>
     {
@@ -46,7 +46,11 @@ namespace Nodus.FreeCAD
             AddInput<string>("Hole Clearance", "Cl", "Hole clearance in mm (EN 1090-2 normal round holes: 2 for M12–M24, 3 from M27) or fein / mittel / grob (ISO 273)", Access.Item, "2", optional: true);
             AddInput<bool>("Holes", "H", "Cut holes into the clamped parts", Access.Item, true, optional: true);
             AddInput<double>("Checking Distance", "Dist", "How far through the parts clamped material is searched", Access.Item, 100.0, optional: true);
+            AddInput<bool>("Simplified", "S", SimplifiedHelp, Access.Item, true, optional: true);
         }
+
+        internal const string SimplifiedHelp = "Simplified display: simple solids (hexagonal prisms, cylinders) instead of the detailed parts with chamfers and thread. " +
+                                               "Same lengths and positions, much faster. Tekla: no effect.";
 
         protected override void DefineOutputs()
         {
@@ -79,6 +83,7 @@ namespace Nodus.FreeCAD
                 ["clearance"] = da.GetOrDefault(8, "2"),
                 ["holes"] = da.GetOrDefault(9, true),
                 ["distance"] = da.GetOrDefault(10, 100.0),
+                ["simplified"] = da.GetOrDefault(11, true),
                 ["share"] = false,
             };
             return a;

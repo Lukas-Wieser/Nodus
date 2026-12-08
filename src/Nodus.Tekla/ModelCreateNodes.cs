@@ -266,6 +266,8 @@ namespace Nodus.Tekla
             AddInput<string>("Hole Clearance", "Cl", "Hole clearance in mm (EN 1090-2 normal round holes: 2 for M12–M24, 3 from M27) or fein / mittel / grob (ISO 273)", Access.Item, "2", optional: true);
             AddInput<bool>("Holes", "H", "Cut holes into the clamped parts", Access.Item, true, optional: true);
             AddInput<double>("Checking Distance", "Dist", "How far through the parts clamped material is searched", Access.Item, 100.0, optional: true);
+            // same ports as freecad.aet.bolts (HostNodes); Tekla draws bolts symbolically anyway
+            AddInput<bool>("Simplified", "S", "FreeCAD: simplified display of the bolt assemblies (simple solids without chamfers and thread). Tekla: no effect.", Access.Item, true, optional: true);
         }
 
         protected override void DefineExtraOutputs()
