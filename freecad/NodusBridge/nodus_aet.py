@@ -314,12 +314,7 @@ def _bim_holes(d, part, data, G, mm, put=None):
             _drop_holes(d, holes)
             setattr(data, HOLES, "")
         return warnings
-    frame = part.getGlobalPlacement() if hasattr(part, "getGlobalPlacement") else part.Placement
-    clamp = max([data.ClampLength.Value] + list(getattr(data, "BoltClamps", []) or []))
-    r = (data.HoleDiameter.Value if mm is None else G.nominal(data.Diameter) + mm) / 2.0
-    cyl = [Part.makeCylinder(r, clamp + 2.0, App.Vector(x, y, -clamp - 1.0)) for x, y in G.boltPositions(data)]
-    shape = Part.makeCompound(cyl)
-    shape.Placement = frame
+    shape, key = _hole_shape(G, part, data, targets[0].Name, mm)
     if holes is None:
         holes = d.addObject("Part::Feature", "BoltHoles")
         holes.Label = "Holes " + part.Label
@@ -327,7 +322,6 @@ def _bim_holes(d, part, data, G, mm, put=None):
         _hide(holes)
         if put is not None:
             put(holes)
-    key = "%s|%.3f|%.3f|%s" % (sorted(G.boltPositions(data)), r, clamp, frame)
     if "NodusKey" not in holes.PropertiesList:
         holes.addProperty("App::PropertyString", "NodusKey", "Nodus", "Hole geometry key")
         holes.setEditorMode("NodusKey", 2)
@@ -344,6 +338,89 @@ def _bim_holes(d, part, data, G, mm, put=None):
         setattr(holes, TARGETS, names)
     _pending.setdefault(d.Name, set()).update(old + names)
     return warnings
+
+
+def _hole_shape(G, part, data, target, mm=None):
+    """Global hole cylinders of a bolt group and a key of their geometry: the same cylinders AET cuts into PartDesign
+    bodies (G.holeTool: every copy of the bolt group, depth per bolt, hole clearance of the drilled part). AET's own
+    'Bohrungskörper' for other parts lies inside the bolt group's App::Part (local coordinates); BIM Subtractions use an
+    object's shape without the placement of its container, so Nodus keeps this global copy."""
+    import Part
+    if hasattr(G, "holeTool"):
+        shape = G.holeTool(part, None, target) or Part.Shape()
+        return shape, G.holeKey(part, None, target)
+    frame = part.getGlobalPlacement() if hasattr(part, "getGlobalPlacement") else part.Placement
+    clamp = max([data.ClampLength.Value] + list(getattr(data, "BoltClamps", []) or []))
+    r = (data.HoleDiameter.Value if mm is None else G.nominal(data.Diameter) + mm) / 2.0
+    shape = Part.makeCompound([Part.makeCylinder(r, clamp + 2.0, App.Vector(x, y, -clamp - 1.0)) for x, y in G.boltPositions(data)])
+    shape.Placement = frame
+    return shape, "%s|%.3f|%.3f|%s" % (sorted(G.boltPositions(data)), r, clamp, frame)
+
+
+# --- bolt groups changed by hand (AET panel / properties): the Nodus holes follow -----------------------------------
+# AET updates its own hole tool (Bohrungskörper) whenever the holes of a bolt group change. Outside a Nodus solution
+# that means the user changed the bolt group: the Nodus hole solid and the Subtractions of the drilled BIM parts are
+# brought up to date afterwards (timer, not inside FreeCAD's recompute), then the document is recomputed once.
+
+_manual = {}                  # document name -> names of AET data objects whose holes changed by hand
+bridge_busy = [0]             # > 0 while the bridge runs a command: changes then come from Nodus, not by hand
+
+
+class _HoleToolObserver(object):
+    def slotChangedObject(self, obj, prop):
+        if prop != "Shape" or obj.TypeId != "Part::Feature":
+            return
+        try:
+            d = obj.Document
+            if bridge_busy[0] or d.Name in _batch or getattr(d, "Restoring", False):
+                return                                   # a Nodus solution: bolts() updates the holes itself
+            if not obj.Name.startswith("Bohrungskoerper"):
+                return
+            datas = []
+            for part in obj.InList:                     # the tool lies in the bolt group's App::Part
+                if part.TypeId == "App::Part":
+                    data = next((x for x in part.Group if HOLES in x.PropertiesList), None)
+                    if data is not None and getattr(data, HOLES, "") and getattr(data, "HoleTool", None) == obj:
+                        datas.append(data)
+        except Exception:
+            return
+        if not datas:
+            return
+        first = d.Name not in _manual
+        _manual.setdefault(d.Name, set()).update(x.Name for x in datas)
+        if first and App.GuiUp:
+            from PySide import QtCore
+            QtCore.QTimer.singleShot(0, lambda n=d.Name: refresh_manual(n))
+
+
+def refresh_manual(docname):
+    """Nodus holes of bolt groups changed by hand (see _HoleToolObserver)."""
+    names = _manual.pop(docname, set())
+    if not names or docname not in App.listDocuments() or docname in _batch:
+        return 0
+    d = App.getDocument(docname)
+    G = _aet()
+    for n in sorted(names):
+        data = d.getObject(n)
+        part = G.partOf(data) if data is not None and hasattr(G, "partOf") else None
+        if part is None:
+            continue
+        _bim_holes(d, part, data, G, None)
+    todo = _pending.pop(d.Name, None)
+    changed = _apply_targets(d, todo) if todo else 0
+    if changed or any("Touched" in o.State for o in d.Objects if HOLES in o.PropertiesList):
+        d.recompute()
+    return changed
+
+
+_hole_observer = None
+
+
+def install_observer():
+    global _hole_observer
+    if _hole_observer is None:
+        _hole_observer = _HoleToolObserver()
+        App.addDocumentObserver(_hole_observer)
 
 
 _pending = {}                 # document name -> names of the structures whose collected holes are out of date
@@ -501,6 +578,8 @@ def _apply_targets(d, names):
         if c.NodusKey != key:
             c.Shape = Part.makeCompound([h.Shape for h in hs])
             c.NodusKey = key
+            o.touch()            # a new shape of a Subtractions entry does not touch the BIM part by itself
+            n += 1
         if keep + [c] != subs:
             o.Subtractions = keep + [c]
             n += 1

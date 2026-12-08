@@ -30,7 +30,7 @@ import nodus_profiles as profiles
 import nodus_ifc
 import nodus_aet
 
-VERSION = "0.8.10"
+VERSION = "0.8.11"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -1281,6 +1281,10 @@ def recompute(a):
     cleanup_masters(d)
     cleanup_groups(d)
     try:
+        # the end of the solution (AET's batch: rebuild and recompute of the bolt groups, holes, document recompute)
+        # can come after more than FREEZE_IDLE s without write commands: keep the window frozen until it is done,
+        # else FreeCAD's own progress bar flickers in the status bar
+        freeze_gui()
         progress_text("Nodus: FreeCAD recompute")
         nodus_aet.flush(d)
         n = d.recompute()
@@ -1633,10 +1637,12 @@ def handle(line):
         if req.get("progress") is not None:
             show_progress(req["progress"])
         _busy += 1
+        nodus_aet.bridge_busy[0] += 1
         try:
             res = fn(req.get("args") or {})
         finally:
             _busy -= 1
+            nodus_aet.bridge_busy[0] -= 1
             _last_end = time.time()
             if write and _frozen is not None:
                 freeze_gui()          # idle time counts from the end of the command
@@ -1678,6 +1684,10 @@ class Server(object):
             self.timer = QtCore.QTimer()
             self.timer.timeout.connect(self._pump)
             self.timer.start(15)
+        try:
+            nodus_aet.install_observer()         # holes follow bolt groups changed by hand in AET
+        except Exception as e:
+            App.Console.PrintWarning("Nodus bridge: %s\n" % e)
         App.Console.PrintMessage("Nodus bridge %s listening on 127.0.0.1:%d\n" % (VERSION, self.port))
 
     def stop(self):
