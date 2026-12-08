@@ -310,10 +310,22 @@ def _watch_later():
     QtCore.QTimer.singleShot(int(BATCH_IDLE * 1000), _watch)
 
 
+def _bridge_idle():
+    """Seconds without a bridge command (0 while one runs). A solution sends parts long after its last bolt group, and
+    this timer also fires inside long commands (FreeCAD's progress bar processes events): ending the batch there
+    recomputed the whole document in the middle of the solution."""
+    try:
+        import nodus_bridge
+        return nodus_bridge.idle_for()
+    except Exception:
+        return BATCH_IDLE
+
+
 def _watch():
     now = time.time()
+    idle = _bridge_idle()
     for name, last in list(_batch.items()):
-        if now - last < BATCH_IDLE:
+        if now - last < BATCH_IDLE or idle < BATCH_IDLE:
             continue
         if name in App.listDocuments():
             d = App.getDocument(name)

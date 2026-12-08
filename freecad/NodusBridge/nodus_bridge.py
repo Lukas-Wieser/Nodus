@@ -19,6 +19,7 @@ import math
 import os
 import socket
 import threading
+import time
 import traceback
 import queue
 import fnmatch
@@ -29,7 +30,7 @@ import nodus_profiles as profiles
 import nodus_ifc
 import nodus_aet
 
-VERSION = "0.8.1"
+VERSION = "0.8.2"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -1335,6 +1336,9 @@ COMMANDS = {
 WRITE_COMMANDS = {"beam", "column", "member", "polybeam", "plate", "solid", "boolean", "props.set", "delete", "aet.bolts"}
 FREEZE_IDLE = 2.0
 _frozen = None                # time of the last write command while the window does not paint
+_last_end = 0.0               # end of the last command (any command: Nodus is still solving while it sends some)
+_busy = 0                     # commands running: FreeCAD's progress bar processes events (and timers) during long
+                              # booleans and recomputes, so the idle timer must not count the command's own time
 
 
 def freeze_gui():
@@ -1351,6 +1355,12 @@ def freeze_gui():
         except Exception:
             return
     _frozen = time.time()
+
+
+def idle_for():
+    """Seconds since the last bridge command ended, 0 while one runs (timers fire inside long commands: FreeCAD's
+    progress bar processes events during booleans and recomputes)."""
+    return 0.0 if _busy else time.time() - _last_end
 
 
 def thaw_gui():
@@ -1370,15 +1380,16 @@ def _thaw_when_idle():
     import time
     if _frozen is None:
         return
-    left = FREEZE_IDLE - (time.time() - _frozen)
+    left = FREEZE_IDLE - min(time.time() - _frozen, idle_for())
     if left <= 0:
         thaw_gui()
     else:
         from PySide import QtCore
-        QtCore.QTimer.singleShot(int(left * 1000) + 50, _thaw_when_idle)
+        QtCore.QTimer.singleShot(max(int(left * 1000), 0) + 50, _thaw_when_idle)
 
 
 def handle(line):
+    global _busy, _last_end
     try:
         req = json.loads(line)
     except Exception as e:
@@ -1388,9 +1399,18 @@ def handle(line):
         fn = COMMANDS.get(req.get("cmd"))
         if fn is None:
             raise ValueError("Unknown command '%s'" % req.get("cmd"))
-        if req.get("cmd") in WRITE_COMMANDS:
+        write = req.get("cmd") in WRITE_COMMANDS
+        if write:
             freeze_gui()
-        return {"id": rid, "ok": True, "result": fn(req.get("args") or {})}
+        _busy += 1
+        try:
+            res = fn(req.get("args") or {})
+        finally:
+            _busy -= 1
+            _last_end = time.time()
+            if write and _frozen is not None:
+                freeze_gui()          # idle time counts from the end of the command
+        return {"id": rid, "ok": True, "result": res}
     except Exception as e:
         App.Console.PrintLog("Nodus bridge: " + traceback.format_exc() + "\n")
         return {"id": rid, "ok": False, "error": "%s: %s" % (type(e).__name__, e)}
