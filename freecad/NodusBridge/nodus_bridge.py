@@ -30,7 +30,7 @@ import nodus_profiles as profiles
 import nodus_ifc
 import nodus_aet
 
-VERSION = "0.8.4"
+VERSION = "0.8.5"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -1160,10 +1160,12 @@ def recompute(a):
     cleanup_masters(d)
     cleanup_groups(d)
     try:
+        progress_text("Nodus: FreeCAD recompute")
         nodus_aet.flush(d)
         n = d.recompute()
     finally:
         thaw_gui()
+        hide_progress()
     if App.GuiUp and a.get("fit"):
         try:
             import FreeCADGui
@@ -1368,6 +1370,19 @@ _busy = 0                     # commands running: FreeCAD's progress bar process
                               # booleans and recomputes, so the idle timer must not count the command's own time
 
 
+def _paint_widgets():
+    """What the window must not paint while Nodus builds: the 3D views and the docks (tree, properties). The status bar
+    keeps painting for the progress bar of the solution."""
+    import FreeCADGui
+    from PySide import QtGui
+    mw = FreeCADGui.getMainWindow()
+    ws = [mw.centralWidget()] + [w for w in mw.findChildren(QtGui.QDockWidget) if w.parent() is mw]
+    return [w for w in ws if w is not None]
+
+
+_frozen_widgets = []
+
+
 def freeze_gui():
     global _frozen
     if not App.GuiUp:
@@ -1375,13 +1390,78 @@ def freeze_gui():
     import time
     if _frozen is None:
         try:
-            import FreeCADGui
             from PySide import QtCore
-            FreeCADGui.getMainWindow().setUpdatesEnabled(False)
+            for w in _paint_widgets():
+                if w.updatesEnabled():
+                    w.setUpdatesEnabled(False)
+                    _frozen_widgets.append(w)
             QtCore.QTimer.singleShot(int(FREEZE_IDLE * 1000), _thaw_when_idle)
         except Exception:
             return
     _frozen = time.time()
+
+
+# ---------------------------------------------------------------- progress of the Nodus solution (status bar)
+
+_progress_bar = None
+_progress_shown = False
+
+
+def show_progress(p):
+    """p = {"value", "max", "text"}: sent by Nodus with every command of a solution (bridge 0.8.5)."""
+    global _progress_bar, _progress_shown
+    if not App.GuiUp or not isinstance(p, dict):
+        return
+    try:
+        from PySide import QtGui, QtCore
+        if _progress_bar is None:
+            import FreeCADGui
+            _progress_bar = QtGui.QProgressBar()
+            _progress_bar.setMinimumWidth(320)
+            _progress_bar.setMaximumHeight(18)
+            FreeCADGui.getMainWindow().statusBar().addPermanentWidget(_progress_bar)
+        _progress_bar.setRange(0, max(int(p.get("max") or 0), 1))
+        _progress_bar.setValue(min(int(p.get("value") or 0), _progress_bar.maximum()))
+        _progress_bar.setFormat(str(p.get("text") or "Nodus") + "  %p%")
+        _progress_bar.setToolTip(str(p.get("text") or ""))
+        if not _progress_shown:
+            _progress_shown = True
+            _progress_bar.show()
+            QtCore.QTimer.singleShot(int(FREEZE_IDLE * 1000), _hide_progress_when_idle)
+    except Exception:
+        pass
+
+
+def progress_text(text):
+    if _progress_shown:
+        try:
+            _progress_bar.setFormat(text)
+            _progress_bar.repaint()
+        except Exception:
+            pass
+
+
+def hide_progress():
+    global _progress_shown
+    if not _progress_shown:
+        return
+    _progress_shown = False
+    try:
+        _progress_bar.hide()
+    except Exception:
+        pass
+
+
+def _hide_progress_when_idle():
+    """Solution ended without a recompute (cancelled, nothing written) or Nodus solves without FreeCAD for a while."""
+    if not _progress_shown:
+        return
+    left = FREEZE_IDLE - idle_for()
+    if left <= 0:
+        hide_progress()
+    else:
+        from PySide import QtCore
+        QtCore.QTimer.singleShot(int(left * 1000) + 50, _hide_progress_when_idle)
 
 
 def idle_for():
@@ -1396,11 +1476,11 @@ def thaw_gui():
     if _frozen is None:
         return
     _frozen = None
-    try:
-        import FreeCADGui
-        FreeCADGui.getMainWindow().setUpdatesEnabled(True)
-    except Exception:
-        pass
+    while _frozen_widgets:
+        try:
+            _frozen_widgets.pop().setUpdatesEnabled(True)
+        except Exception:
+            pass
 
 
 def _thaw_when_idle():
@@ -1429,6 +1509,8 @@ def handle(line):
         write = req.get("cmd") in WRITE_COMMANDS
         if write:
             freeze_gui()
+        if req.get("progress") is not None:
+            show_progress(req["progress"])
         _busy += 1
         try:
             res = fn(req.get("args") or {})

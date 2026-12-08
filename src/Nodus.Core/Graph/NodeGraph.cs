@@ -227,10 +227,12 @@ namespace Nodus.Core.Graph
             SolveControl.Enter();
             try
             {
-                foreach (var n in TopologicalOrder())
+                var todo = TopologicalOrder().Where(n => n.IsExpired).ToList();
+                foreach (var n in todo)
                 {
                     if (!n.IsExpired) continue;
                     SolveControl.ThrowIfCancelled();
+                    SolveControl.ReportNode(report.SolvedNodes, todo.Count, n.DisplayName);
                     NodeSolver.Run(n);
                     report.SolvedNodes++;
                 }

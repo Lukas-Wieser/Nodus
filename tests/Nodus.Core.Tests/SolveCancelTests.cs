@@ -71,6 +71,36 @@ namespace Nodus.Core.Tests
             Assert.Equal(1, a.Runs);                          // a was not solved again
         }
 
+        private sealed class Four : Node
+        {
+            protected override void DefinePorts() => AddOutput<double>("Out", "O", "", Access.List);
+            protected override void Solve(SolveAccess da) => da.SetList(0, new[] { 1.0, 2.0, 3.0, 4.0 });
+        }
+
+        private sealed class Record : Node
+        {
+            public readonly System.Collections.Generic.List<SolveProgress> Seen = new System.Collections.Generic.List<SolveProgress>();
+            protected override void DefinePorts() => AddInput<double>("In", "I", "", Access.Item);
+            protected override void Solve(SolveAccess da) => Seen.Add(SolveControl.Progress);
+        }
+
+        [Fact]
+        public void ProgressCountsNodesAndItemsOfTheSolution()
+        {
+            var g = new NodeGraph();
+            var a = g.Add(new Four(), 0, 0);
+            var r = new Record();
+            g.Add(r, 200, 0);
+            g.Connect(a.Outputs[0], r.Inputs[0]);
+            g.Solve();
+            Assert.Equal(4, r.Seen.Count);
+            Assert.All(r.Seen, p => Assert.Equal(2, p.Total));
+            Assert.Equal(new[] { 1.0, 1.25, 1.5, 1.75 }, r.Seen.ConvertAll(p => p.Done));
+            Assert.Equal("1/4", r.Seen[0].Item);
+            Assert.Equal(r.DisplayName + " (2/2) 4/4", r.Seen[3].ToString());
+            Assert.Null(SolveControl.Progress);
+        }
+
         [Fact]
         public void CancelOutsideASolutionIsIgnored()
         {
