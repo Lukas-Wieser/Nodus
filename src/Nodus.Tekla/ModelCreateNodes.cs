@@ -247,8 +247,8 @@ namespace Nodus.Tekla
         Keywords = "bolt screw nut washer assembly hole connection fastener end plate face")]
     public sealed class FaceBoltGroupNode : TeklaBakeNode<TSM.BoltArray>
     {
-        /// <summary>Tekla bolt standard used when 'Standard' names a bolt standard of the FreeCAD Fasteners workbench (ISO4014 …).</summary>
-        public const string DefaultTeklaStandard = "8.8XOX";
+        /// <summary>Bolt standard when 'Standard' is empty (same default as the FreeCAD node).</summary>
+        public const string DefaultStandard = "ISO4014";
 
         protected override string OutputName => "Bolts";
         protected override bool DeleteWhenOff => true;
@@ -262,7 +262,7 @@ namespace Nodus.Tekla
             AddInput<string>("Spacing X", "Sx", "Bolt distances along X, e.g. '120' (2 bolts), '2*70' (3 bolts), empty = one column", Access.Item, "", optional: true);
             AddInput<string>("Spacing Y", "Sy", "Bolt distances along Y (normal x X)", Access.Item, "", optional: true);
             AddInput<string>("Size", "D", "Bolt size, e.g. M16", Access.Item, "M16");
-            AddInput<string>("Standard", "Std", "Tekla bolt standard (catalog), e.g. 8.8XOX. FreeCAD names (ISO4014 …) use " + DefaultTeklaStandard, Access.Item, "ISO4014", optional: true);
+            AddInput<string>("Standard", "Std", "Bolt standard, passed to Tekla unchanged (e.g. ISO4014, LOCH); it must exist in the Tekla bolt catalog", Access.Item, DefaultStandard, optional: true);
             AddInput<string>("Hole Clearance", "Cl", "Hole clearance in mm (EN 1090-2 normal round holes: 2 for M12–M24, 3 from M27) or fein / mittel / grob (ISO 273)", Access.Item, "2", optional: true);
             AddInput<bool>("Holes", "H", "Cut holes into the clamped parts", Access.Item, true, optional: true);
             AddInput<double>("Checking Distance", "Dist", "How far through the parts clamped material is searched", Access.Item, 100.0, optional: true);
@@ -322,12 +322,11 @@ namespace Nodus.Tekla
             return table.TryGetValue((int)Math.Round(d), out var row) ? row[k] - d : new[] { 1.0, 2.0, 3.0 }[k];
         }
 
-        /// <summary>Tekla catalog standard: names of the FreeCAD Fasteners workbench (ISO4014, DIN933, EN14399 …) map to the default.</summary>
+        /// <summary>Tekla bolt standard: the name as given (1:1, e.g. ISO4014 or LOCH), empty = <see cref="DefaultStandard"/>.</summary>
         internal static string TeklaStandard(string std)
         {
             var s = (std ?? "").Trim();
-            if (s.Length == 0) return DefaultTeklaStandard;
-            return System.Text.RegularExpressions.Regex.IsMatch(s, @"^(ISO|DIN|EN|ASME|ASTM)\s*-?\d", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ? DefaultTeklaStandard : s;
+            return s.Length == 0 ? DefaultStandard : s;
         }
 
         protected override TSM.TransformationPlane WorkPlane(SolveAccess da)
@@ -398,7 +397,7 @@ namespace Nodus.Tekla
 
             var d = Diameter(da.GetOrDefault(6, "M16"));
             b.BoltSize = d;
-            b.BoltStandard = TeklaStandard(da.GetOrDefault(7, "ISO4014"));
+            b.BoltStandard = TeklaStandard(da.GetOrDefault(7, DefaultStandard));
             b.Tolerance = Clearance(da.GetOrDefault(8, "2"), d);
             var holes = da.GetOrDefault(9, true);
             b.Hole1 = b.Hole2 = b.Hole3 = b.Hole4 = b.Hole5 = holes;
@@ -424,8 +423,6 @@ namespace Nodus.Tekla
             da.Set(4, _clamped.Count > 0 ? "ok" : "no clamped parts");
             if (_grip < 1e-6) da.Warn("No clamped material found below the face – check Point and Normal.");
             if (_clamped.Count == 0) da.Warn("No other part found along the bolt axes (Checking Distance).");
-            var std = da.GetOrDefault(7, "");
-            if (TeklaStandard(std) != (std ?? "").Trim()) da.Remark($"Standard '{std}' is a FreeCAD name: Tekla uses '{DefaultTeklaStandard}'.");
         }
     }
 
