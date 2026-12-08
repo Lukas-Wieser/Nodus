@@ -413,7 +413,7 @@ namespace Nodus.Tekla
             bool local = da.GetOrDefault(5, false);
             var list = new TSD.PointList();
             foreach (var p in pts) list.Add(local ? TeklaLibrary.P(p) : Dwg.ToView(v, p));
-            var attr = new TSD.StraightDimensionSet.StraightDimensionSetAttributes(da.GetOrDefault(4, "standard"));
+            var attr = new TSD.StraightDimensionSet.StraightDimensionSetAttributes((TSD.ModelObject)null, da.GetOrDefault(4, "standard"));
             var set = new TSD.StraightDimensionSetHandler().CreateDimensionSet(v, list, TeklaLibrary.V(da.Get<Vector3>(2)), da.Get<double>(3), attr);
             if (set == null) { da.Error("Dimension could not be created."); yield break; }
             da.Set(0, set);

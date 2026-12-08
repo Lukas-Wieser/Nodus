@@ -81,7 +81,7 @@ namespace Nodus.Editor.Avalonia
                 for (int i = 2; System.IO.File.Exists(System.IO.Path.Combine(trash, "files", name)) || System.IO.File.Exists(System.IO.Path.Combine(trash, "info", name + ".trashinfo")); i++)
                     name = baseName + "." + i + ext;
                 System.IO.File.WriteAllText(System.IO.Path.Combine(trash, "info", name + ".trashinfo"),
-                    "[Trash Info]\nPath=" + Uri.EscapeUriString(System.IO.Path.GetFullPath(file)) + "\nDeletionDate=" + DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss") + "\n");
+                    "[Trash Info]\nPath=" + string.Join("/", System.IO.Path.GetFullPath(file).Split('/').Select(Uri.EscapeDataString)) + "\nDeletionDate=" + DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss") + "\n");
                 System.IO.File.Move(file, System.IO.Path.Combine(trash, "files", name));
                 return null;
             }

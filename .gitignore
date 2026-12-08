@@ -8,3 +8,4 @@ __pycache__/
 # imported customer files stay local
 *.gh
 *.ghx
+/publish/
