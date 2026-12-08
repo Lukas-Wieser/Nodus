@@ -80,7 +80,7 @@ namespace Nodus.Bridge
         }
 
         /// <summary>Bridge addon version this Nodus needs (python: VERSION in nodus_bridge.py / bridge.py). Raise it with every protocol change.</summary>
-        public const string RequiredBridgeVersion = "0.8.4";
+        public const string RequiredBridgeVersion = "0.8.5";
 
         /// <summary>Error text when the connected addon is older than <see cref="RequiredBridgeVersion"/>, else null.</summary>
         public string VersionProblem
@@ -94,6 +94,12 @@ namespace Nodus.Bridge
             }
         }
 
+        /// <summary>{"value", "max", "text"} for the host's progress bar; null outside a solution.</summary>
+        public static JsonObject ProgressJson(SolveProgress p) => p == null ? null : new JsonObject
+        {
+            ["value"] = Math.Round(p.Done / p.Total * 1000), ["max"] = 1000, ["text"] = "Nodus: " + p,
+        };
+
         public void EnsureConnected()
         {
             if (!IsConnected) throw new InvalidOperationException($"No connection to {AppName}. {StartHint} {LastError}");
@@ -103,7 +109,8 @@ namespace Nodus.Bridge
         public JsonNode Call(string cmd, JsonObject args = null)
         {
             SolveControl.ThrowIfCancelled();
-            try { return SolveControl.Run(() => Client.Call(cmd, args)); }
+            var progress = ProgressJson(SolveControl.Progress);   // read here: the solution state is per thread
+            try { return SolveControl.Run(() => Client.Call(cmd, args, progress)); }
             catch (System.IO.IOException) { _checked = DateTime.MinValue; throw; }
         }
     }

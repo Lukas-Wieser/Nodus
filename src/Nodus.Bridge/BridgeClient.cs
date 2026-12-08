@@ -83,7 +83,8 @@ namespace Nodus.Bridge
         public void Dispose() { lock (_lock) Close(); }
 
         /// <summary>Sends a command and returns its result. Throws <see cref="BridgeException"/> for errors inside the host, IOException when not connected.</summary>
-        public JsonNode Call(string cmd, JsonObject args = null)
+        /// <param name="progress">Progress of the Nodus solution, shown by the host (optional, bridge 0.8.5).</param>
+        public JsonNode Call(string cmd, JsonObject args = null, JsonObject progress = null)
         {
             lock (_lock)
             {
@@ -94,9 +95,10 @@ namespace Nodus.Bridge
                         if (_tcp == null || !_tcp.Connected) Open();
                         var id = ++_nextId;
                         var req = new JsonObject { ["id"] = id, ["cmd"] = cmd, ["args"] = args ?? new JsonObject() };
+                        if (progress != null) req["progress"] = progress;
                         string text;
                         try { text = req.ToJsonString(); }
-                        finally { req.Remove("args"); }   // detach: the caller may send the same args again (retry, "create" after asking)
+                        finally { req.Remove("args"); req.Remove("progress"); }   // detach: the caller may send the same args again (retry, "create" after asking)
                         _writer.WriteLine(text);
                         var line = _reader.ReadLine();
                         if (line == null) throw new IOException($"{AppName} closed the connection.");

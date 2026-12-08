@@ -259,6 +259,7 @@ namespace Nodus.Core.Graph
 
                 for (int k = 0; k < itemIterations; k++)
                 {
+                    SolveControl.ReportItem(b, branchIterations, k, itemIterations);
                     // assign item values
                     if (node.Lacing == Lacing.AllCombinations)
                     {

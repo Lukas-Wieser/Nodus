@@ -36,6 +36,30 @@ namespace Nodus.Core.Graph
         /// </summary>
         public static event Action SolutionEnding;
 
+        // progress of the outermost solution (nested component graphs do not report)
+        [ThreadStatic] private static int _nodesDone, _nodesTotal;
+        [ThreadStatic] private static double _nodeFraction;
+        [ThreadStatic] private static string _nodeName, _itemText;
+
+        /// <summary>Progress of the running solution for host programs (e.g. FreeCAD's status bar); null when none runs.</summary>
+        public static SolveProgress Progress => _depth > 0 && _nodesTotal > 0
+            ? new SolveProgress(_nodesDone + _nodeFraction, _nodesTotal, _nodeName, _itemText) : null;
+
+        internal static void ReportNode(int done, int total, string name)
+        {
+            if (_depth != 1) return;
+            _nodesDone = done; _nodesTotal = total; _nodeName = name; _nodeFraction = 0; _itemText = null;
+        }
+
+        /// <summary>Item <paramref name="item"/> of <paramref name="items"/> in branch <paramref name="branch"/> of <paramref name="branches"/> of the node being solved.</summary>
+        internal static void ReportItem(int branch, int branches, int item, int items)
+        {
+            if (_depth != 1 || _nodesTotal == 0) return;
+            branches = Math.Max(branches, 1); items = Math.Max(items, 1);
+            _nodeFraction = (branch + (double)item / items) / branches;
+            _itemText = branches > 1 ? $"{branch + 1}/{branches}" : items > 1 ? $"{item + 1}/{items}" : null;
+        }
+
         internal static void Exit()
         {
             if (_depth == 1 && SolutionEnding is Action h)
@@ -43,6 +67,7 @@ namespace Nodus.Core.Graph
                 {
                     try { a(); } catch (Exception) { /* a failing handler must not break the solution */ }
                 }
+            if (_depth == 1) { _nodesDone = _nodesTotal = 0; _nodeName = _itemText = null; _nodeFraction = 0; }
             if (--_depth <= 0) { _depth = 0; _cancel = false; }   // the request ends with the solution it was meant for
         }
 
@@ -62,5 +87,19 @@ namespace Nodus.Core.Graph
             var w = Wait;
             return w == null ? work() : (T)w(() => work());
         }
+    }
+
+    /// <summary>Progress of a solution: <see cref="Done"/> of <see cref="Total"/> nodes (fractional within the current node).</summary>
+    public sealed class SolveProgress
+    {
+        public SolveProgress(double done, int total, string node, string item) { Done = done; Total = total; Node = node; Item = item; }
+        public double Done { get; }
+        public int Total { get; }
+        /// <summary>Display name of the node being solved.</summary>
+        public string Node { get; }
+        /// <summary>Item or branch of that node ("37/252"), null for single items.</summary>
+        public string Item { get; }
+
+        public override string ToString() => $"{Node} ({System.Math.Min((int)Done + 1, Total)}/{Total})" + (Item != null ? " " + Item : "");
     }
 }
