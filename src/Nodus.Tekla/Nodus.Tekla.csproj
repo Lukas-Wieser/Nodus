@@ -2,6 +2,8 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <RootNamespace>Nodus.Tekla</RootNamespace>
+    <!-- the Tekla DLLs are x64 only (MSB3270 with AnyCPU); only loaded by the x64 net48 build of Nodus -->
+    <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Nodus.Core\Nodus.Core.csproj" />

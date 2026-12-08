@@ -1,0 +1,25 @@
+<Project>
+  <!--
+    .NET Framework (net48) builds: the SkiaSharp/HarfBuzzSharp NuGet packages copy their native libraries for every
+    platform (win x86/x64/arm64, linux glibc/musl x64/arm/arm64/riscv64/loongarch64, macOS) into the output, ~100 MB; IronPython's Mono.Unix adds its Linux/macOS/Android natives.
+    The net48 build of Nodus only runs on Windows x64 (PlatformTarget x64, Tekla API), so only the win-x64 files are kept:
+    - publish/build with RuntimeIdentifier (win-x64): NuGet already puts the win-x64 natives next to the exe, the
+      per-platform copies are dropped completely;
+    - build without RuntimeIdentifier (normal F5/Build): the x64\ copies stay, SkiaSharp/HarfBuzzSharp load them from there;
+    - libraries (Nodus.Editor.Avalonia, Nodus.Scripting): nothing is copied, the app gets the same packages itself.
+  -->
+  <Target Name="NodusTrimNetFxNativeAssets" BeforeTargets="AssignTargetPaths" Condition="'$(TargetFrameworkIdentifier)' == '.NETFramework' Or '$(OutputType)' == 'Library'">
+    <ItemGroup>
+      <_NodusNative Include="@(Content);@(None)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('libSkiaSharp')) Or $([System.String]::Copy('%(Filename)').StartsWith('libHarfBuzzSharp')) Or $([System.String]::Copy('%(Filename)').StartsWith('libMono.Unix'))" />
+      <_NodusNativeKeep Include="@(_NodusNative)" Condition="'$(OutputType)' != 'Library' And '$(RuntimeIdentifier)' == '' And '%(Extension)' == '.dll' And $([System.String]::Copy('%(FullPath)').Replace('\', '/').Contains('/runtimes/win-x64/'))" />
+      <_NodusNativeDrop Include="@(_NodusNative)" Exclude="@(_NodusNativeKeep)" />
+      <Content Remove="@(_NodusNativeDrop)" />
+      <None Remove="@(_NodusNativeDrop)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- no localized resource folders (cs, de, es, fr, ... from Roslyn and others); the UI is English -->
+  <PropertyGroup>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+</Project>

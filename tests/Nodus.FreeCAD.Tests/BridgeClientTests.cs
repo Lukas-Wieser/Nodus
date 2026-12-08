@@ -20,7 +20,7 @@ namespace Nodus.FreeCAD.Tests
     public class BridgeClientTests
     {
         [Fact]
-        public void SameArgsCanBeSentTwice()
+        public async Task SameArgsCanBeSentTwice()
         {
             var l = new TcpListener(IPAddress.Loopback, 0);
             l.Start();
@@ -50,7 +50,8 @@ namespace Nodus.FreeCAD.Tests
                 Assert.Throws<BridgeException>(() => client.Call("props.set", a));
                 a["create"] = true;                            // threw "The node already has a parent" before
                 Assert.Equal(1, (int)client.Call("props.set", a));
-                Assert.True(server.Wait(5000));
+                Assert.Same(server, await Task.WhenAny(server, Task.Delay(5000)));
+                await server;
                 Assert.Contains("\"create\":true", seen[1]);
             }
             finally { l.Stop(); }

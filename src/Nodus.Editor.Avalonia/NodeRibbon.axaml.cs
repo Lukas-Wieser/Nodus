@@ -68,7 +68,7 @@ namespace Nodus.Editor.Avalonia
     /// </summary>
     public partial class NodeRibbon : UserControl
     {
-        public const string DragFormat = "nodus/node-id";
+        public static readonly DataFormat<string> DragFormat = DataFormat.CreateStringApplicationFormat("nodus.node-id");
         private readonly List<RibbonTab> _tabs = new List<RibbonTab>();
         private List<NodeInfo> _shown = new List<NodeInfo>();
         private string _current;
@@ -202,9 +202,9 @@ namespace Nodus.Editor.Avalonia
             var d = e.GetPosition(this) - _dragStart;
             if (Math.Abs(d.X) < 6 && Math.Abs(d.Y) < 6) return;
             _pressed = false;
-            var data = new DataObject();
-            data.Set(DragFormat, n.Id);
-            await DragDrop.DoDragDrop(e, data, DragDropEffects.Copy);
+            var data = new DataTransfer();
+            data.Add(DataTransferItem.Create(DragFormat, n.Id));
+            await DragDrop.DoDragDropAsync(e, data, DragDropEffects.Copy);
         }
 
         private void OnNodeReleased(object sender, PointerReleasedEventArgs e)

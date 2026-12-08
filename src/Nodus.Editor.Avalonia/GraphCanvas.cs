@@ -141,12 +141,12 @@ namespace Nodus.Editor.Avalonia
             DragDrop.SetAllowDrop(this, true);
             AddHandler(DragDrop.DragOverEvent, (s, e) =>
             {
-                e.DragEffects = e.Data.Contains(NodeRibbon.DragFormat) ? DragDropEffects.Copy : DragDropEffects.None;
+                e.DragEffects = e.DataTransfer.Contains(NodeRibbon.DragFormat) ? DragDropEffects.Copy : DragDropEffects.None;
                 e.Handled = true;
             });
             AddHandler(DragDrop.DropEvent, (s, e) =>
             {
-                if (!(e.Data.Get(NodeRibbon.DragFormat) is string id)) return;
+                if (!(e.DataTransfer.TryGetValue(NodeRibbon.DragFormat) is string id)) return;
                 var info = NodeRegistry.All.FirstOrDefault(i => i.Id == id);
                 if (info == null) return;
                 AddNode(info, ToWorld(e.GetPosition(this)));
