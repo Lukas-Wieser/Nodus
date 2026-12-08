@@ -620,6 +620,30 @@ for e in f.by_type('IfcElement'):
         }
 
         [Fact]
+        public void ArchAreasOfNodusPartsAreOnlyComputedWhenWanted()
+        {
+            // FreeCAD's area properties cost ~40 ms per part and recompute; Nodus parts skip them (preference ArchAreas)
+            if (!Available()) return;
+            var g = new NodeGraph();
+            var b = g.Add(new FcBeamNode { Share = false });
+            Set(b, "Start", new Point3(0, 0, 0));
+            Set(b, "End", new Point3(3000, 0, 0));
+            Set(b, "Profile", "HEA200");
+            g.Solve();
+            var o = (FcObject)b.Outputs[0].Data.FirstItem;
+            Assert.True(o != null, Errors(b));
+            double Area(bool wanted) => FreeCadContext.Call("python", new JsonObject { ["code"] =
+                "p = App.ParamGet('User parameter:BaseApp/Preferences/Mod/NodusBridge')\n" +
+                $"p.SetBool('ArchAreas', {(wanted ? "True" : "False")})\n" +
+                $"o = doc.getObject('{o.Name}')\n" +
+                "o.touch(); doc.recompute()\n" +
+                "result = o.VerticalArea.Value\n" +
+                "p.RemBool('ArchAreas')" }).GetValue<double>();
+            Assert.Equal(0, Area(false));
+            Assert.True(Area(true) > 0);
+        }
+
+        [Fact]
         public void RoundPolyBeamSurvivesFreeCadAreaError()
         {
             // FreeCAD 26.3 raises ValueError "Null shape" while fusing the projected horizontal faces of some round
