@@ -30,7 +30,7 @@ import nodus_profiles as profiles
 import nodus_ifc
 import nodus_aet
 
-VERSION = "0.8.11"
+VERSION = "0.8.12"
 DEFAULT_PORT = 47800
 _server = None
 
