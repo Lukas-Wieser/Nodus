@@ -29,7 +29,7 @@ import nodus_profiles as profiles
 import nodus_ifc
 import nodus_aet
 
-VERSION = "0.8.0"
+VERSION = "0.8.1"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -1131,8 +1131,11 @@ def recompute(a):
         return 0
     cleanup_masters(d)
     cleanup_groups(d)
-    nodus_aet.flush(d)
-    n = d.recompute()
+    try:
+        nodus_aet.flush(d)
+        n = d.recompute()
+    finally:
+        thaw_gui()
     if App.GuiUp and a.get("fit"):
         try:
             import FreeCADGui
@@ -1324,6 +1327,57 @@ COMMANDS = {
 }
 
 
+# ---------------------------------------------------------------- no redraw while Nodus builds
+
+# Commands that change the model. In the GUI the first one of a solution stops the window from painting until the
+# solution's "doc.recompute" (or FREEZE_IDLE seconds without such a command, e.g. a cancelled solution): otherwise the
+# bridge's pump lets FreeCAD redraw the 3D view and the tree after every part and every bolt group.
+WRITE_COMMANDS = {"beam", "column", "member", "polybeam", "plate", "solid", "boolean", "props.set", "delete", "aet.bolts"}
+FREEZE_IDLE = 2.0
+_frozen = None                # time of the last write command while the window does not paint
+
+
+def freeze_gui():
+    global _frozen
+    if not App.GuiUp:
+        return
+    import time
+    if _frozen is None:
+        try:
+            import FreeCADGui
+            from PySide import QtCore
+            FreeCADGui.getMainWindow().setUpdatesEnabled(False)
+            QtCore.QTimer.singleShot(int(FREEZE_IDLE * 1000), _thaw_when_idle)
+        except Exception:
+            return
+    _frozen = time.time()
+
+
+def thaw_gui():
+    """Paints again (end of the solution); the window catches up with one redraw."""
+    global _frozen
+    if _frozen is None:
+        return
+    _frozen = None
+    try:
+        import FreeCADGui
+        FreeCADGui.getMainWindow().setUpdatesEnabled(True)
+    except Exception:
+        pass
+
+
+def _thaw_when_idle():
+    import time
+    if _frozen is None:
+        return
+    left = FREEZE_IDLE - (time.time() - _frozen)
+    if left <= 0:
+        thaw_gui()
+    else:
+        from PySide import QtCore
+        QtCore.QTimer.singleShot(int(left * 1000) + 50, _thaw_when_idle)
+
+
 def handle(line):
     try:
         req = json.loads(line)
@@ -1334,6 +1388,8 @@ def handle(line):
         fn = COMMANDS.get(req.get("cmd"))
         if fn is None:
             raise ValueError("Unknown command '%s'" % req.get("cmd"))
+        if req.get("cmd") in WRITE_COMMANDS:
+            freeze_gui()
         return {"id": rid, "ok": True, "result": fn(req.get("args") or {})}
     except Exception as e:
         App.Console.PrintLog("Nodus bridge: " + traceback.format_exc() + "\n")
@@ -1376,6 +1432,7 @@ class Server(object):
 
     def stop(self):
         self.running = False
+        thaw_gui()
         if self.timer is not None:
             self.timer.stop()
         try:
