@@ -30,7 +30,7 @@ import nodus_profiles as profiles
 import nodus_ifc
 import nodus_aet
 
-VERSION = "0.8.12"
+VERSION = "0.8.13"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -127,7 +127,27 @@ def find(d, name):
                 return None          # object of a document that is no longer open
             d = App.getDocument(dn)
         name = on
-    return d.getObject(name)
+    o = d.getObject(name)
+    if o is None:
+        o = _replacement(d, name)       # shared member made a part of its own (unshare): the node still has the old name
+    return o
+
+
+_replaced = {}                # document name -> {name of an unshared link: name of the part that replaced it}
+
+
+def _replacement(d, name):
+    """Part that replaced the shared member `name` (unshare), else None. One scan per document, then a lookup."""
+    m = _replaced.get(d.Name)
+    if m is None:
+        m = _replaced[d.Name] = {o.NodusReplaces: o.Name for o in d.Objects
+                                 if REPLACES in o.PropertiesList and o.NodusReplaces}
+    n = m.get(name)
+    o = d.getObject(n) if n else None
+    if o is None or getattr(o, REPLACES, "") != name:
+        m.pop(name, None)
+        return None
+    return o
 
 
 def recompute_touched(d):
@@ -525,6 +545,8 @@ def unshare(d, link):
         o.setEditorMode(prop, 2)
     o.NodusUnshared = True
     o.NodusReplaces = old
+    if d.Name in _replaced:
+        _replaced[d.Name][old] = o.Name
     _tag(o, owner)
     if group is not None:
         group.addObject(o)
@@ -539,10 +561,8 @@ def _redirect(d, name, owner):
         dn, name = name.split("#", 1)
         if dn and dn in App.listDocuments():
             d = App.getDocument(dn)
-    for o in d.Objects:
-        if REPLACES in o.PropertiesList and o.NodusReplaces == name and _owns(o, owner):
-            return o
-    return None
+    o = _replacement(d, name)
+    return o if o is not None and _owns(o, owner) else None
 
 
 def cleanup_masters(d):

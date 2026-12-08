@@ -386,6 +386,41 @@ for e in f.by_type('IfcElement'):
         }
 
         [Fact]
+        public void UnsharedBeamGoesWithItsItemAndTakesProperties()
+        {
+            // a shared beam drilled by bolts became a part of its own; the beam node still knows the link's name:
+            // Set Property reaches the new part, and with fewer items the part is deleted (it stayed in the model)
+            if (!Available()) return;
+            if (!(bool)((JsonObject)FreeCadContext.Call("aet.info"))["ok"]) { _out.WriteLine("SKIPPED: AET4FreeCAD/Fasteners not installed"); return; }
+            var docName = (string)FreeCadContext.Call("doc.new", new JsonObject())?["name"] ?? (string)FreeCadContext.Call("doc.info")?["name"];
+            var g = new NodeGraph();
+            var beams = g.Add(new FcBeamNode { Share = true });
+            Set(beams, "Start", new object[] { new Point3(0, 0, 0), new Point3(0, 2000, 0), new Point3(0, 4000, 0) });
+            Set(beams, "End", new object[] { new Point3(1000, 0, 0), new Point3(1000, 2000, 0), new Point3(1000, 4000, 0) });
+            Set(beams, "Profile", "HEA200");
+            g.Solve();
+            var top = BBox((FcObject)beams.Outputs[0].Data.AllData().First())[5];
+            FreeCadContext.Call("python", new JsonObject { ["code"] =
+                $"o = doc.addObject('Part::Box', 'Plate')\no.Length = 200\no.Width = 200\no.Height = 10\no.Placement.Base = App.Vector(400, 3900, {top.ToString(CultureInfo.InvariantCulture)})\ndoc.recompute()\nresult = 1" });
+            var bolts = g.Add(new FcBoltGroupNode());
+            Set(bolts, "Part", new FcObject(docName, "Plate"));
+            Set(bolts, "Point", new Point3(500, 4000, top + 10));
+            g.Solve();
+            int Parts() => (int)FreeCadContext.Call("python", new JsonObject { ["code"] =
+                "result = len([o for o in doc.Objects if 'NodusOwner' in o.PropertiesList and o.TypeId in ('App::Link', 'Part::FeaturePython') and 'NodusShareKey' not in o.PropertiesList])" });
+            Assert.Equal(3, Parts());
+            var last = (FcObject)beams.Outputs[0].Data.AllData().Last();     // name of the link the bolts replaced
+            var r = (JsonObject)FreeCadContext.Call("props.set", new JsonObject { ["doc"] = docName, ["name"] = last.Name, ["prop"] = "Label", ["value"] = "Drilled" });
+            Assert.NotEqual(last.Name, (string)r["name"]);
+            Set(beams, "Start", new object[] { new Point3(0, 0, 0), new Point3(0, 2000, 0) });
+            Set(beams, "End", new object[] { new Point3(1000, 0, 0), new Point3(1000, 2000, 0) });
+            g.Remove(bolts);
+            beams.Expire(); g.Solve();
+            Assert.Equal(2, Parts());
+            g.Remove(beams);
+        }
+
+        [Fact]
         public void AetDrillsBimPartsItselfAndNodusHolesOfOlderBridgesGo()
         {
             if (!Available()) return;
