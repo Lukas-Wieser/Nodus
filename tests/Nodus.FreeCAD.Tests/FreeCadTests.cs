@@ -312,6 +312,33 @@ for e in f.by_type('IfcElement'):
         }
 
         [Fact]
+        public void BoltGroupIsSimplifiedByDefaultAndSwitches()
+        {
+            if (!Available()) return;
+            if (!(bool)((JsonObject)FreeCadContext.Call("aet.info"))["ok"]) { _out.WriteLine("SKIPPED: AET4FreeCAD/Fasteners not installed"); return; }
+            var docName = (string)FreeCadContext.Call("doc.new", new JsonObject())?["name"] ?? (string)FreeCadContext.Call("doc.info")?["name"];
+            FreeCadContext.Call("python", new JsonObject { ["code"] =
+                "for n, z in (('PlateA', 0), ('PlateB', -10)):\n    o = doc.addObject('Part::Box', n)\n    o.Length = o.Width = 200\n    o.Height = 10\n    o.Placement.Base = App.Vector(0, 0, z)\ndoc.recompute()\nresult = 1" });
+            var g = new NodeGraph();
+            var b = g.Add(new FcBoltGroupNode());
+            Set(b, "Part", new FcObject(docName, "PlateA"));
+            Set(b, "Point", new Point3(100, 100, 10));
+            Set(b, "Spacing X", "100");
+            string Display() => string.Join(",", ((JsonArray)FreeCadContext.Call("python", new JsonObject { ["code"] =
+                "import FstGarnitur as G, FstSimple\nps = [o for o in doc.Objects if o.TypeId == 'App::Part' and G.dataOf(o) is not None]\n" +
+                "result = ['%s:%s' % (G.dataOf(p).Simplified, all(FstSimple.isSimple(i) for i in G.dataOf(p).Items if i is not None)) for p in ps]" }))
+                .Select(x => (string)x));
+            g.Solve();
+            Assert.Equal(2, b.Outputs.First(o => o.Name == "Count").Data.FirstItem);
+            Assert.Equal("True:True", Display());               // default: simplified
+            Set(b, "Simplified", false); b.Expire(); g.Solve();
+            Assert.Equal("False:False", Display());             // same bolt group, detailed Fasteners parts
+            Set(b, "Simplified", true); b.Expire(); g.Solve();
+            Assert.Equal("True:True", Display());
+            g.Remove(b);
+        }
+
+        [Fact]
         public void OneMaterialPerGradeIsReused()
         {
             if (!Available()) return;
