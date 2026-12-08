@@ -73,6 +73,9 @@ namespace Nodus.Editor.Avalonia
 
         private Matrix _view = Matrix.Identity;
         private readonly DispatcherTimer _solveTimer;
+        /// <summary>Steps the loading watermark while a solution runs (only ticks while the UI thread waits for the host).</summary>
+        private readonly DispatcherTimer _spinTimer;
+        private int _spinStep;
         private bool _dirty;
 
         // interaction
@@ -136,6 +139,13 @@ namespace Nodus.Editor.Avalonia
             ClipToBounds = true;
             _solveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
             _solveTimer.Tick += (s, e) => { _solveTimer.Stop(); SolveNow(); };
+            _spinTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(SpinStepMs) };
+            _spinTimer.Tick += (s, e) =>
+            {
+                if (!IsSolving) { _spinTimer.Stop(); InvalidateVisual(); return; }
+                _spinStep = (_spinStep + 1) % SpinSpokes;
+                if (ShowsSolving) InvalidateVisual();
+            };
             Attach(Graph);
             // nodes dragged from the ribbon
             DragDrop.SetAllowDrop(this, true);
@@ -275,11 +285,13 @@ namespace Nodus.Editor.Avalonia
             SolveStarted = DateTime.UtcNow;
             LastSolveCancelled = false;
             _solveAgain = false;
+            _spinStep = 0;
+            _spinTimer.Start();
             var graph = Graph;
             try { LastReport = graph.Solve(); }
             catch (SolveCancelledException) { LastSolveCancelled = true; }
             catch (Exception ex) { LastReport = null; Console.Error.WriteLine("Solve failed: " + ex); }
-            finally { IsSolving = false; }
+            finally { IsSolving = false; _spinTimer.Stop(); }
             InvalidateVisual();
             Solved?.Invoke(this, EventArgs.Empty);
             if (_solveAgain || graph != Graph) { _solveAgain = false; _solveTimer.Stop(); _solveTimer.Start(); }
@@ -486,7 +498,7 @@ namespace Nodus.Editor.Avalonia
         {
             ctx.FillRectangle(EditorTheme.Background, new Rect(Bounds.Size));
             DrawGrid(ctx);
-            DrawAutoSolveWatermark(ctx);
+            if (ShowsSolving) DrawSolvingWatermark(ctx); else DrawAutoSolveWatermark(ctx);
             var layouts = Graph.Nodes.ToDictionary(n => n, LayoutOf);
             _frameLayouts = layouts;
             // only what is on screen (big graphs: most nodes and wires are outside while working zoomed in)
@@ -545,6 +557,38 @@ namespace Nodus.Editor.Avalonia
             if (ws > 40)
                 using (ctx.PushOpacity(0.08))
                     DrawLock(ctx, new Rect(Bounds.Width - ws - 30, Bounds.Height - ws * 1.2 - 30, ws, ws * 1.2), EditorTheme.Text);
+        }
+
+        private const int SpinSpokes = 12, SpinStepMs = 85;
+        /// <summary>Delay before the loading watermark appears, so quick solutions do not flicker.</summary>
+        private const double SolvingWatermarkDelayMs = 300;
+        private bool ShowsSolving => IsSolving && (DateTime.UtcNow - SolveStarted).TotalMilliseconds >= SolvingWatermarkDelayMs;
+
+        /// <summary>
+        /// A solution is running (computing or sending parts to the host program): a faint turning spinner behind the
+        /// nodes at the bottom right, where the lock is when automatic solving is off. The canvas stays usable.
+        /// </summary>
+        private void DrawSolvingWatermark(DrawingContext ctx)
+        {
+            double ws = Math.Min(160, Math.Min(Bounds.Width, Bounds.Height) * 0.25);
+            if (ws <= 40) return;
+            var c = new Point(Bounds.Width - ws / 2 - 30, Bounds.Height - ws * 0.6 - 30);
+            using (ctx.PushOpacity(0.13))
+                DrawSpinner(ctx, c, ws / 2, _spinStep, EditorTheme.Text);
+        }
+
+        /// <summary>Spokes around c; the spoke at <paramref name="step"/> is the brightest, the ones behind it fade out.</summary>
+        private static void DrawSpinner(DrawingContext ctx, Point c, double radius, int step, IBrush b)
+        {
+            double inner = radius * 0.46, thick = Math.Max(2, radius * 0.16);
+            for (int i = 0; i < SpinSpokes; i++)
+            {
+                int age = (step - i + SpinSpokes) % SpinSpokes;          // 0 = head
+                double a = i * 2 * Math.PI / SpinSpokes - Math.PI / 2;
+                var dir = new Vector(Math.Cos(a), Math.Sin(a));
+                using (ctx.PushOpacity(1.0 - age * 0.8 / (SpinSpokes - 1)))
+                    ctx.DrawLine(new Pen(b, thick, lineCap: PenLineCap.Round), c + dir * inner, c + dir * (radius - thick / 2));
+            }
         }
 
         /// <summary>Automatic solving off: lock badge at the top left (click = switch on).</summary>

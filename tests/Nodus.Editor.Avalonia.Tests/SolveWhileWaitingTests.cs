@@ -8,6 +8,7 @@
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Nodus.Core.Graph;
@@ -65,5 +66,66 @@ namespace Nodus.Editor.Avalonia.Tests
             canvas.IsDirty = false;
             win.Close();
         }
-    }
+    
+        private sealed class SleepHost : Node
+        {
+            public System.Action During;
+            protected override void DefinePorts() => AddOutput<double>("Out", "O", "");
+            protected override void Solve(SolveAccess da)
+            {
+                var d = During; During = null;
+                if (d == null) { da.Set(0, 0.0); return; }
+                Dispatcher.UIThread.Post(d);
+                da.Set(0, SolveControl.Run(() => { Release.Wait(5000); return 1.0; }));
+            }
+            public readonly ManualResetEventSlim Release = new ManualResetEventSlim();
+        }
+
+        private static byte[] Corner(global::Avalonia.Media.Imaging.WriteableBitmap bmp, global::Avalonia.Controls.Window win)
+        {
+            using var fb = bmp.Lock();
+            int w = fb.Size.Width, h = fb.Size.Height, cw = w / 3, ch = h / 3;
+            var all = new byte[fb.RowBytes * h];
+            System.Runtime.InteropServices.Marshal.Copy(fb.Address, all, 0, all.Length);
+            var res = new byte[cw * ch * 4];
+            for (int y = 0; y < ch; y++)
+                System.Array.Copy(all, (h - ch + y) * fb.RowBytes + (w - cw) * 4, res, y * cw * 4, cw * 4);
+            return res;
+        }
+
+        [AvaloniaFact]
+        public async Task LoadingWatermarkTurnsWhileTheHostWorks()
+        {
+            var canvas = new GraphCanvas();
+            var win = new global::Avalonia.Controls.Window { Content = canvas, Width = 900, Height = 600 };
+            win.Show();
+            var g = new NodeGraph();
+            var slow = g.Add(new SleepHost(), 0, 0);
+            canvas.LoadGraph(g);
+            var idle = Corner(win.CaptureRenderedFrame(), win);
+            byte[] a = null, b = null;
+            string err = null;
+            slow.During = async () => { try { await Inner(); } catch (System.Exception ex) { err = ex.ToString(); slow.Release.Set(); } };
+            async Task Inner()
+            {
+                await Task.Delay(500);
+                var fa = win.CaptureRenderedFrame(); a = Corner(fa, win);
+                var dir = System.Environment.GetEnvironmentVariable("NODUS_TEST_SHOTS");
+                if (dir != null) fa.Save(System.IO.Path.Combine(dir, "solving-watermark.png"));
+                await Task.Delay(250);
+                b = Corner(win.CaptureRenderedFrame(), win);
+                slow.Release.Set();
+            }
+            canvas.Recompute();
+            for (int i = 0; i < 100 && b == null && err == null; i++) await Task.Delay(20);
+            Assert.Null(err);
+            Assert.NotNull(a); Assert.NotNull(b);
+            Assert.False(idle.SequenceEqual(a));                 // spinner shown while solving
+            Assert.False(a.SequenceEqual(b));                    // and it turns
+            var done = Corner(win.CaptureRenderedFrame(), win);
+            Assert.True(idle.SequenceEqual(done));               // gone afterwards
+            canvas.IsDirty = false;
+            win.Close();
+        }
+}
 }
