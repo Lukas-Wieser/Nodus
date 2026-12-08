@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -51,11 +52,17 @@ namespace Nodus.Editor.Avalonia
             {
                 int err = n.Messages.Count(m => m.Level == MessageLevel.Error), warn = n.Messages.Count(m => m.Level == MessageLevel.Warning);
                 var title = err > 0 ? $"Errors ({err})" + (warn > 0 ? $", warnings ({warn})" : "") : warn > 0 ? $"Warnings ({warn})" : $"Messages ({n.Messages.Count})";
-                _inspector.Children.Add(Section(title, _messagesOpen, v => _messagesOpen = v, n.Messages.Select(m => (Control)new SelectableTextBlock
+                // one selectable block for all messages, so several lines can be marked and copied at once
+                var text = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 11, Foreground = EditorTheme.TextDim };
+                for (int i = 0; i < n.Messages.Count; i++)
                 {
-                    Text = m.Text, TextWrapping = TextWrapping.Wrap, FontSize = 11,
-                    Foreground = m.Level == MessageLevel.Error ? EditorTheme.Error : m.Level == MessageLevel.Warning ? EditorTheme.Warning : EditorTheme.TextDim,
-                }), err > 0 ? EditorTheme.Error : warn > 0 ? EditorTheme.Warning : null));
+                    var m = n.Messages[i];
+                    if (i > 0) text.Inlines.Add(new LineBreak());
+                    text.Inlines.Add(new Run(m.Text) { Foreground = m.Level == MessageLevel.Error ? EditorTheme.Error : m.Level == MessageLevel.Warning ? EditorTheme.Warning : EditorTheme.TextDim });
+                }
+                var all = string.Join(Environment.NewLine, n.Messages.Select(m => m.Text));
+                _inspector.Children.Add(Section(title, _messagesOpen, v => _messagesOpen = v, new Control[] { text },
+                    err > 0 ? EditorTheme.Error : warn > 0 ? EditorTheme.Warning : null, CopyButton(() => all, "Copy all messages to the clipboard")));
             }
             if (n.Inputs.Count > 0)
                 _inspector.Children.Add(Section($"Inputs ({n.Inputs.Count})", _inputsOpen, v => _inputsOpen = v, n.Inputs.Select(ip =>
@@ -102,7 +109,7 @@ namespace Nodus.Editor.Avalonia
         private static bool _inputsOpen = true, _outputsOpen = true, _messagesOpen = true;
 
         /// <summary>Collapsible inspector section (state kept while the program runs).</summary>
-        private static Control Section(string title, bool open, Action<bool> remember, IEnumerable<Control> rows, IBrush titleBrush = null)
+        private static Control Section(string title, bool open, Action<bool> remember, IEnumerable<Control> rows, IBrush titleBrush = null, Control headExtra = null)
         {
             var body = new StackPanel { Spacing = 2, IsVisible = open, Margin = new Thickness(10, 0, 0, 0) };
             foreach (var r in rows) body.Children.Add(r);
@@ -110,6 +117,7 @@ namespace Nodus.Editor.Avalonia
             var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0), Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand) };
             head.Children.Add(arrow);
             head.Children.Add(new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, FontSize = 12, Foreground = titleBrush ?? EditorTheme.Text });
+            if (headExtra != null) head.Children.Add(headExtra);
             head.PointerPressed += (s, e) =>
             {
                 body.IsVisible = !body.IsVisible;
@@ -118,6 +126,32 @@ namespace Nodus.Editor.Avalonia
                 e.Handled = true;
             };
             return new StackPanel { Children = { head, body } };
+        }
+
+        // two overlapping sheets; a tick after copying
+        private static readonly Geometry CopyGeometry = Geometry.Parse("M4,1 H12 V10 H10 V3 H4 Z M1,4 H9 V13 H1 Z");
+        private static readonly Geometry DoneGeometry = Geometry.Parse("M1,7 L5,11 L13,2");
+
+        /// <summary>Small icon button that puts the given text on the clipboard.</summary>
+        internal static Control CopyButton(Func<string> text, string tip)
+        {
+            var icon = new global::Avalonia.Controls.Shapes.Path { Data = CopyGeometry, Stroke = EditorTheme.TextDim, StrokeThickness = 1.2, Width = 14, Height = 14, Stretch = Stretch.None };
+            var btn = new Border
+            {
+                Child = icon, Padding = new Thickness(3), Margin = new Thickness(8, -2, 0, 0), CornerRadius = new CornerRadius(3),
+                Background = Brushes.Transparent, Cursor = new Cursor(StandardCursorType.Hand), VerticalAlignment = VerticalAlignment.Center,
+            };
+            ToolTip.SetTip(btn, tip);
+            btn.PointerEntered += (s, e) => icon.Stroke = EditorTheme.Text;
+            btn.PointerExited += (s, e) => icon.Stroke = EditorTheme.TextDim;
+            btn.PointerPressed += (s, e) =>
+            {
+                e.Handled = true; // do not fold the section
+                TopLevel.GetTopLevel(btn)?.Clipboard?.SetTextAsync(text());
+                icon.Data = DoneGeometry;
+                global::Avalonia.Threading.DispatcherTimer.RunOnce(() => icon.Data = CopyGeometry, TimeSpan.FromSeconds(1.2));
+            };
+            return btn;
         }
 
         private static string Short(DataTree t)
