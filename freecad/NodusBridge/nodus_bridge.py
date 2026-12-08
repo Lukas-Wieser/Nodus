@@ -30,7 +30,7 @@ import nodus_profiles as profiles
 import nodus_ifc
 import nodus_aet
 
-VERSION = "0.8.2"
+VERSION = "0.8.3"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -610,7 +610,34 @@ def _guard_arch_areas():
             pass
 
 
+def _nodus_part(o):
+    """Arch object made by Nodus (owner tag, shared master, profile or IFC data of the bridge)."""
+    try:
+        return any(p.startswith("Nodus") for p in o.PropertiesList)
+    except Exception:
+        return False
+
+
+def arch_areas_wanted():
+    """FreeCAD preference Mod/NodusBridge/ArchAreas (default off): FreeCAD's own area properties for Nodus parts."""
+    try:
+        return App.ParamGet("User parameter:BaseApp/Preferences/Mod/NodusBridge").GetBool("ArchAreas", False)
+    except Exception:
+        return False
+
+
 def _guard_calculator(calc):
+    comp = getattr(calc, "compute", None)
+    if comp is not None and not getattr(comp, "_nodus_skip", False):
+        def compute(self):
+            # VerticalArea / HorizontalArea / PerimeterLength cost ~40 ms per part and recompute (fuse + project of the
+            # faces): most of the time of a big solution with bolt groups. Nodus gives its parts their own IFC base
+            # quantities (nodus_ifc), so FreeCAD's areas stay as they are unless the preference ArchAreas is set.
+            if _nodus_part(self.obj) and not arch_areas_wanted():
+                return None
+            return comp(self)
+        compute._nodus_skip = True
+        calc.compute = compute
     orig = getattr(calc, "_computeHorizontalAreaAndPerimeter", None)
     if orig is None or getattr(orig, "_nodus_guard", False):
         return
