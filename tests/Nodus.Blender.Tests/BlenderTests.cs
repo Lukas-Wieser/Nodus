@@ -627,10 +627,11 @@ namespace Nodus.Blender.Tests
                 try { NodeRegistry.Register(System.Reflection.Assembly.LoadFrom(tekla)); } catch { tekla = null; }
             }
             NodeRegistry.Register(typeof(Nodus.FreeCAD.FcBeamNode).Assembly);
-            foreach (var id in HostNodes.AllGroups.Select(g => g.First(e => e.StartsWith("blender."))))
+            // groups without a Blender node (e.g. bolts of AET4FreeCAD) compare FreeCAD with Tekla
+            foreach (var id in HostNodes.AllGroups.Select(g => g.FirstOrDefault(e => e.StartsWith("blender.")) ?? g.First(e => e.StartsWith("freecad."))))
             {
                 var others = HostNodes.Equivalents(id).Where(e => e != id && NodeRegistry.Find(e) != null).ToList();
-                Assert.Contains(others, e => e.StartsWith("freecad."));
+                if (id.StartsWith("blender.")) Assert.Contains(others, e => e.StartsWith("freecad."));
                 if (tekla != null) Assert.Contains(others, e => e.StartsWith("tekla."));
                 var mine = NodeRegistry.Create(id);
                 foreach (var o in others.Select(NodeRegistry.Create))

@@ -235,6 +235,200 @@ namespace Nodus.Tekla
         }
     }
 
+    /// <summary>
+    /// Bolt group at a planar face with the same ports and result as the FreeCAD node 'Bolt Group' (freecad.aet.bolts,
+    /// AET4FreeCAD), so one .nodus file gives the same bolts in both programs (see HostNodes). The clamped parts are
+    /// searched along the bolt axes (Checking Distance), the pattern is centred at Point.
+    /// </summary>
+    [Node("tekla.model.facebolts", "Bolt Group at Face", "Tekla Model", "Connections",
+        Description = "Bolt group at a planar face (same ports as the FreeCAD node 'Bolt Group'): Point = centre of the bolt pattern on the head side face, " +
+                      "Normal = out of that face (bolt axis). The clamped parts are found along the bolt axes within the Checking Distance. " +
+                      "Run = false deletes the bolt group.",
+        Keywords = "bolt screw nut washer assembly hole connection fastener end plate face")]
+    public sealed class FaceBoltGroupNode : TeklaBakeNode<TSM.BoltArray>
+    {
+        /// <summary>Tekla bolt standard used when 'Standard' names a bolt standard of the FreeCAD Fasteners workbench (ISO4014 …).</summary>
+        public const string DefaultTeklaStandard = "8.8XOX";
+
+        protected override string OutputName => "Bolts";
+        protected override bool DeleteWhenOff => true;
+
+        protected override void DefineInputs()
+        {
+            AddInput<TSM.Part>("Part", "P", "Part whose face carries the bolt heads (e.g. the end plate)");
+            AddInput<Point3>("Point", "Pt", "Centre of the bolt pattern on the head side face");
+            AddInput<Vector3>("Normal", "N", "Direction out of the head side face (bolt heads on this side)", Access.Item, new Vector3(0, 0, 1));
+            AddInput<Vector3>("X Direction", "X", "Direction of the pattern X axis on the face", Access.Item, new Vector3(1, 0, 0));
+            AddInput<string>("Spacing X", "Sx", "Bolt distances along X, e.g. '120' (2 bolts), '2*70' (3 bolts), empty = one column", Access.Item, "", optional: true);
+            AddInput<string>("Spacing Y", "Sy", "Bolt distances along Y (normal x X)", Access.Item, "", optional: true);
+            AddInput<string>("Size", "D", "Bolt size, e.g. M16", Access.Item, "M16");
+            AddInput<string>("Standard", "Std", "Tekla bolt standard (catalog), e.g. 8.8XOX. FreeCAD names (ISO4014 …) use " + DefaultTeklaStandard, Access.Item, "ISO4014", optional: true);
+            AddInput<string>("Hole Clearance", "Cl", "Hole clearance in mm (EN 1090-2 normal round holes: 2 for M12–M24, 3 from M27) or fein / mittel / grob (ISO 273)", Access.Item, "2", optional: true);
+            AddInput<bool>("Holes", "H", "Cut holes into the clamped parts", Access.Item, true, optional: true);
+            AddInput<double>("Checking Distance", "Dist", "How far through the parts clamped material is searched", Access.Item, 100.0, optional: true);
+        }
+
+        protected override void DefineExtraOutputs()
+        {
+            AddOutput<string>("Bolt Length", "L", "Bolt length chosen by Tekla");
+            AddOutput<double>("Grip", "G", "Clamp length (thickness of the clamped parts)");
+            AddOutput<int>("Count", "C", "Number of bolts");
+            AddOutput<string>("Info", "I", "Status of the bolt group");
+        }
+
+        // set by WorkPlane (global coordinates) for Build / AfterWrite of the same iteration
+        private List<TSM.Part> _clamped = new List<TSM.Part>();
+        private double _grip;
+        private List<double> _xs = new List<double>(), _ys = new List<double>();
+        private Vector3 _n, _x, _y;
+
+        protected override object PreviewOf(SolveAccess da)
+        {
+            if (!da.TryGet<Point3>(1, out var p)) return null;
+            var n = da.GetOrDefault(2, new Vector3(0, 0, 1));
+            return new Line3(p, p + n.Unitize() * 40);
+        }
+
+        /// <summary>Bolt positions along one axis, centred: '2*70' -> -70, 0, 70; '' -> 0.</summary>
+        internal static List<double> Centred(string spacing)
+        {
+            var d = TeklaContext.ParseDistanceList(spacing ?? "");
+            var res = new List<double> { 0 };
+            foreach (var x in d) res.Add(res[res.Count - 1] + x);
+            var mid = res[res.Count - 1] / 2;
+            return res.Select(x => x - mid).ToList();
+        }
+
+        /// <summary>Bolt diameter from 'M16', '16', 'M 16'.</summary>
+        internal static double Diameter(string size)
+        {
+            var t = (size ?? "").Trim().TrimStart('M', 'm').Trim().Replace(',', '.');
+            return double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) && d > 0 ? d : throw new FormatException($"Bolt size '{size}' is not valid (e.g. M16).");
+        }
+
+        /// <summary>Hole clearance in mm: a number, or fein / mittel / grob (ISO 273 for the given diameter).</summary>
+        internal static double Clearance(string text, double d)
+        {
+            var t = (text ?? "").Trim().Replace(',', '.');
+            if (double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var mm)) return Math.Max(0, mm);
+            // ISO 273 clearance holes (fine, medium, coarse) for common sizes
+            var table = new Dictionary<int, double[]>
+            {
+                [8] = new[] { 8.4, 9, 10 }, [10] = new[] { 10.5, 11, 12 }, [12] = new[] { 13, 13.5, 14.5 }, [14] = new[] { 15, 15.5, 16.5 },
+                [16] = new double[] { 17, 17.5, 18.5 }, [18] = new double[] { 19, 20, 21 }, [20] = new double[] { 21, 22, 24 }, [22] = new double[] { 23, 24, 26 },
+                [24] = new double[] { 25, 26, 28 }, [27] = new double[] { 28, 30, 32 }, [30] = new double[] { 31, 33, 35 }, [36] = new double[] { 37, 39, 42 },
+            };
+            int k = t.StartsWith("f", StringComparison.OrdinalIgnoreCase) ? 0 : t.StartsWith("g", StringComparison.OrdinalIgnoreCase) || t.StartsWith("c", StringComparison.OrdinalIgnoreCase) ? 2 : 1;
+            return table.TryGetValue((int)Math.Round(d), out var row) ? row[k] - d : new[] { 1.0, 2.0, 3.0 }[k];
+        }
+
+        /// <summary>Tekla catalog standard: names of the FreeCAD Fasteners workbench (ISO4014, DIN933, EN14399 …) map to the default.</summary>
+        internal static string TeklaStandard(string std)
+        {
+            var s = (std ?? "").Trim();
+            if (s.Length == 0) return DefaultTeklaStandard;
+            return System.Text.RegularExpressions.Regex.IsMatch(s, @"^(ISO|DIN|EN|ASME|ASTM)\s*-?\d", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ? DefaultTeklaStandard : s;
+        }
+
+        protected override TSM.TransformationPlane WorkPlane(SolveAccess da)
+        {
+            var part = da.Get<TSM.Part>(0) ?? throw new SkipIterationException("No part.");
+            var p = da.Get<Point3>(1);
+            _n = da.GetOrDefault(2, new Vector3(0, 0, 1)).Unitize();
+            if (_n.IsZero) throw new ArgumentException("Normal is zero.");
+            var x = da.GetOrDefault(3, new Vector3(1, 0, 0));
+            x = x - _n * Vector3.Dot(x, _n);
+            if (x.IsZero) x = Math.Abs(_n.Z) < 0.9 ? Vector3.Cross(new Vector3(0, 0, 1), _n) : new Vector3(1, 0, 0);
+            _x = x.Unitize();
+            _y = Vector3.Cross(_n, _x).Unitize();
+            _xs = Centred(da.GetOrDefault(4, ""));
+            _ys = Centred(da.GetOrDefault(5, ""));
+            var dist = Math.Max(1.0, da.GetOrDefault(10, 100.0));
+
+            // clamped parts: every part whose solid the bolt axis passes through below the face (global coordinates)
+            var bolts = (from bx in _xs from yy in _ys select p + _x * bx + _y * yy).ToList();
+            var all = bolts.SelectMany(b => new[] { b + _n * 1.0, b - _n * dist }).ToList();
+            var min = new T3D.Point(all.Min(q => q.X) - 1, all.Min(q => q.Y) - 1, all.Min(q => q.Z) - 1);
+            var max = new T3D.Point(all.Max(q => q.X) + 1, all.Max(q => q.Y) + 1, all.Max(q => q.Z) + 1);
+            _clamped = new List<TSM.Part>();
+            _grip = 0;
+            var found = new Dictionary<Guid, TSM.Part> { [part.Identifier.GUID] = part };
+            foreach (var o in TeklaContext.Enumerate<TSM.ModelObject>(TeklaContext.Model.GetModelObjectSelector().GetObjectsByBoundingBox(min, max)))
+                if (o is TSM.Part q && !found.ContainsKey(q.Identifier.GUID)) found[q.Identifier.GUID] = q;
+            foreach (var q in found.Values)
+            {
+                double deepest = -1;
+                foreach (var b in bolts)
+                {
+                    var hits = q.GetSolid().Intersect(new T3D.LineSegment(TeklaLibrary.P(b + _n * 1.0), TeklaLibrary.P(b - _n * dist)));
+                    foreach (var h in TeklaContext.Enumerate<T3D.Point>(hits?.GetEnumerator() ?? new ArrayList().GetEnumerator()))
+                    {
+                        var t = Vector3.Dot(new Point3(h.X, h.Y, h.Z) - b, _n * -1);
+                        if (t > -1.0 && t <= dist) deepest = Math.Max(deepest, t);
+                    }
+                }
+                if (deepest < 0) continue;
+                if (q.Identifier.GUID != part.Identifier.GUID) _clamped.Add(q);
+                _grip = Math.Max(_grip, deepest);
+            }
+            // bolt axis = z of the work plane = Normal
+            return new TSM.TransformationPlane(TeklaLibrary.P(p), TeklaLibrary.V(_x), TeklaLibrary.V(_y));
+        }
+
+        protected override TSM.BoltArray Build(SolveAccess da, TSM.BoltArray existing)
+        {
+            var b = existing ?? new TSM.BoltArray();
+            var part = da.Get<TSM.Part>(0);
+            b.PartToBoltTo = part;
+            b.PartToBeBolted = _clamped.Count > 0 ? _clamped[0] : part;
+            b.OtherPartsToBolt?.Clear();
+            foreach (var q in _clamped.Skip(1)) b.AddOtherPartToBolt(q);
+
+            // local coordinates of the work plane: origin = Point, x = X Direction, z = Normal; the Y rows are centred by Tekla
+            var x0 = _xs[0];
+            var len = Math.Max(_xs[_xs.Count - 1] - x0, 100.0);
+            b.FirstPosition = new T3D.Point(x0, 0, 0);
+            b.SecondPosition = new T3D.Point(x0 + len, 0, 0);
+            b.StartPointOffset.Dx = 0;
+            b.StartPointOffset.Dy = 0;
+            b.StartPointOffset.Dz = 0;
+            b.EndPointOffset.Dx = 0;
+            b.EndPointOffset.Dy = 0;
+            b.EndPointOffset.Dz = 0;
+
+            var d = Diameter(da.GetOrDefault(6, "M16"));
+            b.BoltSize = d;
+            b.BoltStandard = TeklaStandard(da.GetOrDefault(7, "ISO4014"));
+            b.Tolerance = Clearance(da.GetOrDefault(8, "2"), d);
+            var holes = da.GetOrDefault(9, true);
+            b.Hole1 = b.Hole2 = b.Hole3 = b.Hole4 = b.Hole5 = holes;
+            b.CutLength = Math.Max(1.0, da.GetOrDefault(10, 100.0)) * 2;
+            b.BoltType = TSM.BoltGroup.BoltTypeEnum.BOLT_TYPE_SITE;
+
+            while (b.GetBoltDistXCount() > 0) b.RemoveBoltDistX(0);
+            while (b.GetBoltDistYCount() > 0) b.RemoveBoltDistY(0);
+            for (int i = 1; i < _xs.Count; i++) b.AddBoltDistX(_xs[i] - _xs[i - 1]);
+            for (int i = 1; i < _ys.Count; i++) b.AddBoltDistY(_ys[i] - _ys[i - 1]);
+            if (b.GetBoltDistXCount() == 0) b.AddBoltDistX(0);
+            if (b.GetBoltDistYCount() == 0) b.AddBoltDistY(0);
+            return b;
+        }
+
+        protected override void AfterWrite(SolveAccess da, TSM.BoltArray obj)
+        {
+            double length = 0;
+            obj.GetReportProperty("LENGTH", ref length);
+            da.Set(1, length > 0 ? length.ToString("0.#", CultureInfo.InvariantCulture) : "");
+            da.Set(2, _grip);
+            da.Set(3, _xs.Count * _ys.Count);
+            da.Set(4, _clamped.Count > 0 ? "ok" : "no clamped parts");
+            if (_grip < 1e-6) da.Warn("No clamped material found below the face – check Point and Normal.");
+            if (_clamped.Count == 0) da.Warn("No other part found along the bolt axes (Checking Distance).");
+            var std = da.GetOrDefault(7, "");
+            if (TeklaStandard(std) != (std ?? "").Trim()) da.Remark($"Standard '{std}' is a FreeCAD name: Tekla uses '{DefaultTeklaStandard}'.");
+        }
+    }
+
     [Node("tekla.model.weld", "Weld", "Tekla Model", "Connections", Description = "Weld between a main and a secondary object.", Keywords = "welding fillet connect")]
     public sealed class WeldNode : TeklaBakeNode<TSM.Weld>
     {

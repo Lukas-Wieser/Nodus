@@ -95,6 +95,15 @@ namespace Nodus.Tekla
         /// <summary>Creates a new object or fills <paramref name="existing"/> (never inserted/modified here).</summary>
         protected abstract T Build(SolveAccess da, T existing);
 
+        /// <summary>Run = false deletes the object of this iteration instead of keeping it (e.g. bolt groups).</summary>
+        protected virtual bool DeleteWhenOff => false;
+
+        /// <summary>
+        /// Work plane for <see cref="Build"/> and insert/modify (null = global coordinates). Called in global coordinates;
+        /// needed where Tekla takes a direction from the work plane, e.g. the bolt axis of a bolt group.
+        /// </summary>
+        protected virtual TSM.TransformationPlane WorkPlane(SolveAccess da) => null;
+
         /// <summary>Called after insert/modify, e.g. to set user attributes or extra outputs.</summary>
         protected virtual void AfterWrite(SolveAccess da, T obj) { }
 
@@ -122,6 +131,14 @@ namespace Nodus.Tekla
 
             if (!da.GetOrDefault(_runIndex, true))
             {
+                if (DeleteWhenOff)
+                {
+                    // e.g. bolt groups: switched off = gone (with their holes)
+                    if (existing != null) { existing.Delete(); _changed = true; }
+                    Tracker.Record(Guid.Empty);
+                    _ranAny = true;
+                    return;
+                }
                 Tracker.Record(existing?.Identifier.GUID ?? prevId);
                 if (existing != null) da.Set(0, existing);
                 return;
@@ -129,23 +146,30 @@ namespace Nodus.Tekla
 
             _ranAny = true;
             T obj;
+            bool ok;
+            IDisposable plane = null;
             try
             {
-                obj = Build(da, existing);
-            }
-            catch
-            {
-                Tracker.Record(prevId); // keep tracking the old object
-                throw;
-            }
+                try
+                {
+                    var wp = WorkPlane(da);
+                    if (wp != null) plane = TeklaContext.UsePlane(wp);
+                    obj = Build(da, existing);
+                }
+                catch
+                {
+                    Tracker.Record(prevId); // keep tracking the old object
+                    throw;
+                }
 
-            bool ok;
-            if (existing != null && ReferenceEquals(obj, existing)) ok = obj.Modify();
-            else
-            {
-                if (existing != null) existing.Delete();
-                ok = obj.Insert();
+                if (existing != null && ReferenceEquals(obj, existing)) ok = obj.Modify();
+                else
+                {
+                    if (existing != null) existing.Delete();
+                    ok = obj.Insert();
+                }
             }
+            finally { plane?.Dispose(); }
             if (!ok)
             {
                 Tracker.Record(Guid.Empty);

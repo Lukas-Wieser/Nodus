@@ -446,7 +446,9 @@ namespace Nodus.Core.Tests
             var res = GraphSerializer.Load(file);
             Assert.Equal(2, res.Warnings.Count(w => w.Contains("tekla.model")));
             var g = res.Graph;
-            // Tekla nodes are not available here: feed the picked point as fixed value
+            // Tekla nodes are not available here: they stay as placeholders (with their wires); remove them and feed the picked point as fixed value
+            Assert.Equal(2, g.Nodes.OfType<MissingNode>().Count());
+            foreach (var m in g.Nodes.OfType<MissingNode>().ToList()) g.Remove(m);
             var lineSdl = g.Nodes.Single(n => n.Label == "Achse (in +X)");
             var rotate = g.Nodes.Single(n => n.Label == "Drehen um Z");
             var start = new Point3(1000, 2000, 0);
