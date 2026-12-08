@@ -30,7 +30,7 @@ import nodus_profiles as profiles
 import nodus_ifc
 import nodus_aet
 
-VERSION = "0.8.5"
+VERSION = "0.8.6"
 DEFAULT_PORT = 47800
 _server = None
 
@@ -1370,16 +1370,6 @@ _busy = 0                     # commands running: FreeCAD's progress bar process
                               # booleans and recomputes, so the idle timer must not count the command's own time
 
 
-def _paint_widgets():
-    """What the window must not paint while Nodus builds: the 3D views and the docks (tree, properties). The status bar
-    keeps painting for the progress bar of the solution."""
-    import FreeCADGui
-    from PySide import QtGui
-    mw = FreeCADGui.getMainWindow()
-    ws = [mw.centralWidget()] + [w for w in mw.findChildren(QtGui.QDockWidget) if w.parent() is mw]
-    return [w for w in ws if w is not None]
-
-
 _frozen_widgets = []
 
 
@@ -1391,10 +1381,13 @@ def freeze_gui():
     if _frozen is None:
         try:
             from PySide import QtCore
-            for w in _paint_widgets():
-                if w.updatesEnabled():
-                    w.setUpdatesEnabled(False)
-                    _frozen_widgets.append(w)
+            import FreeCADGui
+            mw = FreeCADGui.getMainWindow()
+            if mw.updatesEnabled():
+                # the whole window: freezing only the 3D views and docks left the 3D view black (Windows, OpenGL) and
+                # FreeCAD's own progress bar flickering in the status bar. The Nodus progress is a window of its own.
+                mw.setUpdatesEnabled(False)
+                _frozen_widgets.append(mw)
             QtCore.QTimer.singleShot(int(FREEZE_IDLE * 1000), _thaw_when_idle)
         except Exception:
             return
@@ -1414,18 +1407,24 @@ def show_progress(p):
         return
     try:
         from PySide import QtGui, QtCore
+        import FreeCADGui
+        mw = FreeCADGui.getMainWindow()
         if _progress_bar is None:
-            import FreeCADGui
-            _progress_bar = QtGui.QProgressBar()
-            _progress_bar.setMinimumWidth(320)
-            _progress_bar.setMaximumHeight(18)
-            FreeCADGui.getMainWindow().statusBar().addPermanentWidget(_progress_bar)
+            # own frameless tool window over the status bar: child windows keep painting while the main window is frozen
+            _progress_bar = QtGui.QProgressBar(mw)
+            _progress_bar.setWindowFlags(QtCore.Qt.Tool | QtCore.Qt.FramelessWindowHint | QtCore.Qt.WindowDoesNotAcceptFocus)
+            _progress_bar.setAttribute(QtCore.Qt.WA_ShowWithoutActivating)
+            _progress_bar.setUpdatesEnabled(True)     # created as a child of the frozen window, it inherited "no updates"
+            _progress_bar.setFixedSize(420, 22)
         _progress_bar.setRange(0, max(int(p.get("max") or 0), 1))
         _progress_bar.setValue(min(int(p.get("value") or 0), _progress_bar.maximum()))
         _progress_bar.setFormat(str(p.get("text") or "Nodus") + "  %p%")
         _progress_bar.setToolTip(str(p.get("text") or ""))
         if not _progress_shown:
             _progress_shown = True
+            sb = mw.statusBar()
+            corner = sb.mapToGlobal(QtCore.QPoint(sb.width(), sb.height() // 2))
+            _progress_bar.move(corner.x() - _progress_bar.width() - 24, corner.y() - _progress_bar.height() // 2)
             _progress_bar.show()
             QtCore.QTimer.singleShot(int(FREEZE_IDLE * 1000), _hide_progress_when_idle)
     except Exception:
