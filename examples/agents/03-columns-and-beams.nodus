@@ -1,0 +1,39 @@
+{
+  "format": "nodus-graph",
+  "version": 1,
+  "meta": { "description": "Model objects: 3 columns on stored base points and 2 beams between the column heads. Uses the Tekla ids; FreeCAD and Blender load the same file (same ports, see hostGroups in docs/node-catalog.json)." },
+  "nodes": [
+    { "id": "00000000-0000-0000-0000-000000000001", "type": "core.param.point", "x": 0, "y": 0, "label": "Base points",
+      "inputs": [ { "name": "Point", "data": { "{0}": [
+        { "t": "pt", "v": "0;0;0" }, { "t": "pt", "v": "6000;0;0" }, { "t": "pt", "v": "12000;0;0" } ] } } ] },
+    { "id": "00000000-0000-0000-0000-000000000002", "type": "core.input.slider", "x": 0, "y": 150, "label": "Height",
+      "state": { "min": "2500", "max": "8000", "decimals": "0", "value": "4500" } },
+    { "id": "00000000-0000-0000-0000-000000000003", "type": "tekla.model.column", "x": 400, "y": 0, "label": "Columns",
+      "inputs": [
+        { "name": "Base" },
+        { "name": "Height" },
+        { "name": "Profile", "data": { "{0}": [ { "t": "str", "v": "HEB300" } ] } },
+        { "name": "Material", "data": { "{0}": [ { "t": "str", "v": "S355JR" } ] } }
+      ] },
+    { "id": "00000000-0000-0000-0000-000000000004", "type": "std.geo.vectorxyz", "x": 400, "y": 300, "label": "Up" },
+    { "id": "00000000-0000-0000-0000-000000000005", "type": "std.geo.move", "x": 650, "y": 300, "label": "Column heads" },
+    { "id": "00000000-0000-0000-0000-000000000006", "type": "std.list.pairs", "x": 900, "y": 300 },
+    { "id": "00000000-0000-0000-0000-000000000007", "type": "tekla.model.beam", "x": 1150, "y": 300, "label": "Beams",
+      "inputs": [
+        { "name": "Start" },
+        { "name": "End" },
+        { "name": "Profile", "data": { "{0}": [ { "t": "str", "v": "IPE400" } ] } },
+        { "name": "Position Depth", "data": { "{0}": [ { "t": "str", "v": "BEHIND" } ] } }
+      ] }
+  ],
+  "wires": [
+    { "from": "00000000-0000-0000-0000-000000000001", "output": 0, "to": "00000000-0000-0000-0000-000000000003", "input": 0 },
+    { "from": "00000000-0000-0000-0000-000000000002", "output": 0, "to": "00000000-0000-0000-0000-000000000003", "input": 1 },
+    { "from": "00000000-0000-0000-0000-000000000002", "output": 0, "to": "00000000-0000-0000-0000-000000000004", "input": 2 },
+    { "from": "00000000-0000-0000-0000-000000000001", "output": 0, "to": "00000000-0000-0000-0000-000000000005", "input": 0 },
+    { "from": "00000000-0000-0000-0000-000000000004", "output": 0, "to": "00000000-0000-0000-0000-000000000005", "input": 1 },
+    { "from": "00000000-0000-0000-0000-000000000005", "output": 0, "to": "00000000-0000-0000-0000-000000000006", "input": 0 },
+    { "from": "00000000-0000-0000-0000-000000000006", "output": 0, "to": "00000000-0000-0000-0000-000000000007", "input": 0 },
+    { "from": "00000000-0000-0000-0000-000000000006", "output": 1, "to": "00000000-0000-0000-0000-000000000007", "input": 1 }
+  ]
+}

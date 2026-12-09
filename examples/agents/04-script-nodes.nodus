@@ -1,0 +1,90 @@
+{
+  "format": "nodus-graph",
+  "version": 1,
+  "meta": {
+    "description": "Script nodes: ports are defined in state.inputs/state.outputs (JSON text), the code is state.code. C# outputs are assigned like variables, Print() writes to the Log output (always the last output). Python works the same way."
+  },
+  "nodes": [
+    {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "type": "script.csharp",
+      "x": 0,
+      "y": 0,
+      "label": "Points on a line",
+      "inputs": [
+        {
+          "name": "count",
+          "data": {
+            "{0}": [
+              {
+                "t": "int",
+                "v": "5"
+              }
+            ]
+          }
+        },
+        {
+          "name": "spacing",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "1500"
+              }
+            ]
+          }
+        }
+      ],
+      "state": {
+        "code": "// inputs: count (int), spacing (double); output: points (List)\nvar list = new List<Point3>();\nfor (int i = 0; i < count; i++) list.Add(new Point3(i * spacing, 0, 0));\npoints = list;\nPrint($\"{count} points, {spacing} mm apart\");\n",
+        "inputs": "[{\"name\":\"count\",\"type\":\"int\",\"access\":\"Item\"},{\"name\":\"spacing\",\"type\":\"double\",\"access\":\"Item\"}]",
+        "outputs": "[{\"name\":\"points\",\"type\":\"object\",\"access\":\"List\"}]"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000002",
+      "type": "std.geo.pointcoords",
+      "x": 350,
+      "y": 0
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000003",
+      "type": "script.python",
+      "x": 650,
+      "y": 0,
+      "label": "Sum of X",
+      "state": {
+        "code": "# input: values (List of numbers); outputs: total, largest\ntotal = sum(values)\nlargest = max(values)\nprint(\"sum of %d values\" % len(values))\n",
+        "inputs": "[{\"name\":\"values\",\"type\":\"double\",\"access\":\"List\"}]",
+        "outputs": "[{\"name\":\"total\",\"type\":\"object\",\"access\":\"Item\"},{\"name\":\"largest\",\"type\":\"object\",\"access\":\"Item\"}]"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000004",
+      "type": "core.input.textbox",
+      "x": 950,
+      "y": 0,
+      "label": "Log"
+    }
+  ],
+  "wires": [
+    {
+      "from": "00000000-0000-0000-0000-000000000001",
+      "output": 0,
+      "to": "00000000-0000-0000-0000-000000000002",
+      "input": 0
+    },
+    {
+      "from": "00000000-0000-0000-0000-000000000002",
+      "output": 0,
+      "to": "00000000-0000-0000-0000-000000000003",
+      "input": 0
+    },
+    {
+      "from": "00000000-0000-0000-0000-000000000003",
+      "output": 2,
+      "to": "00000000-0000-0000-0000-000000000004",
+      "input": 0
+    }
+  ]
+}

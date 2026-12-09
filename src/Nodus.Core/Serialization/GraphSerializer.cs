@@ -181,6 +181,9 @@ namespace Nodus.Core.Serialization
             ["std.tree.trim"] = "std.tree.droplast",
         };
 
+        /// <summary>Old node id -> current node id (files with old ids still load).</summary>
+        public static IReadOnlyDictionary<string, string> RenamedIds => LegacyIds;
+
         private static string LegacyLacing(string v) => v == "Longest" ? "RepeatLast" : v == "Shortest" ? "Truncate" : v == "Cross" ? "AllCombinations" : v;
 
         // node fields that the editor changes (taken from the node, not from a placeholder's saved copy)
@@ -454,7 +457,8 @@ namespace Nodus.Core.Serialization
                     res.Warnings.Add($"Wire {src.DisplayName}[{o}] -> {dst.DisplayName}[{i}] skipped (port missing).");
                     continue;
                 }
-                res.Graph.Connect(src.Outputs[o], dst.Inputs[i]);
+                if (!res.Graph.Connect(src.Outputs[o], dst.Inputs[i]))
+                    res.Warnings.Add($"Wire {src.DisplayName}[{o}] -> {dst.DisplayName}[{i}] skipped (duplicate wire or it would create a cycle).");
             }
             foreach (var jg in (root["groups"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
             {
@@ -473,7 +477,7 @@ namespace Nodus.Core.Serialization
         /// another order) keeps its values and wires. A saved input whose name the node does not have keeps its index if the
         /// node's input there is not matched by name (renamed input), otherwise it is dropped (-1).
         /// </summary>
-        internal static int[] MapInputs(JsonArray saved, Node node)
+        public static int[] MapInputs(JsonArray saved, Node node)
         {
             var names = saved.Select(j => (string)(j as JsonObject)?["name"]).ToList();
             var mine = node.Inputs.Select(p => p.Name).ToList();

@@ -11,6 +11,8 @@ texts) in Tekla.
 - C# and Python script nodes, custom nodes without code, plugin DLLs
 - Import and export of `.gh`-file definitions (export: custom nodes become clusters) - not fully supported yet
 - Same `.nodus` file, same result in all hosts
+- AI agents can write `.nodus` files: format reference in [AGENTS.md](AGENTS.md), node catalogue as JSON
+  ([docs/node-catalog.json](docs/node-catalog.json)) and a headless checker (`nodus-cli validate`)
 
 ![Nodus editor with a portal frame, connected to Blender](docs/images/editor-blender.png)
 
@@ -40,15 +42,20 @@ Nodus.sln
 ├─ src/Nodus.FreeCAD                  netstandard2.0  FreeCAD nodes (IDs/names only, logic from Nodus.Bridge)
 ├─ src/Nodus.Blender                  netstandard2.0  Blender nodes (IDs/names only, logic from Nodus.Bridge)
 ├─ src/Nodus.Editor                   net48 library   legacy WPF editor (no longer used by any launcher)
+├─ src/Nodus.Cli                      net8.0          nodus-cli: validate .nodus files, solve without host, node catalogue (see AGENTS.md)
 ├─ freecad/NodusBridge                Python          FreeCAD add-on: socket server inside FreeCAD (127.0.0.1:47800)
 ├─ blender/nodus_bridge               Python          Blender add-on: socket server inside Blender (127.0.0.1:47801)
 ├─ tests/Nodus.Core.Tests             net8.0          xUnit tests for core + standard nodes (run without any host)
 ├─ tests/Nodus.Editor.Avalonia.Tests  net8.0          headless UI tests of the editor (Avalonia.Headless)
 ├─ tests/Nodus.FreeCAD.Tests          net8.0          integration tests against a real FreeCAD (freecadcmd)
 ├─ tests/Nodus.Blender.Tests          net8.0          integration tests against a real Blender (blender -b)
+├─ tests/Nodus.Cli.Tests              net8.0          node catalogue up to date, validator, all examples valid
 ├─ examples/                                          portal frame, beam from picked point, stair tower EXC2, host compatibility check
+├─ examples/agents/                                   small commented examples of the file format
 ├─ tools/ghimport/                                    .gh → .nodus converter (Python reference + gh2nodus.exe)
-└─ docs/NODES.md                                      node catalogue
+├─ docs/NODES.md                                      node catalogue
+├─ docs/node-catalog.json                             node catalogue as JSON (generated: ports, types, defaults, state)
+└─ AGENTS.md, llms.txt                                file format and workflow for AI agents
 ```
 
 The core knows nothing about any host. A host is just a node library loaded via reflection at start-up

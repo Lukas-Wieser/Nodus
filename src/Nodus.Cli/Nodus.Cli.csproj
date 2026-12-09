@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Headless command line tool (no CAD program needed): node catalogue and validation of .nodus files.
+      dotnet run (two dashes) project src/Nodus.Cli (two dashes) validate my.nodus   - see AGENTS.md
+    The Tekla nodes are loaded from Nodus.Tekla.dll (net48, built with this project) for their port definitions only;
+    the Tekla Open API packages (netstandard2.0) are only needed to load those types, never to talk to Tekla.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <AssemblyName>nodus-cli</AssemblyName>
+    <RootNamespace>Nodus.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nodus.Core\Nodus.Core.csproj" />
+    <ProjectReference Include="..\Nodus.Nodes.Standard\Nodus.Nodes.Standard.csproj" />
+    <ProjectReference Include="..\Nodus.Scripting\Nodus.Scripting.csproj" />
+    <ProjectReference Include="..\Nodus.Bridge\Nodus.Bridge.csproj" />
+    <ProjectReference Include="..\Nodus.FreeCAD\Nodus.FreeCAD.csproj" />
+    <ProjectReference Include="..\Nodus.Blender\Nodus.Blender.csproj" />
+    <!-- built, not referenced (net48): copied next to the tool and loaded by reflection -->
+    <ProjectReference Include="..\Nodus.Tekla\Nodus.Tekla.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" SetTargetFramework="TargetFramework=net48" />
+    <PackageReference Include="Tekla.Structures.Model" Version="$(TeklaVersion)" />
+    <PackageReference Include="Tekla.Structures.Drawing" Version="$(TeklaVersion)" />
+  </ItemGroup>
+  <Target Name="CopyTeklaNodes" AfterTargets="Build">
+    <ItemGroup>
+      <TeklaNodesDll Include="..\Nodus.Tekla\bin\$(Configuration)\net48\Nodus.Tekla.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(TeklaNodesDll)" DestinationFolder="$(OutDir)hosts" SkipUnchangedFiles="true" Condition="Exists('%(TeklaNodesDll.Identity)')" />
+  </Target>
+</Project>
