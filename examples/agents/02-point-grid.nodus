@@ -1,0 +1,30 @@
+{
+  "format": "nodus-graph",
+  "version": 1,
+  "meta": { "description": "Lists and data trees: 4 x values and 3 y values. The Separate modifier on input Y puts every y value in its own branch, so Point XYZ makes one branch of 4 points per y value (a 4 x 3 grid in 3 branches)." },
+  "nodes": [
+    { "id": "00000000-0000-0000-0000-000000000001", "type": "std.math.sequence", "x": 0, "y": 0, "label": "X axes",
+      "inputs": [
+        { "name": "Start", "data": { "{0}": [ { "t": "num", "v": "0" } ] } },
+        { "name": "Step", "data": { "{0}": [ { "t": "num", "v": "6000" } ] } },
+        { "name": "Count", "data": { "{0}": [ { "t": "int", "v": "4" } ] } }
+      ] },
+    { "id": "00000000-0000-0000-0000-000000000002", "type": "core.input.textbox", "x": 0, "y": 200, "label": "Y axes",
+      "state": { "text": "0\n5000\n10000", "multiline": "0", "w": "160", "h": "90" } },
+    { "id": "00000000-0000-0000-0000-000000000003", "type": "std.geo.pointxyz", "x": 300, "y": 0, "label": "Grid points",
+      "inputs": [
+        { "name": "X" },
+        { "name": "Y", "modifier": "Separate" },
+        { "name": "Z" }
+      ] },
+    { "id": "00000000-0000-0000-0000-000000000004", "type": "std.tree.structure", "x": 600, "y": 0 },
+    { "id": "00000000-0000-0000-0000-000000000005", "type": "core.input.textbox", "x": 600, "y": 250, "label": "All points (collapsed)",
+      "inputs": [ { "name": "Input", "modifier": "Collapse" } ] }
+  ],
+  "wires": [
+    { "from": "00000000-0000-0000-0000-000000000001", "output": 0, "to": "00000000-0000-0000-0000-000000000003", "input": 0 },
+    { "from": "00000000-0000-0000-0000-000000000002", "output": 0, "to": "00000000-0000-0000-0000-000000000003", "input": 1 },
+    { "from": "00000000-0000-0000-0000-000000000003", "output": 0, "to": "00000000-0000-0000-0000-000000000004", "input": 0 },
+    { "from": "00000000-0000-0000-0000-000000000003", "output": 0, "to": "00000000-0000-0000-0000-000000000005", "input": 0 }
+  ]
+}

@@ -1,0 +1,191 @@
+{
+  "format": "nodus-graph",
+  "version": 1,
+  "meta": {
+    "description": "Custom node: the definition (components[0]) is a complete graph whose Component Input/Output nodes become the ports (ordered top to bottom by y, named by their label). Nodes of the main graph use the component id as type."
+  },
+  "nodes": [
+    {
+      "id": "00000000-0000-0000-0000-000000000001",
+      "type": "core.input.textbox",
+      "x": 0,
+      "y": 0,
+      "label": "Spans",
+      "state": {
+        "text": "4800\n6000\n7500",
+        "multiline": "0",
+        "w": "160",
+        "h": "90"
+      }
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000002",
+      "type": "custom.beam-depth.a1b2c3",
+      "x": 300,
+      "y": 0,
+      "label": "Beam Depth",
+      "inputs": [
+        {
+          "name": "Span"
+        },
+        {
+          "name": "Ratio",
+          "data": {
+            "{0}": [
+              {
+                "t": "num",
+                "v": "25"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-0000-0000-000000000003",
+      "type": "core.input.textbox",
+      "x": 600,
+      "y": 0,
+      "label": "Depths"
+    }
+  ],
+  "wires": [
+    {
+      "from": "00000000-0000-0000-0000-000000000001",
+      "output": 0,
+      "to": "00000000-0000-0000-0000-000000000002",
+      "input": 0
+    },
+    {
+      "from": "00000000-0000-0000-0000-000000000002",
+      "output": 0,
+      "to": "00000000-0000-0000-0000-000000000003",
+      "input": 0
+    }
+  ],
+  "components": [
+    {
+      "format": "nodus-component",
+      "id": "custom.beam-depth.a1b2c3",
+      "name": "Beam Depth",
+      "category": "Custom",
+      "subcategory": "Examples",
+      "description": "Span / Ratio, rounded to 10 mm.",
+      "keywords": "depth span ratio",
+      "symbol": "BD",
+      "revision": 1,
+      "kind": "component",
+      "graph": {
+        "format": "nodus-graph",
+        "version": 1,
+        "meta": {},
+        "nodes": [
+          {
+            "id": "10000000-0000-0000-0000-000000000001",
+            "type": "core.component.input",
+            "x": 0,
+            "y": 0,
+            "label": "Span",
+            "inputs": [
+              {
+                "name": "Default",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "num",
+                      "v": "6000"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "10000000-0000-0000-0000-000000000002",
+            "type": "core.component.input",
+            "x": 0,
+            "y": 150,
+            "label": "Ratio",
+            "inputs": [
+              {
+                "name": "Default",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "num",
+                      "v": "20"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "10000000-0000-0000-0000-000000000003",
+            "type": "std.math.divide",
+            "x": 300,
+            "y": 0
+          },
+          {
+            "id": "10000000-0000-0000-0000-000000000004",
+            "type": "std.math.round",
+            "x": 550,
+            "y": 0,
+            "inputs": [
+              {
+                "name": "Value"
+              },
+              {
+                "name": "Step",
+                "data": {
+                  "{0}": [
+                    {
+                      "t": "num",
+                      "v": "10"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "Mode"
+              }
+            ]
+          },
+          {
+            "id": "10000000-0000-0000-0000-000000000005",
+            "type": "core.component.output",
+            "x": 800,
+            "y": 0,
+            "label": "Depth"
+          }
+        ],
+        "wires": [
+          {
+            "from": "10000000-0000-0000-0000-000000000001",
+            "output": 0,
+            "to": "10000000-0000-0000-0000-000000000003",
+            "input": 0
+          },
+          {
+            "from": "10000000-0000-0000-0000-000000000002",
+            "output": 0,
+            "to": "10000000-0000-0000-0000-000000000003",
+            "input": 1
+          },
+          {
+            "from": "10000000-0000-0000-0000-000000000003",
+            "output": 0,
+            "to": "10000000-0000-0000-0000-000000000004",
+            "input": 0
+          },
+          {
+            "from": "10000000-0000-0000-0000-000000000004",
+            "output": 0,
+            "to": "10000000-0000-0000-0000-000000000005",
+            "input": 0
+          }
+        ]
+      }
+    }
+  ]
+}

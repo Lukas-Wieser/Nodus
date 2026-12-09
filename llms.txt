@@ -1,0 +1,30 @@
+# Nodus
+
+> Nodus is a node-based visual programming tool for structural modelling. One graph file (`.nodus`, JSON) drives
+> Tekla Structures, FreeCAD and Blender. Agents can write `.nodus` files directly and check them with the headless
+> `nodus-cli` (validate, solve without a CAD program, node lookup).
+
+Start with AGENTS.md: it describes the file format, the data model and the workflow (look up nodes, write the file,
+`nodus-cli validate file.nodus --solve --print`). Never guess node ids or port names; take them from the catalogue.
+
+## Docs
+
+- [AGENTS.md](AGENTS.md): file format reference, value tags, wires, custom nodes, script nodes, host nodes, checklist
+- [docs/node-catalog.json](docs/node-catalog.json): every node with id, ports (index, name, type, default), state keys; generated from the code
+- [README.md](README.md): what Nodus is, build, hosts, repository layout
+- [docs/NODES.md](docs/NODES.md): node overview by category
+
+## Examples
+
+- [examples/agents/01-formula.nodus](examples/agents/01-formula.nodus): slider, formula, text box
+- [examples/agents/02-point-grid.nodus](examples/agents/02-point-grid.nodus): lists, data trees, Separate/Collapse
+- [examples/agents/03-columns-and-beams.nodus](examples/agents/03-columns-and-beams.nodus): model objects (works in Tekla, FreeCAD, Blender)
+- [examples/agents/04-script-nodes.nodus](examples/agents/04-script-nodes.nodus): C# and Python script nodes
+- [examples/agents/05-custom-node.nodus](examples/agents/05-custom-node.nodus): custom node definition and instance
+
+## Optional
+
+- [examples/portal-frame.nodus](examples/portal-frame.nodus): portal frame
+- [examples/stair-tower-frame-exc2.nodus](examples/stair-tower-frame-exc2.nodus): large real graph (stair tower)
+- [src/Nodus.Core/Serialization/GraphSerializer.cs](src/Nodus.Core/Serialization/GraphSerializer.cs): reference implementation of the file format
+- [src/Nodus.Cli](src/Nodus.Cli): the validator and catalogue generator
