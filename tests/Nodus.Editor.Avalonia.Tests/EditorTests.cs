@@ -622,5 +622,22 @@ namespace Nodus.Editor.Avalonia.Tests
             var d2 = new SideDock(new global::Avalonia.Controls.Border(), d.Serialize(), false, ("A", new global::Avalonia.Controls.Border()), ("B", new global::Avalonia.Controls.Border()));
             Assert.Equal(d.Serialize(), d2.Serialize());
         }
+
+        [AvaloniaFact]
+        public void PanesCanBeClosedAndReopened()
+        {
+            var d = new SideDock(new global::Avalonia.Controls.Border(), null, false, ("A", new global::Avalonia.Controls.Border()), ("B", new global::Avalonia.Controls.Border()));
+            d.ClosePane(d.Panes[1]);
+            Assert.Equal("0;380:A*3;~B", d.Serialize());
+            var d2 = new SideDock(new global::Avalonia.Controls.Border(), d.Serialize(), false, ("A", new global::Avalonia.Controls.Border()), ("B", new global::Avalonia.Controls.Border()));
+            Assert.False(d2.Panes[1].IsOpen);
+            d2.OpenPane(d2.Panes[1]);
+            Assert.True(d2.Panes[1].IsOpen);
+            Assert.DoesNotContain("~", d2.Serialize());
+            d2.ClosePane(d2.Panes[0]); d2.ClosePane(d2.Panes[1]);
+            Assert.False(d2.SideVisible);
+            d2.ToggleSide();
+            Assert.True(d2.SideVisible);
+        }
 }
 }

@@ -20,7 +20,7 @@ namespace Nodus.Editor.Avalonia
 
         /// <summary>Dock position menu; the argument is the button (menu anchor).</summary>
         public event Action<Control> MenuRequested;
-        public event Action FloatRequested, LeftRequested, RightRequested;
+        public event Action FloatRequested, CloseRequested, LeftRequested, RightRequested;
 
         public PaneHeader() : this("3D preview") { }
 
@@ -46,6 +46,10 @@ namespace Nodus.Editor.Avalonia
         private void OnHotReload() { InitializeComponent(false); Setup(); }
 #endif
 
+        /// <summary>Close button visible (not in windows without a menu to bring the pane back).</summary>
+        public bool Closable { set => CloseButton.IsVisible = value; }
+
+        private void OnClose(object sender, RoutedEventArgs e) => CloseRequested?.Invoke();
         private void OnMenu(object sender, RoutedEventArgs e) => MenuRequested?.Invoke(sender as Control ?? this);
         private void OnFloat(object sender, RoutedEventArgs e) => FloatRequested?.Invoke();
         private void OnLeft(object sender, RoutedEventArgs e) => LeftRequested?.Invoke();

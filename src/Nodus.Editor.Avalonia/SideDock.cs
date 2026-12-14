@@ -32,6 +32,8 @@ namespace Nodus.Editor.Avalonia
             internal PaneHeader Header;
             internal double Width = 380, Weight = 1;
             internal int LastColumn = -1;
+            internal bool Closed;
+            public bool IsOpen => !Closed;
             internal bool LastLeft;
             public bool IsFloating => Float != null;
         }
@@ -43,10 +45,37 @@ namespace Nodus.Editor.Avalonia
         private int _canvasAt;
         private readonly List<(ColumnDefinition Def, List<Pane> Col, Grid Box)> _built = new List<(ColumnDefinition, List<Pane>, Grid)>();
         private bool _hidden;
+        private bool _closable = true;
 
         public IReadOnlyList<Pane> Panes => _panes;
         public bool SideVisible => !_hidden && _cols.Count > 0;
+        public bool AnyOpen => _panes.Any(p => !p.Closed);
         public event Action LayoutChanged;
+
+        /// <summary>Panes get a close button (set false where no menu can bring them back).</summary>
+        public bool Closable { get => _closable; set { _closable = value; foreach (var p in _panes) p.Header.Closable = value; } }
+
+        /// <summary>Hides the pane (also a floating one). Closing the last open pane keeps the layout for later.</summary>
+        public void ClosePane(Pane p)
+        {
+            if (p.Closed) return;
+            RememberSizes();
+            if (p.IsFloating) { TakeBack(p); } else Remove(p);
+            p.Closed = true;
+            Relayout();
+        }
+
+        /// <summary>Shows a closed pane again at its old place.</summary>
+        public void OpenPane(Pane p)
+        {
+            if (!p.Closed) return;
+            p.Closed = false;
+            Reinsert(p);
+            _hidden = false;
+            Relayout();
+        }
+
+        public void SetPaneOpen(Pane p, bool open) { if (open) OpenPane(p); else ClosePane(p); }
 
         public SideDock(Control canvas, string layout, bool defaultLeft, params (string Title, Control Content)[] panes)
         {
@@ -68,6 +97,7 @@ namespace Nodus.Editor.Avalonia
         public void ResetLayout()
         {
             foreach (var p in _panes.Where(p => p.IsFloating).ToList()) TakeBack(p);
+            foreach (var q in _panes) q.Closed = false;
             DefaultLayout(false);
             _hidden = false;
             Relayout();
@@ -79,6 +109,7 @@ namespace Nodus.Editor.Avalonia
             var bar = new PaneHeader(title);
             bar.MenuRequested += at => DockMenu(p, at);
             bar.FloatRequested += () => { if (p.IsFloating) DockPane(p); else FloatPane(p); };
+            bar.CloseRequested += () => ClosePane(p);
             bar.RightRequested += () => Move(p, +1);
             bar.LeftRequested += () => Move(p, -1);
             p.Header = bar;
@@ -121,6 +152,7 @@ namespace Nodus.Editor.Avalonia
         /// <summary>Puts the pane in a column of its own at <paramref name="index"/> (screen order, clamped to the side).</summary>
         private void PlaceColumn(Pane p, int index, bool left)
         {
+            p.Closed = false;
             if (p.IsFloating) TakeBack(p); else { RememberSizes(); Remove(p); }
             index = left ? Math.Max(0, Math.Min(index, _canvasAt)) : Math.Max(_canvasAt, Math.Min(index, _cols.Count));
             _cols.Insert(index, new List<Pane> { p });
@@ -131,6 +163,7 @@ namespace Nodus.Editor.Avalonia
 
         private void Stack(Pane p, Pane with)
         {
+            p.Closed = false;
             if (p.IsFloating) TakeBack(p); else { RememberSizes(); Remove(p); }
             int ci = ColumnOf(with);
             if (ci < 0) { _cols.Add(new List<Pane> { p }); }
@@ -167,7 +200,8 @@ namespace Nodus.Editor.Avalonia
 
         public void ToggleSide()
         {
-            if (_cols.Count == 0) { foreach (var p in _panes.ToList()) DockPane(p); _hidden = false; return; }
+            if (_cols.Count == 0 && _panes.All(p => !p.IsFloating)) { foreach (var p in _panes.ToList()) OpenPane(p); _hidden = false; return; }
+            if (_cols.Count == 0) return;
             RememberSizes();
             _hidden = !_hidden;
             Relayout();
@@ -175,6 +209,7 @@ namespace Nodus.Editor.Avalonia
 
         public void FloatPane(Pane p)
         {
+            p.Closed = false;
             if (p.IsFloating) { p.Float.Activate(); return; }
             RememberSizes();
             var size = p.Root.Bounds.Size;
@@ -310,6 +345,7 @@ namespace Nodus.Editor.Avalonia
         private void Relayout(bool notify = true)
         {
             foreach (var p in _panes.Where(p => !p.IsFloating)) Detach(p.Root);
+            foreach (var p in _panes) p.Header.Closable = _closable;
             Children.Clear();
             ColumnDefinitions.Clear();
             _built.Clear();
@@ -363,6 +399,8 @@ namespace Nodus.Editor.Avalonia
             var parts = new List<string> { (_hidden ? "!" : "") + _canvasAt.ToString(ci) };
             foreach (var col in _cols)
                 parts.Add(Math.Round(col[0].Width).ToString(ci) + ":" + string.Join("/", col.Select(p => p.Title + "*" + Math.Round(p.Weight, 2).ToString(ci))));
+            var closed = _panes.Where(p => p.Closed).Select(p => p.Title).ToList();
+            if (closed.Count > 0) parts.Add("~" + string.Join("/", closed));
             return string.Join(";", parts);
         }
 
@@ -377,8 +415,10 @@ namespace Nodus.Editor.Avalonia
                 int canvasAt = int.Parse(parts[0].TrimStart('!'), ci);
                 var cols = new List<List<Pane>>();
                 var seen = new HashSet<Pane>();
+                var closedTitles = new HashSet<string>();
                 foreach (var part in parts.Skip(1))
                 {
+                    if (part.StartsWith("~")) { foreach (var t in part.Substring(1).Split('/')) closedTitles.Add(t); continue; }
                     int c = part.IndexOf(':');
                     double w = double.Parse(part.Substring(0, c), ci);
                     var col = new List<Pane>();
@@ -394,7 +434,8 @@ namespace Nodus.Editor.Avalonia
                     if (col.Count > 0) cols.Add(col);
                     else if (cols.Count < canvasAt) canvasAt--;
                 }
-                foreach (var p in _panes.Where(p => !seen.Contains(p))) cols.Add(new List<Pane> { p });   // new pane: right
+                foreach (var p in _panes) p.Closed = !seen.Contains(p) && closedTitles.Contains(p.Title);
+                foreach (var p in _panes.Where(p => !seen.Contains(p) && !p.Closed)) cols.Add(new List<Pane> { p });   // new pane: right
                 _cols.Clear();
                 _cols.AddRange(cols);
                 _canvasAt = Math.Max(0, Math.Min(canvasAt, _cols.Count));

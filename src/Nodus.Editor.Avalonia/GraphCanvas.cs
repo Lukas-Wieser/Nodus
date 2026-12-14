@@ -686,14 +686,20 @@ namespace Nodus.Editor.Avalonia
             return l.Outs.First(o => o.Port == p).Pos;
         }
 
+        /// <summary>Wire leaves the output and enters the input at a right angle to the node edge: a short straight piece first, then the curve.</summary>
         private static void Bezier(DrawingContext ctx, Pen pen, Point a, Point b)
         {
-            var dx = Math.Max(40, Math.Abs(b.X - a.X) * 0.5);
+            const double stub = 16;
+            var a2 = new Point(a.X + stub, a.Y);
+            var b2 = new Point(b.X - stub, b.Y);
+            var dx = Math.Max(30, Math.Abs(b2.X - a2.X) * 0.5);
             var g = new StreamGeometry();
             using (var c = g.Open())
             {
                 c.BeginFigure(a, false);
-                c.CubicBezierTo(new Point(a.X + dx, a.Y), new Point(b.X - dx, b.Y), b);
+                c.LineTo(a2);
+                c.CubicBezierTo(new Point(a2.X + dx, a2.Y), new Point(b2.X - dx, b2.Y), b2);
+                c.LineTo(b);
                 c.EndFigure(false);
             }
             ctx.DrawGeometry(null, pen, g);
@@ -805,13 +811,25 @@ namespace Nodus.Editor.Avalonia
                 if (body is ISolidColorBrush sb) body = new SolidColorBrush(EditorTheme.Mix(sb.Color, Colors.White, EditorTheme.Light ? 0.5 : 0.05));
                 if (border == EditorTheme.NodeBorder) border = new SolidColorBrush(EditorTheme.Mix(EditorTheme.NodeBorder.Color, txt, 0.35));
             }
-            ctx.DrawRectangle(body, new Pen(border, bw), l.Bounds, 5, 5);
             var head = !n.Enabled ? EditorTheme.Disabled : string.IsNullOrEmpty(n.Color) ? EditorTheme.Header(n.Info?.Category) : EditorTheme.B(n.Color);
+            var style = UiSettings.NodeStyle;
+            double rad = style == "Flat" ? 2 : style == "Soft" ? 11 : style == "Outline" ? 7 : 5;
+            IBrush headFill = head;
+            bool plain = border == EditorTheme.NodeBorder;      // no selection / state colour
+            if (style == "Flat" && plain) bw = 0;
+            if (style == "Outline" && plain && head is ISolidColorBrush ohb) { border = head; bw = Math.Max(bw, 1.8); headFill = new SolidColorBrush(EditorTheme.Mix(((ISolidColorBrush)body).Color, ohb.Color, 0.28)); }
+            else if (style == "Outline" && head is ISolidColorBrush ob2) headFill = new SolidColorBrush(EditorTheme.Mix(((ISolidColorBrush)body).Color, ob2.Color, 0.28));
+            if (style == "Soft" && head is ISolidColorBrush sh) headFill = new SolidColorBrush(EditorTheme.Mix(((ISolidColorBrush)body).Color, sh.Color, EditorTheme.Light ? 0.45 : 0.55));
+            if (style == "Soft" && plain) bw = 1;
+            ctx.DrawRectangle(body, bw > 0 ? new Pen(border, bw) : null, l.Bounds, rad, rad);
             // header: rounded top corners without a clip (clips are expensive per node)
-            ctx.DrawRectangle(head, null, l.Header, 5, 5);
-            if (l.Level == 0) ctx.FillRectangle(head, new Rect(l.Header.X, l.Header.Y + 5, l.Header.Width, l.Header.Height - 5));
+            ctx.DrawRectangle(headFill, null, l.Header, rad, rad);
+            if (l.Level == 0) ctx.FillRectangle(headFill, new Rect(l.Header.X, l.Header.Y + rad, l.Header.Width, l.Header.Height - rad));
+            if (style == "Soft" && l.Level == 0) ctx.FillRectangle(head, new Rect(l.Header.X, l.Header.Bottom - 2.5, l.Header.Width, 2.5));
+            if (style == "Outline" && l.Level == 0) ctx.FillRectangle(head, new Rect(l.Header.X + 1, l.Header.Bottom - 1, l.Header.Width - 2, 1.5));
+            if (style == "Flat" && l.Level == 0) ctx.FillRectangle(head, new Rect(l.Header.X, l.Header.Y, l.Header.Width, l.Header.Height));
             if (Zoom * NodeScale < 0.08) return;    // far away: only the shape
-            var headText = EditorTheme.TextOn(head);
+            var headText = EditorTheme.TextOn(headFill);
             bool titles = Zoom >= 0.15, detail = Zoom >= 0.3;
             if (titles || l.Level == 2)
                 NodeIcons.Draw(ctx, n.Info, headText, new Rect(l.Header.X + (l.Level == 2 ? 7 : 5), l.Header.Y + (HeaderH - IconW) / 2, IconW, IconW));

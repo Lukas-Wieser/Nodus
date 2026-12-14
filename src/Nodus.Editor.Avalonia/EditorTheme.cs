@@ -351,6 +351,24 @@ namespace Nodus.Editor.Avalonia
         public static double NodeScale { get; private set; } = DefaultNodeScale;
         public static double RibbonFontSize { get; private set; } = DefaultRibbonFont;
         public static double RibbonIconSize { get; private set; } = DefaultRibbonIcon;
+        /// <summary>Node look: Classic (default), Flat, Soft, Outline.</summary>
+        public static string NodeStyle { get; private set; } = "Classic";
+        public static readonly string[] NodeStyles = { "Classic", "Flat", "Soft", "Outline" };
+
+        public static void SetNodeStyle(string style)
+        {
+            if (Array.IndexOf(NodeStyles, style) < 0) style = "Classic";
+            NodeStyle = style;
+            try
+            {
+                var j = (File.Exists(FilePath) ? JsonNode.Parse(File.ReadAllText(FilePath)) as JsonObject : null) ?? new JsonObject();
+                j["NodeStyle"] = style;
+                Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+                File.WriteAllText(FilePath, j.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            }
+            catch { }
+            Changed?.Invoke();
+        }
         public static event Action Changed;
 
         private static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Nodus", "user-settings.json");
@@ -361,6 +379,7 @@ namespace Nodus.Editor.Avalonia
             {
                 if (File.Exists(FilePath) && JsonNode.Parse(File.ReadAllText(FilePath)) is JsonObject j)
                 {
+                    if (j["NodeStyle"] is JsonValue sv && sv.TryGetValue<string>(out var st) && Array.IndexOf(NodeStyles, st) >= 0) NodeStyle = st;
                     NodeScale = Read(j, "NodeScale", NodeScale, 0.6, 2.5);
                     RibbonFontSize = Read(j, "RibbonFontSize", RibbonFontSize, 8, 24);
                     RibbonIconSize = Read(j, "RibbonIconSize", RibbonIconSize, 10, 48);

@@ -59,7 +59,7 @@ namespace Nodus.Editor.Avalonia
             // 3D preview above the inspector in a side column (left or right, resizable); each can float in its own window
             _preview = new PreviewView(_canvas);
             _dock = new SideDock(_canvas, AvaloniaEditor.ReadSetting("panelLayout"), AvaloniaEditor.ReadSetting("sidePanel") == "left", ("3D preview", _preview), ("Info", _inspector));
-            _dock.LayoutChanged += () => AvaloniaEditor.WriteSetting("panelLayout", _dock.Serialize());
+            _dock.LayoutChanged += () => { AvaloniaEditor.WriteSetting("panelLayout", _dock.Serialize()); SyncPaneItems(); };
             AddHandler(KeyDownEvent, (s, e) => { if (e.Key == Key.Escape && _canvas.IsSolving) { _canvas.CancelSolve(); e.Handled = true; } }, global::Avalonia.Interactivity.RoutingStrategies.Tunnel);
             KeyDown += (s, e) =>
             {
@@ -153,6 +153,27 @@ namespace Nodus.Editor.Avalonia
 
         private void OnZoomToFit(object sender, RoutedEventArgs e) => _canvas.ZoomToFit();
         private void OnToggleSide(object sender, RoutedEventArgs e) { ToggleSide(); SidePanelsItem.IsChecked = _dock.SideVisible; }
+        private void OnTogglePreviewPane(object sender, RoutedEventArgs e) { _dock.SetPaneOpen(_dock.Panes[0], !_dock.Panes[0].IsOpen); SyncPaneItems(); }
+        private void OnToggleInfoPane(object sender, RoutedEventArgs e) { _dock.SetPaneOpen(_dock.Panes[1], !_dock.Panes[1].IsOpen); SyncPaneItems(); }
+        private void OnViewOpened(object sender, RoutedEventArgs e) { SyncPaneItems(); SyncStyleItems(); }
+        private void SyncPaneItems()
+        {
+            PreviewPaneItem.IsChecked = _dock.Panes[0].IsOpen;
+            InfoPaneItem.IsChecked = _dock.Panes[1].IsOpen;
+            SidePanelsItem.IsChecked = _dock.SideVisible;
+        }
+        private void SyncStyleItems()
+        {
+            StyleClassicItem.IsChecked = UiSettings.NodeStyle == "Classic";
+            StyleFlatItem.IsChecked = UiSettings.NodeStyle == "Flat";
+            StyleSoftItem.IsChecked = UiSettings.NodeStyle == "Soft";
+            StyleOutlineItem.IsChecked = UiSettings.NodeStyle == "Outline";
+        }
+        private void OnNodeStyle(object sender, RoutedEventArgs e)
+        {
+            if ((sender as MenuItem)?.Tag is string s) { UiSettings.SetNodeStyle(s); _canvas.InvalidateVisual(); }
+            SyncStyleItems();
+        }
         private void OnFloatPreview(object sender, RoutedEventArgs e) => _dock.FloatPane(_dock.Panes[0]);
         private void OnFloatInfo(object sender, RoutedEventArgs e) => _dock.FloatPane(_dock.Panes[1]);
         private void OnResetLayout(object sender, RoutedEventArgs e) => _dock.ResetLayout();

@@ -67,9 +67,11 @@
         <MenuItem Header="Edit script…" Click="OnEditScript" />
       </MenuItem>
 
-      <MenuItem Header="_View">
+      <MenuItem Header="_View" SubmenuOpened="OnViewOpened">
         <MenuItem Header="_Zoom to fit" InputGesture="F" Click="OnZoomToFit" />
         <MenuItem x:Name="SidePanelsItem" Header="_3D preview and inspector" ToggleType="CheckBox" IsChecked="True" Click="OnToggleSide" />
+        <MenuItem x:Name="PreviewPaneItem" Header="3D _preview panel" ToggleType="CheckBox" IsChecked="True" Click="OnTogglePreviewPane" />
+        <MenuItem x:Name="InfoPaneItem" Header="_Info panel" ToggleType="CheckBox" IsChecked="True" Click="OnToggleInfoPane" />
         <MenuItem Header="3D preview in own _window" Click="OnFloatPreview" />
         <MenuItem Header="_Info panel in own window" Click="OnFloatInfo" />
         <MenuItem Header="_Reset panel layout" Click="OnResetLayout" />
@@ -81,6 +83,12 @@
           <MenuItem x:Name="DarkModeItem" Header="_Dark" Tag="dark" ToggleType="Radio" GroupName="colormode" Click="OnColorMode" />
           <MenuItem x:Name="LightModeItem" Header="_Light" Tag="light" ToggleType="Radio" GroupName="colormode" Click="OnColorMode" />
           <MenuItem x:Name="UserModeItem" Header="_Custom colours…" Tag="user" ToggleType="Radio" GroupName="colormode" Click="OnColorMode" />
+        </MenuItem>
+        <MenuItem Header="Node _design">
+          <MenuItem x:Name="StyleClassicItem" Header="_Classic" Tag="Classic" ToggleType="Radio" GroupName="nodestyle" Click="OnNodeStyle" />
+          <MenuItem x:Name="StyleFlatItem" Header="_Flat" Tag="Flat" ToggleType="Radio" GroupName="nodestyle" Click="OnNodeStyle" />
+          <MenuItem x:Name="StyleSoftItem" Header="_Soft" Tag="Soft" ToggleType="Radio" GroupName="nodestyle" Click="OnNodeStyle" />
+          <MenuItem x:Name="StyleOutlineItem" Header="_Outline" Tag="Outline" ToggleType="Radio" GroupName="nodestyle" Click="OnNodeStyle" />
         </MenuItem>
         <MenuItem Header="_UI sizes (nodes, ribbon)…" Click="OnUiSizes" />
         <MenuItem Header="3D preview c_olours…" Click="OnPreviewColors" />
