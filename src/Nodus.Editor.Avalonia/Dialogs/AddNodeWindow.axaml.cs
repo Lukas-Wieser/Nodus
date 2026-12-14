@@ -12,6 +12,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using Nodus.Core.Graph;
 
 namespace Nodus.Editor.Avalonia
@@ -43,7 +44,7 @@ namespace Nodus.Editor.Avalonia
                 else if (e.Key == Key.Down && Results.SelectedIndex < _items.Count - 1) { Results.SelectedIndex++; Results.ScrollIntoView(Results.SelectedIndex); e.Handled = true; }
                 else if (e.Key == Key.Up && Results.SelectedIndex > 0) { Results.SelectedIndex--; Results.ScrollIntoView(Results.SelectedIndex); e.Handled = true; }
             };
-            Results.DoubleTapped += (s, e) => Accept();
+            Results.Tapped += (s, e) => { if ((e.Source as global::Avalonia.Visual)?.FindAncestorOfType<ListBoxItem>() != null) Accept(place: true); };
             Opened += (s, e) => Search.Focus();
             if (canvas != null) Fill();
         }
@@ -60,11 +61,23 @@ namespace Nodus.Editor.Avalonia
             if (_items.Count > 0) Results.SelectedIndex = 0;
         }
 
-        private void Accept()
+        /// <summary>Enter adds the node at the position the search was opened for; a click on a row (<paramref name="place"/>) hangs it at the mouse pointer.</summary>
+        private void Accept(bool place = false)
         {
             var i = Results.SelectedIndex;
             if (i < 0 || i >= _items.Count || _canvas == null) return;
             Close();
+            if (place)
+            {
+                var q0 = (Search.Text ?? "").TrimStart();
+                var quick = i == 0 ? _quick : null;
+                _canvas.BeginPlace(_items[i], n =>
+                {
+                    if (quick != null) quick.Apply(n);
+                    else if (n is Nodus.Core.Nodes.PanelNode p && q0.StartsWith("//") && q0.Length > 2) p.Text = q0.Substring(2).Trim();
+                });
+                return;
+            }
             var n = _canvas.AddNode(_items[i], _world);
             if (n == null) _status?.Invoke($"'{_items[i].Name}' could not be created");
             if (n != null && i == 0 && _quick != null) { _quick.Apply(n); _canvas.MarkChanged(); return; }

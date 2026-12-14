@@ -93,7 +93,7 @@ namespace Nodus.Editor.Avalonia
         public static readonly SolidColorBrush GridMajor = M("#2E3035");
         public static readonly SolidColorBrush NodeBody = M("#2B2D31");
         public static readonly SolidColorBrush NodeBorder = M("#45484F");
-        public static readonly SolidColorBrush Selected = M("#F0B232");
+        public static readonly SolidColorBrush Selected = M("#3D9BFF");
         public static readonly SolidColorBrush Text = M("#E6E6E6");
         public static readonly SolidColorBrush TextDim = M("#9AA0A6");
         /// <summary>Text on the node body (follows the node colour in custom mode).</summary>
@@ -103,7 +103,7 @@ namespace Nodus.Editor.Avalonia
         public static readonly SolidColorBrush PortOut = M("#81C995");
         public static readonly SolidColorBrush PortMissing = M("#F28B82");
         public static readonly SolidColorBrush Wire = M("#9AA0A6");
-        public static readonly SolidColorBrush WireActive = M("#F0B232");
+        public static readonly SolidColorBrush WireActive = M("#3D9BFF");
         public static readonly SolidColorBrush Error = M("#E5534B");
         public static readonly SolidColorBrush Warning = M("#E3A008");
         public static readonly SolidColorBrush Disabled = M("#5F6368");
@@ -349,6 +349,8 @@ namespace Nodus.Editor.Avalonia
         public static double HeaderFontSize { get; private set; } = DefaultHeaderFont;
         public static double HeaderIconSize { get; private set; } = DefaultHeaderIcon;
         public static double NodeScale { get; private set; } = DefaultNodeScale;
+        /// <summary>Canvas zoom factor per mouse wheel notch ("ZoomStep" in user-settings.json, 1.05 – 2).</summary>
+        public static double ZoomStep { get; private set; } = 1.3;
         public static double RibbonFontSize { get; private set; } = DefaultRibbonFont;
         public static double RibbonIconSize { get; private set; } = DefaultRibbonIcon;
         /// <summary>Node look: Classic (default), Flat, Soft, Outline.</summary>
@@ -381,6 +383,7 @@ namespace Nodus.Editor.Avalonia
                 {
                     if (j["NodeStyle"] is JsonValue sv && sv.TryGetValue<string>(out var st) && Array.IndexOf(NodeStyles, st) >= 0) NodeStyle = st;
                     NodeScale = Read(j, "NodeScale", NodeScale, 0.6, 2.5);
+                    ZoomStep = Read(j, "ZoomStep", ZoomStep, 1.05, 2);
                     RibbonFontSize = Read(j, "RibbonFontSize", RibbonFontSize, 8, 24);
                     RibbonIconSize = Read(j, "RibbonIconSize", RibbonIconSize, 10, 48);
                     HeaderFontSize = Read(j, "HeaderFontSize", HeaderFontSize, 8, 24);

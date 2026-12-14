@@ -99,6 +99,80 @@ namespace Nodus.Editor.Avalonia.Tests
             NodeUsage.Reset();
         }
 
+        private static void SetState(Node n, NodeState st) => typeof(Node).GetProperty("State").SetValue(n, st);
+
+        [AvaloniaFact]
+        public void Click_places_a_node_where_the_mouse_is_and_escape_cancels()
+        {
+            var win = new MainWindow { Width = 1000, Height = 650 };
+            win.Show();
+            var canvas = win.GetVisualDescendants().OfType<GraphCanvas>().Single();
+            var g = new NodeGraph();
+            var a = g.Add(NodeRegistry.Create("std.math.add"), 0, 0);
+            var b = g.Add(NodeRegistry.Create("std.math.add"), 0, 140);
+            var c = g.Add(NodeRegistry.Create("std.math.add"), 0, 280);
+            var d = g.Add(NodeRegistry.Create("std.math.add"), 200, 0);
+            canvas.LoadGraph(g);
+            canvas.ZoomToFit();
+            win.UpdateLayout();
+            canvas.ZoomToFit();
+            canvas.IsDirty = false;
+            int before = canvas.Graph.Nodes.Count;
+            canvas.BeginPlace(Info("std.math.multiply"));
+            Assert.True(canvas.IsPlacing);
+            var off = canvas.TranslatePoint(new Point(0, 0), win) ?? new Point(0, 0);
+            win.MouseMove(off + new Point(500, 300));
+            Assert.Equal(before, canvas.Graph.Nodes.Count);          // nothing added until the click
+            { var rtb = new global::Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(616, 452)); rtb.Render(canvas); Shot(rtb, "place-ghost.png"); }
+            win.MouseDown(off + new Point(500, 300), MouseButton.Left);
+            win.MouseUp(off + new Point(500, 300), MouseButton.Left);
+            Assert.False(canvas.IsPlacing);
+            Assert.Equal(before + 1, canvas.Graph.Nodes.Count);
+            // Esc and right click cancel
+            canvas.BeginPlace(Info("std.math.multiply"));
+            win.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Assert.False(canvas.IsPlacing);
+            canvas.BeginPlace(Info("std.math.multiply"));
+            win.MouseDown(off + new Point(300, 300), MouseButton.Right);
+            win.MouseUp(off + new Point(300, 300), MouseButton.Right);
+            Assert.False(canvas.IsPlacing);
+            Assert.Equal(before + 1, canvas.Graph.Nodes.Count);
+            canvas.IsDirty = false;
+            win.Close();
+        }
+
+        [AvaloniaFact]
+        public void Selected_nodes_and_nodes_with_errors_look_different()
+        {
+            var win = new MainWindow { Width = 1000, Height = 650 };
+            win.Show();
+            var canvas = win.GetVisualDescendants().OfType<GraphCanvas>().Single();
+            var g = new NodeGraph();
+            var ok = g.Add(NodeRegistry.Create("std.math.add"), 0, 0);
+            var sel = g.Add(NodeRegistry.Create("std.math.add"), 200, 0);
+            var err = g.Add(NodeRegistry.Create("std.math.add"), 400, 0);
+            var warn = g.Add(NodeRegistry.Create("std.math.add"), 600, 0);
+            var both = g.Add(NodeRegistry.Create("std.math.add"), 800, 0);
+            SetState(err, NodeState.Error); SetState(warn, NodeState.Warning); SetState(both, NodeState.Error);
+            canvas.LoadGraph(g);
+            canvas.SetSelection(sel, both);
+            canvas.ZoomToFit();
+            win.UpdateLayout();
+            canvas.ZoomToFit();
+            foreach (var style in new[] { "Classic", "Flat", "Soft", "Outline" })
+                foreach (var mode in new[] { "dark", "light" })
+                {
+                    UiSettings.SetNodeStyle(style);
+                    ColorSettings.Preview(mode, ColorSettings.UserCanvas, ColorSettings.UserNode, ColorSettings.UserRibbon);
+                    canvas.InvalidateVisual();
+                    Shot(win.CaptureRenderedFrame(), $"state-{style.ToLower()}-{mode}.png");
+                }
+            UiSettings.SetNodeStyle("Classic");
+            ColorSettings.Preview("dark", ColorSettings.UserCanvas, ColorSettings.UserNode, ColorSettings.UserRibbon);
+            canvas.IsDirty = false;
+            win.Close();
+        }
+
         [AvaloniaFact]
         public void Hovering_a_node_highlights_it()
         {

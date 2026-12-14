@@ -515,6 +515,11 @@ namespace Nodus.Editor.Avalonia
                 }
                 DrawRemoteLinks(ctx, layouts);
                 foreach (var l in layouts.Values) if (l.Bounds.Inflate(30).Intersects(vis)) DrawNode(ctx, l);
+                if (_placeGhost != null && _placePos is Point gpos)
+                {
+                    _placeGhost.X = Math.Round(gpos.X); _placeGhost.Y = Math.Round(gpos.Y);
+                    using (ctx.PushOpacity(0.65)) DrawNode(ctx, LayoutOf(_placeGhost));
+                }
                 if (_drag == Drag.Wire && _wireFrom != null)
                 {
                     var from = PortPos(layouts, _wireFrom);
@@ -797,23 +802,23 @@ namespace Nodus.Editor.Avalonia
         {
             var n = l.Node;
             var state = n.State;
-            IBrush border = Selection.Contains(n) ? EditorTheme.Selected
-                : state == NodeState.Error ? EditorTheme.Error : state == NodeState.Warning ? EditorTheme.Warning
-                : EditorTheme.NodeBorder;
-            double bw = Selection.Contains(n) ? 2 : 1.2;
-            if (Zoom < 0.5) bw = Math.Min(bw * 1.6 / Math.Max(Zoom, 0.1), Selection.Contains(n) ? 10 : 3);
+            bool selected = Selection.Contains(n);
+            // selection = blue ring around the node; error / warning = red / amber border (both stay visible together)
+            IBrush border = state == NodeState.Error ? EditorTheme.Error : state == NodeState.Warning ? EditorTheme.Warning : EditorTheme.NodeBorder;
+            double bw = state is NodeState.Error or NodeState.Warning ? 2 : 1.2;
+            if (Zoom < 0.5) bw = Math.Min(bw * 1.6 / Math.Max(Zoom, 0.1), 3);
             IBrush body = n.Enabled ? EditorTheme.NodeBody : EditorTheme.Disabled;
+            var style = UiSettings.NodeStyle;
+            double rad = style == "Flat" ? 2 : style == "Soft" ? 11 : style == "Outline" ? 7 : 5;     // corner radius of the design; halo and selection ring follow it
             if (n == _hoverNode && _drag == Drag.None)
             {
                 // hover: a soft halo, a slightly lighter body and a stronger border (subtle; selection and state colours stay)
                 var txt = EditorTheme.Text.Color;
-                ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(EditorTheme.Light ? (byte)0x30 : (byte)0x26, txt.R, txt.G, txt.B)), null, l.Bounds.Inflate(2.5), 7, 7);
+                ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(EditorTheme.Light ? (byte)0x30 : (byte)0x26, txt.R, txt.G, txt.B)), null, l.Bounds.Inflate(2.5), rad + 2.5, rad + 2.5);
                 if (body is ISolidColorBrush sb) body = new SolidColorBrush(EditorTheme.Mix(sb.Color, Colors.White, EditorTheme.Light ? 0.5 : 0.05));
                 if (border == EditorTheme.NodeBorder) border = new SolidColorBrush(EditorTheme.Mix(EditorTheme.NodeBorder.Color, txt, 0.35));
             }
             var head = !n.Enabled ? EditorTheme.Disabled : string.IsNullOrEmpty(n.Color) ? EditorTheme.Header(n.Info?.Category) : EditorTheme.B(n.Color);
-            var style = UiSettings.NodeStyle;
-            double rad = style == "Flat" ? 2 : style == "Soft" ? 11 : style == "Outline" ? 7 : 5;
             IBrush headFill = head;
             bool plain = border == EditorTheme.NodeBorder;      // no selection / state colour
             if (style == "Flat" && plain) bw = 0;
@@ -821,6 +826,11 @@ namespace Nodus.Editor.Avalonia
             else if (style == "Outline" && head is ISolidColorBrush ob2) headFill = new SolidColorBrush(EditorTheme.Mix(((ISolidColorBrush)body).Color, ob2.Color, 0.28));
             if (style == "Soft" && head is ISolidColorBrush sh) headFill = new SolidColorBrush(EditorTheme.Mix(((ISolidColorBrush)body).Color, sh.Color, EditorTheme.Light ? 0.45 : 0.55));
             if (style == "Soft" && plain) bw = 1;
+            if (selected)
+            {
+                double rw = Zoom < 0.5 ? Math.Min(2.5 * 1.6 / Math.Max(Zoom, 0.1), 10) : 2.5;
+                ctx.DrawRectangle(new SolidColorBrush(EditorTheme.Selected.Color, 0.22), new Pen(EditorTheme.Selected, rw), l.Bounds.Inflate(rw / 2 + 1.5), rad + rw / 2 + 1.5, rad + rw / 2 + 1.5);
+            }
             ctx.DrawRectangle(body, bw > 0 ? new Pen(border, bw) : null, l.Bounds, rad, rad);
             // header: rounded top corners without a clip (clips are expensive per node)
             ctx.DrawRectangle(headFill, null, l.Header, rad, rad);
@@ -1147,6 +1157,13 @@ namespace Nodus.Editor.Avalonia
             var world = ToWorld(screen);
             _dragStartScreen = _lastScreen = screen;
 
+            if (_placeInfo != null && !pt.Properties.IsMiddleButtonPressed)
+            {
+                if (pt.Properties.IsLeftButtonPressed) PlaceHere(world, (e.KeyModifiers & KeyModifiers.Shift) != 0);
+                else { CancelPlace(); _swallowRelease = true; }
+                e.Handled = true;
+                return;
+            }
             if (pt.Properties.IsMiddleButtonPressed) { _drag = Drag.Pan; e.Pointer.Capture(this); return; }
             if (pt.Properties.IsLeftButtonPressed && ShowsAutoSolveOff && _autoSolveBadge.Contains(screen))
             {
@@ -1442,9 +1459,60 @@ namespace Nodus.Editor.Avalonia
             return head + (note.Length > 0 ? "  [" + note + "]" : "") + "\n" + data.DataCount + " item(s) in " + data.BranchCount + " branch(es)\n" + s;
         }
 
+        // ------------------------------------------------------------------ placing a node with the mouse
+
+        private NodeInfo _placeInfo;
+        private Node _placeGhost;
+        private Point? _placePos;
+        private Action<Node> _placeDone;
+        private bool _swallowRelease;       // the right click that cancelled placing must not open the context menu
+
+        /// <summary>True while a node hangs at the mouse pointer and waits for the placing click.</summary>
+        public bool IsPlacing => _placeInfo != null;
+
+        /// <summary>Raised when placing starts or ends (status text); argument = node name or null.</summary>
+        public event Action<string> PlacingChanged;
+
+        /// <summary>
+        /// Placing mode: a preview of the node follows the mouse; a left click adds it there (Shift: keep placing),
+        /// Esc or a right click cancels. <paramref name="created"/> runs on every node that was added.
+        /// </summary>
+        public void BeginPlace(NodeInfo info, Action<Node> created = null)
+        {
+            CancelPlace();
+            try { _placeGhost = NodeRegistry.Create(info.Id); }
+            catch (Exception ex) { Console.Error.WriteLine($"'{info.Name}' could not be created: {ex.InnerException?.Message ?? ex.Message}"); return; }
+            if (_placeGhost is RemoteNodeBase) _placeGhost.Collapse = 1;
+            created?.Invoke(_placeGhost);       // the preview shows the same quick-entry changes (labels, text)
+            _placeInfo = info; _placeDone = created; _placePos = null;
+            Cursor = new Cursor(StandardCursorType.Cross);
+            Focus();
+            PlacingChanged?.Invoke(info.Name);
+            InvalidateVisual();
+        }
+
+        public void CancelPlace()
+        {
+            if (_placeInfo == null) return;
+            _placeInfo = null; _placeGhost = null; _placePos = null; _placeDone = null;
+            Cursor = Cursor.Default;
+            PlacingChanged?.Invoke(null);
+            InvalidateVisual();
+        }
+
+        private void PlaceHere(Point world, bool keep)
+        {
+            var info = _placeInfo; var done = _placeDone;
+            var n = AddNode(info, world);
+            if (n != null) { done?.Invoke(n); MarkChanged(); }
+            if (!keep) CancelPlace();
+            else { _placeGhost = NodeRegistry.Create(info.Id); if (_placeGhost is RemoteNodeBase) _placeGhost.Collapse = 1; done?.Invoke(_placeGhost); InvalidateVisual(); }
+        }
+
         protected override void OnPointerExited(PointerEventArgs e)
         {
             base.OnPointerExited(e);
+            if (_placePos != null) { _placePos = null; InvalidateVisual(); }
             UpdatePortTip(null);
             SetHoverNode(null);
         }
@@ -1464,6 +1532,7 @@ namespace Nodus.Editor.Avalonia
             base.OnPointerMoved(e);
             var screen = e.GetPosition(this);
             var world = ToWorld(screen);
+            if (_placeInfo != null) { _placePos = world; InvalidateVisual(); return; }
             UpdatePortTip(_drag == Drag.None ? HoverPort(world) : null);
             SetHoverNode(_drag == Drag.None ? HitNode(world)?.Node : null);
             var grip = _drag == Drag.Resize || (_drag == Drag.None && OnGrip(HitNode(world), world));
@@ -1537,6 +1606,7 @@ namespace Nodus.Editor.Avalonia
             _drag = Drag.None;
             e.Pointer.Capture(null);
 
+            if (_swallowRelease) { _swallowRelease = false; return; }
             var picker = _pickerPending;
             _pickerPending = null;
             if (picker != null && e.InitialPressMouseButton == MouseButton.Left) { OpenPickerMenu(picker); return; }
@@ -1607,9 +1677,10 @@ namespace Nodus.Editor.Avalonia
             CloseInlineEditor(true);
             ClosePickerMenu();     // the dropdown does not follow the view: zooming under it left it stale/stuck
             var p = e.GetPosition(this);
-            var f = e.Delta.Y > 0 ? 1.15 : 1 / 1.15;
+            var f = Math.Pow(UiSettings.ZoomStep, Math.Max(-3, Math.Min(3, e.Delta.Y)));     // per wheel notch (touchpads: smaller deltas, smoother)
             var z = Zoom * f;
-            if (z < 0.02 || z > 4) return;
+            if (z < 0.02) f = 0.02 / Zoom; else if (z > 4) f = 4 / Zoom;
+            if (Math.Abs(f - 1) < 1e-6) return;
             _view = _view * Matrix.CreateTranslation(-p.X, -p.Y) * Matrix.CreateScale(f, f) * Matrix.CreateTranslation(p.X, p.Y);
             InvalidateVisual();
         }
@@ -1618,7 +1689,8 @@ namespace Nodus.Editor.Avalonia
         {
             base.OnKeyDown(e);
             bool ctrl = (e.KeyModifiers & KeyModifiers.Control) != 0;
-            if (e.Key == Key.Delete || e.Key == Key.Back) { DeleteSelection(); e.Handled = true; }
+            if (e.Key == Key.Escape && _placeInfo != null) { CancelPlace(); e.Handled = true; }
+            else if (e.Key == Key.Delete || e.Key == Key.Back) { DeleteSelection(); e.Handled = true; }
             else if (ctrl && e.Key == Key.A) { SetSelection(Graph.Nodes.ToArray()); e.Handled = true; }
             else if (ctrl && e.Key == Key.D) { Duplicate(); e.Handled = true; }
             else if (ctrl && e.Key == Key.Z && (e.KeyModifiers & KeyModifiers.Shift) != 0) { Redo(); e.Handled = true; }

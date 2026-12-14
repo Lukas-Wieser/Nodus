@@ -63,7 +63,7 @@ namespace Nodus.Editor.Avalonia
 
     /// <summary>
     /// Ribbon-style node palette (same layout as the WPF editor): one tab per category, groups per subcategory, one button
-    /// per node. Click = add node in the middle of the view, drag = drop it at a position on the canvas. Search box on the right.
+    /// per node. Click = place it with the mouse (preview at the pointer, click = add, Esc = cancel), drag = drop it at a position on the canvas. Search box on the right.
     /// Layout and look: NodeRibbon.axaml.
     /// </summary>
     public partial class NodeRibbon : UserControl
@@ -110,7 +110,7 @@ namespace Nodus.Editor.Avalonia
             SearchBox.KeyDown += (s, e) =>
             {
                 if (e.Key == Key.Escape) { SearchBox.Text = ""; Canvas?.Focus(); }
-                else if (e.Key == Key.Enter && ShownNodes.FirstOrDefault() is NodeInfo first && Canvas != null) { Canvas.AddNode(first, Canvas.ScreenCenterWorld); Canvas.Focus(); }
+                else if (e.Key == Key.Enter && ShownNodes.FirstOrDefault() is NodeInfo first && Canvas != null) { Canvas.BeginPlace(first); }
             };
 
             // node buttons: click, drag and context menu (buttons come from the template in NodeRibbon.axaml)
@@ -213,8 +213,7 @@ namespace Nodus.Editor.Avalonia
             _pressed = false;
             var (_, n) = NodeAt(e.Source);
             if (n == null || Canvas == null) return;
-            Canvas.AddNode(n, Canvas.ScreenCenterWorld);
-            Canvas.Focus();
+            Canvas.BeginPlace(n);
         }
 
         private void OnNodeContext(object sender, ContextRequestedEventArgs e)
@@ -230,7 +229,7 @@ namespace Nodus.Editor.Avalonia
             var cm = new ContextMenu();
             MenuItem Mi(string h, Action a) { var mi = new MenuItem { Header = h }; mi.Click += (o, e) => a(); return mi; }
             Window Owner() => TopLevel.GetTopLevel(this) as Window;
-            cm.Items.Add(Mi("Add to canvas", () => Canvas?.AddNode(n, Canvas.ScreenCenterWorld)));
+            cm.Items.Add(Mi("Add to canvas", () => Canvas?.BeginPlace(n)));
             cm.Items.Add(new Separator());
             cm.Items.Add(Mi("Export…", () => { var d = ComponentLibrary.Find(n.Id); if (d != null && Owner() != null) _ = ComponentEditing.Export(Owner(), d); }));
             cm.Items.Add(Mi("Open containing folder", () =>

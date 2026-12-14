@@ -58,11 +58,11 @@
           <SolidColorBrush x:Key="Nodus.Wire" Color="#9AA0A6" />
           <SolidColorBrush x:Key="Nodus.Disabled" Color="#5F6368" />
           <!-- the same in both modes -->
-          <SolidColorBrush x:Key="Nodus.Selected" Color="#F0B232" />
+          <SolidColorBrush x:Key="Nodus.Selected" Color="#3D9BFF" />
           <SolidColorBrush x:Key="Nodus.PortIn" Color="#8AB4F8" />
           <SolidColorBrush x:Key="Nodus.PortOut" Color="#81C995" />
           <SolidColorBrush x:Key="Nodus.PortMissing" Color="#F28B82" />
-          <SolidColorBrush x:Key="Nodus.WireActive" Color="#F0B232" />
+          <SolidColorBrush x:Key="Nodus.WireActive" Color="#3D9BFF" />
           <SolidColorBrush x:Key="Nodus.Error" Color="#E5534B" />
           <SolidColorBrush x:Key="Nodus.Warning" Color="#E3A008" />
           <SolidColorBrush x:Key="Nodus.WidgetFill" Color="#3D8BFD" />
@@ -81,11 +81,11 @@
           <SolidColorBrush x:Key="Nodus.Hover" Color="#C9D6E6" />
           <SolidColorBrush x:Key="Nodus.Wire" Color="#6E7984" />
           <SolidColorBrush x:Key="Nodus.Disabled" Color="#B8BCC2" />
-          <SolidColorBrush x:Key="Nodus.Selected" Color="#F0B232" />
+          <SolidColorBrush x:Key="Nodus.Selected" Color="#3D9BFF" />
           <SolidColorBrush x:Key="Nodus.PortIn" Color="#8AB4F8" />
           <SolidColorBrush x:Key="Nodus.PortOut" Color="#81C995" />
           <SolidColorBrush x:Key="Nodus.PortMissing" Color="#F28B82" />
-          <SolidColorBrush x:Key="Nodus.WireActive" Color="#F0B232" />
+          <SolidColorBrush x:Key="Nodus.WireActive" Color="#3D9BFF" />
           <SolidColorBrush x:Key="Nodus.Error" Color="#E5534B" />
           <SolidColorBrush x:Key="Nodus.Warning" Color="#E3A008" />
           <SolidColorBrush x:Key="Nodus.WidgetFill" Color="#3D8BFD" />
