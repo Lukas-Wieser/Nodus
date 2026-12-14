@@ -416,6 +416,13 @@ namespace Nodus.Editor.Avalonia.Tests
             var p = button.TranslatePoint(new global::Avalonia.Point(button.Bounds.Width / 2, button.Bounds.Height / 2), win).Value;
             win.MouseDown(p, MouseButton.Left);
             win.MouseUp(p, MouseButton.Left);
+            Assert.Empty(canvas.Graph.Nodes);          // the click only starts placing
+            Assert.True(canvas.IsPlacing);
+            var at = canvas.TranslatePoint(new global::Avalonia.Point(300, 200), win).Value;
+            win.MouseMove(at);
+            win.MouseDown(at, MouseButton.Left);
+            win.MouseUp(at, MouseButton.Left);
+            Assert.False(canvas.IsPlacing);
             Assert.Single(canvas.Graph.Nodes);
             Assert.Equal(info.Id, canvas.Graph.Nodes[0].Info.Id);
 

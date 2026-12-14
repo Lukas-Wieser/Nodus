@@ -80,6 +80,7 @@ namespace Nodus.Editor.Avalonia
             _canvas.AddNodeRequested += p => ShowAddNode(p);
             _canvas.EditTextRequested += (title, text, apply) => _ = EditText(title, text, apply);
             _canvas.StatusMessage += m => StatusText.Text = m;
+            _canvas.PlacingChanged += name => StatusText.Text = name == null ? "" : $"Place '{name}': click on the canvas (Shift = place several), Esc or right click = cancel";
             _canvas.AutoSolveChanged += (s, e) => AutoSolveItem.IsChecked = _canvas.AutoSolve;
             _canvas.ComponentEditRequested += cn => _ = ComponentEditing.Edit(this, _canvas, cn);
             try
