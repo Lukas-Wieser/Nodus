@@ -29,6 +29,7 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="..\Nodus.Editor\Assets\nodus.png" LogicalName="Nodus.Editor.Avalonia.nodus.png" />
+    <EmbeddedResource Include="..\Nodus.Editor\Assets\nodus.ico" LogicalName="Nodus.Editor.Avalonia.nodus.ico" />
     <!-- Icon-Tabelle des WPF-Editors (eine Quelle fuer beide Editoren, wird zur Laufzeit gelesen) -->
     <EmbeddedResource Include="..\Nodus.Editor\NodeIcons.cs" LogicalName="Nodus.Editor.Avalonia.NodeIcons.wpf.cs" />
   </ItemGroup>

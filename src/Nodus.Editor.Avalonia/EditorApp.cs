@@ -167,6 +167,10 @@ namespace Nodus.Editor.Avalonia
         {
             try
             {
+                // Windows picks the hand-tuned size (16/20/24/32/48) from the multi-size .ico for the taskbar.
+                if (System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows))
+                    using (var i = typeof(AvaloniaEditor).Assembly.GetManifestResourceStream("Nodus.Editor.Avalonia.nodus.ico"))
+                        if (i != null) return new WindowIcon(i);
                 using (var s = typeof(AvaloniaEditor).Assembly.GetManifestResourceStream("Nodus.Editor.Avalonia.nodus.png"))
                     return s == null ? null : new WindowIcon(new Bitmap(s));
             }
