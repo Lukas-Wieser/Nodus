@@ -164,6 +164,7 @@ namespace Nodus.Editor.Avalonia.Tests
                 {
                     UiSettings.SetNodeStyle(style);
                     ColorSettings.Preview(mode, ColorSettings.UserCanvas, ColorSettings.UserNode, ColorSettings.UserRibbon);
+                    SetState(err, NodeState.Error); SetState(warn, NodeState.Warning); SetState(both, NodeState.Error);     // a re-solve resets them
                     canvas.InvalidateVisual();
                     Shot(win.CaptureRenderedFrame(), $"state-{style.ToLower()}-{mode}.png");
                 }
