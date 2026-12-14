@@ -39,6 +39,7 @@ namespace Nodus.Editor.Avalonia
             var preview3d = new PreviewView(_canvas);
             var info = new InspectorPanel();
             var panes = _panes = new SideDock(_canvas, AvaloniaEditor.ReadSetting("componentPanelLayout"), false, ("3D preview", preview3d), ("Info", info));
+            panes.Closable = false;   // no View menu here to bring a closed pane back
             panes.LayoutChanged += () => AvaloniaEditor.WriteSetting("componentPanelLayout", panes.Serialize());
             _canvas.SelectionChanged += (s, e) => info.Update(_canvas);
             _canvas.Solved += (s, e) => info.Update(_canvas);

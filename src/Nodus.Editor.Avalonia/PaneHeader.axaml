@@ -14,6 +14,7 @@
              mc:Ignorable="d" d:DesignWidth="380"
              x:Class="Nodus.Editor.Avalonia.PaneHeader">
   <DockPanel Classes="paneBar">
+    <Button x:Name="CloseButton" Classes="paneBar" DockPanel.Dock="Right" Content="✕" ToolTip.Tip="Close (View menu shows it again)" Click="OnClose" />
     <Button x:Name="MenuButton" Classes="paneBar" DockPanel.Dock="Right" Content="▾" ToolTip.Tip="Dock position" Click="OnMenu" />
     <Button x:Name="FloatButton" Classes="paneBar" DockPanel.Dock="Right" Content="⧉" ToolTip.Tip="Float in its own window / dock again" Click="OnFloat" />
     <Button x:Name="RightButton" Classes="paneBar" DockPanel.Dock="Right" Content="▶" ToolTip.Tip="Move to the right" Click="OnRight" />
