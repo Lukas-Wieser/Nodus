@@ -20,32 +20,31 @@ def bez(p0, p1, p2, p3, n=80):
     return pts
 
 def draw(size):
+    """Bold, simplified motif: two inputs wired into one orange node. Full-bleed tile, thick strokes,
+    solid blocks (no headers/outlines) so it stays readable at 16-48 px on light and dark taskbars."""
     k = size / S
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     def r(v): return int(round(v * k))
-    # background tile
-    d.rounded_rectangle([r(40), r(40), r(984), r(984)], radius=r(200), fill=(30, 36, 44, 255), outline=(78, 201, 176, 255), width=max(1, r(22)))
-    teal, orange, light, body = (78, 201, 176, 255), (240, 150, 60, 255), (230, 236, 240, 255), (52, 60, 72, 255)
-    # wires
-    w = max(2, r(46))
-    for a, b in [((360, 330), (640, 512)), ((360, 700), (640, 512))]:
-        p0 = a; p3 = b
-        pts = bez(p0, (p0[0] + 170, p0[1]), (p3[0] - 170, p3[1]), p3)
+    teal, orange, light, tile = (96, 224, 196, 255), (255, 160, 56, 255), (244, 248, 250, 255), (22, 28, 38, 255)
+    small = size <= 40
+    d.rounded_rectangle([r(8), r(8), r(1016), r(1016)], radius=r(230), fill=tile)
+    if not small:
+        d.rounded_rectangle([r(8), r(8), r(1016), r(1016)], radius=r(230), outline=(96, 224, 196, 255), width=max(1, r(26)))
+    # wires (thick)
+    w = max(2, r(120 if small else 84))
+    for a, b in [((300, 300), (620, 512)), ((300, 724), (620, 512))]:
+        pts = bez(a, (a[0] + 190, a[1]), (b[0] - 190, b[1]), b)
         d.line([(r(x), r(y)) for x, y in pts], fill=light, width=w, joint="curve")
-    # nodes
-    def node(cx, cy, wdt, hgt, accent):
-        x0, y0, x1, y1 = cx - wdt / 2, cy - hgt / 2, cx + wdt / 2, cy + hgt / 2
-        d.rounded_rectangle([r(x0), r(y0), r(x1), r(y1)], radius=r(48), fill=body, outline=accent, width=max(1, r(20)))
-        d.rounded_rectangle([r(x0), r(y0), r(x1), r(y0 + hgt * 0.32)], radius=r(48), fill=accent)
-        d.rectangle([r(x0), r(y0 + hgt * 0.18), r(x1), r(y0 + hgt * 0.32)], fill=accent)
-    node(250, 330, 250, 190, teal)
-    node(250, 700, 250, 190, teal)
-    node(760, 512, 270, 230, orange)
-    # port dots
-    for (x, y) in [(375, 330), (375, 700), (625, 512), (895, 512)]:
-        rr = 40
-        d.ellipse([r(x - rr), r(y - rr), r(x + rr), r(y + rr)], fill=light, outline=(30, 36, 44, 255), width=max(1, r(10)))
+    # nodes: solid blocks
+    def node(cx, cy, wd, ht, col, rad):
+        d.rounded_rectangle([r(cx - wd / 2), r(cy - ht / 2), r(cx + wd / 2), r(cy + ht / 2)], radius=r(rad), fill=col)
+    node(230, 300, 260, 240, teal, 70)
+    node(230, 724, 260, 240, teal, 70)
+    node(770, 512, 300, 330, orange, 80)
+    if not small:  # port dots
+        for (x, y) in [(360, 300), (360, 724), (620, 512)]:
+            d.ellipse([r(x - 48), r(y - 48), r(x + 48), r(y + 48)], fill=light, outline=tile, width=max(1, r(14)))
     return img
 
 out = os.path.join(os.path.dirname(__file__), "..", "src", "Nodus.Editor", "Assets")
@@ -53,6 +52,6 @@ os.makedirs(out, exist_ok=True)
 big = draw(1024)
 big.resize((256, 256), Image.LANCZOS).save(os.path.join(out, "nodus.png"))
 sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
-imgs = [draw(s * 4).resize((s, s), Image.LANCZOS) for s in sizes]
+imgs = [draw(s * 8).resize((s, s), Image.LANCZOS) for s in sizes]
 imgs[-1].save(os.path.join(out, "nodus.ico"), sizes=[(s, s) for s in sizes], append_images=imgs[:-1])
 print("ok")
