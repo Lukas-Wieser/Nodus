@@ -11,7 +11,7 @@
     <PackageLicenseExpression>MPL-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/Lukas-Wieser/nodus</PackageProjectUrl>
     <!-- Tekla Open API Version: an die installierte Tekla-Version anpassen (z.B. 2024.0.4, 2025.0.0, 2026.0.3) -->
-    <TeklaVersion Condition="'$(TeklaVersion)' == ''">2026.0.3</TeklaVersion>
+    <TeklaVersion Condition="'$(TeklaVersion)' == ''">2026.0.4</TeklaVersion>
     <!-- Ordner der installierten Tekla-Version. Existiert er, werden die Tekla-DLLs direkt von dort referenziert. -->
     <TeklaInstallVersion Condition="'$(TeklaInstallVersion)' == ''">2026.0</TeklaInstallVersion>
     <TeklaBinDir Condition="'$(TeklaBinDir)' == '' And Exists('C:\TeklaStructures\$(TeklaInstallVersion)\bin\Tekla.Structures.Model.dll')">C:\TeklaStructures\$(TeklaInstallVersion)\bin</TeklaBinDir>
