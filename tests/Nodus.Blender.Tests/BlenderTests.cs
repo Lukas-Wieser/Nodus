@@ -598,6 +598,25 @@ namespace Nodus.Blender.Tests
     public class BlenderOfflineTests
     {
         [Fact]
+        public void TeklaPartValuesConvertToBridgeValuesAndBack()
+        {
+            new BlenderLibrary().Initialize();
+            var a = new Nodus.Tekla.PartAttributes { Name = "N", Profile = "UPE200", Material = "S355J2", Class = "3", Phase = 2 };
+            a.UserAttributes.Add("A=1");
+            Assert.True(ValueConverter.TryConvert<Nodus.Bridge.BridgePartAttributes>(a, out var ba));
+            Assert.Equal("UPE200", ba.Profile); Assert.Equal(2, ba.Phase); Assert.Equal("A=1", Assert.Single(ba.UserAttributes));
+            var p = new Nodus.Tekla.PartPositionValue { Plane = Nodus.Tekla.Pl.RIGHT, Rotation = Nodus.Tekla.Ro.BELOW, Depth = Nodus.Tekla.De.BEHIND, PlaneOffset = 5, DepthOffset = 7 };
+            Assert.True(ValueConverter.TryConvert<Nodus.Bridge.BridgePartPositionValue>(p, out var bp));
+            Assert.Equal(Nodus.Core.Hosting.PartPlane.RIGHT, bp.Plane);
+            Assert.Equal(Nodus.Core.Hosting.PartRotation.BELOW, bp.Rotation);
+            Assert.Equal(Nodus.Core.Hosting.PartDepth.BEHIND, bp.Depth);
+            Assert.Equal(5, bp.PlaneOffset); Assert.Equal(7, bp.DepthOffset);
+            Assert.True(ValueConverter.TryConvert<Nodus.Tekla.PartPositionValue>(bp, out var back));
+            Assert.Equal(Nodus.Tekla.Ro.BELOW, back.Rotation);
+            Assert.False(ValueConverter.TryConvert<Nodus.Bridge.BridgePartAttributes>(p, out _));
+        }
+
+        [Fact]
         public void HostAdapterClassifiesWriters()
         {
             var h = new BlenderHost();
@@ -707,4 +726,14 @@ namespace Nodus.Blender.Tests
             Assert.Equal("Cube", ((BlObject)o).Name);
         }
     }
+}
+
+namespace Nodus.Tekla
+{
+    // stand-ins with the shape of the Tekla values (Nodus.Tekla is net48 and not referenced by the tests)
+    public enum Pl { MIDDLE, LEFT, RIGHT }
+    public enum Ro { FRONT, TOP, BACK, BELOW }
+    public enum De { MIDDLE, FRONT, BEHIND }
+    public sealed class PartAttributes { public string Name, Profile, Material, Finish, Class; public int Phase; public System.Collections.Generic.List<string> UserAttributes = new System.Collections.Generic.List<string>(); }
+    public sealed class PartPositionValue { public Pl Plane; public Ro Rotation = Ro.TOP; public De Depth; public double PlaneOffset, RotationOffset, DepthOffset; }
 }
