@@ -242,7 +242,7 @@ namespace Nodus.Editor.Avalonia
                 foreach (var host in hosts)
                 {
                     var h = host;
-                    solve.Items.Add(M($"{h.Name} _diagnostics…", () => { UpdateHostStatus(); _ = Info($"{h.Name} diagnostics", HostText.Text + "\n\n" + h.Diagnostics()); }));
+                    solve.Items.Add(M($"{h.Name} _diagnostics…", () => { UpdateHostStatus(); _ = Info($"{h.Name} diagnostics", _hostSummary + "\n\n" + h.Diagnostics()); }));
                     foreach (var hc in (h as HostAdapterBase)?.Commands ?? Enumerable.Empty<HostCommand>())
                     {
                         var cmd = hc;
@@ -331,14 +331,15 @@ namespace Nodus.Editor.Avalonia
             var hosts = Hosts.Active.ToList();
             if (hosts.Count == 0)
             {
-                HostText.Text = "no host application"; HostText.Foreground = EditorTheme.TextDim;
+                _hostSummary = "no host application"; HostText.Text = _hostSummary; HostText.Foreground = EditorTheme.TextDim;
                 if (report) StatusText.Text = "No host program – choose one under Solution › Host programs.";
                 return;
             }
             var names = Hosts.Names;
             if (report)
             {
-                HostText.Text = $"Checking {names}…";
+                _hostSummary = $"Checking {names}…";
+                HostText.Text = _hostSummary;
                 HostText.Foreground = EditorTheme.TextDim;
                 StatusText.Text = $"Checking the {names} connection…";
             }
@@ -363,14 +364,20 @@ namespace Nodus.Editor.Avalonia
                     string One((IHostAdapter host, bool ok, string detail) r) =>
                         r.ok ? (string.IsNullOrWhiteSpace(r.detail) ? $"{r.host.Name} connected" : r.detail) : $"{r.host.Name} not connected.";
                     var up = results.Count(r => r.ok);
-                    HostText.Text = results.Length == 1 ? One(results[0]) : string.Join("  |  ", results.Select(One));
-                    HostText.Foreground = up == results.Length ? EditorTheme.PortOut : EditorTheme.Warning;
+                    // every host in its own colour: a connected one is green even while another is not
+                    HostText.Inlines.Clear();
+                    for (int i = 0; i < results.Length; i++)
+                    {
+                        if (i > 0) HostText.Inlines.Add(new global::Avalonia.Controls.Documents.Run("  |  ") { Foreground = EditorTheme.TextDim });
+                        HostText.Inlines.Add(new global::Avalonia.Controls.Documents.Run(One(results[i])) { Foreground = results[i].ok ? EditorTheme.PortOut : EditorTheme.Warning });
+                    }
+                    _hostSummary = string.Join("  |  ", results.Select(One));
                     ToolTip.SetTip(HostText, string.Join("\n", results.Where(r => !r.ok).Select(r => r.host.Name + ": " + r.detail)) + (up == results.Length ? "" : "\n\n") + "Click to check the connections.");
                     if (report || _reportPending)
                     {
                         _reportPending = false;
                         StatusText.Text = up == results.Length
-                            ? HostText.Text + "."
+                            ? _hostSummary + "."
                             : string.Join("  ", results.Where(r => !r.ok).Select(r => $"{r.host.Name} not connected" + (string.IsNullOrWhiteSpace(r.detail) ? "." : $": {r.detail}")));
                     }
                 });
@@ -378,6 +385,7 @@ namespace Nodus.Editor.Avalonia
         }
 
         private bool _reportPending;
+        private string _hostSummary = "";
 
         private void UpdateTitle() =>
             Title = $"{Hosts.Primary.AppName} – {(_file == null ? "untitled" : Path.GetFileName(_file))}{(_canvas.IsDirty ? " *" : "")}";
