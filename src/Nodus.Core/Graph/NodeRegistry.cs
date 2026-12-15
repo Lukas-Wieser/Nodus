@@ -71,6 +71,10 @@ namespace Nodus.Core.Graph
         private static readonly HashSet<Assembly> _assemblies = new HashSet<Assembly>();
         private static readonly List<string> _loadErrors = new List<string>();
 
+        private static readonly List<IProjectSettingsProvider> _settingsProviders = new List<IProjectSettingsProvider>();
+        /// <summary>Libraries that contribute a project settings dialog.</summary>
+        public static IReadOnlyList<IProjectSettingsProvider> SettingsProviders { get { lock (_settingsProviders) return _settingsProviders.ToList(); } }
+
         public static IReadOnlyCollection<NodeInfo> All => _byId.Values.ToList();
         public static IReadOnlyList<string> LoadErrors => _loadErrors;
 
@@ -102,7 +106,12 @@ namespace Nodus.Core.Graph
 
             foreach (var t in types.Where(t => typeof(INodeLibrary).IsAssignableFrom(t) && !t.IsAbstract && t.GetConstructor(Type.EmptyTypes) != null))
             {
-                try { ((INodeLibrary)Activator.CreateInstance(t)).Initialize(); }
+                try
+                {
+                    var lib = (INodeLibrary)Activator.CreateInstance(t);
+                    lib.Initialize();
+                    if (lib is IProjectSettingsProvider sp) lock (_settingsProviders) _settingsProviders.Add(sp);
+                }
                 catch (Exception ex) { lock (_loadErrors) _loadErrors.Add($"{t.FullName}: {ex.Message}"); }
             }
 
