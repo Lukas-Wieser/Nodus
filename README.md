@@ -111,6 +111,11 @@ FreeCAD's plain "IFC" export type writes no geometry or material for App::Links 
 menu); use the Nodus export type or switch sharing off. In Blender the same sets are custom properties of the object
 (`ifc_type`, one dictionary per set).
 
+**Bolt Group (optional addons):** the *Bolt Group* node needs the FreeCAD addons *Fasteners* and
+[AET4FreeCAD](https://github.com/Lukas-Wieser/AET4FreeCAD) (both via the Addon Manager). After an update of the Fasteners
+workbench check that AET4FreeCAD is still installed and install it again if it is missing, then restart FreeCAD.
+Otherwise the node reports "AET4FreeCAD is not installed … No module named 'FstGarnitur'".
+
 ### Blender setup
 
 1. Start Nodus with host Blender. Nodus installs the bridge addon itself at every start (copies `blender/nodus_bridge` to
