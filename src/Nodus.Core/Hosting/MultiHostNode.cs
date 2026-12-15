@@ -225,10 +225,11 @@ namespace Nodus.Core.Hosting
                 throw errors.Values.First();
 
             var objects = new List<KeyValuePair<string, object>>();
+            bool readsFirst = _running.All(p => _inner[p] is IHostReadsFirst);
             foreach (var p in _running.Where(p => !errors.ContainsKey(p)))
                 if (results[p].OutputSet[0] && results[p].OutputValues[0] != null)
                     objects.Add(new KeyValuePair<string, object>(p, results[p].OutputValues[0]));
-            if (objects.Count > 0) da.Set(0, new HostObjects(objects));
+            if (objects.Count > 0) da.Set(0, readsFirst ? objects[0].Value : new HostObjects(objects));
             for (int o = 1; o < _outputCount && o < da.OutputValues.Length; o++)
             {
                 var src = _running.Where(p => !errors.ContainsKey(p)).Select(p => results[p]).FirstOrDefault(r => o < r.OutputSet.Length && r.OutputSet[o]);

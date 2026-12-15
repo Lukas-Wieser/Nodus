@@ -365,7 +365,7 @@ namespace Nodus.Tekla
     }
 
     [Node("tekla.model.getuda", "Get User Attribute", "Tekla Model", "Properties", Description = "Reads a user-defined attribute (UDA).", Keywords = "uda user property read")]
-    public sealed class GetUserAttributeNode : TeklaReadNode
+    public sealed class GetUserAttributeNode : TeklaReadNode, Nodus.Core.Hosting.IHostBakeNode, Nodus.Core.Hosting.IHostReadsFirst
     {
         protected override void DefinePorts()
         {
@@ -393,7 +393,7 @@ namespace Nodus.Tekla
     }
 
     [Node("tekla.model.setuda", "Set User Attribute", "Tekla Model", "Properties", Description = "Writes a user-defined attribute (UDA).", Keywords = "uda user property write")]
-    public sealed class SetUserAttributeNode : TeklaReadNode
+    public sealed class SetUserAttributeNode : TeklaReadNode, Nodus.Core.Hosting.IHostBakeNode
     {
         private bool _changed;
 

@@ -60,6 +60,19 @@ namespace Nodus.Core.Tests
     [Node("fakea.beam", "Beam", "Fake", "Model")] public sealed class FakeABeam : FakeBake<AObj> { protected override string Prefix => "fakea."; }
     [Node("fakeb.beam", "Beam", "Fake", "Model")] public sealed class FakeBBeam : FakeBake<BObj> { protected override string Prefix => "fakeb."; }
 
+    /// <summary>Reads a value per object; the object comes from a multi-host node (only the own host's object is usable).</summary>
+    public abstract class FakeGet<T> : Node, IHostBakeNode, IHostReadsFirst where T : class
+    {
+        protected override void DefinePorts()
+        {
+            AddInput<T>("Object", "O", "");
+            AddOutput<object>("Value", "V", "");
+        }
+        protected override void Solve(SolveAccess da) => da.Set(0, typeof(T).Name + ":" + da.Get<T>(0));
+    }
+    [Node("fakea.get", "Get", "Fake", "Model")] public sealed class FakeAGet : FakeGet<AObj> { }
+    [Node("fakeb.get", "Get", "Fake", "Model")] public sealed class FakeBGet : FakeGet<BObj> { }
+
     public sealed class FakeHost : HostAdapterBase
     {
         public FakeHost(string name, string prefix) { Name = name; NodeIdPrefix = prefix; }
@@ -79,6 +92,7 @@ namespace Nodus.Core.Tests
             Fixture.Init();
             NodeRegistry.Register(typeof(FakeABeam).Assembly);
             HostNodes.AddGroup("fakea.beam", "fakeb.beam");
+            HostNodes.AddGroup("fakea.get", "fakeb.get");
             FakeBake<AObj>.Reset(); FakeBake<BObj>.Reset();
             Hosts.Set(new IHostAdapter[] { _a, _b });
         }
@@ -132,6 +146,18 @@ namespace Nodus.Core.Tests
             g.Solve();
             // one item takes 80 ms per host: 160 ms or more when the hosts took turns
             Assert.True(t.ElapsedMilliseconds < 150, "took " + t.ElapsedMilliseconds + " ms");
+        }
+
+        [Fact]
+        public void ReadNodeTakesTheFirstValueOfTheHostsThatHaveTheObject()
+        {
+            var (g, beam) = Graph(7);
+            var get = g.Add(NodeRegistry.Create(HostNodes.Resolve("fakeb.get")));
+            Assert.IsType<MultiHostNode>(get);
+            g.Connect(beam.Outputs[0], get.Inputs[0]);
+            g.Solve();
+            Assert.Equal(NodeState.Ok, get.State);
+            Assert.Equal(new object[] { "AObj:A7" }, get.Outputs[0].Data.AllData().ToArray());
         }
 
         [Fact]

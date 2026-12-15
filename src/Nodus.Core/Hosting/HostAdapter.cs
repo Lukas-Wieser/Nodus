@@ -94,6 +94,12 @@ namespace Nodus.Core.Hosting
     public interface IHostBakeNode { }
 
     /// <summary>
+    /// A multi-host node (<see cref="IHostBakeNode"/>) that only reads (Get Property): its outputs carry the value of the first
+    /// host that has one instead of one value per host.
+    /// </summary>
+    public interface IHostReadsFirst { }
+
+    /// <summary>
     /// The host programs of this session. Several can be active at once (Tekla + FreeCAD + Blender); every host keeps its
     /// own connection and object tracking. The first one is the primary host: it decides where nodes without a group
     /// (e.g. presets, Get/Set property) go and what <see cref="Host.Current"/> returns.
