@@ -102,6 +102,13 @@
 
       <MenuItem Header="_Help">
         <MenuItem Header="_Shortcuts" Click="OnShortcuts" />
+        <Separator />
+        <MenuItem Header="Check for _updates…" Click="OnCheckUpdates" />
+        <MenuItem x:Name="AutoUpdateItem" Header="_Check for updates at start" ToggleType="CheckBox" Click="OnAutoUpdate" />
+        <MenuItem Header="Update _channel">
+          <MenuItem x:Name="ChannelStableItem" Header="_Stable" Tag="stable" ToggleType="Radio" GroupName="updatechannel" Click="OnUpdateChannel" />
+          <MenuItem x:Name="ChannelBetaItem" Header="_Beta (incl. pre-releases)" Tag="beta" ToggleType="Radio" GroupName="updatechannel" Click="OnUpdateChannel" />
+        </MenuItem>
       </MenuItem>
     </Menu>
 
@@ -109,6 +116,8 @@
 
     <DockPanel DockPanel.Dock="Bottom" Classes="statusBar">
       <!-- connection status of the host program: a click checks the connection and reports the result -->
+      <TextBlock x:Name="UpdateText" DockPanel.Dock="Right" Margin="8,3" VerticalAlignment="Center" Cursor="Hand" IsVisible="False"
+                 Background="Transparent" FontWeight="SemiBold" PointerReleased="OnUpdateTextClick" ToolTip.Tip="Show the new version" />
       <TextBlock x:Name="HostText" DockPanel.Dock="Right" Margin="8,3" VerticalAlignment="Center" Cursor="Hand"
                  Background="Transparent" PointerReleased="OnHostTextClick" />
       <!-- running solution: elapsed time and a cancel button (the window stays usable while the host program works) -->

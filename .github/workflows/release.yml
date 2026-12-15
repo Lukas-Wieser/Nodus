@@ -1,0 +1,40 @@
+# Windows release: tag vX.Y.Z (or vX.Y.Z-beta.1 for a pre-release) builds the zip + installer and attaches them
+# (plus SHA256SUMS) to a draft GitHub release. Publish the draft after checking it; Nodus's update check only sees published releases.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Build zip and installer
+        shell: pwsh
+        run: |
+          $version = '${{ github.ref_name }}'.TrimStart('v')
+          $numeric = ($version -split '-')[0]
+          ./tools/make-release.ps1 -Version $numeric
+          # keep the full tag name (incl. -beta.1) in the file names
+          if ($version -ne $numeric) { Get-ChildItem publish -File | Where-Object Name -like "nodus-v$numeric*" | Rename-Item -NewName { $_.Name -replace "nodus-v$numeric", "nodus-v$version" } }
+          Get-ChildItem publish -File | Where-Object Name -ne 'SHA256SUMS' | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name } | Set-Content publish/SHA256SUMS -Encoding ascii
+      - name: Draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true
+          files: |
+            publish/nodus-v*_win-x64.zip
+            publish/nodus-v*_win-x64-setup.exe
+            publish/SHA256SUMS

@@ -96,7 +96,58 @@ namespace Nodus.Editor.Avalonia
             var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
             timer.Tick += (s, e) => UpdateHostStatus();
             timer.Start();
-            Opened += (s, e) => { UpdateHostStatus(); _canvas.Focus(); };
+            Opened += (s, e) => { UpdateHostStatus(); _canvas.Focus(); _ = AutoCheckForUpdate(); };
+        }
+
+        private Nodus.Core.Update.UpdateInfo _update;
+
+        private async Task AutoCheckForUpdate()
+        {
+            SyncUpdateItems();
+            if (!UpdateService.AutoCheckDue()) return;
+            var (u, _) = await UpdateService.Check(false);   // network errors are silent here (offline use)
+            if (u != null) SetUpdate(u);
+        }
+
+        private void SetUpdate(Nodus.Core.Update.UpdateInfo u)
+        {
+            _update = u;
+            UpdateText.Text = $"Update {u.Version} available";
+            UpdateText.IsVisible = true;
+        }
+
+        private void SyncUpdateItems()
+        {
+            AutoUpdateItem.IsChecked = UpdateService.AutoCheck;
+            ChannelStableItem.IsChecked = UpdateService.Channel == "stable";
+            ChannelBetaItem.IsChecked = UpdateService.Channel == "beta";
+        }
+
+        private void OnAutoUpdate(object sender, RoutedEventArgs e) { UpdateService.AutoCheck = !UpdateService.AutoCheck; SyncUpdateItems(); }
+        private void OnUpdateChannel(object sender, RoutedEventArgs e) { UpdateService.Channel = (string)((MenuItem)sender).Tag; SyncUpdateItems(); }
+        private void OnUpdateTextClick(object sender, PointerReleasedEventArgs e) { if (_update != null) _ = ShowUpdate(_update); }
+
+        private async void OnCheckUpdates(object sender, RoutedEventArgs e)
+        {
+            StatusText.Text = "Checking for updates…";
+            var (u, error) = await UpdateService.Check(true);
+            StatusText.Text = "";
+            if (error != null) { await Info("Updates", "Could not check for updates: " + error); return; }
+            if (u == null) { UpdateText.IsVisible = false; await Info("Updates", $"Nodus {UpdateService.CurrentVersion} is up to date ({UpdateService.Channel} channel)."); return; }
+            SetUpdate(u);
+            await ShowUpdate(u);
+        }
+
+        private async Task ShowUpdate(Nodus.Core.Update.UpdateInfo u)
+        {
+            var panel = new StackPanel { Spacing = 8, Width = 560 };
+            panel.Children.Add(new TextBlock { Text = $"Nodus {u.Version}{(u.Prerelease ? " (pre-release)" : "")} is available (installed: {UpdateService.CurrentVersion}).", TextWrapping = TextWrapping.Wrap });
+            if (!string.IsNullOrWhiteSpace(u.Notes))
+                panel.Children.Add(new ScrollViewer { MaxHeight = 320, Content = new SelectableTextBlock { Text = u.Notes.Trim(), TextWrapping = TextWrapping.Wrap } });
+            panel.Children.Add(new TextBlock { Text = "Download starts in your browser. Close Nodus, run the installer, then start Nodus after Tekla.", TextWrapping = TextWrapping.Wrap, Opacity = 0.7 });
+            var r = await Dialog("Update available", panel, "Download", "Skip this version", "Later");
+            if (r == 0) UpdateService.OpenDownload(u);
+            else if (r == 1) { UpdateService.Skip(u); UpdateText.IsVisible = false; _update = null; }
         }
 
         /// <summary>Fills the controls of MainWindow.axaml: canvas and panes, ribbon target, menu state, host menu entries.</summary>
