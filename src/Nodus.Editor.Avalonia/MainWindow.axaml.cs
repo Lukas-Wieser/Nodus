@@ -111,6 +111,7 @@ namespace Nodus.Editor.Avalonia
             RedoItem.IsEnabled = _canvas.CanRedo;
             AutoSolveItem.IsChecked = _canvas.AutoSolve;
             SyncColorModes();
+            AddProjectSettingsMenu();
             AddHostMenu();
             UpdateTitle();
         }
@@ -202,6 +203,30 @@ namespace Nodus.Editor.Avalonia
             var mi = new MenuItem { Header = header };
             if (a != null) mi.Click += (s, e) => a();
             return mi;
+        }
+
+        /// <summary>Project settings dialogs contributed by libraries (stored in the graph's metadata, saved in the .nodus file).</summary>
+        private void AddProjectSettingsMenu()
+        {
+            var providers = NodeRegistry.SettingsProviders;
+            if (providers.Count == 0) return;
+            SolutionMenu.Items.Add(new Separator());
+            foreach (var p in providers)
+            {
+                var prov = p;
+                SolutionMenu.Items.Add(M(prov.SettingsTitle, () => _ = EditProjectSettings(prov)));
+            }
+        }
+
+        private async Task EditProjectSettings(IProjectSettingsProvider prov)
+        {
+            var meta = _canvas.Graph.Metadata;
+            var view = new ProjectSettingsView(prov, meta);
+            if (await Dialog(prov.SettingsTitle.TrimEnd('…', '.'), view, "OK", "Cancel") != 0) return;
+            var changed = false;
+            foreach (var kv in view.Values)
+                if (!meta.TryGetValue(kv.Key, out var old) || old != kv.Value) { meta[kv.Key] = kv.Value; changed = true; }
+            if (changed) { _canvas.IsDirty = true; _canvas.RequestSolve(); }
         }
 
         /// <summary>Entries of the Solution menu that depend on the host program (run on/off, connection, host commands, host switch).</summary>
