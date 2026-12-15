@@ -52,8 +52,14 @@ namespace Nodus.Core.Hosting
         };
 
         /// <summary>All ids that mean the same node as <paramref name="id"/> (including itself), or just the id.</summary>
-        public static IReadOnlyList<string> Equivalents(string id) =>
-            Groups.FirstOrDefault(g => g.Contains(id, StringComparer.OrdinalIgnoreCase)) ?? new[] { id };
+        public static IReadOnlyList<string> Equivalents(string id)
+        {
+            var plain = Strip(id);
+            return Groups.FirstOrDefault(g => g.Contains(plain, StringComparer.OrdinalIgnoreCase)) ?? new[] { id };
+        }
+
+        private const string MultiPrefix = "multi.";
+        private static string Strip(string id) => id != null && id.StartsWith(MultiPrefix, StringComparison.OrdinalIgnoreCase) ? id.Substring(MultiPrefix.Length) : id;
 
         /// <summary>The registered id for <paramref name="id"/>: itself if registered, else a registered equivalent, else itself.</summary>
         public static string Resolve(string id)
@@ -61,12 +67,71 @@ namespace Nodus.Core.Hosting
             if (id == null) return null;
             var all = Equivalents(id);
             if (all.Count == 1) return id;
+            // several hosts at once: the node that bakes into all of them
+            var multi = MultiPrefix + all[0];
+            if (NodeRegistry.Find(multi) != null) return multi;
+            if (id.StartsWith(MultiPrefix, StringComparison.OrdinalIgnoreCase)) id = all[0];
             // the node of the running host first (several host libraries can be loaded, e.g. in tests)
             var prefix = Host.Current?.NodeIdPrefix ?? "-";
             var own = all.FirstOrDefault(e => e.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && NodeRegistry.Find(e) != null);
             if (own != null) return own;
             if (NodeRegistry.Find(id) != null) return id;
             return all.FirstOrDefault(e => NodeRegistry.Find(e) != null) ?? id;
+        }
+
+        // ------------------------------------------------------------------ several hosts at once
+
+        /// <summary>A group of equivalent bake nodes that exists once for all active hosts as a <see cref="MultiHostNode"/>.</summary>
+        internal sealed class MultiGroup
+        {
+            public string Id;
+            public string[] Members;
+            /// <summary>The member node id of a host (registered), else null.</summary>
+            public string MemberFor(IHostAdapter host) =>
+                Members.FirstOrDefault(m => m.StartsWith(host.NodeIdPrefix, StringComparison.OrdinalIgnoreCase) && NodeRegistry.Find(m) != null);
+            /// <summary>Id prefixes of the members ("tekla.", "freecad.", ...).</summary>
+            public IEnumerable<string> Prefixes => Members.Select(m => m.Substring(0, m.IndexOf('.') + 1));
+        }
+
+        private static readonly Dictionary<string, bool> HiddenBefore = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Creates (several active hosts) or removes (fewer) the multi-host node of every group of bake nodes. With one host the
+        /// host's own nodes are used. Called when the active hosts change and after node libraries were registered.
+        /// </summary>
+        public static void Rebuild()
+        {
+            lock (HiddenBefore)
+                foreach (var g in Groups)
+                {
+                    var multiId = MultiPrefix + g[0];
+                    var hosts = Hosts.Active.Where(h => g.Any(m => m.StartsWith(h.NodeIdPrefix, StringComparison.OrdinalIgnoreCase) && NodeRegistry.Find(m) != null)).ToList();
+                    var infos = g.Select(NodeRegistry.Find).Where(i => i != null).ToList();
+                    bool bake = infos.Count > 0 && infos.All(i => typeof(IHostBakeNode).IsAssignableFrom(i.Type));
+                    bool want = bake && hosts.Count > 1;
+                    var exists = NodeRegistry.Find(multiId) != null;
+                    if (want)
+                    {
+                        var shown = hosts.Select(h => g.First(m => m.StartsWith(h.NodeIdPrefix, StringComparison.OrdinalIgnoreCase) && NodeRegistry.Find(m) != null)).Select(NodeRegistry.Find).First();
+                        if (!exists)
+                        {
+                            var group = new MultiGroup { Id = multiId, Members = g };
+                            var info = new NodeInfo
+                            {
+                                Id = multiId, Name = shown.Name, Category = shown.Category, Subcategory = shown.Subcategory, Keywords = shown.Keywords,
+                                Description = shown.Description + " Creates the objects in every connected host program (targets: right click).",
+                                Type = typeof(MultiHostNode), Library = "Nodus.Core",
+                            };
+                            NodeRegistry.RegisterFactory(info, () => MultiHostNode.Create(group));
+                        }
+                        foreach (var i in infos) { if (!HiddenBefore.ContainsKey(i.Id)) HiddenBefore[i.Id] = i.Hidden; i.Hidden = true; }
+                    }
+                    else
+                    {
+                        if (exists) NodeRegistry.Unregister(multiId);
+                        foreach (var i in infos) if (HiddenBefore.TryGetValue(i.Id, out var was)) { i.Hidden = was; HiddenBefore.Remove(i.Id); }
+                    }
+                }
         }
 
         /// <summary>All groups of equivalent node ids (for tests and tools).</summary>

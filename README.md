@@ -73,8 +73,15 @@ nodes change the model, extra commands in the *Solution* menu).
 | FreeCAD | `Nodus.FreeCAD` (`freecad.*`) | NodusBridge add-on, TCP/JSON on 127.0.0.1:47800 | Windows, Linux |
 | Blender | `Nodus.Blender` (`blender.*`) | nodus_bridge add-on, TCP/JSON on 127.0.0.1:47801 | Windows, Linux |
 
-Host selection: `--host tekla|freecad|blender`, otherwise the start window. Switch via *Solution → Host program*
-(Nodus restarts and reopens the current file). Thanks to the host groups (see below) every host opens files made with
+Host selection: `--host tekla|freecad|blender`, otherwise the start window. Switch via *Solution → Host programs*
+(Nodus restarts and reopens the current file).
+
+**Several hosts at once:** tick more than one program in the start window or pass `--host tekla,freecad,blender`. Every
+host keeps its own connection (status bar shows all). Beam, Column, Poly Beam, Plate, ... then exist once and create
+their objects in all *connected* hosts at the same time (the hosts work in parallel, each tracks its own objects).
+Right click on such a node > *Target: …* chooses the programs per node. The object output carries one object per host;
+a node that needs a Tekla part or a FreeCAD object picks the matching one. Nodes without a counterpart in every host
+(presets, Get/Set property, ...) use the first selected host. Thanks to the host groups (see below) every host opens files made with
 the others.
 
 Adding a host = new node library + adapter + an entry in `src/Nodus/Program.cs`, without changes to editor or core.

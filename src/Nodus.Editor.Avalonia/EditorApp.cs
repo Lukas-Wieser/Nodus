@@ -37,7 +37,10 @@ namespace Nodus.Editor.Avalonia
 
         /// <summary>Host programs of the combined app (null when started for one host only).</summary>
         public static IReadOnlyList<HostOption> Hosts { get; private set; }
-        public static HostOption ActiveHost { get; private set; }
+        /// <summary>The primary host (first of <see cref="ActiveHosts"/>).</summary>
+        public static HostOption ActiveHost => ActiveHosts.FirstOrDefault();
+        /// <summary>Host programs used together in this session (all their libraries are loaded, all are connected at once).</summary>
+        public static IReadOnlyList<HostOption> ActiveHosts { get; private set; } = new HostOption[0];
 
         /// <summary>Editor for one host program.</summary>
         public static int Run(string[] args, IHostAdapter host)
@@ -56,12 +59,19 @@ namespace Nodus.Editor.Avalonia
             Hosts = hosts;
             string wanted = null;
             for (int i = 0; i < args.Length - 1; i++) if (args[i] == "--host") wanted = args[i + 1];
-            var opt = hosts.FirstOrDefault(h => string.Equals(h.Id, wanted, StringComparison.OrdinalIgnoreCase) && h.Unavailable == null);
-            if (opt == null && ScreenshotRequested(args)) opt = hosts.FirstOrDefault(h => string.Equals(h.Id, ReadSetting("host"), StringComparison.OrdinalIgnoreCase) && h.Unavailable == null);
-            if (opt == null && hosts.Count(h => h.Unavailable == null) == 1) opt = hosts.First(h => h.Unavailable == null);
-            if (opt != null) Activate(opt);
+            // --host tekla,freecad = several host programs at once
+            var chosen = ParseHosts(hosts, wanted);
+            if (chosen.Count == 0 && ScreenshotRequested(args)) chosen = ParseHosts(hosts, ReadSetting("host"));
+            if (chosen.Count == 0 && hosts.Count(h => h.Unavailable == null) == 1) chosen = hosts.Where(h => h.Unavailable == null).ToList();
+            if (chosen.Count > 0) Activate(chosen);
             return Start(args.Where((a, i) => a != "--host" && (i == 0 || args[i - 1] != "--host")).ToArray());
         }
+
+        /// <summary>The available hosts named in a comma separated list of ids, in the order of the list.</summary>
+        public static List<HostOption> ParseHosts(IEnumerable<HostOption> hosts, string ids) =>
+            (ids ?? "").Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(id => hosts.FirstOrDefault(h => string.Equals(h.Id, id.Trim(), StringComparison.OrdinalIgnoreCase) && h.Unavailable == null))
+                .Where(h => h != null).Distinct().ToList();
 
         private static bool ScreenshotRequested(string[] args) => args.Contains("--screenshot");
 
@@ -75,17 +85,21 @@ namespace Nodus.Editor.Avalonia
             return BuildApp().StartWithClassicDesktopLifetime(args);
         }
 
-        /// <summary>Makes <paramref name="opt"/> the host: creates its adapter, loads the node libraries, remembers the choice.</summary>
-        public static void Activate(HostOption opt)
+        /// <summary>Makes <paramref name="opt"/> the only host: creates its adapter, loads the node libraries, remembers the choice.</summary>
+        public static void Activate(HostOption opt) => Activate(new[] { opt });
+
+        /// <summary>Makes the given programs the hosts of this session (the first is the primary host).</summary>
+        public static void Activate(IReadOnlyList<HostOption> chosen)
         {
-            ActiveHost = opt;
-            Host.Current = opt.Create();
-            var others = new HashSet<string>(Hosts.Where(h => h != opt).SelectMany(h => h.Libraries), StringComparer.OrdinalIgnoreCase);
+            ActiveHosts = chosen.ToList();
+            Nodus.Core.Hosting.Hosts.Set(chosen.Select(o => o.Create()));
+            var others = new HashSet<string>(AvaloniaEditor.Hosts.Where(h => !chosen.Contains(h)).SelectMany(h => h.Libraries), StringComparer.OrdinalIgnoreCase);
             LoadLibraries(others);
-            WriteSetting("host", opt.Id);
+            WriteSetting("host", string.Join(",", chosen.Select(o => o.Id)));
         }
 
         /// <summary>Starts a new instance with another host (and the given file) and closes this one.</summary>
+        /// <param name="hostId">One id or several separated by commas.</param>
         public static void Restart(string hostId, string file)
         {
             var exe = Process.GetCurrentProcess().MainModule?.FileName;
@@ -106,7 +120,7 @@ namespace Nodus.Editor.Avalonia
             NodeRegistry.Register(typeof(Node).Assembly);
             NodeRegistry.Register(typeof(Nodus.Nodes.Standard.AddNode).Assembly);
             NodeRegistry.Register(typeof(Nodus.Scripting.ScriptNode).Assembly);
-            if (Host.Current != null && !(Host.Current is NoHostAdapter)) NodeRegistry.Register(Host.Current.GetType().Assembly);
+            foreach (var h in Nodus.Core.Hosting.Hosts.Active) NodeRegistry.Register(h.GetType().Assembly);
             foreach (var file in Directory.GetFiles(appDir, "Nodus.*.dll"))
             {
                 if (skip != null && skip.Contains(Path.GetFileName(file))) continue;

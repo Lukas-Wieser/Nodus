@@ -68,7 +68,7 @@ namespace Nodus.Tekla
     /// Base class for nodes that create Tekla model objects ("live" objects that follow the graph).
     /// A trailing "Run" input disables changes; while false, previously created objects stay untouched.
     /// </summary>
-    public abstract class TeklaBakeNode<T> : Node, INodeCommands, Nodus.Core.Nodes.IPreviewSource where T : TSM.ModelObject
+    public abstract class TeklaBakeNode<T> : Node, INodeCommands, Nodus.Core.Nodes.IPreviewSource, Nodus.Core.Hosting.IHostBakeNode where T : TSM.ModelObject
     {
         protected readonly ObjectTracker Tracker = new ObjectTracker();
         private int _runIndex;

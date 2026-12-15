@@ -139,7 +139,7 @@ namespace Nodus.Editor.Avalonia
 
         internal static bool WritesModel(NodeGraph g, int depth = 0) =>
             g.Nodes.Any(n => n is ComponentNode cn ? cn.InnerGraph != null && depth < 20 && WritesModel(cn.InnerGraph, depth + 1)
-                : Nodus.Core.Hosting.Host.Current.IsModelWriter(n));
+                : Nodus.Core.Hosting.Hosts.IsModelWriter(n));
 
         public static bool TrySave(ComponentDefinition def, string file, out string error)
         {

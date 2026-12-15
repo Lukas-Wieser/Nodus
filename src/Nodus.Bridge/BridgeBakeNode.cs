@@ -86,7 +86,7 @@ namespace Nodus.Bridge
     /// The bridge command gets the previous key as "name" and answers with the object; "delete" takes {"names": [...]},
     /// "doc.recompute" refreshes the host after a solution.
     /// </summary>
-    public abstract class BridgeBakeNode<TObj, TB> : Node, INodeCommands, Nodus.Core.Nodes.IPreviewSource
+    public abstract class BridgeBakeNode<TObj, TB> : Node, INodeCommands, Nodus.Core.Nodes.IPreviewSource, Nodus.Core.Hosting.IHostBakeNode
         where TObj : class where TB : IBridgeBinding<TObj>, new()
     {
         protected static readonly TB Binding = new TB();

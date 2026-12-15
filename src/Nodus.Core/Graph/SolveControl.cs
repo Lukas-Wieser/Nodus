@@ -6,6 +6,9 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Nodus.Core.Graph
 {
@@ -22,8 +25,13 @@ namespace Nodus.Core.Graph
     public static class SolveControl
     {
         // per thread: the editor solves on its UI thread (host commands wait in a nested message loop), tests solve in parallel
-        [ThreadStatic] private static bool _cancel;
+        // the cancel flag lives in an object so worker threads of the same solution (see Capture/Adopt) can share it
+        internal sealed class CancelState { public volatile bool Cancel; }
+        [ThreadStatic] private static CancelState _state;
         [ThreadStatic] private static int _depth;
+        [ThreadStatic] private static bool _worker;
+        private static CancelState State => _state ?? (_state = new CancelState());
+        private static bool _cancel { get => State.Cancel; set => State.Cancel = value; }
 
         /// <summary>A solution is running (graph solves can nest: components).</summary>
         public static bool IsSolving => _depth > 0;
@@ -63,10 +71,10 @@ namespace Nodus.Core.Graph
         internal static void Exit()
         {
             if (_depth == 1 && SolutionEnding is Action h)
-                foreach (Action a in h.GetInvocationList())
+                RunParallel(h.GetInvocationList().Cast<Action>().Select(a => (Action)(() =>
                 {
                     try { a(); } catch (Exception) { /* a failing handler must not break the solution */ }
-                }
+                })).ToList());
             if (_depth == 1) { _nodesDone = _nodesTotal = 0; _nodeName = _itemText = null; _nodeFraction = 0; }
             if (--_depth <= 0) { _depth = 0; _cancel = false; }   // the request ends with the solution it was meant for
         }
@@ -85,7 +93,56 @@ namespace Nodus.Core.Graph
         public static T Run<T>(Func<T> work)
         {
             var w = Wait;
-            return w == null ? work() : (T)w(() => work());
+            return w == null || _worker ? work() : (T)w(() => work());   // a worker thread has no window to keep alive
+        }
+
+        /// <summary>The state of the running solution that worker threads of it need (cancel flag, progress).</summary>
+        public sealed class Fork
+        {
+            internal CancelState State; internal int Done, Total; internal double Fraction; internal string Node, Item;
+        }
+
+        /// <summary>Captures the running solution so that <see cref="Adopt"/> can join worker threads to it.</summary>
+        public static Fork Capture() => new Fork { State = State, Done = _nodesDone, Total = _nodesTotal, Fraction = _nodeFraction, Node = _nodeName, Item = _itemText };
+
+        /// <summary>
+        /// Makes the calling thread a worker of the captured solution: it sees the same cancel request and progress, host
+        /// commands run directly on it. Dispose at the end of the thread's work.
+        /// </summary>
+        public static IDisposable Adopt(Fork fork)
+        {
+            _state = fork.State; _depth = 1; _worker = true;
+            _nodesDone = fork.Done; _nodesTotal = fork.Total; _nodeFraction = fork.Fraction; _nodeName = fork.Node; _itemText = fork.Item;
+            return new AdoptScope();
+        }
+
+        private sealed class AdoptScope : IDisposable
+        {
+            public void Dispose()
+            {
+                _depth = 0; _worker = false; _state = null;
+                _nodesDone = _nodesTotal = 0; _nodeName = _itemText = null; _nodeFraction = 0;
+            }
+        }
+
+        /// <summary>
+        /// Runs the actions at the same time, one thread each, and waits for all (the editor stays responsive). A single action
+        /// runs on the calling thread. The first exception is rethrown after all have finished; a cancel request wins.
+        /// </summary>
+        public static void RunParallel(IReadOnlyList<Action> actions)
+        {
+            if (actions.Count == 0) return;
+            if (actions.Count == 1) { actions[0](); return; }
+            var fork = Capture();
+            var tasks = actions.Select(a => Task.Factory.StartNew(() =>
+            {
+                using (Adopt(fork)) a();
+            }, TaskCreationOptions.LongRunning)).ToArray();
+            Run(() => { try { Task.WaitAll(tasks); } catch (AggregateException) { /* inspected below */ } return 0; });
+            var failed = tasks.Where(t => t.IsFaulted).Select(t => t.Exception.InnerException).ToList();
+            var cancelled = failed.OfType<SolveCancelledException>().FirstOrDefault();
+            if (cancelled != null) throw cancelled;
+            if (failed.Count > 0) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failed[0]).Throw();
         }
     }
 
