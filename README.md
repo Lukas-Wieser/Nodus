@@ -205,6 +205,19 @@ dotnet publish src/Nodus -c Release -f net8.0 -r linux-x64 --self-contained
 - Headless check: `xvfb-run Nodus --host freecad --screenshot out.png graph.nodus` loads, solves and saves an image of the window.
 - User settings and the component library live in `~/.config/Nodus` (`%AppData%\Nodus` on Windows).
 
+## Updates and installer
+
+*Help → Check for updates…* asks the GitHub releases of this repository (one anonymous request, nothing is sent about you)
+and shows the release notes with a **Download** button; Nodus never downloads or installs anything by itself. At start
+the check runs at most once a day. Switch it off under *Help → Check for updates at start* or with the environment
+variable `NODUS_NO_UPDATE_CHECK=1`. *Update channel*: Stable (releases only) or Beta (also pre-releases).
+
+Windows releases contain an installer (`nodus-v<version>_win-x64-setup.exe`, Inno Setup, `installer/nodus.iss`) that asks
+for **all users** (Program Files, admin rights) or **this user only** (`%LocalAppData%\Programs\Nodus`, no admin rights).
+Close Nodus before updating and start it after Tekla. The FreeCAD/Blender bridges are updated by Nodus itself at the
+next start. Release: push a tag `vX.Y.Z` (`-beta.1` suffix = pre-release); the *Release* workflow builds zip, installer
+and `SHA256SUMS` as a draft release. Locally: `tools\make-release.ps1 -Version X.Y.Z`.
+
 ## Build
 
 Requirements: .NET SDK 8 (also builds the net48 projects). Tekla Structures for the Tekla nodes, FreeCAD 1.0+ or
