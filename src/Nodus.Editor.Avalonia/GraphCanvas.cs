@@ -19,6 +19,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Nodus.Core.Data;
 using Nodus.Core.Graph;
+using Nodus.Core.Hosting;
 using Nodus.Core.Nodes;
 using Nodus.Core.Serialization;
 using Nodus.Scripting;
@@ -91,6 +92,8 @@ namespace Nodus.Editor.Avalonia
         private Node _movePrimary;
         /// <summary>Node under the mouse (subtle highlight; ports keep their own highlight).</summary>
         private Node _hoverNode;
+        private Node _hoverHostNode;
+        private string _hoverHostPrefix;
         /// <summary>Wire dropped on empty canvas while the node suggestions are open: drawn to the drop point.</summary>
         private Port _pendingFrom;
         private Point _pendingEnd;
@@ -362,6 +365,8 @@ namespace Nodus.Editor.Avalonia
             /// <summary>0 full, 1 compact (icon and name), 2 icon only; collapsed nodes have one merged dot per side.</summary>
             public int Level;
             public Rect Bounds, Header, Widget;
+            /// <summary>Host buttons at the bottom of a multi-host node (Tekla / FreeCAD / Blender).</summary>
+            public readonly List<(string Prefix, string Name, MultiHostNode.ToggleState State, Rect R)> HostBtns = new List<(string, string, MultiHostNode.ToggleState, Rect)>();
             public readonly List<(InputPort Port, Point Pos)> Ins = new List<(InputPort, Point)>();
             public readonly List<(OutputPort Port, Point Pos)> Outs = new List<(OutputPort, Point)>();
             /// <summary>Unscaled layout (drawn under a scale transform about the node origin); this layout is the scaled one.</summary>
@@ -383,6 +388,7 @@ namespace Nodus.Editor.Avalonia
                 Bounds = ScaleRect(l.Bounds, o, k), Header = ScaleRect(l.Header, o, k), Widget = l.Widget == default ? default : ScaleRect(l.Widget, o, k) };
             foreach (var i in l.Ins) g.Ins.Add((i.Port, ScalePt(i.Pos, o, k)));
             foreach (var x in l.Outs) g.Outs.Add((x.Port, ScalePt(x.Pos, o, k)));
+            foreach (var b in l.HostBtns) g.HostBtns.Add((b.Prefix, b.Name, b.State, ScaleRect(b.R, o, k)));
             return g;
         }
 
@@ -410,6 +416,7 @@ namespace Nodus.Editor.Avalonia
             return new Rect(l.Header.X + (l.Level == 2 ? 7 : 5) * k, l.Header.Y + (HeaderH - IconW) / 2 * k, IconW * k, IconW * k);
         }
 
+        private const double HostBarH = 24, HostGap = 4;
         private static double HeaderH => Math.Ceiling(Math.Max(22, Math.Max(IconW, HeaderFont * 1.35) + 6));
         /// <summary>Room for the "preview off" mark at the right end of the header.</summary>
         private static double MarkW(Node n) => n.Preview ? 0 : 14;
@@ -489,6 +496,15 @@ namespace Nodus.Editor.Avalonia
             for (int i = 0; i < n.Inputs.Count; i++) l.Ins.Add((n.Inputs[i], new Point(n.X, n.Y + HeaderH + 3 + RowH * (i + 0.5))));
             for (int i = 0; i < n.Outputs.Count; i++) l.Outs.Add((n.Outputs[i], new Point(n.X + w, n.Y + HeaderH + 3 + RowH * (i + 0.5))));
             if (wh > 0) l.Widget = new Rect(n.X + 8, n.Y + HeaderH + Math.Max(1, rows) * RowH + 4, w - 16, wh - 4);
+            if (n is MultiHostNode mh)
+            {
+                // three host buttons along the bottom edge
+                var tg = mh.HostToggles();
+                double bw = (w - 16 - HostGap * (tg.Count - 1)) / tg.Count;
+                l.Bounds = new Rect(n.X, n.Y, w, h + HostBarH);
+                for (int i = 0; i < tg.Count; i++)
+                    l.HostBtns.Add((tg[i].Prefix, tg[i].Name, tg[i].State, new Rect(n.X + 8 + i * (bw + HostGap), n.Y + h + 1, bw, HostBarH - 5)));
+            }
             return l;
         }
 
@@ -931,7 +947,48 @@ namespace Nodus.Editor.Avalonia
                     ctx.DrawGeometry(EditorTheme.BodyTextDim, null, tri);
                 }
             }
+            if (l.HostBtns.Count > 0 && (detail || titles)) DrawHostButtons(ctx, n, l, detail);
             DrawMessage(ctx, n, l, detail);
+        }
+
+        /// <summary>
+        /// Host buttons of a multi-host node: on = filled in the category colour, off = outline, unavailable (no node for that host /
+        /// host not active) = dimmed and without hover. Only an available button lights up under the mouse.
+        /// </summary>
+        private void DrawHostButtons(DrawingContext ctx, Node n, NodeLayout l, bool detail)
+        {
+            var accent = EditorTheme.Accent(n.Info?.Category);
+            var style = UiSettings.NodeStyle;
+            double rad = style == "Flat" ? 2 : style == "Soft" ? 8 : 4;
+            var body = EditorTheme.NodeBody.Color;
+            var txt = EditorTheme.BodyText is ISolidColorBrush tb ? tb.Color : Colors.Gray;
+            foreach (var b in l.HostBtns)
+            {
+                bool hover = n == _hoverHostNode && b.Prefix == _hoverHostPrefix && b.State != MultiHostNode.ToggleState.Unavailable;
+                IBrush fill; IBrush ink; Pen pen;
+                switch (b.State)
+                {
+                    case MultiHostNode.ToggleState.On:
+                        fill = new SolidColorBrush(EditorTheme.Mix(EditorTheme.Mix(body, accent, 0.85), Colors.White, hover ? 0.25 : 0));
+                        ink = EditorTheme.TextOn(fill);
+                        pen = new Pen(new SolidColorBrush(EditorTheme.Mix(accent, Colors.White, hover ? 0.6 : 0.2)), hover ? 1.6 : 1);
+                        break;
+                    case MultiHostNode.ToggleState.Off:
+                        fill = new SolidColorBrush(EditorTheme.Mix(body, accent, hover ? 0.4 : 0.08));
+                        ink = hover ? EditorTheme.BodyText : new SolidColorBrush(EditorTheme.Mix(txt, body, 0.35));
+                        pen = new Pen(new SolidColorBrush(EditorTheme.Mix(body, accent, hover ? 0.95 : 0.45)), hover ? 1.6 : 1);
+                        break;
+                    default:
+                        fill = new SolidColorBrush(EditorTheme.Mix(body, txt, 0.04));
+                        ink = new SolidColorBrush(EditorTheme.Mix(txt, body, 0.65));
+                        pen = new Pen(new SolidColorBrush(EditorTheme.Mix(body, txt, 0.12)), 1);
+                        break;
+                }
+                ctx.DrawRectangle(fill, pen, b.R, rad, rad);
+                if (!detail) continue;
+                var t = Txt(b.Name, 10.5, ink, b.State == MultiHostNode.ToggleState.On ? FontWeight.SemiBold : FontWeight.Normal);
+                ctx.DrawText(t, new Point(b.R.X + (b.R.Width - t.Width) / 2, b.R.Y + (b.R.Height - t.Height) / 2));
+            }
         }
 
         /// <summary>"Preview off" mark: a small crossed-out eye.</summary>
@@ -1220,6 +1277,11 @@ namespace Nodus.Editor.Avalonia
                 Snapshot();
                 _drag = Drag.Resize; _resizeNode = pnr;
                 e.Pointer.Capture(this);
+                return;
+            }
+            if (n is MultiHostNode mhn && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && HostButtonAt(hit, world) is var hb && hb.Prefix != null)
+            {
+                if (hb.State != MultiHostNode.ToggleState.Unavailable) { Snapshot(); mhn.ToggleHost(hb.Prefix); Changed(false); }
                 return;
             }
             if (hit.Widget.Width > 0 && hit.Widget.Contains(world) && WidgetPress(n, hit.Widget, world, e.ClickCount)) { e.Pointer.Capture(this); return; }
@@ -1515,6 +1577,22 @@ namespace Nodus.Editor.Avalonia
             if (_placePos != null) { _placePos = null; InvalidateVisual(); }
             UpdatePortTip(null);
             SetHoverNode(null);
+            UpdateHostHover(null, default);
+        }
+
+        private static (string Prefix, string Name, MultiHostNode.ToggleState State, Rect R) HostButtonAt(NodeLayout l, Point world) =>
+            l == null ? default : l.HostBtns.FirstOrDefault(b => b.R.Inflate(1).Contains(world));
+
+        /// <summary>Host button under the mouse (highlighted unless unavailable) and its tooltip.</summary>
+        private void UpdateHostHover(NodeLayout l, Point world)
+        {
+            var b = _drag == Drag.None ? HostButtonAt(l, world) : default;
+            var node = b.Prefix == null ? null : l.Node;
+            if (node == _hoverHostNode && b.Prefix == _hoverHostPrefix) return;
+            _hoverHostNode = node; _hoverHostPrefix = b.Prefix;
+            ToolTip.SetTip(this, node is MultiHostNode m ? m.HostToggles().First(t => t.Prefix == b.Prefix).Tip : null);
+            Cursor = b.Prefix != null && b.State != MultiHostNode.ToggleState.Unavailable ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
+            InvalidateVisual();
         }
 
         private void SetHoverNode(Node n)
@@ -1534,7 +1612,9 @@ namespace Nodus.Editor.Avalonia
             var world = ToWorld(screen);
             if (_placeInfo != null) { _placePos = world; InvalidateVisual(); return; }
             UpdatePortTip(_drag == Drag.None ? HoverPort(world) : null);
-            SetHoverNode(_drag == Drag.None ? HitNode(world)?.Node : null);
+            var hoverHit = _drag == Drag.None ? HitNode(world) : null;
+            SetHoverNode(hoverHit?.Node);
+            UpdateHostHover(hoverHit, world);
             var grip = _drag == Drag.Resize || (_drag == Drag.None && OnGrip(HitNode(world), world));
             if (grip != _gripCursor)
             {

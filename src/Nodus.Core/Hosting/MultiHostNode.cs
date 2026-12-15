@@ -48,7 +48,18 @@ namespace Nodus.Core.Hosting
         }
 
         /// <summary>The node id the file was saved with (to give old single-host state to the right host).</summary>
-        public string LoadedAs { get; set; }
+        public string LoadedAs
+        {
+            get => _loadedAs;
+            set
+            {
+                _loadedAs = value;
+                // file saved with the node of one host (not a multi node) and several hosts active now: only that host's button is on
+                var h = value == null || value.StartsWith("multi.", StringComparison.OrdinalIgnoreCase) ? null : Hosts.ForId(value);
+                if (h != null && Hosts.Active.Count > 1 && _group.MemberFor(h) != null) _targets = new HashSet<string>(new[] { h.NodeIdPrefix }, StringComparer.OrdinalIgnoreCase);
+            }
+        }
+        private string _loadedAs;
 
         public bool IncludeInRunAll => true;
 
@@ -89,6 +100,40 @@ namespace Nodus.Core.Hosting
         }
 
         public bool IsTarget(IHostAdapter h) => _targets == null || _targets.Contains(h.NodeIdPrefix);
+
+        /// <summary>State of the host buttons: no node for the host / host not active (grey), off, on.</summary>
+        public enum ToggleState { Unavailable, Off, On }
+
+        /// <summary>One button per known host program (Tekla, FreeCAD, Blender), in a fixed order.</summary>
+        public IReadOnlyList<(string Prefix, string Name, ToggleState State, string Tip)> HostToggles()
+        {
+            var list = new List<(string, string, ToggleState, string)>();
+            var all = HostNodes.KnownHosts.ToList();
+            foreach (var h in Hosts.Active)       // hosts of plugins / tests that are not one of the three standard hosts
+                if (!all.Any(k => string.Equals(k.Key, h.NodeIdPrefix, StringComparison.OrdinalIgnoreCase))) all.Add(new KeyValuePair<string, string>(h.NodeIdPrefix, h.Name));
+            foreach (var pre in _group.Prefixes)
+                if (!all.Any(k => string.Equals(k.Key, pre, StringComparison.OrdinalIgnoreCase))) all.Add(new KeyValuePair<string, string>(pre, pre.TrimEnd('.')));
+            foreach (var kv in all)
+            {
+                bool inGroup = _group.Members.Any(m => m.StartsWith(kv.Key, StringComparison.OrdinalIgnoreCase));
+                var host = AvailableHosts.FirstOrDefault(h => string.Equals(h.NodeIdPrefix, kv.Key, StringComparison.OrdinalIgnoreCase));
+                if (!inGroup) list.Add((kv.Key, kv.Value, ToggleState.Unavailable, kv.Value + " does not have this node."));
+                else if (host == null) list.Add((kv.Key, kv.Value, ToggleState.Unavailable, kv.Value + " is not active (Solution > Host programs)."));
+                else list.Add((kv.Key, kv.Value, IsTarget(host) ? ToggleState.On : ToggleState.Off, (IsTarget(host) ? "Creating objects in " : "Not creating objects in ") + kv.Value + " (click to switch)."));
+            }
+            return list;
+        }
+
+        /// <summary>Switches one host button; false when the host is not available for this node.</summary>
+        public bool ToggleHost(string prefix)
+        {
+            var host = AvailableHosts.FirstOrDefault(h => string.Equals(h.NodeIdPrefix, prefix, StringComparison.OrdinalIgnoreCase));
+            if (host == null) return false;
+            var set = new HashSet<string>(AvailableHosts.Where(IsTarget).Select(x => x.NodeIdPrefix), StringComparer.OrdinalIgnoreCase);
+            if (!set.Remove(host.NodeIdPrefix)) set.Add(host.NodeIdPrefix);
+            SetTargets(set);
+            return true;
+        }
 
         private Node InnerFor(IHostAdapter host)
         {
@@ -313,7 +358,7 @@ namespace Nodus.Core.Hosting
 
         public override void ReadState(IReadOnlyDictionary<string, string> state)
         {
-            _targets = state.TryGetValue("targets", out var t) ? new HashSet<string>(t.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase) : null;
+            if (state.TryGetValue("targets", out var t)) _targets = new HashSet<string>(t.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), StringComparer.OrdinalIgnoreCase);
             var perHost = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
             // state of a file saved with one host only: it belongs to the host of the saved node id
             var legacyHost = LoadedAs == null ? null : Hosts.ForId(LoadedAs)?.NodeIdPrefix ?? _group.Prefixes.FirstOrDefault(p => LoadedAs.StartsWith(p, StringComparison.OrdinalIgnoreCase));
