@@ -51,6 +51,7 @@ namespace Nodus.Blender
 
         public void Initialize()
         {
+            Nodus.Bridge.PartValueConversion.EnsureRegistered();
             ValueConverter.Register((object value, Type target, out object result) =>
             {
                 result = null;

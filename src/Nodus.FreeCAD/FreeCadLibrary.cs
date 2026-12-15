@@ -68,6 +68,7 @@ namespace Nodus.FreeCAD
 
         public void Initialize()
         {
+            Nodus.Bridge.PartValueConversion.EnsureRegistered();
             ValueConverter.Register(Convert);
             DisplayFormatter.Register(o => o is FcObject f ? f.ToString() : null);
             ValueSerializer.Register("fcobj", o => o is FcObject, o => ((FcObject)o).Key, FcObject.Parse);
