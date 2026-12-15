@@ -52,6 +52,13 @@
     <PackageReference Include="Avalonia.Markup.Xaml.Loader" Version="11.3.23" PrivateAssets="All" Publish="True" />
     <PackageReference Include="HotAvalonia" Version="3.1.5" PrivateAssets="All" Publish="True" />
   </ItemGroup>
+  <ItemGroup Condition="'$(NodusRelease)' == 'true'">
+    <!-- set by tools/make-release.ps1 (-p:NodusRelease=true): only release builds look for updates -->
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>NodusRelease</_Parameter1>
+      <_Parameter2>true</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
   <PropertyGroup>
     <!-- the AppBuilder is created in Nodus.Editor.Avalonia (AvaloniaEditor.BuildApp), which enables hot reload itself -->
     <HotAvaloniaAutoEnable>false</HotAvaloniaAutoEnable>

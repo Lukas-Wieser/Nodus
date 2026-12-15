@@ -143,7 +143,7 @@ namespace Nodus.Editor.Avalonia
             var panel = new StackPanel { Spacing = 8, Width = 560 };
             panel.Children.Add(new TextBlock { Text = $"Nodus {u.Version}{(u.Prerelease ? " (pre-release)" : "")} is available (installed: {UpdateService.CurrentVersion}).", TextWrapping = TextWrapping.Wrap });
             if (!string.IsNullOrWhiteSpace(u.Notes))
-                panel.Children.Add(new ScrollViewer { MaxHeight = 320, Content = new SelectableTextBlock { Text = u.Notes.Trim(), TextWrapping = TextWrapping.Wrap } });
+                panel.Children.Add(new ScrollViewer { MaxHeight = 320, Content = new SelectableTextBlock { Text = Nodus.Core.Update.UpdateChecker.MarkdownToText(u.Notes), TextWrapping = TextWrapping.Wrap } });
             panel.Children.Add(new TextBlock { Text = "Download starts in your browser. Close Nodus, run the installer, then start Nodus after Tekla.", TextWrapping = TextWrapping.Wrap, Opacity = 0.7 });
             var r = await Dialog("Update available", panel, "Download", "Skip this version", "Later");
             if (r == 0) UpdateService.OpenDownload(u);
