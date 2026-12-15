@@ -6,9 +6,11 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 
+using System.Collections.Generic;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
@@ -51,17 +53,19 @@ namespace Nodus.Editor.Avalonia.Tests
         }
 
         [AvaloniaFact]
-        public void Host_picker_lists_hosts_and_marks_the_last_choice()
+        public void Host_picker_lists_hosts_and_starts_with_the_ticked_ones()
         {
-            HostOption picked = null;
-            var w = new HostPickerWindow(DesignData.Hosts, "blender", o => picked = o);
+            IReadOnlyList<HostOption> picked = null;
+            var w = new HostPickerWindow(DesignData.Hosts, "freecad,blender", o => picked = o);
             w.Show();
-            var buttons = w.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("host")).ToList();
+            var buttons = w.GetVisualDescendants().OfType<ToggleButton>().Where(b => b.Classes.Contains("host")).ToList();
             Assert.Equal(3, buttons.Count);
             Assert.False(buttons[2].IsEnabled);                       // unavailable host
-            Assert.DoesNotContain(buttons, b => b.Classes.Contains("last"));   // last choice unavailable: nothing framed
-            buttons[1].RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
-            Assert.Equal("freecad", picked?.Id);
+            Assert.True(buttons[1].IsChecked == true);                 // last choice is preselected
+            Assert.False(buttons[0].IsChecked == true);
+            var start = w.GetVisualDescendants().OfType<Button>().First(b => b.Name == "StartButton");
+            start.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(new[] { "freecad" }, picked?.Select(h => h.Id).ToArray());
         }
 
         [AvaloniaFact]

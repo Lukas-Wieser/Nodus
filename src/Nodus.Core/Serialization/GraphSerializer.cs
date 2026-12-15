@@ -350,9 +350,10 @@ namespace Nodus.Core.Serialization
                 var type = (string)jn["type"];
                 Node node;
                 if (type != null && LegacyIds.TryGetValue(type, out var renamed)) type = renamed;
+                var savedType = type;
                 type = Nodus.Core.Hosting.HostNodes.Resolve(type);     // same node of another host program
                 bool missing = false;
-                try { node = NodeRegistry.Create(type); }
+                try { node = NodeRegistry.Create(type); if (node is Nodus.Core.Hosting.MultiHostNode mh) mh.LoadedAs = savedType; }
                 catch (Exception ex)
                 {
                     // never drop a node: keep it as a placeholder that saves the original again (wires stay connected)

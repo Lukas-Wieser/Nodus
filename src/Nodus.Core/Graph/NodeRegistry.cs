@@ -125,6 +125,7 @@ namespace Nodus.Core.Graph
                 }
                 _byId[info.Id] = info;
             }
+            Nodus.Core.Hosting.HostNodes.Rebuild();     // several hosts: multi-host nodes for the newly registered ones
         }
 
         /// <summary>Loads and registers every assembly in <paramref name="directory"/> matching the pattern.</summary>

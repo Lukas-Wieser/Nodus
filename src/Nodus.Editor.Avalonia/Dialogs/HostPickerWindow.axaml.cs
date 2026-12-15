@@ -26,6 +26,8 @@ namespace Nodus.Editor.Avalonia
         public bool IsAvailable => Option?.Unavailable == null;
         /// <summary>The host chosen last time (framed, focused: Enter starts it).</summary>
         public bool IsLast { get; set; }
+        /// <summary>Ticked: Nodus works with this program. Several can be ticked (all are connected at once).</summary>
+        public bool IsSelected { get; set; }
     }
 
     /// <summary>Data of the start window (parameterless constructor = sample hosts for the designer).</summary>
@@ -37,37 +39,44 @@ namespace Nodus.Editor.Avalonia
 
         public HostPickerModel(IEnumerable<HostOption> hosts, string last)
         {
+            // last = ids of the last start, comma separated
+            var ids = (last ?? "").Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).ToList();
             foreach (var h in hosts)
-                Hosts.Add(new HostChoice { Option = h, IsLast = h.Unavailable == null && string.Equals(h.Id, last, StringComparison.OrdinalIgnoreCase) });
+            {
+                bool was = h.Unavailable == null && ids.Any(i => string.Equals(h.Id, i, StringComparison.OrdinalIgnoreCase));
+                Hosts.Add(new HostChoice { Option = h, IsLast = was, IsSelected = was });
+            }
         }
     }
 
     /// <summary>Start window of the combined app: choose the host program.</summary>
     public partial class HostPickerWindow : Window
     {
-        private readonly Action<HostOption> _chosen;
+        private readonly Action<IReadOnlyList<HostOption>> _chosen;
+        private readonly HostPickerModel _model;
 
         public HostPickerWindow() : this(DesignData.Hosts, "freecad", null) { }
 
-        public HostPickerWindow(IEnumerable<HostOption> hosts, string last, Action<HostOption> chosen)
+        public HostPickerWindow(IEnumerable<HostOption> hosts, string last, Action<IReadOnlyList<HostOption>> chosen)
         {
             _chosen = chosen;
             InitializeComponent();
             Icon = AvaloniaEditor.Icon();
-            var model = new HostPickerModel(hosts, last);
-            DataContext = model;
+            _model = new HostPickerModel(hosts, last);
+            DataContext = _model;
             Opened += (s, e) =>
             {
                 // Enter = last choice
-                var last = this.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.DataContext is HostChoice c && c.IsLast);
-                last?.Focus();
+                this.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Name == "StartButton")?.Focus();
             };
         }
 
-        private void OnHostClick(object sender, RoutedEventArgs e)
+        /// <summary>Start button (or Enter): the ticked programs; none ticked = the one framed as last choice.</summary>
+        private void OnStartClick(object sender, RoutedEventArgs e)
         {
-            if (!((sender as Control)?.DataContext is HostChoice c)) return;
-            _chosen?.Invoke(c.Option);
+            var chosen = _model.Hosts.Where(h => h.IsSelected && h.IsAvailable).Select(h => h.Option).ToList();
+            if (chosen.Count == 0) return;
+            _chosen?.Invoke(chosen);
             Close();
         }
     }

@@ -23,34 +23,35 @@
   </Design.DataContext>
 
   <Window.Styles>
-    <Style Selector="Button.host">
+    <Style Selector="ToggleButton.host">
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="Padding" Value="12,8" />
     </Style>
-    <Style Selector="Button.host.last">
+    <Style Selector="ToggleButton.host:checked">
       <Setter Property="BorderBrush" Value="{DynamicResource Nodus.Selected}" />
       <Setter Property="BorderThickness" Value="2" />
     </Style>
   </Window.Styles>
 
   <StackPanel Margin="18" Spacing="8">
-    <TextBlock Text="Which program should Nodus work with?" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Nodus.Text}" />
-    <TextBlock Classes="hint" Text="Asked at every start; Solution &gt; Host program switches while running. .nodus files work with every host." />
+    <TextBlock Text="Which programs should Nodus work with?" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Nodus.Text}" />
+    <TextBlock Classes="hint" Text="Tick one or several: with several, Beam, Column, Plate ... create their objects in all connected programs at the same time (choose the targets per node). Solution &gt; Host programs changes the choice while running (restarts)." />
     <ItemsControl x:Name="HostList" ItemsSource="{Binding Hosts}">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
       </ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="local:HostChoice">
-          <Button Classes="host" Classes.last="{Binding IsLast}" IsEnabled="{Binding IsAvailable}" Tag="{Binding Id}" Click="OnHostClick">
+          <ToggleButton Classes="host" IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding IsAvailable}" Tag="{Binding Id}">
             <StackPanel Spacing="2">
               <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" />
               <TextBlock Text="{Binding Text}" FontSize="11" TextWrapping="Wrap" Opacity="0.8" />
             </StackPanel>
-          </Button>
+          </ToggleButton>
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
-    <TextBlock Classes="hint" Text="Enter = last choice, or start with --host freecad|blender|tekla." />
+    <Button x:Name="StartButton" Content="Start" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnStartClick" />
+    <TextBlock Classes="hint" Text="Enter = start with the ticked programs (last choice preselected), or start with --host freecad,blender,tekla." />
   </StackPanel>
 </Window>

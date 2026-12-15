@@ -40,9 +40,9 @@ namespace Nodus.Editor.Avalonia
                 if (AvaloniaEditor.Hosts != null && AvaloniaEditor.ActiveHost == null)
                 {
                     // combined app without a chosen host: start window
-                    var picker = new HostPickerWindow(AvaloniaEditor.Hosts, AvaloniaEditor.ReadSetting("host"), opt =>
+                    var picker = new HostPickerWindow(AvaloniaEditor.Hosts, AvaloniaEditor.ReadSetting("host"), chosen =>
                     {
-                        AvaloniaEditor.Activate(opt);
+                        AvaloniaEditor.Activate(chosen);
                         var main = OpenMain(desktop);
                         main.Show();
                     });

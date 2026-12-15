@@ -87,15 +87,79 @@ namespace Nodus.Core.Hosting
         public override bool IsModelWriter(Node node) => false;
     }
 
+    /// <summary>
+    /// Marks nodes that create or change objects in a host program (Tekla beam, FreeCAD plate, ...). In a session with
+    /// several hosts, nodes of a <see cref="HostNodes"/> group that have this marker become one <see cref="MultiHostNode"/>.
+    /// </summary>
+    public interface IHostBakeNode { }
+
+    /// <summary>
+    /// A multi-host node (<see cref="IHostBakeNode"/>) that only reads (Get Property): its outputs carry the value of the first
+    /// host that has one instead of one value per host.
+    /// </summary>
+    public interface IHostReadsFirst { }
+
+    /// <summary>
+    /// The host programs of this session. Several can be active at once (Tekla + FreeCAD + Blender); every host keeps its
+    /// own connection and object tracking. The first one is the primary host: it decides where nodes without a group
+    /// (e.g. presets, Get/Set property) go and what <see cref="Host.Current"/> returns.
+    /// </summary>
+    public static class Hosts
+    {
+        private static IReadOnlyList<IHostAdapter> _active = new IHostAdapter[0];
+
+        /// <summary>The active hosts in priority order (never contains <see cref="NoHostAdapter"/>).</summary>
+        public static IReadOnlyList<IHostAdapter> Active => _active;
+
+        /// <summary>The first active host, or a <see cref="NoHostAdapter"/> when none is active.</summary>
+        public static IHostAdapter Primary => _active.Count > 0 ? _active[0] : NoHost;
+
+        private static readonly IHostAdapter NoHost = new NoHostAdapter();
+
+        public static bool IsMulti => _active.Count > 1;
+
+        /// <summary>Raised after <see cref="Set"/> changed the list.</summary>
+        public static event EventHandler Changed;
+
+        public static void Set(IEnumerable<IHostAdapter> hosts)
+        {
+            var list = new List<IHostAdapter>();
+            foreach (var h in hosts ?? Enumerable.Empty<IHostAdapter>())
+                if (h != null && !(h is NoHostAdapter) && !list.Any(x => x.NodeIdPrefix == h.NodeIdPrefix)) list.Add(h);
+            _active = list;
+            HostNodes.Rebuild();     // multi-host nodes exist while several hosts are active
+            Changed?.Invoke(null, EventArgs.Empty);
+        }
+
+        public static IHostAdapter ByPrefix(string prefix) =>
+            _active.FirstOrDefault(h => string.Equals(h.NodeIdPrefix, prefix, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>The active host a node id belongs to (by id prefix), else null.</summary>
+        public static IHostAdapter ForId(string nodeId) =>
+            nodeId == null ? null : _active.FirstOrDefault(h => nodeId.StartsWith(h.NodeIdPrefix, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>Hosts that are connected right now (cached by the hosts; used for the default targets of bake nodes).</summary>
+        public static IEnumerable<IHostAdapter> Connected() => _active.Where(h => { try { return h.CheckConnection(out _); } catch { return false; } });
+
+        /// <summary>True for nodes whose "Run" input changes a model: a node of any active host, or a multi-host node.</summary>
+        public static bool IsModelWriter(Node node) =>
+            node is MultiHostNode || _active.Any(h => h.IsModelWriter(node));
+
+        /// <summary>True for writers that "Run on/off for all nodes" switches.</summary>
+        public static bool IncludeInRunAll(Node node) =>
+            node is MultiHostNode m ? m.IncludeInRunAll : _active.Any(h => h.IncludeInRunAll(node));
+
+        /// <summary>Menu/status name of all hosts, e.g. "Tekla + FreeCAD".</summary>
+        public static string Names => _active.Count == 0 ? "None" : string.Join(" + ", _active.Select(h => h.Name));
+    }
+
     public static class Host
     {
-        private static IHostAdapter _current = new NoHostAdapter();
-
-        /// <summary>The active host of this process (set once at start-up by the launcher).</summary>
+        /// <summary>The primary host (see <see cref="Hosts.Primary"/>). Setting it makes it the only active host.</summary>
         public static IHostAdapter Current
         {
-            get => _current;
-            set => _current = value ?? new NoHostAdapter();
+            get => Hosts.Primary;
+            set => Hosts.Set(value == null ? null : new[] { value });
         }
     }
 }

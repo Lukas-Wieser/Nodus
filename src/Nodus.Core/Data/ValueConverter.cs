@@ -56,6 +56,14 @@ namespace Nodus.Core.Data
             var underlying = Nullable.GetUnderlyingType(target);
             if (underlying != null) target = underlying;
 
+            // objects of a multi-host node: the one that fits the target type
+            if (value is Nodus.Core.Hosting.HostObjects ho && target != typeof(object) && !target.IsInstanceOfType(value) && target != typeof(string))
+            {
+                foreach (var v in ho.ByHost.Values)
+                    if (TryConvert(v, target, out result)) return true;
+                return false;
+            }
+
             if (target == typeof(object) || target.IsInstanceOfType(value)) { result = value; return true; }
 
             ConversionHandler[] snapshot;

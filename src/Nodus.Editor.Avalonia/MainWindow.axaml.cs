@@ -233,33 +233,37 @@ namespace Nodus.Editor.Avalonia
         private void AddHostMenu()
         {
             var solve = SolutionMenu;
-            var hostName = Host.Current.Name;
-            if (!(Host.Current is NoHostAdapter))
+            var hosts = Hosts.Active;
+            if (hosts.Count > 0)
             {
                 solve.Items.Add(new Separator());
-                solve.Items.Add(M($"{hostName}: Run _on for all nodes", () => SetRunAll(true)));
-                solve.Items.Add(M($"{hostName}: Run o_ff for all nodes", () => SetRunAll(false)));
-                solve.Items.Add(M($"{hostName} _diagnostics…", () => { UpdateHostStatus(); _ = Info($"{hostName} diagnostics", HostText.Text + "\n\n" + Host.Current.Diagnostics()); }));
-                foreach (var hc in (Host.Current as HostAdapterBase)?.Commands ?? Enumerable.Empty<HostCommand>())
+                solve.Items.Add(M($"{(hosts.Count > 1 ? "All hosts" : hosts[0].Name)}: Run _on for all nodes", () => SetRunAll(true)));
+                solve.Items.Add(M($"{(hosts.Count > 1 ? "All hosts" : hosts[0].Name)}: Run o_ff for all nodes", () => SetRunAll(false)));
+                foreach (var host in hosts)
                 {
-                    var cmd = hc;
-                    var mi = M(cmd.Name, () => { var msg = cmd.Execute(); UpdateHostStatus(); if (!string.IsNullOrEmpty(msg)) _ = Dialogs.Info(this, Host.Current.AppName, msg, cmd.BriefMessage && msg.StartsWith("Started") ? 3000 : 0); });
-                    if (cmd.Description != null) ToolTip.SetTip(mi, cmd.Description);
-                    solve.Items.Add(mi);
+                    var h = host;
+                    solve.Items.Add(M($"{h.Name} _diagnostics…", () => { UpdateHostStatus(); _ = Info($"{h.Name} diagnostics", HostText.Text + "\n\n" + h.Diagnostics()); }));
+                    foreach (var hc in (h as HostAdapterBase)?.Commands ?? Enumerable.Empty<HostCommand>())
+                    {
+                        var cmd = hc;
+                        var mi = M(cmd.Name, () => { var msg = cmd.Execute(); UpdateHostStatus(); if (!string.IsNullOrEmpty(msg)) _ = Dialogs.Info(this, h.AppName, msg, cmd.BriefMessage && msg.StartsWith("Started") ? 3000 : 0); });
+                        if (cmd.Description != null) ToolTip.SetTip(mi, cmd.Description);
+                        solve.Items.Add(mi);
+                    }
                 }
             }
             if (AvaloniaEditor.Hosts != null)
             {
                 solve.Items.Add(new Separator());
-                var hostMenu = M("_Host program");
+                var hostMenu = M("_Host programs");
                 foreach (var h in AvaloniaEditor.Hosts)
                 {
                     var opt = h;
-                    var mi = M(h.Title + (h.Unavailable != null ? " (not available)" : ""), () => _ = SwitchHost(opt));
-                    mi.ToggleType = MenuItemToggleType.Radio;
-                    mi.IsChecked = AvaloniaEditor.ActiveHost == h;
+                    var mi = M(h.Title + (h.Unavailable != null ? " (not available)" : ""), () => _ = ToggleHost(opt));
+                    mi.ToggleType = MenuItemToggleType.CheckBox;
+                    mi.IsChecked = AvaloniaEditor.ActiveHosts.Contains(h);
                     mi.IsEnabled = h.Unavailable == null;
-                    if (h.Unavailable != null) ToolTip.SetTip(mi, h.Unavailable);
+                    ToolTip.SetTip(mi, h.Unavailable ?? "Tick several to work with them at the same time (Nodus restarts).");
                     hostMenu.Items.Add(mi);
                 }
                 solve.Items.Add(hostMenu);
@@ -293,7 +297,7 @@ namespace Nodus.Editor.Avalonia
         {
             int changed = 0, wired = 0;
             _canvas.Snapshot();
-            foreach (var n in _canvas.Graph.Nodes.Where(Host.Current.IncludeInRunAll))
+            foreach (var n in _canvas.Graph.Nodes.Where(Hosts.IncludeInRunAll))
             {
                 var ip = n.Inputs.FirstOrDefault(i => i.Name == "Run");
                 if (ip == null) continue;
@@ -303,7 +307,7 @@ namespace Nodus.Editor.Avalonia
                 changed++;
             }
             if (changed > 0) { _canvas.IsDirty = true; _canvas.RequestSolve(); }
-            StatusText.Text = $"Run {(on ? "on" : "off")} for {changed} {Host.Current.Name} node(s)" + (wired > 0 ? $", {wired} with a wired Run input unchanged" : "");
+            StatusText.Text = $"Run {(on ? "on" : "off")} for {changed} {Hosts.Names} node(s)" + (wired > 0 ? $", {wired} with a wired Run input unchanged" : "");
         }
 
         private bool _checking;
@@ -324,40 +328,50 @@ namespace Nodus.Editor.Avalonia
 
         private void UpdateHostStatus(bool report)
         {
-            if (Host.Current is NoHostAdapter)
+            var hosts = Hosts.Active.ToList();
+            if (hosts.Count == 0)
             {
                 HostText.Text = "no host application"; HostText.Foreground = EditorTheme.TextDim;
-                if (report) StatusText.Text = "No host program – choose one under Solution › Host program.";
+                if (report) StatusText.Text = "No host program – choose one under Solution › Host programs.";
                 return;
             }
-            var host = Host.Current;
+            var names = Hosts.Names;
             if (report)
             {
-                HostText.Text = $"Checking {host.Name}…";
+                HostText.Text = $"Checking {names}…";
                 HostText.Foreground = EditorTheme.TextDim;
-                StatusText.Text = $"Checking the {host.Name} connection…";
+                StatusText.Text = $"Checking the {names} connection…";
             }
             if (_checking) { if (report) _reportPending = true; return; }
             _checking = true;
+            // all hosts at the same time: a program that is not running costs a connect timeout
             System.Threading.Tasks.Task.Run(() =>
             {
-                bool ok;
-                string detail;
-                try { ok = host.CheckConnection(out detail); }
-                catch (Exception ex) { ok = false; detail = ex.Message; }
+                var checks = hosts.Select(host => System.Threading.Tasks.Task.Run(() =>
+                {
+                    bool ok;
+                    string detail;
+                    try { ok = host.CheckConnection(out detail); }
+                    catch (Exception ex) { ok = false; detail = ex.Message; }
+                    return (host, ok, detail);
+                })).ToArray();
+                var results = System.Threading.Tasks.Task.WhenAll(checks).Result;
                 Dispatcher.UIThread.Post(() =>
                 {
                     _checking = false;
                     // the host words it: "FreeCAD 1.1.0 connected (Bridge 0.8.2)"; the reason of a failure goes to the tooltip
-                    HostText.Text = ok ? (string.IsNullOrWhiteSpace(detail) ? $"{host.Name} connected" : detail) : $"{host.Name} not connected.";
-                    HostText.Foreground = ok ? EditorTheme.PortOut : EditorTheme.Warning;
-                    ToolTip.SetTip(HostText, (ok ? "" : detail + "\n\n") + "Click to check the connection.");
+                    string One((IHostAdapter host, bool ok, string detail) r) =>
+                        r.ok ? (string.IsNullOrWhiteSpace(r.detail) ? $"{r.host.Name} connected" : r.detail) : $"{r.host.Name} not connected.";
+                    var up = results.Count(r => r.ok);
+                    HostText.Text = results.Length == 1 ? One(results[0]) : string.Join("  |  ", results.Select(One));
+                    HostText.Foreground = up == results.Length ? EditorTheme.PortOut : EditorTheme.Warning;
+                    ToolTip.SetTip(HostText, string.Join("\n", results.Where(r => !r.ok).Select(r => r.host.Name + ": " + r.detail)) + (up == results.Length ? "" : "\n\n") + "Click to check the connections.");
                     if (report || _reportPending)
                     {
                         _reportPending = false;
-                        StatusText.Text = ok
+                        StatusText.Text = up == results.Length
                             ? HostText.Text + "."
-                            : $"{host.Name} not connected" + (string.IsNullOrWhiteSpace(detail) ? "." : $": {detail}");
+                            : string.Join("  ", results.Where(r => !r.ok).Select(r => $"{r.host.Name} not connected" + (string.IsNullOrWhiteSpace(r.detail) ? "." : $": {r.detail}")));
                     }
                 });
             });
@@ -366,16 +380,18 @@ namespace Nodus.Editor.Avalonia
         private bool _reportPending;
 
         private void UpdateTitle() =>
-            Title = $"{Host.Current.AppName} – {(_file == null ? "untitled" : Path.GetFileName(_file))}{(_canvas.IsDirty ? " *" : "")}";
+            Title = $"{Hosts.Primary.AppName} – {(_file == null ? "untitled" : Path.GetFileName(_file))}{(_canvas.IsDirty ? " *" : "")}";
 
         // ------------------------------------------------------------------ inspector
 
-        /// <summary>Restarts Nodus with another host program (node libraries are loaded per host).</summary>
-        private async System.Threading.Tasks.Task SwitchHost(HostOption opt)
+        /// <summary>Adds or removes a host program and restarts Nodus (node libraries are loaded per host; the last one cannot be removed).</summary>
+        private async System.Threading.Tasks.Task ToggleHost(HostOption opt)
         {
-            if (opt == AvaloniaEditor.ActiveHost) return;
-            if (_canvas.IsDirty && !await Dialogs.Ask(this, "Nodus", $"Switch to {opt.Title}? Nodus restarts; unsaved changes are lost.", "Switch", "Cancel")) return;
-            AvaloniaEditor.Restart(opt.Id, _canvas.IsDirty ? null : _file);
+            var set = AvaloniaEditor.ActiveHosts.ToList();
+            if (!set.Remove(opt)) set.Add(opt);
+            if (set.Count == 0) { StatusText.Text = "At least one host program must stay selected."; return; }
+            if (_canvas.IsDirty && !await Dialogs.Ask(this, "Nodus", $"Work with {string.Join(" + ", set.Select(h => h.Title))}? Nodus restarts; unsaved changes are lost.", "Switch", "Cancel")) return;
+            AvaloniaEditor.Restart(string.Join(",", set.Select(h => h.Id)), _canvas.IsDirty ? null : _file);
             _canvas.IsDirty = false;
             Close();
         }
@@ -571,24 +587,24 @@ namespace Nodus.Editor.Avalonia
             {
                 var scripts = FindScripts(res.Graph);
                 if (scripts.Count > 0 && askModelWriters &&
-                    !await Ask("Nodus – scripts in file", $"This file contains {scripts.Count} script node(s) ({string.Join(", ", scripts.Select(x => x.Language).Distinct())}).\n\nScripts run with full rights on this computer and can change files and the {Host.Current.Name} model. " +
+                    !await Ask("Nodus – scripts in file", $"This file contains {scripts.Count} script node(s) ({string.Join(", ", scripts.Select(x => x.Language).Distinct())}).\n\nScripts run with full rights on this computer and can change files and the {Hosts.Names} model. " +
                                                          "Only run them if you trust the source of the file.\n\nRun the scripts?"))
                     foreach (var sn in scripts) sn.Blocked = true;
                 int writers = CountModelWriters(res.Graph);
-                bool connected = writers > 0 && askModelWriters && await System.Threading.Tasks.Task.Run(() => { try { return Host.Current.CheckConnection(out _); } catch { return false; } });
+                bool connected = writers > 0 && askModelWriters && await System.Threading.Tasks.Task.Run(() => { try { return Hosts.Active.Any(h => h.CheckConnection(out _)); } catch { return false; } });
                 if (writers > 0 && askModelWriters && !connected)
                 {
                     // nothing can be written without a connection: solve anyway so the 3D preview shows the geometry
                     SetAutoSolve(true);
-                    StatusText.Text = $"{Host.Current.Name} is not connected – preview only, nothing was created.";
+                    StatusText.Text = $"{Hosts.Names} is not connected – preview only, nothing was created.";
                 }
                 else if (writers > 0 && askModelWriters)
                 {
-                    var run = await Ask($"Nodus – {Host.Current.Name} objects",
-                        $"This file creates or changes objects in {Host.Current.Name} ({writers} node(s) with Run on).\n\nSolve it now?\n\n" +
+                    var run = await Ask($"Nodus – {Hosts.Names} objects",
+                        $"This file creates or changes objects in {Hosts.Names} ({writers} node(s) with Run on).\n\nSolve it now?\n\n" +
                         "No = open with automatic solving switched off; press F5 or switch it on (Solution menu) to create the objects.");
                     SetAutoSolve(run);
-                    if (!run) StatusText.Text = $"Automatic solving is off – nothing was created in {Host.Current.Name}. F5 = solve now.";
+                    if (!run) StatusText.Text = $"Automatic solving is off – nothing was created in {Hosts.Names}. F5 = solve now.";
                 }
                 _canvas.LoadGraph(res.Graph);
                 if (!showWarnings) foreach (var w in res.Warnings.Distinct()) Console.Error.WriteLine("warning: " + w);
@@ -610,7 +626,7 @@ namespace Nodus.Editor.Avalonia
             foreach (var n in g.Nodes)
             {
                 if (n is ComponentNode cn && cn.InnerGraph != null && depth < 20) { count += CountModelWriters(cn.InnerGraph, depth + 1); continue; }
-                if (!n.Enabled || !Host.Current.IsModelWriter(n)) continue;
+                if (!n.Enabled || !Hosts.IsModelWriter(n)) continue;
                 var run = n.Inputs.FirstOrDefault(i => i.Name == "Run");
                 if (run == null) continue;
                 if (run.Sources.Count > 0 || (run.PersistentData != null && run.PersistentData.AllData().Any(v => v is bool b && b))) count++;

@@ -643,7 +643,7 @@ namespace Nodus.Bridge
     }
 
     // Get/Set Property have the ports of Tekla's Get/Set User Attribute (HostNodes): the same .nodus file works in every host.
-    public abstract class BridgeGetPropertyNode<TObj, TB> : BridgeNode<TObj, TB> where TObj : class where TB : IBridgeBinding<TObj>, new()
+    public abstract class BridgeGetPropertyNode<TObj, TB> : BridgeNode<TObj, TB>, Nodus.Core.Hosting.IHostBakeNode, Nodus.Core.Hosting.IHostReadsFirst where TObj : class where TB : IBridgeBinding<TObj>, new()
     {
         protected override void DefinePorts()
         {
@@ -688,7 +688,7 @@ namespace Nodus.Bridge
         }
     }
 
-    public abstract class BridgeSetPropertyNode<TObj, TB> : BridgeNode<TObj, TB> where TObj : class where TB : IBridgeBinding<TObj>, new()
+    public abstract class BridgeSetPropertyNode<TObj, TB> : BridgeNode<TObj, TB>, Nodus.Core.Hosting.IHostBakeNode where TObj : class where TB : IBridgeBinding<TObj>, new()
     {
         protected override void DefinePorts()
         {
