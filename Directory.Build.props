@@ -18,6 +18,8 @@
     <TeklaBinDir Condition="'$(TeklaBinDir)' == ''">C:\Program Files\Tekla Structures\$(TeklaInstallVersion)\bin</TeklaBinDir>
     <UseTeklaInstall Condition="'$(UseTeklaInstall)' == '' And Exists('$(TeklaBinDir)\Tekla.Structures.Model.dll')">true</UseTeklaInstall>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- System.Text.Json 11.x (Core, netstandard2.0) bringt TFM-Warnungen in net8.0-Projekten; Pakete laufen dort unveraendert -->
+    <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
     <NoWarn>$(NoWarn);CS1591;NU1701</NoWarn>
   </PropertyGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
