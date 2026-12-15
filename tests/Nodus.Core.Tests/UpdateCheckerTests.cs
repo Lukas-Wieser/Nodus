@@ -68,5 +68,14 @@ namespace Nodus.Core.Tests
 
         [Fact]
         public void NotAnArrayGivesNull() => Assert.Null(UpdateChecker.FindUpdate("{\"message\":\"rate limit\"}", new Version(0, 1), UpdateChecker.StableChannel, "win-x64"));
+
+        [Fact]
+        public void MarkdownToTextStripsMarkup()
+        {
+            var md = "## What's Changed\r\n* Editor: Panels by @Lukas-Wieser in https://github.com/Lukas-Wieser/Nodus/pull/72\r\n* **Bold** and `code` and [link](https://x.y)\r\n\r\n\r\n\r\n**Full Changelog**: https://github.com/a/b/compare/v1...v2";
+            var t = UpdateChecker.MarkdownToText(md);
+            Assert.Equal("What's Changed\n\u2022 Editor: Panels (#72)\n\u2022 Bold and code and link (https://x.y)\n\nFull Changelog: https://github.com/a/b/compare/v1...v2", t);
+            Assert.Equal("", UpdateChecker.MarkdownToText(null));
+        }
     }
 }

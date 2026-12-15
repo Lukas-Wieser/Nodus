@@ -8,7 +8,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $root 'publish\win-x64'
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
-dotnet publish (Join-Path $root 'src\Nodus\Nodus.csproj') -c Release -f net48 -r win-x64 --self-contained false -p:Version=$Version -o $out
+dotnet publish (Join-Path $root 'src\Nodus\Nodus.csproj') -c Release -f net48 -r win-x64 --self-contained false -p:Version=$Version -p:NodusRelease=true -o $out
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed ($LASTEXITCODE)" }
 $zip = Join-Path $root "publish\nodus-v$($Version)_win-x64.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }

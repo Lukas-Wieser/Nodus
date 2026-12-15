@@ -33,9 +33,26 @@ namespace Nodus.Editor.Avalonia
             }
         }
 
+        /// <summary>
+        /// Only release builds (tools/make-release.ps1 sets the assembly metadata NodusRelease) check for updates: a local or debug
+        /// build has no real version number and would offer every release.
+        /// </summary>
+        public static bool IsReleaseBuild
+        {
+            get
+            {
+                if (CheckOverride != null) return true;
+                var asm = Assembly.GetEntryAssembly();
+                if (asm == null) return false;
+                foreach (var a in asm.GetCustomAttributes(typeof(AssemblyMetadataAttribute), false))
+                    if (a is AssemblyMetadataAttribute m && m.Key == "NodusRelease" && m.Value == "true") return true;
+                return false;
+            }
+        }
+
         public static bool AutoCheck
         {
-            get => AvaloniaEditor.ReadSetting("UpdateCheck") != "off" && !UpdateChecker.DisabledByEnvironment;
+            get => IsReleaseBuild && AvaloniaEditor.ReadSetting("UpdateCheck") != "off" && !UpdateChecker.DisabledByEnvironment;
             set => AvaloniaEditor.WriteSetting("UpdateCheck", value ? "on" : "off");
         }
 
@@ -58,6 +75,7 @@ namespace Nodus.Editor.Avalonia
         /// <summary>Asks for a newer release. Manual checks ignore "skip this version"; errors: null result and <paramref name="error"/>.</summary>
         public static async Task<(UpdateInfo update, string error)> Check(bool manual)
         {
+            if (!IsReleaseBuild) return (null, "This is a development build (no release version) - the update check only works in release builds.");
             try
             {
                 if (!manual) AvaloniaEditor.WriteSetting("UpdateLast", DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));

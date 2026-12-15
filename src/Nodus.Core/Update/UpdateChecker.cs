@@ -8,6 +8,7 @@
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
+using System.Text.RegularExpressions;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -89,6 +90,25 @@ namespace Nodus.Core.Update
                 best = info;
             }
             return best;
+        }
+
+        /// <summary>Release notes (GitHub Markdown) as plain text: headings, bold, links and bullets without markup, "by @x in .../pull/12" as "(#12)".</summary>
+        public static string MarkdownToText(string md)
+        {
+            if (string.IsNullOrWhiteSpace(md)) return "";
+            var lines = new List<string>();
+            foreach (var raw in md.Replace("\r", "").Split('\n'))
+            {
+                var l = raw.TrimEnd();
+                l = Regex.Replace(l, @"^\s{0,3}#{1,6}\s*", "");
+                l = Regex.Replace(l, @"^(\s*)[*+-]\s+", "$1\u2022 ");
+                l = Regex.Replace(l, @"\s+by @\S+ in https://github\.com/\S+/pull/(\d+)", " (#$1)");
+                l = Regex.Replace(l, @"\[([^\]]+)\]\((https?://[^)]+)\)", "$1 ($2)");
+                l = Regex.Replace(l, @"(\*\*|__)(.+?)\1", "$2");
+                l = Regex.Replace(l, @"`([^`]*)`", "$1");
+                lines.Add(l);
+            }
+            return Regex.Replace(string.Join("\n", lines).Trim(), @"\n{3,}", "\n\n");
         }
 
         /// <summary>Platform of this process: "win-x64" (installer), "linux-x64" (tar.gz) or null.</summary>
