@@ -113,10 +113,14 @@ namespace Nodus.Core.Tests
             Assert.Equal("multi.fakea.beam", HostNodes.Resolve("fakea.beam"));
             Assert.Equal("multi.fakea.beam", HostNodes.Resolve("fakeb.beam"));
             Assert.True(NodeRegistry.Find("fakea.beam").Hidden);
+            // one node per function also with a single host (the host buttons show which hosts are available)
             Hosts.Set(new IHostAdapter[] { _b });
-            Assert.Equal("fakeb.beam", HostNodes.Resolve("multi.fakea.beam"));
-            Assert.False(NodeRegistry.Find("fakea.beam").Hidden);
-            Assert.Null(NodeRegistry.Find("multi.fakea.beam"));
+            Assert.Equal("multi.fakea.beam", HostNodes.Resolve("fakeb.beam"));
+            Assert.True(NodeRegistry.Find("fakea.beam").Hidden);
+            Assert.NotNull(NodeRegistry.Find("multi.fakea.beam"));
+            var m = (MultiHostNode)NodeRegistry.Create("multi.fakea.beam");
+            Assert.Equal(MultiHostNode.ToggleState.Unavailable, m.HostToggles().First(t => t.Prefix == "fakea.").State);
+            Assert.Equal(MultiHostNode.ToggleState.On, m.HostToggles().First(t => t.Prefix == "fakeb.").State);
         }
 
         [Fact]
@@ -197,6 +201,20 @@ namespace Nodus.Core.Tests
         }
 
         [Fact]
+        public void HostButtonsToggleTargets()
+        {
+            var (_, n) = Graph(1);
+            var m = (MultiHostNode)n;
+            Assert.All(m.HostToggles().Where(t => t.Prefix == "fakea." || t.Prefix == "fakeb."), t => { });
+            Assert.True(m.ToggleHost("fakea."));
+            Assert.Equal(new[] { "fakeb." }, m.Targets.ToArray());
+            Assert.True(m.ToggleHost("fakea."));
+            Assert.Equal(2, m.Targets.Count);
+            Assert.False(m.ToggleHost("tekla."));      // not available: no change
+            Assert.Equal(MultiHostNode.ToggleState.Unavailable, m.HostToggles().First(t => t.Prefix == "tekla.").State);
+        }
+
+        [Fact]
         public void TargetsAndTrackingPerHostAreSaved()
         {
             var (g, n) = Graph(1);
@@ -214,7 +232,7 @@ namespace Nodus.Core.Tests
         {
             Hosts.Set(new IHostAdapter[] { _a });
             var g = new NodeGraph();
-            var single = Assert.IsType<FakeABeam>(g.Add(NodeRegistry.Create(HostNodes.Resolve("fakea.beam"))));
+            var single = Assert.IsType<FakeABeam>(g.Add(NodeRegistry.Create("fakea.beam")));      // as in a file saved by an older version
             single.Objects = "guid-1;guid-2";
             var json = GraphSerializer.Serialize(g);
 
@@ -222,6 +240,7 @@ namespace Nodus.Core.Tests
             var g2 = new NodeGraph();
             GraphSerializer.Deserialize(json, g2);
             var m = Assert.IsType<MultiHostNode>(g2.Nodes.Single());
+            Assert.Equal(new[] { "fakea." }, m.Targets.ToArray());     // old single-host node: only that host's button is on
             var again = new Dictionary<string, string>();
             m.WriteState(again);
             Assert.Equal("guid-1;guid-2", again["h.fakea.|objects"]);

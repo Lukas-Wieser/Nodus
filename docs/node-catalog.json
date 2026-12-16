@@ -167,6 +167,7 @@
       "description": "Reads a property (Label/name, location, rotation_euler, data.name, ...) or custom property of Blender objects. Same ports as Tekla's Get User Attribute.",
       "keywords": "attribute read value custom property",
       "host": "blender",
+      "hidden": true,
       "sameNodeInOtherHosts": ["tekla.model.getuda", "freecad.model.getprop"],
       "inputs": [
         {"index": 0, "name": "Object", "type": "BlObject", "access": "item", "required": true, "description": "Object"},
@@ -243,6 +244,7 @@
       "description": "Writes a property or custom property of Blender objects when Run is true. Missing custom properties are created. Same ports as Tekla's Set User Attribute.",
       "keywords": "attribute write value custom property",
       "host": "blender",
+      "hidden": true,
       "sameNodeInOtherHosts": ["tekla.model.setuda", "freecad.model.setprop"],
       "inputs": [
         {"index": 0, "name": "Object", "type": "BlObject", "access": "item", "required": true, "description": "Object"},
@@ -466,6 +468,7 @@
       "description": "Creates/updates a beam between two points (same inputs and placement as in every Nodus host).",
       "keywords": "part steel profile member create",
       "host": "blender",
+      "hidden": true,
       "sameNodeInOtherHosts": ["tekla.model.beam", "freecad.bim.beam"],
       "inputs": [
         {"index": 0, "name": "Start", "type": "point", "tag": "pt", "access": "item", "required": true, "description": "Start point"},
@@ -496,6 +499,7 @@
       "description": "Creates/updates a beam along a line, with bundled 'Part Attributes' and 'Position Settings'. Profile overrides the profile of the attributes.",
       "keywords": "part beam line curve attributes position create",
       "host": "blender",
+      "hidden": true,
       "sameNodeInOtherHosts": ["tekla.model.beamfromline", "freecad.bim.beamfromline"],
       "inputs": [
         {"index": 0, "name": "Line", "type": "line", "tag": "line", "access": "item", "required": true, "description": "Beam axis (start → end)"},
@@ -515,6 +519,7 @@
       "description": "Creates/updates a column from a base point and height.",
       "keywords": "part steel post vertical create",
       "host": "blender",
+      "hidden": true,
       "sameNodeInOtherHosts": ["tekla.model.column", "freecad.bim.column"],
       "inputs": [
         {"index": 0, "name": "Base", "type": "point", "tag": "pt", "access": "item", "required": true, "description": "Base point"},
@@ -545,6 +550,7 @@
       "description": "Creates/updates a plate from a closed outline; thickness from the profile (PL20).",
       "keywords": "part plate sheet polygon slab create",
       "host": "blender",
+      "hidden": true,
       "sameNodeInOtherHosts": ["tekla.model.contourplate", "freecad.bim.plate"],
       "inputs": [
         {"index": 0, "name": "Outline", "type": "point", "tag": "pt", "access": "list", "required": true, "description": "Corner points (or polyline vertices)"},
@@ -571,6 +577,7 @@
       "description": "Creates/updates a polybeam through points (mitred corners, optional arcs).",
       "keywords": "part bent polyline create",
       "host": "blender",
+      "hidden": true,
       "sameNodeInOtherHosts": ["tekla.model.polybeam", "freecad.bim.polybeam"],
       "inputs": [
         {"index": 0, "name": "Points", "type": "point", "tag": "pt", "access": "list", "required": true, "description": "Polybeam points"},
@@ -791,6 +798,7 @@
       "description": "Bolt assembly of AET4FreeCAD (bolt, washers, nuts from the Fasteners workbench) at a planar face: the bolt length follows from the clamped parts, holes are cut into the clamped parts. Point = centre of the bolt pattern on the head side face, Normal = out of that face. Simplified (default on) = AET's simplified display without chamfers and thread. Run = false deletes the bolt groups of this node (with their holes). Needs the FreeCAD addons AET4FreeCAD and Fasteners.",
       "keywords": "bolt screw nut washer assembly hole connection fastener end plate aet garnitur",
       "host": "freecad",
+      "hidden": true,
       "sameNodeInOtherHosts": ["tekla.model.facebolts"],
       "inputs": [
         {"index": 0, "name": "Part", "type": "FcObject", "access": "item", "required": true, "description": "Part whose face carries the bolt heads (e.g. the end plate)"},
@@ -851,6 +859,7 @@
       "description": "Creates/updates a beam between two points (same inputs and placement as in every Nodus host).",
       "keywords": "part steel profile member create",
       "host": "freecad",
+      "hidden": true,
       "sameNodeInOtherHosts": ["tekla.model.beam", "blender.struct.beam"],
       "inputs": [
         {"index": 0, "name": "Start", "type": "point", "tag": "pt", "access": "item", "required": true, "description": "Start point"},
@@ -881,6 +890,7 @@
       "description": "Creates/updates a beam along a line, with bundled 'Part Attributes' and 'Position Settings'. Profile overrides the profile of the attributes.",
       "keywords": "part beam line curve attributes position create",
       "host": "freecad",
+      "hidden": true,
       "sameNodeInOtherHosts": ["tekla.model.beamfromline", "blender.struct.beamfromline"],
       "inputs": [
         {"index": 0, "name": "Line", "type": "line", "tag": "line", "access": "item", "required": true, "description": "Beam axis (start → end)"},
@@ -900,6 +910,7 @@
       "description": "Creates/updates a column from a base point and height.",
       "keywords": "part steel post vertical create",
       "host": "freecad",
+      "hidden": true,
       "sameNodeInOtherHosts": ["tekla.model.column", "blender.struct.column"],
       "inputs": [
         {"index": 0, "name": "Base", "type": "point", "tag": "pt", "access": "item", "required": true, "description": "Base point"},
@@ -930,6 +941,7 @@
       "description": "Creates/updates a plate from a closed outline; thickness from the profile (PL20).",
       "keywords": "part plate sheet polygon slab create",
       "host": "freecad",
+      "hidden": true,
       "sameNodeInOtherHosts": ["tekla.model.contourplate", "blender.struct.plate"],
       "inputs": [
         {"index": 0, "name": "Outline", "type": "point", "tag": "pt", "access": "list", "required": true, "description": "Corner points (or polyline vertices)"},
@@ -956,6 +968,7 @@
       "description": "Creates/updates a polybeam through points (mitred corners, optional arcs).",
       "keywords": "part bent polyline create",
       "host": "freecad",
+      "hidden": true,
       "sameNodeInOtherHosts": ["tekla.model.polybeam", "blender.struct.polybeam"],
       "inputs": [
         {"index": 0, "name": "Points", "type": "point", "tag": "pt", "access": "list", "required": true, "description": "Polybeam points"},
@@ -1031,6 +1044,7 @@
       "description": "Cuts a BIM part with a plane (removes the side the plane normal points to), as Tekla's Cut Plane: a hidden half-space in the part's Subtractions. A shared part becomes a part of its own.",
       "keywords": "cut trim plane fitting end",
       "host": "freecad",
+      "hidden": true,
       "sameNodeInOtherHosts": ["tekla.model.cutplane"],
       "inputs": [
         {"index": 0, "name": "Part", "type": "FcObject", "access": "item", "required": true, "description": "Part to cut"},
@@ -1062,6 +1076,7 @@
       "description": "Reads a property of FreeCAD objects (Label, Height, Placement, Length, user attributes, ...). Same ports as Tekla's Get User Attribute.",
       "keywords": "attribute read value parameter",
       "host": "freecad",
+      "hidden": true,
       "sameNodeInOtherHosts": ["tekla.model.getuda", "blender.object.getprop"],
       "inputs": [
         {"index": 0, "name": "Object", "type": "FcObject", "access": "item", "required": true, "description": "Object"},
@@ -1154,6 +1169,7 @@
       "description": "Writes a property of FreeCAD objects when Run is true. Missing properties are created (type from the value, group 'Nodus'). Same ports as Tekla's Set User Attribute.",
       "keywords": "attribute write value parameter user field",
       "host": "freecad",
+      "hidden": true,
       "sameNodeInOtherHosts": ["tekla.model.setuda", "blender.object.setprop"],
       "inputs": [
         {"index": 0, "name": "Object", "type": "FcObject", "access": "item", "required": true, "description": "Object"},
@@ -1412,6 +1428,235 @@
       "outputs": [{"index": 0, "name": "Value", "type": "any", "access": "item", "description": "Selected value"}],
       "state": {"selected": "1"},
       "options": [{"selected": 0, "name": "Front", "value": "FRONT"}, {"selected": 1, "name": "Top", "value": "TOP"}, {"selected": 2, "name": "Back", "value": "BACK"}, {"selected": 3, "name": "Below", "value": "BELOW"}]
+    },
+    {
+      "id": "multi.tekla.model.beam",
+      "name": "Beam",
+      "category": "Model",
+      "subcategory": "Parts",
+      "description": "Creates/updates a beam between two points (same inputs and placement as in every Nodus host). Creates the objects in the host programs chosen with the buttons at the bottom of the node (default: every connected host).",
+      "keywords": "part steel profile member create",
+      "sameNodeInOtherHosts": ["tekla.model.beam", "freecad.bim.beam", "blender.struct.beam"],
+      "inputs": [
+        {"index": 0, "name": "Start", "type": "point", "tag": "pt", "access": "item", "required": true, "description": "Start point"},
+        {"index": 1, "name": "End", "type": "point", "tag": "pt", "access": "item", "required": true, "description": "End point"},
+        {"index": 2, "name": "Profile", "type": "text", "tag": "str", "access": "item", "default": {"t": "str", "v": "HEA300"}, "description": "Profile, e.g. HEA300, PL20*200"},
+        {"index": 3, "name": "Material", "type": "text", "tag": "str", "access": "item", "default": {"t": "str", "v": "S355JR"}, "description": "Material grade"},
+        {"index": 4, "name": "Class", "type": "text", "tag": "str", "access": "item", "optional": true, "default": {"t": "str", "v": "3"}, "description": "Class (color)"},
+        {"index": 5, "name": "Name", "type": "text", "tag": "str", "access": "item", "optional": true, "description": "Part name"},
+        {"index": 6, "name": "Part Prefix", "type": "text", "tag": "str", "access": "item", "optional": true, "description": "Part numbering prefix"},
+        {"index": 7, "name": "Assembly Prefix", "type": "text", "tag": "str", "access": "item", "optional": true, "description": "Assembly numbering prefix"},
+        {"index": 8, "name": "Finish", "type": "text", "tag": "str", "access": "item", "optional": true, "description": "Finish"},
+        {"index": 9, "name": "Position Plane", "type": "enum", "tag": "str", "values": ["MIDDLE", "LEFT", "RIGHT"], "access": "item", "optional": true, "default": {"t": "str", "v": "MIDDLE"}, "description": "LEFT, MIDDLE, RIGHT"},
+        {"index": 10, "name": "Plane Offset", "type": "number", "tag": "num", "access": "item", "optional": true, "default": {"t": "num", "v": "0"}, "description": "Offset of the plane position"},
+        {"index": 11, "name": "Rotation", "type": "enum", "tag": "str", "values": ["FRONT", "TOP", "BACK", "BELOW"], "access": "item", "optional": true, "default": {"t": "str", "v": "TOP"}, "description": "FRONT, TOP, BACK, BELOW"},
+        {"index": 12, "name": "Rotation Offset", "type": "number", "tag": "num", "access": "item", "optional": true, "default": {"t": "num", "v": "0"}, "description": "Additional rotation in degrees"},
+        {"index": 13, "name": "Position Depth", "type": "enum", "tag": "str", "values": ["MIDDLE", "FRONT", "BEHIND"], "access": "item", "optional": true, "default": {"t": "str", "v": "MIDDLE"}, "description": "MIDDLE, FRONT, BEHIND"},
+        {"index": 14, "name": "Depth Offset", "type": "number", "tag": "num", "access": "item", "optional": true, "default": {"t": "num", "v": "0"}, "description": "Offset of the depth position"},
+        {"index": 15, "name": "Run", "type": "boolean", "tag": "bool", "access": "item", "default": {"t": "bool", "v": "1"}, "description": "Create/update objects in Tekla (false = keep existing objects unchanged)"}
+      ],
+      "outputs": [{"index": 0, "name": "Beam", "type": "any", "access": "item", "description": "Tekla objects of every target host"}]
+    },
+    {
+      "id": "multi.tekla.model.beamfromline",
+      "name": "Beam From Line",
+      "category": "Model",
+      "subcategory": "Parts",
+      "description": "Creates/updates a beam along a line, with bundled 'Part Attributes' and 'Position Settings'. Profile overrides the profile of the attributes. Creates the objects in the host programs chosen with the buttons at the bottom of the node (default: every connected host).",
+      "keywords": "part beam line curve attributes position create",
+      "sameNodeInOtherHosts": ["tekla.model.beamfromline", "freecad.bim.beamfromline", "blender.struct.beamfromline"],
+      "inputs": [
+        {"index": 0, "name": "Line", "type": "line", "tag": "line", "access": "item", "required": true, "description": "Beam axis (start → end)"},
+        {"index": 1, "name": "Profile", "type": "text", "tag": "str", "access": "item", "optional": true, "description": "Profile (overrides the attributes)"},
+        {"index": 2, "name": "Attributes", "type": "PartAttributes", "access": "item", "optional": true, "description": "From 'Part Attributes'"},
+        {"index": 3, "name": "Position", "type": "PartPositionValue", "access": "item", "optional": true, "description": "From 'Position Settings'"},
+        {"index": 4, "name": "Run", "type": "boolean", "tag": "bool", "access": "item", "default": {"t": "bool", "v": "1"}, "description": "Create/update objects in Tekla (false = keep existing objects unchanged)"}
+      ],
+      "outputs": [{"index": 0, "name": "Beam", "type": "any", "access": "item", "description": "Tekla objects of every target host"}]
+    },
+    {
+      "id": "multi.tekla.model.column",
+      "name": "Column",
+      "category": "Model",
+      "subcategory": "Parts",
+      "description": "Creates/updates a column from a base point and height. Creates the objects in the host programs chosen with the buttons at the bottom of the node (default: every connected host).",
+      "keywords": "part steel post vertical create",
+      "sameNodeInOtherHosts": ["tekla.model.column", "freecad.bim.column", "blender.struct.column"],
+      "inputs": [
+        {"index": 0, "name": "Base", "type": "point", "tag": "pt", "access": "item", "required": true, "description": "Base point"},
+        {"index": 1, "name": "Height", "type": "number", "tag": "num", "access": "item", "default": {"t": "num", "v": "3000"}, "description": "Column height (along global Z)"},
+        {"index": 2, "name": "Profile", "type": "text", "tag": "str", "access": "item", "default": {"t": "str", "v": "HEB300"}, "description": "Profile, e.g. HEA300, PL20*200"},
+        {"index": 3, "name": "Material", "type": "text", "tag": "str", "access": "item", "default": {"t": "str", "v": "S355JR"}, "description": "Material grade"},
+        {"index": 4, "name": "Class", "type": "text", "tag": "str", "access": "item", "optional": true, "default": {"t": "str", "v": "3"}, "description": "Class (color)"},
+        {"index": 5, "name": "Name", "type": "text", "tag": "str", "access": "item", "optional": true, "description": "Part name"},
+        {"index": 6, "name": "Part Prefix", "type": "text", "tag": "str", "access": "item", "optional": true, "description": "Part numbering prefix"},
+        {"index": 7, "name": "Assembly Prefix", "type": "text", "tag": "str", "access": "item", "optional": true, "description": "Assembly numbering prefix"},
+        {"index": 8, "name": "Finish", "type": "text", "tag": "str", "access": "item", "optional": true, "description": "Finish"},
+        {"index": 9, "name": "Position Plane", "type": "enum", "tag": "str", "values": ["MIDDLE", "LEFT", "RIGHT"], "access": "item", "optional": true, "default": {"t": "str", "v": "MIDDLE"}, "description": "LEFT, MIDDLE, RIGHT"},
+        {"index": 10, "name": "Plane Offset", "type": "number", "tag": "num", "access": "item", "optional": true, "default": {"t": "num", "v": "0"}, "description": "Offset of the plane position"},
+        {"index": 11, "name": "Rotation", "type": "enum", "tag": "str", "values": ["FRONT", "TOP", "BACK", "BELOW"], "access": "item", "optional": true, "default": {"t": "str", "v": "TOP"}, "description": "FRONT, TOP, BACK, BELOW"},
+        {"index": 12, "name": "Rotation Offset", "type": "number", "tag": "num", "access": "item", "optional": true, "default": {"t": "num", "v": "0"}, "description": "Additional rotation in degrees"},
+        {"index": 13, "name": "Position Depth", "type": "enum", "tag": "str", "values": ["MIDDLE", "FRONT", "BEHIND"], "access": "item", "optional": true, "default": {"t": "str", "v": "MIDDLE"}, "description": "MIDDLE, FRONT, BEHIND"},
+        {"index": 14, "name": "Depth Offset", "type": "number", "tag": "num", "access": "item", "optional": true, "default": {"t": "num", "v": "0"}, "description": "Offset of the depth position"},
+        {"index": 15, "name": "Run", "type": "boolean", "tag": "bool", "access": "item", "default": {"t": "bool", "v": "1"}, "description": "Create/update objects in Tekla (false = keep existing objects unchanged)"}
+      ],
+      "outputs": [{"index": 0, "name": "Column", "type": "any", "access": "item", "description": "Tekla objects of every target host"}]
+    },
+    {
+      "id": "multi.tekla.model.contourplate",
+      "name": "Contour Plate",
+      "category": "Model",
+      "subcategory": "Parts",
+      "description": "Creates/updates a plate from a closed outline; thickness from the profile (PL20). Creates the objects in the host programs chosen with the buttons at the bottom of the node (default: every connected host).",
+      "keywords": "part plate sheet polygon slab create",
+      "sameNodeInOtherHosts": ["tekla.model.contourplate", "freecad.bim.plate", "blender.struct.plate"],
+      "inputs": [
+        {"index": 0, "name": "Outline", "type": "point", "tag": "pt", "access": "list", "required": true, "description": "Corner points (or polyline vertices)"},
+        {"index": 1, "name": "Chamfer", "type": "number", "tag": "num", "access": "list", "optional": true, "default": {"t": "num", "v": "0"}, "description": "Chamfer size per corner (list repeats, 0 = none)"},
+        {"index": 2, "name": "Profile", "type": "text", "tag": "str", "access": "item", "default": {"t": "str", "v": "PL20"}, "description": "Profile, e.g. HEA300, PL20*200"},
+        {"index": 3, "name": "Material", "type": "text", "tag": "str", "access": "item", "default": {"t": "str", "v": "S355JR"}, "description": "Material grade"},
+        {"index": 4, "name": "Class", "type": "text", "tag": "str", "access": "item", "optional": true, "default": {"t": "str", "v": "3"}, "description": "Class (color)"},
+        {"index": 5, "name": "Name", "type": "text", "tag": "str", "access": "item", "optional": true, "description": "Part name"},
+        {"index": 6, "name": "Part Prefix", "type": "text", "tag": "str", "access": "item", "optional": true, "description": "Part numbering prefix"},
+        {"index": 7, "name": "Assembly Prefix", "type": "text", "tag": "str", "access": "item", "optional": true, "description": "Assembly numbering prefix"},
+        {"index": 8, "name": "Finish", "type": "text", "tag": "str", "access": "item", "optional": true, "description": "Finish"},
+        {"index": 9, "name": "Position Depth", "type": "enum", "tag": "str", "values": ["MIDDLE", "FRONT", "BEHIND"], "access": "item", "optional": true, "default": {"t": "str", "v": "MIDDLE"}, "description": "MIDDLE, FRONT, BEHIND"},
+        {"index": 10, "name": "Depth Offset", "type": "number", "tag": "num", "access": "item", "optional": true, "default": {"t": "num", "v": "0"}, "description": "Offset of the depth position"},
+        {"index": 11, "name": "Run", "type": "boolean", "tag": "bool", "access": "item", "default": {"t": "bool", "v": "1"}, "description": "Create/update objects in Tekla (false = keep existing objects unchanged)"}
+      ],
+      "outputs": [{"index": 0, "name": "Plate", "type": "any", "access": "item", "description": "Tekla objects of every target host"}]
+    },
+    {
+      "id": "multi.tekla.model.cutplane",
+      "name": "Cut Plane",
+      "category": "Model",
+      "subcategory": "Modify",
+      "description": "Cuts a BIM part with a plane (removes the side the plane normal points to), as Tekla's Cut Plane: a hidden half-space in the part's Subtractions. A shared part becomes a part of its own. Creates the objects in the host programs chosen with the buttons at the bottom of the node (default: every connected host).",
+      "keywords": "cut trim plane fitting end",
+      "sameNodeInOtherHosts": ["tekla.model.cutplane", "freecad.model.cutplane"],
+      "inputs": [
+        {"index": 0, "name": "Part", "type": "Part", "access": "item", "required": true, "description": "Part to cut"},
+        {"index": 1, "name": "Plane", "type": "plane", "tag": "pln", "access": "item", "required": true, "description": "Cutting plane"},
+        {"index": 2, "name": "Run", "type": "boolean", "tag": "bool", "access": "item", "default": {"t": "bool", "v": "1"}, "description": "Create/update objects in Tekla (false = keep existing objects unchanged)"}
+      ],
+      "outputs": [{"index": 0, "name": "Object", "type": "any", "access": "item", "description": "Tekla objects of every target host"}]
+    },
+    {
+      "id": "multi.tekla.model.facebolts",
+      "name": "Bolt Group",
+      "category": "Model",
+      "subcategory": "Connections",
+      "description": "Bolt assembly of AET4FreeCAD (bolt, washers, nuts from the Fasteners workbench) at a planar face: the bolt length follows from the clamped parts, holes are cut into the clamped parts. Point = centre of the bolt pattern on the head side face, Normal = out of that face. Simplified (default on) = AET's simplified display without chamfers and thread. Run = false deletes the bolt groups of this node (with their holes). Needs the FreeCAD addons AET4FreeCAD and Fasteners. Creates the objects in the host programs chosen with the buttons at the bottom of the node (default: every connected host).",
+      "keywords": "bolt screw nut washer assembly hole connection fastener end plate aet garnitur",
+      "sameNodeInOtherHosts": ["tekla.model.facebolts", "freecad.aet.bolts"],
+      "inputs": [
+        {"index": 0, "name": "Part", "type": "Part", "access": "item", "required": true, "description": "Part whose face carries the bolt heads (e.g. the end plate)"},
+        {"index": 1, "name": "Point", "type": "point", "tag": "pt", "access": "item", "required": true, "description": "Centre of the bolt pattern on the head side face"},
+        {"index": 2, "name": "Normal", "type": "vector", "tag": "vec", "access": "item", "default": {"t": "vec", "v": "0;0;1"}, "description": "Direction out of the head side face (bolt heads on this side)"},
+        {"index": 3, "name": "X Direction", "type": "vector", "tag": "vec", "access": "item", "default": {"t": "vec", "v": "1;0;0"}, "description": "Direction of the pattern X axis on the face"},
+        {"index": 4, "name": "Spacing X", "type": "text", "tag": "str", "access": "item", "optional": true, "default": {"t": "str", "v": ""}, "description": "Bolt distances along X, e.g. '120' (2 bolts), '2*70' (3 bolts), empty = one column"},
+        {"index": 5, "name": "Spacing Y", "type": "text", "tag": "str", "access": "item", "optional": true, "default": {"t": "str", "v": ""}, "description": "Bolt distances along Y (normal x X)"},
+        {"index": 6, "name": "Size", "type": "text", "tag": "str", "access": "item", "default": {"t": "str", "v": "M16"}, "description": "Bolt size, e.g. M16"},
+        {
+          "index": 7,
+          "name": "Standard",
+          "type": "text",
+          "tag": "str",
+          "access": "item",
+          "optional": true,
+          "default": {"t": "str", "v": "ISO4014"},
+          "description": "Bolt standard, passed to Tekla unchanged (e.g. ISO4014, LOCH); it must exist in the Tekla bolt catalog"
+        },
+        {
+          "index": 8,
+          "name": "Hole Clearance",
+          "type": "text",
+          "tag": "str",
+          "access": "item",
+          "optional": true,
+          "default": {"t": "str", "v": "2"},
+          "description": "Hole clearance in mm (EN 1090-2 normal round holes: 2 for M12–M24, 3 from M27) or fein / mittel / grob (ISO 273)"
+        },
+        {"index": 9, "name": "Holes", "type": "boolean", "tag": "bool", "access": "item", "optional": true, "default": {"t": "bool", "v": "1"}, "description": "Cut holes into the clamped parts"},
+        {"index": 10, "name": "Checking Distance", "type": "number", "tag": "num", "access": "item", "optional": true, "default": {"t": "num", "v": "100"}, "description": "How far through the parts clamped material is searched"},
+        {
+          "index": 11,
+          "name": "Simplified",
+          "type": "boolean",
+          "tag": "bool",
+          "access": "item",
+          "optional": true,
+          "default": {"t": "bool", "v": "1"},
+          "description": "FreeCAD: simplified display of the bolt assemblies (simple solids without chamfers and thread). Tekla: no effect."
+        },
+        {"index": 12, "name": "Run", "type": "boolean", "tag": "bool", "access": "item", "default": {"t": "bool", "v": "1"}, "description": "Create/update objects in Tekla (false = keep existing objects unchanged)"}
+      ],
+      "outputs": [
+        {"index": 0, "name": "Bolts", "type": "any", "access": "item", "description": "Tekla objects of every target host"},
+        {"index": 1, "name": "Bolt Length", "type": "text", "tag": "str", "access": "item", "description": "Bolt length chosen by Tekla"},
+        {"index": 2, "name": "Grip", "type": "number", "tag": "num", "access": "item", "description": "Clamp length (thickness of the clamped parts)"},
+        {"index": 3, "name": "Count", "type": "integer", "tag": "int", "access": "item", "description": "Number of bolts"},
+        {"index": 4, "name": "Info", "type": "text", "tag": "str", "access": "item", "description": "Status of the bolt group"}
+      ]
+    },
+    {
+      "id": "multi.tekla.model.getuda",
+      "name": "Get Property",
+      "category": "Model",
+      "subcategory": "Query",
+      "description": "Reads a property of FreeCAD objects (Label, Height, Placement, Length, user attributes, ...). Same ports as Tekla's Get User Attribute. Creates the objects in the host programs chosen with the buttons at the bottom of the node (default: every connected host).",
+      "keywords": "attribute read value parameter",
+      "sameNodeInOtherHosts": ["tekla.model.getuda", "freecad.model.getprop", "blender.object.getprop"],
+      "inputs": [
+        {"index": 0, "name": "Object", "type": "ModelObject", "access": "item", "required": true, "description": "Model object"},
+        {"index": 1, "name": "Name", "type": "text", "tag": "str", "access": "item", "default": {"t": "str", "v": "comment"}, "description": "Attribute name"},
+        {"index": 2, "name": "Kind", "type": "enum", "tag": "str", "values": ["Text", "Number", "Integer"], "access": "item", "default": {"t": "str", "v": "Text"}, "description": "Text, Number, Integer"}
+      ],
+      "outputs": [{"index": 0, "name": "Value", "type": "any", "access": "item", "description": "Value objects of every target host"}, {"index": 1, "name": "Found", "type": "boolean", "tag": "bool", "access": "item", "description": "Attribute has a value"}]
+    },
+    {
+      "id": "multi.tekla.model.polybeam",
+      "name": "Poly Beam",
+      "category": "Model",
+      "subcategory": "Parts",
+      "description": "Creates/updates a polybeam through points (mitred corners, optional arcs). Creates the objects in the host programs chosen with the buttons at the bottom of the node (default: every connected host).",
+      "keywords": "part bent polyline create",
+      "sameNodeInOtherHosts": ["tekla.model.polybeam", "freecad.bim.polybeam", "blender.struct.polybeam"],
+      "inputs": [
+        {"index": 0, "name": "Points", "type": "point", "tag": "pt", "access": "list", "required": true, "description": "Polybeam points"},
+        {"index": 1, "name": "Chamfer Radius", "type": "number", "tag": "num", "access": "item", "optional": true, "default": {"t": "num", "v": "0"}, "description": "Arc radius at the inner points (0 = none)"},
+        {"index": 2, "name": "Profile", "type": "text", "tag": "str", "access": "item", "default": {"t": "str", "v": "HEA300"}, "description": "Profile, e.g. HEA300, PL20*200"},
+        {"index": 3, "name": "Material", "type": "text", "tag": "str", "access": "item", "default": {"t": "str", "v": "S355JR"}, "description": "Material grade"},
+        {"index": 4, "name": "Class", "type": "text", "tag": "str", "access": "item", "optional": true, "default": {"t": "str", "v": "3"}, "description": "Class (color)"},
+        {"index": 5, "name": "Name", "type": "text", "tag": "str", "access": "item", "optional": true, "description": "Part name"},
+        {"index": 6, "name": "Part Prefix", "type": "text", "tag": "str", "access": "item", "optional": true, "description": "Part numbering prefix"},
+        {"index": 7, "name": "Assembly Prefix", "type": "text", "tag": "str", "access": "item", "optional": true, "description": "Assembly numbering prefix"},
+        {"index": 8, "name": "Finish", "type": "text", "tag": "str", "access": "item", "optional": true, "description": "Finish"},
+        {"index": 9, "name": "Position Plane", "type": "enum", "tag": "str", "values": ["MIDDLE", "LEFT", "RIGHT"], "access": "item", "optional": true, "default": {"t": "str", "v": "MIDDLE"}, "description": "LEFT, MIDDLE, RIGHT"},
+        {"index": 10, "name": "Plane Offset", "type": "number", "tag": "num", "access": "item", "optional": true, "default": {"t": "num", "v": "0"}, "description": "Offset of the plane position"},
+        {"index": 11, "name": "Rotation", "type": "enum", "tag": "str", "values": ["FRONT", "TOP", "BACK", "BELOW"], "access": "item", "optional": true, "default": {"t": "str", "v": "TOP"}, "description": "FRONT, TOP, BACK, BELOW"},
+        {"index": 12, "name": "Rotation Offset", "type": "number", "tag": "num", "access": "item", "optional": true, "default": {"t": "num", "v": "0"}, "description": "Additional rotation in degrees"},
+        {"index": 13, "name": "Position Depth", "type": "enum", "tag": "str", "values": ["MIDDLE", "FRONT", "BEHIND"], "access": "item", "optional": true, "default": {"t": "str", "v": "MIDDLE"}, "description": "MIDDLE, FRONT, BEHIND"},
+        {"index": 14, "name": "Depth Offset", "type": "number", "tag": "num", "access": "item", "optional": true, "default": {"t": "num", "v": "0"}, "description": "Offset of the depth position"},
+        {"index": 15, "name": "Run", "type": "boolean", "tag": "bool", "access": "item", "default": {"t": "bool", "v": "1"}, "description": "Create/update objects in Tekla (false = keep existing objects unchanged)"}
+      ],
+      "outputs": [{"index": 0, "name": "PolyBeam", "type": "any", "access": "item", "description": "Tekla objects of every target host"}]
+    },
+    {
+      "id": "multi.tekla.model.setuda",
+      "name": "Set Property",
+      "category": "Model",
+      "subcategory": "Modify",
+      "description": "Writes a property of FreeCAD objects when Run is true. Missing properties are created (type from the value, group 'Nodus'). Same ports as Tekla's Set User Attribute. Creates the objects in the host programs chosen with the buttons at the bottom of the node (default: every connected host).",
+      "keywords": "attribute write value parameter user field",
+      "sameNodeInOtherHosts": ["tekla.model.setuda", "freecad.model.setprop", "blender.object.setprop"],
+      "inputs": [
+        {"index": 0, "name": "Object", "type": "ModelObject", "access": "item", "required": true, "description": "Model object"},
+        {"index": 1, "name": "Name", "type": "text", "tag": "str", "access": "item", "default": {"t": "str", "v": "comment"}, "description": "Attribute name"},
+        {"index": 2, "name": "Value", "type": "any", "access": "item", "required": true, "description": "Value (int, number or text)"},
+        {"index": 3, "name": "Run", "type": "boolean", "tag": "bool", "access": "item", "default": {"t": "bool", "v": "0"}, "description": "Write when true"}
+      ],
+      "outputs": [{"index": 0, "name": "Object", "type": "any", "access": "item", "description": "Model object objects of every target host"}, {"index": 1, "name": "Success", "type": "boolean", "tag": "bool", "access": "item", "description": "Value written"}]
     },
     {
       "id": "script.csharp",
@@ -3872,6 +4117,7 @@
       "description": "Creates/updates a beam between two points.",
       "keywords": "part steel profile member create",
       "host": "tekla",
+      "hidden": true,
       "sameNodeInOtherHosts": ["freecad.bim.beam", "blender.struct.beam"],
       "inputs": [
         {"index": 0, "name": "Start", "type": "point", "tag": "pt", "access": "item", "required": true, "description": "Start point"},
@@ -3902,6 +4148,7 @@
       "description": "Creates/updates a beam along a line, with bundled 'Part Attributes' and 'Position Settings'. Profile overrides the profile of the attributes.",
       "keywords": "part beam line curve attributes position create",
       "host": "tekla",
+      "hidden": true,
       "sameNodeInOtherHosts": ["freecad.bim.beamfromline", "blender.struct.beamfromline"],
       "inputs": [
         {"index": 0, "name": "Line", "type": "line", "tag": "line", "access": "item", "required": true, "description": "Beam axis (start → end)"},
@@ -3957,6 +4204,7 @@
       "description": "Creates/updates a column from a base point and height.",
       "keywords": "part steel post vertical create",
       "host": "tekla",
+      "hidden": true,
       "sameNodeInOtherHosts": ["freecad.bim.column", "blender.struct.column"],
       "inputs": [
         {"index": 0, "name": "Base", "type": "point", "tag": "pt", "access": "item", "required": true, "description": "Base point"},
@@ -4030,6 +4278,7 @@
       "description": "Creates/updates a plate from a closed outline.",
       "keywords": "part plate sheet polygon create",
       "host": "tekla",
+      "hidden": true,
       "sameNodeInOtherHosts": ["freecad.bim.plate", "blender.struct.plate"],
       "inputs": [
         {"index": 0, "name": "Outline", "type": "point", "tag": "pt", "access": "list", "required": true, "description": "Corner points (or polyline vertices)"},
@@ -4056,6 +4305,7 @@
       "description": "Cuts a part with a plane (removes the side the plane normal points to).",
       "keywords": "cut trim plane",
       "host": "tekla",
+      "hidden": true,
       "sameNodeInOtherHosts": ["freecad.model.cutplane"],
       "inputs": [
         {"index": 0, "name": "Part", "type": "Part", "access": "item", "required": true, "description": "Part to cut"},
@@ -4114,6 +4364,7 @@
       "description": "Bolt group at a planar face (same ports as the FreeCAD node 'Bolt Group'): Point = centre of the bolt pattern on the head side face, Normal = out of that face (bolt axis). The clamped parts are found along the bolt axes within the Checking Distance. Run = false deletes the bolt group.",
       "keywords": "bolt screw nut washer assembly hole connection fastener end plate face",
       "host": "tekla",
+      "hidden": true,
       "sameNodeInOtherHosts": ["freecad.aet.bolts"],
       "inputs": [
         {"index": 0, "name": "Part", "type": "Part", "access": "item", "required": true, "description": "Part whose face carries the bolt heads (e.g. the end plate)"},
@@ -4190,6 +4441,7 @@
       "description": "Reads a user-defined attribute (UDA).",
       "keywords": "uda user property read",
       "host": "tekla",
+      "hidden": true,
       "sameNodeInOtherHosts": ["freecad.model.getprop", "blender.object.getprop"],
       "inputs": [
         {"index": 0, "name": "Object", "type": "ModelObject", "access": "item", "required": true, "description": "Model object"},
@@ -4367,6 +4619,7 @@
       "description": "Creates/updates a polybeam through points.",
       "keywords": "part bent polyline create",
       "host": "tekla",
+      "hidden": true,
       "sameNodeInOtherHosts": ["freecad.bim.polybeam", "blender.struct.polybeam"],
       "inputs": [
         {"index": 0, "name": "Points", "type": "point", "tag": "pt", "access": "list", "required": true, "description": "Polybeam points"},
@@ -4436,6 +4689,7 @@
       "description": "Writes a user-defined attribute (UDA).",
       "keywords": "uda user property write",
       "host": "tekla",
+      "hidden": true,
       "sameNodeInOtherHosts": ["freecad.model.setprop", "blender.object.setprop"],
       "inputs": [
         {"index": 0, "name": "Object", "type": "ModelObject", "access": "item", "required": true, "description": "Model object"},

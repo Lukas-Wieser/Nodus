@@ -212,7 +212,7 @@ namespace Nodus.Cli
                         continue;
                     }
                     if (id != null) types[id] = hostResolved;
-                    CheckHost(hostResolved, w, id);
+                    CheckHost(resolved, w, id);
                 }
 
                 // ---- wires (structure)
@@ -482,7 +482,7 @@ namespace Nodus.Cli
                 }
 
                 // state: keys the node does not write again were ignored
-                if (jn["state"] is JsonObject st && !(node is ComponentNode))
+                if (jn["state"] is JsonObject st && !(node is ComponentNode) && !(node is MultiHostNode))
                 {
                     var now = new Dictionary<string, string>();
                     try { node.WriteState(now); } catch { return map; }
@@ -566,7 +566,7 @@ namespace Nodus.Cli
         {
             var g = res.Graph;
             if (g == null) return;
-            var off = new HashSet<Node>(g.Nodes.Where(n => n is MissingNode || NodeLibraries.HostOf(n.Info) != null));
+            var off = new HashSet<Node>(g.Nodes.Where(n => n is MissingNode || n is MultiHostNode || NodeLibraries.HostOf(n.Info) != null));
             foreach (var n in off) n.Enabled = false;
             // nodes downstream of a switched off node get no data: their messages are not meaningful
             var after = new HashSet<Node>();

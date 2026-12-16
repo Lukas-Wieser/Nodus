@@ -58,6 +58,15 @@ namespace Nodus.Core.Hosting
             return Groups.FirstOrDefault(g => g.Contains(plain, StringComparer.OrdinalIgnoreCase)) ?? new[] { id };
         }
 
+        /// <summary>Ribbon tab of the nodes that create objects in the host programs (one node per function for all hosts).</summary>
+        public const string ModelCategory = "Model";
+
+        /// <summary>The host programs with their id prefix and button label, in button order.</summary>
+        public static readonly IReadOnlyList<KeyValuePair<string, string>> KnownHosts = new[]
+        {
+            new KeyValuePair<string, string>("tekla.", "Tekla"), new KeyValuePair<string, string>("freecad.", "FreeCAD"), new KeyValuePair<string, string>("blender.", "Blender"),
+        };
+
         private const string MultiPrefix = "multi.";
         private static string Strip(string id) => id != null && id.StartsWith(MultiPrefix, StringComparison.OrdinalIgnoreCase) ? id.Substring(MultiPrefix.Length) : id;
 
@@ -105,21 +114,20 @@ namespace Nodus.Core.Hosting
                 foreach (var g in Groups)
                 {
                     var multiId = MultiPrefix + g[0];
-                    var hosts = Hosts.Active.Where(h => g.Any(m => m.StartsWith(h.NodeIdPrefix, StringComparison.OrdinalIgnoreCase) && NodeRegistry.Find(m) != null)).ToList();
                     var infos = g.Select(NodeRegistry.Find).Where(i => i != null).ToList();
                     bool bake = infos.Count > 0 && infos.All(i => typeof(IHostBakeNode).IsAssignableFrom(i.Type));
-                    bool want = bake && hosts.Count > 1;
+                    bool want = bake;     // one node per function for every host program, also with a single host (targets: buttons at the node)
                     var exists = NodeRegistry.Find(multiId) != null;
                     if (want)
                     {
-                        var shown = hosts.Select(h => g.First(m => m.StartsWith(h.NodeIdPrefix, StringComparison.OrdinalIgnoreCase) && NodeRegistry.Find(m) != null)).Select(NodeRegistry.Find).First();
+                        var shown = infos.First();
                         if (!exists)
                         {
                             var group = new MultiGroup { Id = multiId, Members = g };
                             var info = new NodeInfo
                             {
-                                Id = multiId, Name = shown.Name, Category = shown.Category, Subcategory = shown.Subcategory, Keywords = shown.Keywords,
-                                Description = shown.Description + " Creates the objects in every connected host program (targets: right click).",
+                                Id = multiId, Name = shown.Name, Category = ModelCategory, Subcategory = shown.Subcategory == "BIM" || shown.Subcategory == "Structure" ? "Parts" : shown.Subcategory, Keywords = shown.Keywords,
+                                Description = shown.Description + " Creates the objects in the host programs chosen with the buttons at the bottom of the node (default: every connected host).",
                                 Type = typeof(MultiHostNode), Library = "Nodus.Core",
                             };
                             NodeRegistry.RegisterFactory(info, () => MultiHostNode.Create(group));

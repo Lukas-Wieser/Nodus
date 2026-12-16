@@ -196,7 +196,7 @@ namespace Nodus.Editor.Avalonia
                 case "Text": return "#3E5B7A";
                 case "Geometry": return "#2E6A73";
             }
-            if (category.StartsWith("Tekla", StringComparison.Ordinal) || category.StartsWith("FreeCAD", StringComparison.Ordinal) || category.StartsWith("Blender", StringComparison.Ordinal))
+            if (category == "Model" || category.StartsWith("Tekla", StringComparison.Ordinal) || category.StartsWith("FreeCAD", StringComparison.Ordinal) || category.StartsWith("Blender", StringComparison.Ordinal))
                 return "#2E4F7A";
             return "#3C4043";
         }
@@ -215,6 +215,7 @@ namespace Nodus.Editor.Avalonia
                 case "Trees": return Color.Parse("#E5793B");
                 case "Text": return Color.Parse("#D45D9A");
                 case "Geometry": return Color.Parse("#8BC34A");
+                case "Model":
                 case "Tekla Model":
                 case "FreeCAD":
                 case "Blender": return Color.Parse("#3D8BFD");
@@ -238,6 +239,7 @@ namespace Nodus.Editor.Avalonia
                 case "Trees": return "⌥";
                 case "Text": return "T";
                 case "Geometry": return "△";
+                case "Model":
                 case "Tekla Model":
                 case "FreeCAD":
                 case "Blender": return "▣";
@@ -262,6 +264,7 @@ namespace Nodus.Editor.Avalonia
                 case "Trees": return 5;
                 case "Text": return 6;
                 case "Geometry": return 7;
+                case "Model":
                 case "Tekla Model":
                 case "FreeCAD":
                 case "Blender": return 8;
