@@ -364,7 +364,8 @@ namespace Nodus.Editor.Avalonia
             public Node Node;
             /// <summary>0 full, 1 compact (icon and name), 2 icon only; collapsed nodes have one merged dot per side.</summary>
             public int Level;
-            public Rect Bounds, Header, Widget;
+            public Rect Bounds, Header, Widget, MoreRow;
+            public int MoreCount; public bool MoreOpen;
             /// <summary>Host buttons at the bottom of a multi-host node (Tekla / FreeCAD / Blender).</summary>
             public readonly List<(string Prefix, string Name, MultiHostNode.ToggleState State, Rect R)> HostBtns = new List<(string, string, MultiHostNode.ToggleState, Rect)>();
             public readonly List<(InputPort Port, Point Pos)> Ins = new List<(InputPort, Point)>();
@@ -387,6 +388,7 @@ namespace Nodus.Editor.Avalonia
             var g = new NodeLayout { Node = n, Level = l.Level, Local = l,
                 Bounds = ScaleRect(l.Bounds, o, k), Header = ScaleRect(l.Header, o, k), Widget = l.Widget == default ? default : ScaleRect(l.Widget, o, k) };
             foreach (var i in l.Ins) g.Ins.Add((i.Port, ScalePt(i.Pos, o, k)));
+            g.MoreCount = l.MoreCount; g.MoreOpen = l.MoreOpen; if (l.MoreCount > 0) g.MoreRow = ScaleRect(l.MoreRow, o, k);
             foreach (var x in l.Outs) g.Outs.Add((x.Port, ScalePt(x.Pos, o, k)));
             foreach (var b in l.HostBtns) g.HostBtns.Add((b.Prefix, b.Name, b.State, ScaleRect(b.R, o, k)));
             return g;
@@ -458,6 +460,20 @@ namespace Nodus.Editor.Avalonia
 
         private static string CollapsedTitle(Node n) => n is RemoteNodeBase rn ? rn.Key : n.DisplayName;
 
+        private const int OptionalFoldMin = 3;
+        private readonly HashSet<Node> _optionalOpen = new HashSet<Node>();
+
+        /// <summary>Inputs to show: unconnected optional inputs without data fold into one "n optional inputs" row when there are at least OptionalFoldMin of them.</summary>
+        private List<InputPort> VisibleInputs(Node n, out int hidden, out bool open)
+        {
+            bool Foldable(InputPort p) => !p.IsRequired && !p.IsConnected && (p.PersistentData == null || p.PersistentData.IsEmpty) && p.Modifier == PortModifier.None && !p.IsMissing;
+            int cnt = n.Inputs.Count(Foldable);
+            open = _optionalOpen.Contains(n);
+            if (n.Collapse != 0 || n is PanelNode || cnt < OptionalFoldMin) { hidden = 0; return n.Inputs.ToList(); }
+            hidden = cnt;
+            return open ? n.Inputs.ToList() : n.Inputs.Where(p => !Foldable(p)).ToList();
+        }
+
         private NodeLayout LocalLayoutOf(Node n)
         {
             var l = new NodeLayout { Node = n, Level = Math.Max(0, Math.Min(2, n.Collapse)) };
@@ -488,13 +504,16 @@ namespace Nodus.Editor.Avalonia
                 foreach (var o in n.Outputs) l.Outs.Add((o, new Point(n.X + w, my)));
                 return l;
             }
-            int rows = Math.Max(n.Inputs.Count, n.Outputs.Count);
+            var shownIns = VisibleInputs(n, out int hiddenCnt, out bool moreOpen);
+            l.MoreCount = hiddenCnt; l.MoreOpen = moreOpen;
+            int rows = Math.Max(shownIns.Count + (hiddenCnt > 0 ? 1 : 0), n.Outputs.Count);
             double wh = WidgetHeight(n);
             double h = HeaderH + Math.Max(1, rows) * RowH + 6 + wh;
             l.Bounds = new Rect(n.X, n.Y, w, h);
             l.Header = new Rect(n.X, n.Y, w, HeaderH);
-            for (int i = 0; i < n.Inputs.Count; i++) l.Ins.Add((n.Inputs[i], new Point(n.X, n.Y + HeaderH + 3 + RowH * (i + 0.5))));
+            for (int i = 0; i < shownIns.Count; i++) l.Ins.Add((shownIns[i], new Point(n.X, n.Y + HeaderH + 3 + RowH * (i + 0.5))));
             for (int i = 0; i < n.Outputs.Count; i++) l.Outs.Add((n.Outputs[i], new Point(n.X + w, n.Y + HeaderH + 3 + RowH * (i + 0.5))));
+            if (hiddenCnt > 0) l.MoreRow = new Rect(n.X + 4, n.Y + HeaderH + 3 + RowH * shownIns.Count, w * 0.55, RowH);
             if (wh > 0) l.Widget = new Rect(n.X + 8, n.Y + HeaderH + Math.Max(1, rows) * RowH + 4, w - 16, wh - 4);
             if (n is MultiHostNode mh)
             {
@@ -825,7 +844,7 @@ namespace Nodus.Editor.Avalonia
             if (Zoom < 0.5) bw = Math.Min(bw * 1.6 / Math.Max(Zoom, 0.1), 3);
             IBrush body = n.Enabled ? EditorTheme.NodeBody : EditorTheme.Disabled;
             var style = UiSettings.NodeStyle;
-            double rad = style == "Flat" ? 2 : style == "Soft" ? 11 : style == "Outline" ? 7 : 5;     // corner radius of the design; halo and selection ring follow it
+            double rad = style == "Flat" ? 2 : style == "Soft" ? 11 : style == "Outline" ? 7 : 7;     // corner radius of the design; halo and selection ring follow it
             if (n == _hoverNode && _drag == Drag.None)
             {
                 // hover: a soft halo, a slightly lighter body and a stronger border (subtle; selection and state colours stay)
@@ -846,6 +865,13 @@ namespace Nodus.Editor.Avalonia
             {
                 double rw = Zoom < 0.5 ? Math.Min(2.5 * 1.6 / Math.Max(Zoom, 0.1), 10) : 2.5;
                 ctx.DrawRectangle(new SolidColorBrush(EditorTheme.Selected.Color, 0.22), new Pen(EditorTheme.Selected, rw), l.Bounds.Inflate(rw / 2 + 1.5), rad + rw / 2 + 1.5, rad + rw / 2 + 1.5);
+            }
+            if (style != "Flat" && Zoom >= 0.3 && l.Level == 0)
+            {
+                // soft drop shadow (two translucent rounded rects, cheap)
+                byte a = EditorTheme.Light ? (byte)0x16 : (byte)0x30;
+                ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(a, 0, 0, 0)), null, l.Bounds.Inflate(2).Translate(new Vector(0, 3)), rad + 2, rad + 2);
+                ctx.DrawRectangle(new SolidColorBrush(Color.FromArgb(a, 0, 0, 0)), null, l.Bounds.Translate(new Vector(0, 2)), rad, rad);
             }
             ctx.DrawRectangle(body, bw > 0 ? new Pen(border, bw) : null, l.Bounds, rad, rad);
             // header: rounded top corners without a clip (clips are expensive per node)
@@ -946,6 +972,11 @@ namespace Nodus.Editor.Avalonia
                     }
                     ctx.DrawGeometry(EditorTheme.BodyTextDim, null, tri);
                 }
+            }
+            if (l.MoreCount > 0 && detail)
+            {
+                var mt = Txt((l.MoreOpen ? "▾ " : "▸ ") + l.MoreCount + (l.MoreCount == 1 ? " optional input" : " optional inputs"), 10.5, EditorTheme.BodyTextDim);
+                ctx.DrawText(mt, new Point(l.MoreRow.X + 4, l.MoreRow.Y + (l.MoreRow.Height - mt.Height) / 2));
             }
             if (l.HostBtns.Count > 0 && (detail || titles)) DrawHostButtons(ctx, n, l, detail);
             DrawMessage(ctx, n, l, detail);
@@ -1098,13 +1129,25 @@ namespace Nodus.Editor.Avalonia
 
         private void DrawMessage(DrawingContext ctx, Node n, NodeLayout l, bool detail)
         {
-            if (!detail) return;
             var msg = n.Messages.FirstOrDefault(m => m.Level == MessageLevel.Error) ?? n.Messages.FirstOrDefault(m => m.Level == MessageLevel.Warning);
-            if (msg != null)
+            if (msg == null) return;
+            bool err = msg.Level == MessageLevel.Error;
+            var col = err ? EditorTheme.Error : EditorTheme.Warning;
+            // badge in the header (always, also at low zoom): triangle with "!"; the full text only while hovered or selected (it overlapped neighbours)
+            double cx = l.Header.Right - 10 - MarkW(n) - (n.Preview ? 0 : 6), cy = l.Header.Y + HeaderH / 2;
+            if (Zoom >= 0.15 && l.Level < 2)
             {
-                var t = Txt(msg.Text.Length > 80 ? msg.Text.Substring(0, 77) + "…" : msg.Text, 10, msg.Level == MessageLevel.Error ? EditorTheme.Error : EditorTheme.Warning);
-                ctx.DrawText(t, new Point(l.Bounds.X, l.Bounds.Bottom + 3));
+                var tri = new StreamGeometry();
+                using (var g = tri.Open()) { g.BeginFigure(new Point(cx, cy - 6), true); g.LineTo(new Point(cx + 6.5, cy + 5)); g.LineTo(new Point(cx - 6.5, cy + 5)); g.EndFigure(true); }
+                ctx.DrawGeometry(col, new Pen(col, 1.5, lineJoin: PenLineJoin.Round), tri);
+                var ex = Txt("!", 9, EditorTheme.Background, FontWeight.Bold);
+                ctx.DrawText(ex, new Point(cx - ex.Width / 2, cy - 4.5));
             }
+            if (!detail || !(Selection.Contains(n) || n == _hoverNode)) return;
+            var t = Txt(msg.Text.Length > 80 ? msg.Text.Substring(0, 77) + "…" : msg.Text, 10, col);
+            var r = new Rect(l.Bounds.X, l.Bounds.Bottom + 3, t.Width + 8, t.Height + 2);
+            ctx.DrawRectangle(new SolidColorBrush(EditorTheme.Background.Color, 0.85), null, r, 3, 3);
+            ctx.DrawText(t, new Point(r.X + 4, r.Y + 1));
         }
 
         /// <summary>Merged dot of a collapsed node: a ring when it stands for several ports.</summary>
@@ -1282,6 +1325,12 @@ namespace Nodus.Editor.Avalonia
             if (n is MultiHostNode mhn && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && HostButtonAt(hit, world) is var hb && hb.Prefix != null)
             {
                 if (hb.State != MultiHostNode.ToggleState.Unavailable) { Snapshot(); mhn.ToggleHost(hb.Prefix); Changed(false); }
+                return;
+            }
+            if (hit.MoreCount > 0 && hit.MoreRow.Contains(world) && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            {
+                if (!_optionalOpen.Remove(n)) _optionalOpen.Add(n);
+                Changed(false); InvalidateVisual();
                 return;
             }
             if (hit.Widget.Width > 0 && hit.Widget.Contains(world) && WidgetPress(n, hit.Widget, world, e.ClickCount)) { e.Pointer.Capture(this); return; }
