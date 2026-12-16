@@ -1154,8 +1154,10 @@ namespace Nodus.Editor.Avalonia
                 var tri = new StreamGeometry();
                 using (var g = tri.Open()) { g.BeginFigure(new Point(cx, cy - 6), true); g.LineTo(new Point(cx + 6.5, cy + 5)); g.LineTo(new Point(cx - 6.5, cy + 5)); g.EndFigure(true); }
                 ctx.DrawGeometry(col, new Pen(col, 1.5, lineJoin: PenLineJoin.Round), tri);
-                var ex = Txt("!", 9, EditorTheme.Background, FontWeight.Bold);
-                ctx.DrawText(ex, new Point(cx - ex.Width / 2, cy - 4.5));
+                // "!" as geometry (a text glyph sits off-centre depending on the font): stem + dot exactly on the triangle's axis
+                var bang = new Pen(EditorTheme.Background, 1.6, lineCap: PenLineCap.Round);
+                ctx.DrawLine(bang, new Point(cx, cy - 2.2), new Point(cx, cy + 0.6));
+                ctx.DrawEllipse(EditorTheme.Background, null, new Point(cx, cy + 2.7), 0.9, 0.9);
             }
             if (!detail || !(Selection.Contains(n) || n == _hoverNode)) return;
             var t = Txt(msg.Text.Length > 80 ? msg.Text.Substring(0, 77) + "…" : msg.Text, 10, col);

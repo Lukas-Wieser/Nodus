@@ -67,6 +67,8 @@ namespace Nodus.Editor.Avalonia
                     if (AvaloniaEditor.StartFile.EndsWith(".gh", StringComparison.OrdinalIgnoreCase)) win.Opened += (s, e) => _ = win.ImportGhFile(AvaloniaEditor.StartFile, ask);
                     else win.Opened += (s, e) => _ = win.OpenFile(AvaloniaEditor.StartFile, askModelWriters: ask);
                 }
+                if (AvaloniaEditor.ScreenshotFile != null && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NODUS_SCREENSHOT_TAB")))
+                    win.Opened += (s, e) => win.Ribbon.Select(Environment.GetEnvironmentVariable("NODUS_SCREENSHOT_TAB"));     // ribbon tab shown in the picture
                 if (AvaloniaEditor.ScreenshotFile != null)
                     win.Opened += (s, e) => DispatcherTimer.RunOnce(() =>
                     {

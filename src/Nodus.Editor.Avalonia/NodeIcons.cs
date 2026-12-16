@@ -8,6 +8,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Path = Avalonia.Controls.Shapes.Path;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -74,13 +75,23 @@ namespace Nodus.Editor.Avalonia
             }
         }
 
-        public static bool Has(string id) => id != null && Map.ContainsKey(id);
+        /// <summary>Icon definition of a node; the one-node-for-all-hosts nodes ("multi.tekla.model.beam") use the icon of a member.</summary>
+        private static string Lookup(NodeInfo info)
+        {
+            if (info == null) return null;
+            if (Map.TryGetValue(info.Id, out var def)) return def;
+            if (info.Id.StartsWith("multi.", StringComparison.OrdinalIgnoreCase))
+                foreach (var m in Nodus.Core.Hosting.HostNodes.Equivalents(info.Id))
+                    if (Map.TryGetValue(m, out def)) return def;
+            return null;
+        }
+
+        public static bool Has(string id) => id != null && (Map.ContainsKey(id) || (id.StartsWith("multi.", StringComparison.OrdinalIgnoreCase) && Nodus.Core.Hosting.HostNodes.Equivalents(id).Any(Map.ContainsKey)));
 
         /// <summary>Creates the icon of a node (size in px, coloured with the brush).</summary>
         public static Control Create(NodeInfo info, IBrush brush, double size = 16)
         {
-            string def = null;
-            if (info != null) Map.TryGetValue(info.Id, out def);
+            var def = Lookup(info);
             if (def == null && info != null && ComponentLibrary.Find(info.Id) is ComponentDefinition cd)
                 def = "t:" + (string.IsNullOrWhiteSpace(cd.Symbol) ? "★" : cd.Symbol.Trim());
             if (def == null) return Text(EditorTheme.Glyph(info?.Category), brush, size);
@@ -114,8 +125,7 @@ namespace Nodus.Editor.Avalonia
             if (!_parsed.TryGetValue(key, out var p))
             {
                 p = new Parsed();
-                string def = null;
-                if (info != null) Map.TryGetValue(info.Id, out def);
+                var def = Lookup(info);
                 if (def == null && info != null && ComponentLibrary.Find(info.Id) is ComponentDefinition cd)
                     def = "t:" + (string.IsNullOrWhiteSpace(cd.Symbol) ? "★" : cd.Symbol.Trim());
                 try
