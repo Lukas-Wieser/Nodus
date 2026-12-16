@@ -42,7 +42,6 @@
       <ResourceDictionary.ThemeDictionaries>
         <!-- ============================== dark mode ============================== -->
         <ResourceDictionary x:Key="Dark">
-          <!-- canvas and node body (custom colour mode replaces these two) -->
           <SolidColorBrush x:Key="Nodus.Background" Color="#1E1F22" />
           <SolidColorBrush x:Key="Nodus.NodeBody" Color="#2B2D31" />
           <!-- background of the node ribbon (custom colour mode: own colour or canvas) -->
