@@ -90,6 +90,7 @@
           <MenuItem x:Name="StyleSoftItem" Header="_Soft" Tag="Soft" ToggleType="Radio" GroupName="nodestyle" Click="OnNodeStyle" />
           <MenuItem x:Name="StyleOutlineItem" Header="_Outline" Tag="Outline" ToggleType="Radio" GroupName="nodestyle" Click="OnNodeStyle" />
         </MenuItem>
+        <MenuItem x:Name="CompactRibbonItem" Header="Compact node _ribbon" ToggleType="CheckBox" Click="OnCompactRibbon" />
         <MenuItem Header="_UI sizes (nodes, ribbon)…" Click="OnUiSizes" />
         <MenuItem Header="3D preview c_olours…" Click="OnPreviewColors" />
       </MenuItem>

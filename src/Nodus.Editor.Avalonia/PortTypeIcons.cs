@@ -35,6 +35,28 @@ namespace Nodus.Editor.Avalonia
 
         private static readonly ConcurrentDictionary<Type, PortTypeKind> _kinds = new ConcurrentDictionary<Type, PortTypeKind>();
 
+        private static readonly IBrush[] _kindBrush = BuildBrushes();
+        private static IBrush[] BuildBrushes()
+        {
+            var a = new IBrush[Enum.GetValues(typeof(PortTypeKind)).Length];
+            IBrush B(string hex) => new SolidColorBrush(Color.Parse(hex));
+            foreach (PortTypeKind k in Enum.GetValues(typeof(PortTypeKind)))
+                a[(int)k] = k switch
+                {
+                    PortTypeKind.Number or PortTypeKind.Integer or PortTypeKind.Interval => B("#5B9DF5"),
+                    PortTypeKind.Text or PortTypeKind.Enum => B("#E0B050"),
+                    PortTypeKind.Boolean => B("#6FCF97"),
+                    PortTypeKind.Point or PortTypeKind.Vector or PortTypeKind.Plane or PortTypeKind.Line or PortTypeKind.Polyline => B("#B58AF0"),
+                    PortTypeKind.Path => B("#8A93A0"),
+                    PortTypeKind.Generic => null,
+                    _ => B("#F0915A"),       // host objects (part, assembly, grid, drawing ...)
+                };
+            return a;
+        }
+
+        /// <summary>Colour of the port ring for this data type (null = generic, no ring).</summary>
+        public static IBrush ColorOf(PortTypeKind k) => _kindBrush[(int)k];
+
         public static PortTypeKind KindOf(Type t) => t == null ? PortTypeKind.Generic : _kinds.GetOrAdd(t, Classify);
 
         private static PortTypeKind Classify(Type t)
