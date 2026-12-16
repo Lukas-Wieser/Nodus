@@ -110,6 +110,7 @@ namespace Nodus.Editor.Avalonia
             bar.MenuRequested += at => DockMenu(p, at);
             bar.FloatRequested += () => { if (p.IsFloating) DockPane(p); else FloatPane(p); };
             bar.CloseRequested += () => ClosePane(p);
+            bar.DragRequested += e => p.Float?.BeginMoveDrag(e);
             bar.RightRequested += () => Move(p, +1);
             bar.LeftRequested += () => Move(p, -1);
             p.Header = bar;
@@ -219,6 +220,7 @@ namespace Nodus.Editor.Avalonia
             {
                 [!Window.BackgroundProperty] = new global::Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("Nodus.Panel"),
                 Title = "Nodus – " + p.Title, Content = p.Root, Icon = AvaloniaEditor.Icon(),
+                SystemDecorations = SystemDecorations.BorderOnly,   // no Windows title bar: the pane bar moves the window (border resizes)
                 Width = Math.Max(320, size.Width), Height = Math.Max(240, size.Height),
             };
             p.Float = w;

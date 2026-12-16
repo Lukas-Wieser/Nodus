@@ -9,6 +9,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Nodus.Core.Nodes;
 using Nodus.Core.Serialization;
@@ -21,6 +22,7 @@ namespace Nodus.Editor.Avalonia
         private readonly ComponentDefinition _def;
         private readonly GraphCanvas _canvas = new GraphCanvas { SolveDisabled = true };
         private readonly SideDock _panes;
+        private readonly PreviewView _preview3d;
         private string _status;
 
         public GraphCanvas Canvas => _canvas;
@@ -36,11 +38,12 @@ namespace Nodus.Editor.Avalonia
             InitializeComponent();
 
             // 3D preview and Info panel dock like in the main window (own layout)
-            var preview3d = new PreviewView(_canvas);
+            var preview3d = _preview3d = new PreviewView(_canvas);
             var info = new InspectorPanel();
             var panes = _panes = new SideDock(_canvas, AvaloniaEditor.ReadSetting("componentPanelLayout"), false, ("3D preview", preview3d), ("Info", info));
-            panes.Closable = false;   // no View menu here to bring a closed pane back
-            panes.LayoutChanged += () => AvaloniaEditor.WriteSetting("componentPanelLayout", panes.Serialize());
+            panes.LayoutChanged += () => { AvaloniaEditor.WriteSetting("componentPanelLayout", panes.Serialize()); SyncPaneItems(); };
+            _canvas.UndoChanged += (s, e) => { UndoItem.IsEnabled = _canvas.CanUndo; RedoItem.IsEnabled = _canvas.CanRedo; };
+            KeyDown += OnKey;
             _canvas.SelectionChanged += (s, e) => info.Update(_canvas);
             _canvas.Solved += (s, e) => info.Update(_canvas);
             info.Update(_canvas);
@@ -93,6 +96,73 @@ namespace Nodus.Editor.Avalonia
             if (_panes.Parent is ContentControl old) old.Content = null;
             MainArea.Content = _panes;
             StatusText.Text = _status;
+            UndoItem.IsEnabled = _canvas.CanUndo;
+            RedoItem.IsEnabled = _canvas.CanRedo;
+            SyncPaneItems();
+            SyncStyleItems();
+        }
+
+        private void OnKey(object sender, KeyEventArgs e)
+        {
+            if (e.Source is TextBox) return;
+            bool ctrl = (e.KeyModifiers & KeyModifiers.Control) != 0;
+            if (ctrl && e.Key == Key.Space) { OnAddNode(null, null); e.Handled = true; }
+            else if (ctrl && e.Key == Key.F && e.KeyModifiers == KeyModifiers.Control) { Ribbon.IsVisible = true; Ribbon.FocusSearch(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.G) { _canvas.GroupSelection(); e.Handled = true; }
+            else if (e.Key == Key.F5) { _canvas.Recompute(); e.Handled = true; }
+        }
+
+        private void OnUndo(object sender, RoutedEventArgs e) => _canvas.Undo();
+        private void OnRedo(object sender, RoutedEventArgs e) => _canvas.Redo();
+        private void OnCopy(object sender, RoutedEventArgs e) => _canvas.Copy();
+        private void OnPaste(object sender, RoutedEventArgs e) => _canvas.Paste();
+        private void OnDuplicate(object sender, RoutedEventArgs e) => _canvas.Duplicate();
+        private void OnDelete(object sender, RoutedEventArgs e) => _canvas.DeleteSelection();
+        private void OnSelectAll(object sender, RoutedEventArgs e) => _canvas.SetSelection(_canvas.Graph.Nodes.ToArray());
+        private void OnToggleEnabled(object sender, RoutedEventArgs e) => _canvas.SetEnabled(_canvas.Selection.ToList(), _canvas.Selection.Any(n => !n.Enabled));
+        private void OnTogglePreview(object sender, RoutedEventArgs e) => _canvas.SetPreview(_canvas.Selection.ToList(), _canvas.Selection.Any(n => !n.Preview));
+        private void OnGroup(object sender, RoutedEventArgs e) => _canvas.GroupSelection();
+        private void OnAlign(object sender, RoutedEventArgs e)
+        {
+            if ((sender as MenuItem)?.Tag is string t && System.Enum.TryParse<GraphCanvas.AlignMode>(t, out var mode)) _canvas.AlignSelection(mode);
+        }
+
+        private void OnZoomToFit(object sender, RoutedEventArgs e) => _canvas.ZoomToFit();
+        private void OnToggleSide(object sender, RoutedEventArgs e) { _panes.ToggleSide(); SyncPaneItems(); }
+        private void OnTogglePreviewPane(object sender, RoutedEventArgs e) { _panes.SetPaneOpen(_panes.Panes[0], !_panes.Panes[0].IsOpen); SyncPaneItems(); }
+        private void OnToggleInfoPane(object sender, RoutedEventArgs e) { _panes.SetPaneOpen(_panes.Panes[1], !_panes.Panes[1].IsOpen); SyncPaneItems(); }
+        private void OnFloatPreview(object sender, RoutedEventArgs e) => _panes.FloatPane(_panes.Panes[0]);
+        private void OnFloatInfo(object sender, RoutedEventArgs e) => _panes.FloatPane(_panes.Panes[1]);
+        private void OnResetLayout(object sender, RoutedEventArgs e) => _panes.ResetLayout();
+        private void OnToggleRibbon(object sender, RoutedEventArgs e) { Ribbon.IsVisible = !Ribbon.IsVisible; RibbonItem.IsChecked = Ribbon.IsVisible; }
+        private void OnSearchNodes(object sender, RoutedEventArgs e) { Ribbon.IsVisible = true; Ribbon.FocusSearch(); }
+        private void OnFit3D(object sender, RoutedEventArgs e) => _preview3d.Surface.Fit();
+        private void OnViewOpened(object sender, RoutedEventArgs e) { SyncPaneItems(); SyncStyleItems(); }
+        private void SyncPaneItems()
+        {
+            PreviewPaneItem.IsChecked = _panes.Panes[0].IsOpen;
+            InfoPaneItem.IsChecked = _panes.Panes[1].IsOpen;
+            SidePanelsItem.IsChecked = _panes.SideVisible;
+            RibbonItem.IsChecked = Ribbon.IsVisible;
+        }
+        private void SyncStyleItems()
+        {
+            StyleClassicItem.IsChecked = UiSettings.NodeStyle == "Classic";
+            StyleFlatItem.IsChecked = UiSettings.NodeStyle == "Flat";
+            StyleSoftItem.IsChecked = UiSettings.NodeStyle == "Soft";
+            StyleOutlineItem.IsChecked = UiSettings.NodeStyle == "Outline";
+            CompactRibbonItem.IsChecked = UiSettings.RibbonFontSize <= 11.5;
+        }
+        private void OnNodeStyle(object sender, RoutedEventArgs e)
+        {
+            if ((sender as MenuItem)?.Tag is string s) { UiSettings.SetNodeStyle(s); _canvas.InvalidateVisual(); }
+            SyncStyleItems();
+        }
+        private void OnCompactRibbon(object sender, RoutedEventArgs e)
+        {
+            bool on = UiSettings.RibbonFontSize > 11.5;
+            UiSettings.Set(UiSettings.NodeScale, on ? 11 : UiSettings.DefaultRibbonFont, on ? 13 : UiSettings.DefaultRibbonIcon, UiSettings.HeaderFontSize, UiSettings.HeaderIconSize);
+            CompactRibbonItem.IsChecked = on;
         }
 
 #if HOTAVALONIA_ENABLE

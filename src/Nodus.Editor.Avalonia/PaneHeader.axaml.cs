@@ -8,6 +8,7 @@
 
 using System;
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Avalonia.Interactivity;
 
 namespace Nodus.Editor.Avalonia
@@ -20,6 +21,8 @@ namespace Nodus.Editor.Avalonia
 
         /// <summary>Dock position menu; the argument is the button (menu anchor).</summary>
         public event Action<Control> MenuRequested;
+        /// <summary>Left button pressed on the bar (not on a button): a floating window without title bar is moved by it.</summary>
+        public event Action<global::Avalonia.Input.PointerPressedEventArgs> DragRequested;
         public event Action FloatRequested, CloseRequested, LeftRequested, RightRequested;
 
         public PaneHeader() : this("3D preview") { }
@@ -29,6 +32,13 @@ namespace Nodus.Editor.Avalonia
             _title = title;
             InitializeComponent();
             Setup();
+            PointerPressed += (s, e) =>
+            {
+                if (!_floating || e.Source is global::Avalonia.Visual v && v.FindAncestorOfType<Button>() != null) return;
+                if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+                if (e.ClickCount == 2) FloatRequested?.Invoke(); else DragRequested?.Invoke(e);
+                e.Handled = true;
+            };
         }
 
         /// <summary>Float button shows "⇥" (dock again) while the pane floats.</summary>

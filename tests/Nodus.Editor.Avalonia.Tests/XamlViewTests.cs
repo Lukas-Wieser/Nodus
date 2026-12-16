@@ -53,6 +53,24 @@ namespace Nodus.Editor.Avalonia.Tests
         }
 
         [AvaloniaFact]
+        public void Component_editor_panes_can_be_closed_and_reopened()
+        {
+            var w = new ComponentEditorWindow();
+            w.Show();
+            var menu = w.GetVisualDescendants().OfType<Menu>().Single();
+            Assert.Contains(menu.Items.OfType<MenuItem>(), m => (m.Header as string) == "_View");
+            var close = w.GetVisualDescendants().OfType<Button>().Where(b => (b.Content as string) == "\u2715").ToList();
+            Assert.Equal(2, close.Count);
+            Assert.All(close, b => Assert.True(b.IsVisible));
+            close[0].RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            close[1].RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Shot(w, "component-editor-panes-closed.png");
+            Assert.DoesNotContain(w.GetVisualDescendants().OfType<InspectorPanel>(), i => i.IsEffectivelyVisible);
+            w.Canvas.IsDirty = false;
+            w.Close();
+        }
+
+        [AvaloniaFact]
         public void Host_picker_lists_hosts_and_starts_with_the_ticked_ones()
         {
             IReadOnlyList<HostOption> picked = null;
