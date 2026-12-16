@@ -883,6 +883,12 @@ namespace Nodus.Editor.Avalonia
             if (Zoom * NodeScale < 0.08) return;    // far away: only the shape
             var headText = EditorTheme.TextOn(headFill);
             bool titles = Zoom >= 0.15, detail = Zoom >= 0.3;
+            if ((titles || l.Level == 2) && style != "Flat")
+            {
+                // icon tile: a slightly lighter rounded square behind the header icon (reads as the category mark)
+                var tile = new Rect(l.Header.X + (l.Level == 2 ? 7 : 5) - 2.5, l.Header.Y + (HeaderH - IconW) / 2 - 2.5, IconW + 5, IconW + 5);
+                ctx.DrawRectangle(new SolidColorBrush(Colors.White, EditorTheme.Light ? 0.18 : 0.14), null, tile, 4, 4);
+            }
             if (titles || l.Level == 2)
                 NodeIcons.Draw(ctx, n.Info, headText, new Rect(l.Header.X + (l.Level == 2 ? 7 : 5), l.Header.Y + (HeaderH - IconW) / 2, IconW, IconW));
             if (!n.Preview && (titles || l.Level == 2)) DrawPreviewOff(ctx, headText, new Point(l.Header.Right - 10, l.Header.Y + HeaderH / 2));

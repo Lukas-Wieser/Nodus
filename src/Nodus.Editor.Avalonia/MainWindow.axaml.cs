@@ -420,7 +420,9 @@ namespace Nodus.Editor.Avalonia
                     for (int i = 0; i < results.Length; i++)
                     {
                         if (i > 0) HostText.Inlines.Add(new global::Avalonia.Controls.Documents.Run("  |  ") { Foreground = EditorTheme.TextDim });
-                        HostText.Inlines.Add(new global::Avalonia.Controls.Documents.Run(One(results[i])) { Foreground = results[i].ok ? EditorTheme.PortOut : EditorTheme.Warning });
+                        var hc = results[i].ok ? EditorTheme.PortOut : EditorTheme.Warning;
+                        HostText.Inlines.Add(new global::Avalonia.Controls.Documents.Run(results[i].ok ? "● " : "○ ") { Foreground = hc });
+                        HostText.Inlines.Add(new global::Avalonia.Controls.Documents.Run(One(results[i])) { Foreground = hc });
                     }
                     _hostSummary = string.Join("  |  ", results.Select(One));
                     ToolTip.SetTip(HostText, string.Join("\n", results.Where(r => !r.ok).Select(r => r.host.Name + ": " + r.detail)) + (up == results.Length ? "" : "\n\n") + "Click to check the connections.");
