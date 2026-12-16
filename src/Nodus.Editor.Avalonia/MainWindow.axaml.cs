@@ -218,6 +218,7 @@ namespace Nodus.Editor.Avalonia
         private void SyncStyleItems()
         {
             StyleClassicItem.IsChecked = UiSettings.NodeStyle == "Classic";
+            CompactRibbonItem.IsChecked = UiSettings.RibbonFontSize <= 11.5;
             StyleFlatItem.IsChecked = UiSettings.NodeStyle == "Flat";
             StyleSoftItem.IsChecked = UiSettings.NodeStyle == "Soft";
             StyleOutlineItem.IsChecked = UiSettings.NodeStyle == "Outline";
@@ -230,6 +231,14 @@ namespace Nodus.Editor.Avalonia
         private void OnFloatPreview(object sender, RoutedEventArgs e) => _dock.FloatPane(_dock.Panes[0]);
         private void OnFloatInfo(object sender, RoutedEventArgs e) => _dock.FloatPane(_dock.Panes[1]);
         private void OnResetLayout(object sender, RoutedEventArgs e) => _dock.ResetLayout();
+        /// <summary>Compact ribbon: smaller labels and icons (11 / 13); unchecked = the default sizes.</summary>
+        private void OnCompactRibbon(object sender, RoutedEventArgs e)
+        {
+            bool on = UiSettings.RibbonFontSize > 11.5;
+            UiSettings.Set(UiSettings.NodeScale, on ? 11 : UiSettings.DefaultRibbonFont, on ? 13 : UiSettings.DefaultRibbonIcon, UiSettings.HeaderFontSize, UiSettings.HeaderIconSize);
+            CompactRibbonItem.IsChecked = on;
+        }
+
         private void OnToggleRibbon(object sender, RoutedEventArgs e) { RibbonBar.IsVisible = !RibbonBar.IsVisible; RibbonItem.IsChecked = RibbonBar.IsVisible; }
         private void OnSearchNodes(object sender, RoutedEventArgs e) { RibbonBar.IsVisible = true; RibbonBar.FocusSearch(); }
         private void OnFit3D(object sender, RoutedEventArgs e) => _preview.Surface.Fit();
@@ -420,7 +429,9 @@ namespace Nodus.Editor.Avalonia
                     for (int i = 0; i < results.Length; i++)
                     {
                         if (i > 0) HostText.Inlines.Add(new global::Avalonia.Controls.Documents.Run("  |  ") { Foreground = EditorTheme.TextDim });
-                        HostText.Inlines.Add(new global::Avalonia.Controls.Documents.Run(One(results[i])) { Foreground = results[i].ok ? EditorTheme.PortOut : EditorTheme.Warning });
+                        var hc = results[i].ok ? EditorTheme.PortOut : EditorTheme.Warning;
+                        HostText.Inlines.Add(new global::Avalonia.Controls.Documents.Run(results[i].ok ? "● " : "○ ") { Foreground = hc });
+                        HostText.Inlines.Add(new global::Avalonia.Controls.Documents.Run(One(results[i])) { Foreground = hc });
                     }
                     _hostSummary = string.Join("  |  ", results.Select(One));
                     ToolTip.SetTip(HostText, string.Join("\n", results.Where(r => !r.ok).Select(r => r.host.Name + ": " + r.detail)) + (up == results.Length ? "" : "\n\n") + "Click to check the connections.");

@@ -93,8 +93,8 @@
       </ResourceDictionary.ThemeDictionaries>
 
       <!-- brushes computed from canvas / node colour (defaults = dark mode; set by EditorTheme at run time) -->
-      <SolidColorBrush x:Key="Nodus.GridMinor" Color="#26282C" />
-      <SolidColorBrush x:Key="Nodus.GridMajor" Color="#2E3035" />
+      <SolidColorBrush x:Key="Nodus.GridMinor" Color="#2A2C31" />
+      <SolidColorBrush x:Key="Nodus.GridMajor" Color="#383B41" />
       <SolidColorBrush x:Key="Nodus.BodyText" Color="#E6E6E6" />
       <SolidColorBrush x:Key="Nodus.BodyTextDim" Color="#9AA0A6" />
       <SolidColorBrush x:Key="Nodus.TextBoxBack" Color="#36383D" />

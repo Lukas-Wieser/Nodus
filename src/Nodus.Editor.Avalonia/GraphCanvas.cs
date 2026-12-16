@@ -883,6 +883,12 @@ namespace Nodus.Editor.Avalonia
             if (Zoom * NodeScale < 0.08) return;    // far away: only the shape
             var headText = EditorTheme.TextOn(headFill);
             bool titles = Zoom >= 0.15, detail = Zoom >= 0.3;
+            if ((titles || l.Level == 2) && style != "Flat")
+            {
+                // icon tile: a slightly lighter rounded square behind the header icon (reads as the category mark)
+                var tile = new Rect(l.Header.X + (l.Level == 2 ? 7 : 5) - 2.5, l.Header.Y + (HeaderH - IconW) / 2 - 2.5, IconW + 5, IconW + 5);
+                ctx.DrawRectangle(new SolidColorBrush(Colors.White, EditorTheme.Light ? 0.18 : 0.14), null, tile, 4, 4);
+            }
             if (titles || l.Level == 2)
                 NodeIcons.Draw(ctx, n.Info, headText, new Rect(l.Header.X + (l.Level == 2 ? 7 : 5), l.Header.Y + (HeaderH - IconW) / 2, IconW, IconW));
             if (!n.Preview && (titles || l.Level == 2)) DrawPreviewOff(ctx, headText, new Point(l.Header.Right - 10, l.Header.Y + HeaderH / 2));
@@ -922,7 +928,7 @@ namespace Nodus.Editor.Avalonia
                 {
                     double r = wireOver ? PortR * st.Scale : hp ? PortR + 1.5 : PortR;
                     if (wireOver && st.Brush != null) ctx.DrawEllipse(Glow(st.Brush), null, pos, r + (st.Hot ? 5 : 3), r + (st.Hot ? 5 : 3));
-                    ctx.DrawEllipse(fill, new Pen(EditorTheme.Background, 1), pos, r, r);
+                    ctx.DrawEllipse(fill, TypePen(p), pos, r, r);
                     if (!detail || n is PanelNode) continue;
                     var label = p.DisplayName + (p.IsConnected || p.PersistentData == null || p.PersistentData.IsEmpty ? "" : " •");
                     var lb = wireOver && st.Brush != null ? st.Brush : hp ? EditorTheme.BodyText : p.Optional && !p.IsConnected ? EditorTheme.BodyTextDim : EditorTheme.BodyText;
@@ -944,7 +950,7 @@ namespace Nodus.Editor.Avalonia
                 {
                     double r = wireOver ? PortR * st.Scale : hp ? PortR + 1.5 : PortR;
                     if (wireOver && st.Brush != null) ctx.DrawEllipse(Glow(st.Brush), null, pos, r + (st.Hot ? 5 : 3), r + (st.Hot ? 5 : 3));
-                    ctx.DrawEllipse(fill, new Pen(EditorTheme.Background, 1), pos, r, r);
+                    ctx.DrawEllipse(fill, TypePen(p), pos, r, r);
                     if (!detail || n is PanelNode) continue;
                     var ob = wireOver && st.Brush != null ? st.Brush : EditorTheme.BodyText;
                     var t = Txt(p.DisplayName, 11, ob, hp ? FontWeight.Bold : FontWeight.Normal);
@@ -990,7 +996,7 @@ namespace Nodus.Editor.Avalonia
         {
             var accent = EditorTheme.Accent(n.Info?.Category);
             var style = UiSettings.NodeStyle;
-            double rad = style == "Flat" ? 2 : style == "Soft" ? 8 : 4;
+            double rad = style == "Flat" ? 2 : l.HostBtns.Count > 0 ? l.HostBtns[0].R.Height / 2 : 8;     // pills (round ends) except in Flat
             var body = EditorTheme.NodeBody.Color;
             var txt = EditorTheme.BodyText is ISolidColorBrush tb ? tb.Color : Colors.Gray;
             foreach (var b in l.HostBtns)
@@ -1029,6 +1035,14 @@ namespace Nodus.Editor.Avalonia
         private const double TypeW = PortTypeIcons.Size + PortTypeIcons.Gap;
 
         /// <summary>Data type symbol of a port: label colour, a little dimmer unless highlighted (keeps the label the main text).</summary>
+        /// <summary>Outline of a port dot: ring in the colour of its data type (generic: the background colour as before).</summary>
+        private Pen TypePen(Port p)
+        {
+            if (Zoom < 0.3) return new Pen(EditorTheme.Background, 1);
+            var c = PortTypeIcons.ColorOf(PortTypeIcons.KindOf(p.DataType));
+            return c == null ? new Pen(EditorTheme.Background, 1) : new Pen(c, 1.6);
+        }
+
         private void DrawPortType(DrawingContext ctx, Port p, double x, double cy, IBrush label, bool hot)
         {
             var kind = PortTypeIcons.KindOf(p.DataType);

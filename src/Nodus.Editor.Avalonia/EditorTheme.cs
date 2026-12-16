@@ -89,8 +89,8 @@ namespace Nodus.Editor.Avalonia
 
         // Brushes are mutable: the colour mode (dark / light / custom) changes their colours at run time (UI thread).
         public static readonly SolidColorBrush Background = M("#1E1F22");
-        public static readonly SolidColorBrush GridMinor = M("#26282C");
-        public static readonly SolidColorBrush GridMajor = M("#2E3035");
+        public static readonly SolidColorBrush GridMinor = M("#2A2C31");
+        public static readonly SolidColorBrush GridMajor = M("#383B41");
         public static readonly SolidColorBrush NodeBody = M("#2B2D31");
         public static readonly SolidColorBrush NodeBorder = M("#45484F");
         public static readonly SolidColorBrush Selected = M("#3D9BFF");
@@ -139,8 +139,8 @@ namespace Nodus.Editor.Avalonia
             Background.Color = canvas;
             RibbonBack.Color = mode == "user" ? (TryColor(userRibbon, out var rb) ? rb : canvas)
                 : ThemeColor("RibbonBack", Light, Light ? LightRibbon : DarkCanvas);
-            GridMinor.Color = Mix(canvas, Light ? Colors.Black : Colors.White, 0.03);
-            GridMajor.Color = Mix(canvas, Light ? Colors.Black : Colors.White, 0.07);
+            GridMinor.Color = Mix(canvas, Light ? Colors.Black : Colors.White, 0.045);
+            GridMajor.Color = Mix(canvas, Light ? Colors.Black : Colors.White, 0.11);
             NodeBody.Color = node;
             bool lightNode = Luma(node) > 0.55;
             BodyText.Color = Color.Parse(lightNode ? "#1B1D20" : "#E6E6E6");
