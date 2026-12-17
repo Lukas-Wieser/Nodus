@@ -134,4 +134,11 @@ namespace Nodus.Core.Nodes
     {
         IEnumerable<object> PreviewGeometry { get; }
     }
+
+    /// <summary>Like <see cref="IPreviewSource"/>, but every geometry has its own colour (e.g. results coloured by utilization).</summary>
+    public interface IColoredPreviewSource
+    {
+        /// <summary>Geometry (Point3, Line3, Polyline3, Plane3) with its colour as 0xAARRGGBB.</summary>
+        IEnumerable<KeyValuePair<object, uint>> ColoredPreviewGeometry { get; }
+    }
 }
