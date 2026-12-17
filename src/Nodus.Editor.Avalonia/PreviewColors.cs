@@ -94,6 +94,13 @@ namespace Nodus.Editor.Avalonia
                 yield break;
             }
             var color = forced ?? Of(n);
+            if (n is IColoredPreviewSource cps)
+            {
+                // the node colours its geometry itself, unless the custom node around it forces one colour
+                foreach (var kv in cps.ColoredPreviewGeometry ?? Enumerable.Empty<KeyValuePair<object, uint>>())
+                    yield return (kv.Key, forced ?? Color.FromUInt32(kv.Value));
+                yield break;
+            }
             if (n is IPreviewSource ps)
             {
                 // custom node with own colour, bake nodes: their outputs are model objects
