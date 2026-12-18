@@ -55,6 +55,15 @@ namespace Nodus.Editor.Avalonia.Tests
         [AvaloniaFact]
         public void Component_editor_panes_can_be_closed_and_reopened()
         {
+            // closing the panes saves the layout in the user's app.json: start from the default layout and restore the user's afterwards
+            var savedLayout = AvaloniaEditor.ReadSetting("componentPanelLayout");
+            AvaloniaEditor.WriteSetting("componentPanelLayout", null);
+            try { PanesCanBeClosedAndReopened(); }
+            finally { AvaloniaEditor.WriteSetting("componentPanelLayout", savedLayout); }
+        }
+
+        private static void PanesCanBeClosedAndReopened()
+        {
             var w = new ComponentEditorWindow();
             w.Show();
             var menu = w.GetVisualDescendants().OfType<Menu>().Single();

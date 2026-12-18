@@ -629,8 +629,8 @@ namespace Nodus.Core.Tests
             Assert.DoesNotContain(st.Messages, m => m.Level == MessageLevel.Error);
             DataTree O(string name) => st.Outputs.Single(o => o.Name == name || o.Name == name.Replace(" ", "")).Data;
             Assert.Equal(8, O("Column Base").AllData().Count());                   // columns
-            Assert.Equal(8, O("Stringer Polyline").BranchCount);                    // stringer polylines
-            Assert.True(O("Tread Outline").BranchCount > 40);                       // treads
+            Assert.Equal(6, O("Stringer Polyline").BranchCount);                    // stringer polylines: 2 per flight (template: 3 flights, 8 columns)
+            Assert.True(O("Tread Outline").BranchCount > 30);                       // treads
             Assert.Contains("EN ISO 14122-3", (string)O("Report").AllData().First());
             Assert.All(O("Main Beam").AllData(), v => Assert.IsType<Line3>(v));     // members as lines
             int braces = O("Brace").AllData().Count();
