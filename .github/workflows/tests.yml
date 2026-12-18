@@ -1,0 +1,33 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  dotnet:
+    runs-on: ubuntu-latest
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+      AVALONIA_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Install xvfb (Avalonia headless tests)
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+      # The test projects target net8.0. Nodus.Core uses System.Text.Json 11, which the vstest host of the .NET 8
+      # runtime cannot load (MissingMethodException, "Failed to negotiate protocol"), so CI switches the test projects to net10.0 (sed below, not committed).
+      - name: Tests
+        run: |
+          sed -i 's#<TargetFramework>net8.0</TargetFramework>#<TargetFramework>net10.0</TargetFramework>#' tests/*/*.csproj
+          status=0
+          for p in Core Cli FreeCAD Blender Editor.Avalonia; do
+            echo "::group::Nodus.$p.Tests"
+            xvfb-run -a dotnet test tests/Nodus.$p.Tests --nologo || status=1
+            echo "::endgroup::"
+          done
+          exit $status

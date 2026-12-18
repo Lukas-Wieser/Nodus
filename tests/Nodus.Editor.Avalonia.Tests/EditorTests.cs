@@ -556,7 +556,7 @@ namespace Nodus.Editor.Avalonia.Tests
             win.UpdateLayout();
             canvas.ZoomToFit();
             var src = g.Nodes.OfType<SliderNode>().First().Outputs[0];
-            var dst = g.Nodes.First(n => n.Inputs.Count > 2 && n.Info?.Id?.StartsWith("blender") == true);
+            var dst = g.Nodes.First(n => n.Inputs.Count > 2 && n.Info?.Id?.StartsWith("multi.") == true);
             var off = canvas.TranslatePoint(new Point(0, 0), win) ?? new Point(0, 0);
             win.MouseMove(canvas.PortScreenPosition(src) + off);
             win.MouseDown(canvas.PortScreenPosition(src) + off, MouseButton.Left);

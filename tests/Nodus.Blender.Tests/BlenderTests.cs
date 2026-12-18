@@ -410,7 +410,7 @@ namespace Nodus.Blender.Tests
             foreach (var w in root["wires"].AsArray()) if ((int)w["input"] == 3) w["input"] = 4;
             Host.Current = new BlenderHost();
             var res = GraphSerializer.Deserialize(root.ToJsonString());
-            var node = res.Graph.Nodes.Single(n => n.Info.Id == "blender.object.setprop");
+            var node = res.Graph.Nodes.Single(n => n.Info.Id == "multi.tekla.model.setuda");   // since multi-host there is one node for all hosts
             Assert.Equal(new[] { "Object", "Name", "Value", "Run" }, node.Inputs.Select(i => i.Name));
             Assert.Equal(new[] { "Name", "Run", "Value" }, res.Graph.Wires.Where(w => w.Target.Owner == node).Select(w => w.Target.Name).OrderBy(x => x));
             Assert.Equal(true, node.Inputs[3].PersistentData.AllData().Single());
