@@ -13,8 +13,8 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
       - name: Inno Setup
@@ -29,7 +29,7 @@ jobs:
           if ($version -ne $numeric) { Get-ChildItem publish -File | Where-Object Name -like "nodus-v$numeric*" | Rename-Item -NewName { $_.Name -replace "nodus-v$numeric", "nodus-v$version" } }
           Get-ChildItem publish -File | Where-Object Name -ne 'SHA256SUMS' | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name } | Set-Content publish/SHA256SUMS -Encoding ascii
       - name: Draft release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           draft: true
           prerelease: ${{ contains(github.ref_name, '-') }}
