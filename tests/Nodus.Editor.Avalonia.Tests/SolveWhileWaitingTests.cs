@@ -122,8 +122,17 @@ namespace Nodus.Editor.Avalonia.Tests
             Assert.NotNull(a); Assert.NotNull(b);
             Assert.False(idle.SequenceEqual(a));                 // spinner shown while solving
             Assert.False(a.SequenceEqual(b));                    // and it turns
-            var done = Corner(win.CaptureRenderedFrame(), win);
-            Assert.True(idle.SequenceEqual(done));               // gone afterwards
+            // b is captured just before the host command is released: wait until the solution has really ended (otherwise
+            // the spinner is still on screen on a slow machine), then until the canvas has redrawn without it
+            for (int i = 0; i < 250 && canvas.IsSolving; i++) await Task.Delay(20);
+            Assert.False(canvas.IsSolving);
+            bool gone = false;
+            for (int i = 0; i < 50 && !gone; i++)
+            {
+                await Task.Delay(20);
+                gone = idle.SequenceEqual(Corner(win.CaptureRenderedFrame(), win));
+            }
+            Assert.True(gone);                                   // gone afterwards
             canvas.IsDirty = false;
             win.Close();
         }

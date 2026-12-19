@@ -19,7 +19,7 @@ namespace Nodus.Editor.Avalonia.Tests
 {
     public class PortTypeIconTests
     {
-        [Theory]
+        [AvaloniaTheory]   // PortTypeIcons builds Avalonia resources in its static constructor: needs the UI thread of the headless session
         [InlineData(typeof(object), PortTypeKind.Generic)]
         [InlineData(typeof(double), PortTypeKind.Number)]
         [InlineData(typeof(int), PortTypeKind.Integer)]
@@ -37,7 +37,7 @@ namespace Nodus.Editor.Avalonia.Tests
         [InlineData(typeof(Uri), PortTypeKind.Generic)]
         public void Kinds(Type t, PortTypeKind k) => Assert.Equal(k, PortTypeIcons.KindOf(t));
 
-        [Fact]
+        [AvaloniaFact]
         public void NullIsGeneric() => Assert.Equal(PortTypeKind.Generic, PortTypeIcons.KindOf(null));
 
         [AvaloniaFact]
