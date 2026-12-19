@@ -103,6 +103,7 @@
 
       <MenuItem Header="_Help">
         <MenuItem Header="_Shortcuts" Click="OnShortcuts" />
+        <MenuItem Header="Connect _AI agent (MCP)…" Click="OnConnectAgent" />
         <Separator />
         <MenuItem Header="Check for _updates…" Click="OnCheckUpdates" />
         <MenuItem x:Name="AutoUpdateItem" Header="_Check for updates at start" ToggleType="CheckBox" Click="OnAutoUpdate" />

@@ -8,6 +8,22 @@ same checks as `parametrus-cli` (see [AGENTS.md](../AGENTS.md)).
 The tools live in `src/Parametrus.Agent` (no protocol, no UI); `src/Parametrus.Mcp` only speaks MCP over stdio. The editor's own
 agent panel (later phase) will use the same tools.
 
+## Connect it to your AI program (one click)
+
+- **In Parametrus:** Help > *Connect AI agent (MCP)…* lists Claude Desktop, Claude Code, Cursor, LM Studio and Windsurf (found on this
+  computer or not), lets you choose the folder the agent may use, the apply mode (propose first / write directly), read-only and
+  script permission, and connects with *Connect*. The entry `parametrus` is **merged** into the program's settings file (other servers
+  and settings stay), the old file is copied to `<file>.parametrus-backup-<time>` first (the last five are kept), and a file that is not
+  valid JSON is left untouched. *Remove* takes the entry out again. For other programs the dialog shows the JSON entry and the
+  Claude Code command to copy. Restart the AI program afterwards.
+- **Command line** (same code, also used by the installer): `parametrus-mcp install [--client claude-desktop|claude-code|cursor|lm-studio|windsurf|all-detected] [--root <folder>] [--apply-mode propose|direct] [--read-only] [--allow-scripts]`,
+  `parametrus-mcp uninstall`, `parametrus-mcp status`, `parametrus-mcp config` (prints the JSON entry).
+- **Release package:** `mcp\parametrus-mcp.exe` (self-contained, no .NET runtime needed). The Windows installer has an unchecked
+  task "Connect Claude Desktop to Parametrus" (folder: Documents, propose mode) and removes the entry when Parametrus is uninstalled.
+- Config files: Claude Desktop `%APPDATA%\Claude\claude_desktop_config.json` (Store version: the package folder),
+  Claude Code `~/.claude.json` (user scope), Cursor `~/.cursor/mcp.json`, LM Studio `~/.lmstudio/mcp.json`,
+  Windsurf `~/.codeium/windsurf/mcp_config.json`.
+
 ## Start
 
 ```bash

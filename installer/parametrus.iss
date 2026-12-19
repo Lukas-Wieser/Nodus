@@ -46,6 +46,8 @@ Name: "german"; MessagesFile: "compiler:Languages\German.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+; AI agents: add the MCP server to Claude Desktop (merged into its settings, backup first). Other programs, folder and options: Parametrus > Help > Connect AI agent (MCP).
+Name: "mcp"; Description: "Connect Claude Desktop to Parametrus (AI agent, MCP server)"; GroupDescription: "AI agents:"; Flags: unchecked
 
 [InstallDelete]
 ; update of an installation made under the old name "Nodus": remove the old program files and shortcuts
@@ -62,5 +64,11 @@ Name: "{group}\{cm:UninstallProgram,Parametrus}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\Parametrus"; Filename: "{app}\Parametrus.exe"; Tasks: desktopicon
 
 [Run]
+; the agent may use the graphs in Documents; propose mode (changes are shown first). runasoriginaluser: the settings of the user who installs, not of the administrator account of a UAC prompt
+Filename: "{app}\mcp\parametrus-mcp.exe"; Parameters: "install --client claude-desktop --root ""{userdocs}"" --apply-mode propose"; Tasks: mcp; Flags: runhidden runasoriginaluser
 ; no automatic start: Parametrus must be started after Tekla (otherwise it cannot connect)
 ; user settings, components and graphs in %AppData%\Parametrus stay when uninstalling (the old %AppData%\Nodus is copied there at the first start)
+
+[UninstallRun]
+; take the server out of the settings of the AI programs it was connected to (nothing happens if it was never connected)
+Filename: "{app}\mcp\parametrus-mcp.exe"; Parameters: "uninstall"; Flags: runhidden skipifdoesntexist; RunOnceId: "RemoveMcp"

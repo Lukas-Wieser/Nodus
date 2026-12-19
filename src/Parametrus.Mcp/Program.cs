@@ -27,6 +27,13 @@ namespace Parametrus.Mcp
   --read-only          no tool changes files
   --allow-scripts      allow solving graphs with C#/Python script nodes (runs their code in this process)
 
+Connect it to AI programs (merges into their configuration file, keeps other servers, makes a backup first):
+  parametrus-mcp install   [--client claude-desktop|claude-code|cursor|lm-studio|windsurf|all-detected]... [--root <folder>]
+                           [--apply-mode propose|direct] [--read-only] [--allow-scripts]
+  parametrus-mcp uninstall [--client ...]
+  parametrus-mcp status
+  parametrus-mcp config    [same options as install]    print the JSON entry for other clients
+
 Client configuration (Claude Desktop, claude_desktop_config.json):
   { ""mcpServers"": { ""parametrus"": { ""command"": ""dotnet"", ""args"": [""<path>/parametrus-mcp.dll"", ""--root"", ""<your folder>""] } } }";
 
@@ -35,6 +42,8 @@ Client configuration (Claude Desktop, claude_desktop_config.json):
             Parametrus.Core.Compat.LegacyNames.MigrateAppData();
             CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            if (args.Length > 0 && (args[0] == "install" || args[0] == "uninstall" || args[0] == "status" || args[0] == "config"))
+                return McpSetup.Run(args, Usage);
             var opt = new AgentOptions();
             try
             {

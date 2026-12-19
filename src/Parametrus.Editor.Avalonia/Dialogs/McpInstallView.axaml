@@ -1,0 +1,46 @@
+<!--
+  Copyright (c) 2026 Lukas Wieser
+  SPDX-License-Identifier: MPL-2.0
+
+  This Source Code Form is subject to the terms of the Mozilla Public
+  License, v. 2.0. If a copy of the MPL was not distributed with this
+  file, You can obtain one at https://mozilla.org/MPL/2.0/.
+-->
+<!-- Help > Connect AI agent (MCP): puts the Parametrus MCP server into the settings of Claude Desktop, Claude Code, Cursor, LM Studio ... -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Parametrus.Editor.Avalonia.McpInstallView">
+  <StackPanel Width="640" Spacing="10">
+    <TextBlock Classes="hint" TextWrapping="Wrap"
+               Text="An AI program (Claude Desktop, Claude Code, Cursor, LM Studio ...) can then read, check and change your graphs through the Parametrus MCP server. Parametrus itself sends nothing anywhere; what the AI program sends to its model is up to that program. Tekla, FreeCAD and Blender are never touched by the agent." />
+    <TextBlock x:Name="ServerText" TextWrapping="Wrap" />
+
+    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+      <TextBlock Text="Folder the agent may use" VerticalAlignment="Center" />
+      <TextBox x:Name="RootBox" Grid.Column="1" Watermark="Folder with your graphs (.prmtrs)" />
+      <Button x:Name="BrowseButton" Grid.Column="2" Content="Browse…" Click="OnBrowse" />
+      <TextBlock Grid.Row="1" Text="Changes by the agent" VerticalAlignment="Center" />
+      <ComboBox x:Name="ModeBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" SelectedIndex="0">
+        <ComboBoxItem Content="Propose first, then write (recommended)" />
+        <ComboBoxItem Content="Write directly (a version is saved first)" />
+      </ComboBox>
+    </Grid>
+    <CheckBox x:Name="ReadOnlyBox" Content="Read only: the agent can look and check, but not change files" />
+    <CheckBox x:Name="ScriptsBox" Content="Allow the agent to run graphs with script nodes (C#/Python code runs with your rights)" />
+
+    <TextBlock Text="Connect to" FontWeight="SemiBold" Margin="0,6,0,0" />
+    <StackPanel x:Name="ClientList" Spacing="4" />
+    <TextBlock x:Name="MessageText" TextWrapping="Wrap" />
+
+    <Expander Header="Another program, or by hand">
+      <StackPanel Spacing="6" Margin="0,6,0,0">
+        <TextBlock Classes="hint" Text="Add this to the MCP settings of the program (key mcpServers):" />
+        <TextBox x:Name="SnippetBox" IsReadOnly="True" AcceptsReturn="True" FontFamily="monospace" MaxHeight="150" />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="Copy JSON" Click="OnCopySnippet" />
+          <Button Content="Copy Claude Code command" Click="OnCopyCommand" />
+        </StackPanel>
+      </StackPanel>
+    </Expander>
+  </StackPanel>
+</UserControl>
