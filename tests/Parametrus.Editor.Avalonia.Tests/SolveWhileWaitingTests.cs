@@ -81,6 +81,19 @@ namespace Parametrus.Editor.Avalonia.Tests
             public readonly ManualResetEventSlim Release = new ManualResetEventSlim();
         }
 
+        // the shared headless app may not have produced a frame yet: tick the render timer until there is one
+        private static global::Avalonia.Media.Imaging.WriteableBitmap Frame(global::Avalonia.Controls.Window win)
+        {
+            for (int i = 0; i < 20; i++)
+            {
+                global::Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+                Dispatcher.UIThread.RunJobs();
+                var f = global::Avalonia.Headless.HeadlessWindowExtensions.CaptureRenderedFrame(win);
+                if (f != null) return f;
+            }
+            return null;
+        }
+
         private static byte[] Corner(global::Avalonia.Media.Imaging.WriteableBitmap bmp, global::Avalonia.Controls.Window win)
         {
             using var fb = bmp.Lock();
@@ -102,18 +115,18 @@ namespace Parametrus.Editor.Avalonia.Tests
             var g = new NodeGraph();
             var slow = g.Add(new SleepHost(), 0, 0);
             canvas.LoadGraph(g);
-            var idle = Corner(win.CaptureRenderedFrame(), win);
+            var idle = Corner(Frame(win), win);
             byte[] a = null, b = null;
             string err = null;
             slow.During = async () => { try { await Inner(); } catch (System.Exception ex) { err = ex.ToString(); slow.Release.Set(); } };
             async Task Inner()
             {
                 await Task.Delay(500);
-                var fa = win.CaptureRenderedFrame(); a = Corner(fa, win);
+                var fa = Frame(win); a = Corner(fa, win);
                 var dir = System.Environment.GetEnvironmentVariable("PARAMETRUS_TEST_SHOTS");
                 if (dir != null) fa.Save(System.IO.Path.Combine(dir, "solving-watermark.png"));
                 await Task.Delay(250);
-                b = Corner(win.CaptureRenderedFrame(), win);
+                b = Corner(Frame(win), win);
                 slow.Release.Set();
             }
             canvas.Recompute();
@@ -130,7 +143,7 @@ namespace Parametrus.Editor.Avalonia.Tests
             for (int i = 0; i < 50 && !gone; i++)
             {
                 await Task.Delay(20);
-                gone = idle.SequenceEqual(Corner(win.CaptureRenderedFrame(), win));
+                gone = idle.SequenceEqual(Corner(Frame(win), win));
             }
             Assert.True(gone);                                   // gone afterwards
             canvas.IsDirty = false;
