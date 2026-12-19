@@ -40,6 +40,11 @@ required inputs without data, custom node definitions, and compiles C# / Python 
 that do not exist in that host program. `--solve` solves the graph without a host program: host nodes (Tekla, FreeCAD,
 Blender) are switched off, everything else runs and reports its errors and warnings (C#/Python script code **is run**).
 
+## MCP server
+
+Agents with MCP support (Claude Desktop, Claude Code, clients for local models) can use the same checks as tools,
+and change graphs with previewed patches and a version history: see [docs/AGENT-MCP.md](docs/AGENT-MCP.md) (`nodus-mcp`).
+
 ## File format
 
 A `.nodus` file is UTF-8 JSON (no comments, no trailing commas). Lengths are millimetres, angles degrees

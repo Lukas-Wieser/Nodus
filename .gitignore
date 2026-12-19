@@ -9,3 +9,6 @@ __pycache__/
 *.gh
 *.ghx
 /publish/
+
+# version history of graph files (Nodus saves a snapshot at every save)
+*.nodus-history/

@@ -94,7 +94,7 @@ namespace Nodus.Cli
 
 namespace Nodus.Cli
 {
-    internal static class Json
+    public static class Json
     {
         /// <summary>Indented, without escaping of '+', '<', umlauts etc. (files are read by people and agents).</summary>
         public static readonly System.Text.Json.JsonSerializerOptions Pretty = new System.Text.Json.JsonSerializerOptions

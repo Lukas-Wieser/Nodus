@@ -12,7 +12,7 @@ texts) in Tekla.
 - Import and export of `.gh`-file definitions (export: custom nodes become clusters) - not fully supported yet
 - Same `.nodus` file, same result in all hosts
 - AI agents can write `.nodus` files: format reference in [AGENTS.md](AGENTS.md), node catalogue as JSON
-  ([docs/node-catalog.json](docs/node-catalog.json)) and a headless checker (`nodus-cli validate`)
+  ([docs/node-catalog.json](docs/node-catalog.json)) and a headless checker (`nodus-cli validate`) and an MCP server (`nodus-mcp`, [docs/AGENT-MCP.md](docs/AGENT-MCP.md))
 
 ![Nodus editor with a portal frame, connected to Blender](docs/images/editor-blender.png)
 
@@ -42,6 +42,8 @@ Nodus.sln
 ├─ src/Nodus.FreeCAD                  netstandard2.0  FreeCAD nodes (IDs/names only, logic from Nodus.Bridge)
 ├─ src/Nodus.Blender                  netstandard2.0  Blender nodes (IDs/names only, logic from Nodus.Bridge)
 ├─ src/Nodus.Editor                   net48 library   legacy WPF editor (no longer used by any launcher)
+├─ src/Nodus.Agent                    net8.0          agent tools: graph patch + diff, validate, outputs, version history (no UI)
+├─ src/Nodus.Mcp                      net8.0          nodus-mcp: MCP server (stdio) on the agent tools (see docs/AGENT-MCP.md)
 ├─ src/Nodus.Cli                      net8.0          nodus-cli: validate .nodus files, solve without host, node catalogue (see AGENTS.md)
 ├─ freecad/NodusBridge                Python          FreeCAD add-on: socket server inside FreeCAD (127.0.0.1:47800)
 ├─ blender/nodus_bridge               Python          Blender add-on: socket server inside Blender (127.0.0.1:47801)
