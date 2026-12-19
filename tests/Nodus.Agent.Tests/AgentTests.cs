@@ -236,6 +236,21 @@ namespace Nodus.Agent.Tests
         }
 
         [Fact]
+        public void Patches_that_write_script_code_carry_a_warning()
+        {
+            using (var d = new TempDir())
+            {
+                var t = Tools(d);
+                t.Call("graph_new", Obj(@"{""file"":""g.nodus""}"));
+                var r = (JsonObject)t.Call("graph_patch", new JsonObject { ["file"] = "g.nodus", ["ops"] = Ops(@"[{""op"":""add_node"",""type"":""script.csharp"",""state"":{""code"":""x = 1;""}}]") });
+                Assert.True((bool)r["script_review_required"]);
+                Assert.Contains("script code", (string)r["script_warning"]);
+                var plain = (JsonObject)t.Call("graph_patch", new JsonObject { ["file"] = "g.nodus", ["ops"] = Ops(@"[{""op"":""add_node"",""type"":""core.input.textbox""}]") });
+                Assert.Null(plain["script_warning"]);
+            }
+        }
+
+        [Fact]
         public void Typed_values_and_branches_are_converted()
         {
             var tree = (JsonObject)GraphPatch.ToTree(JsonNode.Parse("[[1,2],[\"pt:0;0;0\"]]"));

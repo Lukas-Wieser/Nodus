@@ -109,6 +109,7 @@ namespace Nodus.Mcp
             sb.AppendLine(o.Mode == ApplyMode.Propose
                 ? "Apply mode: propose. graph_patch writes only after a preview: show the user the diff, then repeat the same ops with apply=true and the proposal token."
                 : "Apply mode: direct. graph_patch with apply=true writes at once; the previous state is saved as a version (history_restore undoes it).");
+            sb.AppendLine("Script nodes (C#/Python) run code with the user's rights: tell the user when you add or change script code and show it; graph_patch reports it as script_warning.");
             sb.AppendLine("Every change is saved as a version first; history_list / history_diff / history_restore take it back.");
             if (o.ReadOnly) sb.AppendLine("This server is read-only: you can inspect and validate, not change files.");
             sb.AppendLine("Solving (node_output) runs on a copy with all Tekla/FreeCAD/Blender nodes switched off: pure calculation works, nothing is created in a model. " +

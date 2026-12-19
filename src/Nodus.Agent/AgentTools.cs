@@ -352,6 +352,13 @@ namespace Nodus.Agent
             result["diff"] = GraphDiff.Compare(doc, after);
             result["validation"] = ValidationJson(res, file);
             result["new_nodes"] = new JsonObject(patch.Added.Select(kv => KeyValuePair.Create(kv.Key, (JsonNode)kv.Value)));
+            var scripts = ScriptChanges(doc, after);
+            if (scripts.Count > 0)
+            {
+                result["script_warning"] = "WARNING: this patch adds or changes script code (" + string.Join(", ", scripts) +
+                    "). Scripts run with the user's rights inside Nodus. Show the code to the user and let them review it before it is run.";
+                result["script_review_required"] = true;
+            }
             if (res.Errors > before.Errors) result["warning"] = "The patch adds validation errors (see validation). Fix them before applying.";
 
             if (!apply)
@@ -386,6 +393,22 @@ namespace Nodus.Agent
             result["undo"] = "history_restore with id=undo_to takes this change back (history_diff shows what differs).";
             _proposals.Remove(opsHash.Substring(0, 12));
             return result;
+        }
+
+        /// <summary>Script nodes (C#/Python) that are new or whose code changed in <paramref name="after"/>.</summary>
+        private static List<string> ScriptChanges(JsonObject before, JsonObject after)
+        {
+            string Code(JsonObject n) => n["state"] is JsonObject st ? (string)st["code"] : null;
+            var old = (before["nodes"] as JsonArray ?? new JsonArray()).OfType<JsonObject>().Where(n => n["id"] != null).GroupBy(n => (string)n["id"], StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            var list = new List<string>();
+            foreach (var n in (after["nodes"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
+            {
+                var type = (string)n["type"];
+                if (type == null || !type.StartsWith("script.", StringComparison.OrdinalIgnoreCase)) continue;
+                var id = (string)n["id"];
+                if (id == null || !old.TryGetValue(id, out var o) || Code(o) != Code(n)) list.Add(((string)n["label"] ?? type) + " [" + type + "]");
+            }
+            return list;
         }
 
         // ---------------- history

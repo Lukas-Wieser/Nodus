@@ -62,6 +62,9 @@ contacted. Editing a graph (`graph_patch`) never solves at all.
 Bake / writing into Tekla, FreeCAD or Blender is deliberately **not** an agent tool: host nodes are switched off when the
 server solves, and creating model objects stays a button press by the user in the editor.
 
+Patches that add or change script code (C#/Python nodes) come back with `script_warning` / `script_review_required`: the agent has to
+show the code to the user; scripts run with the user's rights inside Nodus.
+
 ### `graph_patch`
 
 ```json
