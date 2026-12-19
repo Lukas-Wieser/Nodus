@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    WPF-Editor (Bibliothek, net48). Wird von keinem Launcher mehr genutzt: die App src/Parametrus
+    verwendet fuer alle Hosts den Avalonia-Editor (Parametrus.Editor.Avalonia).
+  -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>Parametrus.Editor</RootNamespace>
+    <AssemblyName>Parametrus.Editor</AssemblyName>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <!-- Code-only WPF (kein XAML), damit das Projekt auch ohne Windows Desktop SDK baut -->
+  <ItemGroup>
+    <Reference Include="PresentationFramework" />
+    <Reference Include="PresentationCore" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="System.Xaml" />
+    <Reference Include="Microsoft.VisualBasic" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\parametrus.ico" LogicalName="Parametrus.Editor.parametrus.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Parametrus.Core\Parametrus.Core.csproj" />
+    <!-- Code-Editor mit Syntax-Highlighting (MIT) -->
+    <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
+    <ProjectReference Include="..\Parametrus.Nodes.Standard\Parametrus.Nodes.Standard.csproj" />
+    <ProjectReference Include="..\Parametrus.Scripting\Parametrus.Scripting.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="parametrus.settings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,6 +1,6 @@
 # Node-Katalog
 
-Automatisch aus den `[Node]`-Attributen erzeugt. Die Id wird in `.nodus`-Dateien gespeichert; umbenannte Ids werden beim Laden über eine Kompatibilitätsliste (`GraphSerializer.LegacyIds`) umgesetzt.
+Automatisch aus den `[Node]`-Attributen erzeugt. Die Id wird in `.prmtrs`-Dateien gespeichert; umbenannte Ids werden beim Laden über eine Kompatibilitätsliste (`GraphSerializer.LegacyIds`) umgesetzt.
 Gesamt: **219 Nodes** (plus eigene Komponenten im Tab „Custom“)
 
 
@@ -25,7 +25,7 @@ Gesamt: **219 Nodes** (plus eigene Komponenten im Tab „Custom“)
 | Primitive | Integer | `core.param.integer` | Integer numbers. |
 | Primitive | Number | `core.param.number` | Floating point numbers. |
 | Primitive | Text | `core.param.text` | Text values. |
-| Util | Placeholder | `core.import.placeholder` | Stands for an imported function that Nodus does not have. Keeps ports and wires; outputs are empty until it is replaced. |
+| Util | Placeholder | `core.import.placeholder` | Stands for an imported function that Parametrus does not have. Keeps ports and wires; outputs are empty until it is replaced. |
 
 ## Math
 

@@ -5,8 +5,8 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Generates the Nodus application icon (own design: three nodes joined by wires).
-Usage: python tools/gen-app-icon.py  ->  src/Nodus.Editor/Assets/nodus.ico (+ nodus.png)"""
+"""Generates the Parametrus application icon (own design: three nodes joined by wires).
+Usage: python tools/gen-app-icon.py  ->  src/Parametrus.Editor/Assets/parametrus.ico (+ parametrus.png)"""
 from PIL import Image, ImageDraw
 import os
 
@@ -47,11 +47,11 @@ def draw(size):
             d.ellipse([r(x - 48), r(y - 48), r(x + 48), r(y + 48)], fill=light, outline=tile, width=max(1, r(14)))
     return img
 
-out = os.path.join(os.path.dirname(__file__), "..", "src", "Nodus.Editor", "Assets")
+out = os.path.join(os.path.dirname(__file__), "..", "src", "Parametrus.Editor", "Assets")
 os.makedirs(out, exist_ok=True)
 big = draw(1024)
-big.resize((256, 256), Image.LANCZOS).save(os.path.join(out, "nodus.png"))
+big.resize((256, 256), Image.LANCZOS).save(os.path.join(out, "parametrus.png"))
 sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
 imgs = [draw(s * 8).resize((s, s), Image.LANCZOS) for s in sizes]
-imgs[-1].save(os.path.join(out, "nodus.ico"), sizes=[(s, s) for s in sizes], append_images=imgs[:-1])
+imgs[-1].save(os.path.join(out, "parametrus.ico"), sizes=[(s, s) for s in sizes], append_images=imgs[:-1])
 print("ok")

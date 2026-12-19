@@ -1,10 +1,10 @@
-# Contributing to Nodus
+# Contributing to Parametrus
 
 Contributions are welcome: bug reports, ideas, nodes, fixes, documentation and example graphs.
 
 ## License and CLA
 
-Nodus is licensed under the [Mozilla Public License 2.0](LICENSE). Before a pull request can be merged, you need to
+Parametrus is licensed under the [Mozilla Public License 2.0](LICENSE). Before a pull request can be merged, you need to
 sign the [Contributor License Agreement](CLA.md) once. The CLA is a license, not a transfer of copyright: you keep
 the copyright in your work and allow the maintainer to distribute it under the MPL-2.0 and under other license terms
 (e.g. a later license change or a commercial edition).
@@ -36,4 +36,4 @@ under permissive licenses (MIT, Apache-2.0, BSD) are accepted.
   are used only to describe compatibility.
 - Tekla DLLs are never committed or redistributed.
 - Customer files and graphs generated from them do not belong in the repository.
-- Run the tests before opening a pull request: `dotnet test tests/Nodus.Core.Tests`.
+- Run the tests before opening a pull request: `dotnet test tests/Parametrus.Core.Tests`.

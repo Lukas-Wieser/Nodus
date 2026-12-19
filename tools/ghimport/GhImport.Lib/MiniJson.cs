@@ -11,7 +11,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace Nodus.GhImport
+namespace Parametrus.GhImport
 {
     /// <summary>Small JSON writer for ordered dictionaries/lists (indent 1, like the reference script).</summary>
     public static class MiniJson

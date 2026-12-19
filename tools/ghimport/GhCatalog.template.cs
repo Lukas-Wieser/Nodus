@@ -12,7 +12,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Nodus.GhImport
+namespace Parametrus.GhImport
 {
     /// <summary>How an object stores its parameters in the archive.</summary>
     public enum GhStyle { Params, ParameterData, Floating }

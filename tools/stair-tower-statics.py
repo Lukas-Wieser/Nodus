@@ -5,18 +5,18 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Static pre-design of the stair tower (examples/stair-tower-frame-exc2.nodus), runs in the Python of FreeCAD.
+"""Static pre-design of the stair tower (examples/stair-tower-frame-exc2.prmtrs), runs in the Python of FreeCAD.
 
     freecadcmd / python  tools/stair-tower-statics.py  geom.json  out.json  [iterations]
 
-geom.json = outputs of the node 'Stair Tower Frame' (exported by the Nodus test runner). The script
+geom.json = outputs of the node 'Stair Tower Frame' (exported by the Parametrus test runner). The script
   * builds a 3D bar model: columns as continuous frame members (pinned bases), landing beams, edge beams and
     bracing as pinned members (tension-only diagonals), stringers and beams as simply supported members,
   * applies loads after EN 1990 / EN 1991 with the Austrian national annexes (ÖNORM B 1990-1, B 1991-1-1/-3/-4),
   * checks the members after EN 1993-1-1 (cross-section, flexural buckling, lateral-torsional buckling, deflection,
     natural frequency) and the bolts after EN 1993-1-8,
   * picks the lightest section per member group (optimisation), repeats with the new self weight and stiffness.
-Section properties are computed from the nominal dimensions of the Nodus section table (nodus_profiles.py, EN 10365,
+Section properties are computed from the nominal dimensions of the Parametrus section table (parametrus_profiles.py, EN 10365,
 EN 10056-1, EN 10210-2). A pre-design, not a checkable structural calculation.
 """
 
@@ -28,8 +28,8 @@ import sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "freecad", "NodusBridge"))
-import nodus_profiles as NP  # noqa: E402
+sys.path.insert(0, os.path.join(HERE, "..", "freecad", "ParametrusBridge"))
+import parametrus_profiles as NP  # noqa: E402
 
 E, G_MOD = 210000.0, 81000.0                      # N/mm²
 GAMMA_M0, GAMMA_M1, GAMMA_M2 = 1.0, 1.0, 1.25     # ÖNORM B 1993-1-1 / -1-8

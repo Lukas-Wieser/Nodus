@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Agent tool layer: everything an AI agent needs to read, check and change a Parametrus graph (catalogue, graph view,
+    validation, node outputs, graph patches with diff, version history). No user interface, no host program.
+    Used by the MCP server (src/Parametrus.Mcp) today and by the editor's own agent panel later - one set of tools for both.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Parametrus.Agent</RootNamespace>
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\AGENTS.md" LogicalName="AGENTS.md" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Parametrus.Core\Parametrus.Core.csproj" />
+    <ProjectReference Include="..\Parametrus.Cli\Parametrus.Cli.csproj" />
+  </ItemGroup>
+</Project>

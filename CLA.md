@@ -1,8 +1,8 @@
-# Nodus Contributor License Agreement
+# Parametrus Contributor License Agreement
 
 Version 1.0 – 2026-11-27
 
-Thank you for your interest in contributing to Nodus (the "Project"), maintained by Lukas Wieser (the "Maintainer").
+Thank you for your interest in contributing to Parametrus (the "Project"), maintained by Lukas Wieser (the "Maintainer").
 This Contributor License Agreement ("Agreement") documents the rights you grant to the Maintainer for your
 Contributions. You keep the copyright in your Contributions; this Agreement is a license, not a transfer of
 copyright. Please read it carefully before signing. It is modelled on the Apache Individual Contributor License

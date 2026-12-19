@@ -1,0 +1,92 @@
+// Copyright (c) 2026 Lukas Wieser
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json.Nodes;
+
+namespace Parametrus.Agent
+{
+    public sealed class ToolDefinition
+    {
+        public string Name { get; set; }
+        public string Description { get; set; }
+        /// <summary>JSON schema of the arguments.</summary>
+        public JsonObject Schema { get; set; }
+        public bool Writes { get; set; }
+    }
+
+    /// <summary>Names, descriptions and argument schemas of the agent tools (model neutral: plain JSON schema).</summary>
+    public static class AgentToolDefinitions
+    {
+        private const string File = "Path of the .prmtrs file (relative paths are relative to the first allowed folder). Optional if the server was started with a default file.";
+
+        public static IReadOnlyList<ToolDefinition> All(AgentOptions options = null)
+        {
+            var list = new List<ToolDefinition>
+            {
+                T("docs_read", "Read the Parametrus file format and data model reference (AGENTS.md). Read it once before writing a graph.",
+                    P(("topic", "string", "Only 'agents' for now."))),
+                T("catalog_search", "Find node types. Returns id, name, inputs (* = required, with type) and outputs. Never guess node ids or port names.",
+                    P(("query", "string", "Words from node name, id or keywords; empty lists everything."), ("host", "string", "tekla | freecad | blender: hide other hosts' nodes."), ("limit", "integer", "Default 30."))),
+                T("node_describe", "Full description of one node type: ports with index, type, default, access, enum values, state keys.",
+                    P(("id", "string", "Node id, e.g. std.math.add")), req: "id"),
+                T("graph_get", "Read a graph: nodes (id, type, label, position, set input values, state, port lists), wires as 'fromId[index:Name] -> toId[index:Name]', groups. Large graphs come in pages; pass nodes=[...] to look at specific nodes and their wires.",
+                    P(("file", "string", File), ("detail", "string", "'summary' (default) or 'full' (raw node JSON)."), ("nodes", "array", "Node ids or labels to show."), ("offset", "integer", "Paging."), ("max_nodes", "integer", "Default 120."))),
+                T("graph_validate", "Check a graph like parametrus-cli validate: unknown node ids/ports, wrong types, cycles, missing inputs, script compile errors. Run after every change. With solve=true it also solves the graph (without CAD program) and reports node errors/warnings.",
+                    P(("file", "string", File), ("solve", "boolean", "Also solve (host nodes are switched off)."), ("host", "string", "tekla | freecad | blender"), ("check_scripts", "boolean", "Compile C#/Python nodes. Default true."))),
+                T("node_output", "Solve the graph (without CAD program) and return what nodes compute: item counts, data tree paths and first values per output port. Use it to verify numbers, not only structure.",
+                    P(("file", "string", File), ("nodes", "array", "Node ids or labels; default all."), ("max_items", "integer", "Values per port, default 8."))),
+                T("graph_patch", PatchHelp,
+                    P(("file", "string", File), ("ops", "array", "List of operations, see description."), ("apply", "boolean", "false (default) = preview only: diff + validation + proposal token. true = write the file (a snapshot of the old state is taken first)."),
+                      ("proposal", "string", "Token from the preview; required for apply=true when the server is in 'propose' mode."), ("reason", "string", "Short text for the version history, e.g. the user's request."), ("allow_errors", "boolean", "Write even if the patch adds validation errors.")), req: "ops", writes: true),
+                T("graph_new", "Create an empty .prmtrs file.", P(("file", "string", File), ("description", "string", "meta.description")), req: "file", writes: true),
+                T("history_list", "List saved versions of a graph file (newest first): id, time, reason (save / agent: ...).", P(("file", "string", File), ("limit", "integer", "Default 30."))),
+                T("history_diff", "Compare two versions (from, to; 'to' defaults to the current file): nodes, values, wires added/removed/changed.",
+                    P(("file", "string", File), ("from", "string", "Version id from history_list."), ("to", "string", "Version id or 'current'.")), req: "from"),
+                T("history_restore", "Write an old version back as the current file (the current state is kept as a version first, so this can be undone).",
+                    P(("file", "string", File), ("id", "string", "Version id from history_list.")), req: "id", writes: true),
+            };
+            if (options != null && options.ReadOnly) list = list.Where(t => !t.Writes).ToList();
+            return list;
+        }
+
+        private const string PatchHelp =
+            "Change a graph with a list of small operations. All-or-nothing; the result has a diff, validation and the ids of new nodes. " +
+            "Always preview first (apply=false), read the diff and validation, then apply. " +
+            "Ops (field 'op'): " +
+            "add_node {type, id?: alias like 'a' or a GUID, x?, y?, label?, inputs?: {Port: value}, state?: {key: string}, inputCount?}; " +
+            "remove_node {node}; " +
+            "set_node {node, label?, x?, y?, enabled?, preview?, collapse?, lacing?, color?}; " +
+            "set_input {node, input, value?, modifier?, expression?, label?, wires?} (value null removes the stored value); " +
+            "set_state {node, key, value}; " +
+            "connect / disconnect {from, output, to, input} (port name or index); " +
+            "add_group {name, members: [nodes], color?}; remove_group {name}. " +
+            "'node' / 'from' / 'to' = node id, an alias from an earlier add_node, or a unique label. " +
+            "Values: 5, \"text\", true, [1,2,3] (one list), [[1,2],[3]] (branches), \"pt:0;0;0\" (typed: pt vec iv line pln num int bool), " +
+            "{\"t\":\"pt\",\"v\":\"0;0;0\"}. Without a type prefix numbers are num, texts are str. Positions: x grows to the right (~280 per column), y downwards.";
+
+        private static ToolDefinition T(string name, string description, JsonObject props, string req = null, bool writes = false)
+        {
+            var schema = new JsonObject { ["type"] = "object", ["properties"] = props };
+            if (req != null) schema["required"] = new JsonArray((JsonNode)req);
+            return new ToolDefinition { Name = name, Description = description, Schema = schema, Writes = writes };
+        }
+
+        private static JsonObject P(params (string name, string type, string description)[] props)
+        {
+            var o = new JsonObject();
+            foreach (var p in props)
+            {
+                var d = new JsonObject { ["type"] = p.type, ["description"] = p.description };
+                if (p.type == "array") d["items"] = p.name == "ops" ? new JsonObject { ["type"] = "object" } : new JsonObject { ["type"] = "string" };
+                o[p.name] = d;
+            }
+            return o;
+        }
+    }
+}

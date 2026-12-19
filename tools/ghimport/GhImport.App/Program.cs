@@ -10,11 +10,11 @@ using System.IO;
 using System.Text;
 using System.Windows.Forms;
 
-namespace Nodus.GhImport.App
+namespace Parametrus.GhImport.App
 {
     /// <summary>
-    /// gh2nodus.exe – without arguments: file dialog for the .gh file, conversion, save dialog for the .nodus file.
-    /// With arguments (no dialogs): gh2nodus.exe input.gh output.nodus [--report report.md]
+    /// gh2parametrus.exe – without arguments: file dialog for the .gh file, conversion, save dialog for the .prmtrs file.
+    /// With arguments (no dialogs): gh2parametrus.exe input.gh output.prmtrs [--report report.md]
     /// </summary>
     internal static class Program
     {
@@ -42,10 +42,10 @@ namespace Nodus.GhImport.App
                 string output;
                 using (var save = new SaveFileDialog
                 {
-                    Title = "Save .nodus file",
-                    Filter = "Nodus graph (*.nodus)|*.nodus",
+                    Title = "Save .prmtrs file",
+                    Filter = "Parametrus graph (*.prmtrs)|*.prmtrs",
                     InitialDirectory = Path.GetDirectoryName(input),
-                    FileName = Path.GetFileNameWithoutExtension(input) + ".nodus",
+                    FileName = Path.GetFileNameWithoutExtension(input) + ".prmtrs",
                     OverwritePrompt = true,
                 })
                 {
@@ -62,7 +62,7 @@ namespace Nodus.GhImport.App
                     $"Placeholders: {r.Placeholders}, problems: {r.Problems}\n\n" +
                     "Tekla parts are created as soon as the graph runs (\"Run\" is on by default).\n\n" +
                     "Save the import report next to the file?";
-                if (MessageBox.Show(summary, "gh2nodus", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                if (MessageBox.Show(summary, "gh2parametrus", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
                 {
                     var report = Path.ChangeExtension(output, null) + ".import-report.md";
                     File.WriteAllText(report, r.Report, Utf8);
@@ -71,7 +71,7 @@ namespace Nodus.GhImport.App
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Conversion failed:\n\n" + ex.Message, "gh2nodus", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Conversion failed:\n\n" + ex.Message, "gh2parametrus", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 1;
             }
         }

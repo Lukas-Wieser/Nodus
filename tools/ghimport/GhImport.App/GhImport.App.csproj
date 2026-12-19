@@ -1,16 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Developer tool: asks for a .gh file, converts it and asks where to save the .nodus graph. -->
+  <!-- Developer tool: asks for a .gh file, converts it and asks where to save the .prmtrs graph. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>
-    <RootNamespace>Nodus.GhImport.App</RootNamespace>
-    <AssemblyName>gh2nodus</AssemblyName>
-    <ApplicationIcon>..\..\..\src\Nodus.Editor\Assets\nodus.ico</ApplicationIcon>
+    <RootNamespace>Parametrus.GhImport.App</RootNamespace>
+    <AssemblyName>gh2parametrus</AssemblyName>
+    <ApplicationIcon>..\..\..\src\Parametrus.Editor\Assets\parametrus.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System.Windows.Forms" />
   </ItemGroup>
-  <!-- converter sources compiled in, so gh2nodus.exe is a single file -->
+  <!-- converter sources compiled in, so gh2parametrus.exe is a single file -->
   <ItemGroup>
     <Compile Include="..\GhImport.Lib\*.cs" Exclude="..\GhImport.Lib\Exporter.cs" Link="Lib\%(Filename)%(Extension)" />
   </ItemGroup>

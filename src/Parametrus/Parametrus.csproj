@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Parametrus: eine Anwendung fuer alle Host-Programme (Tekla Structures, FreeCAD, Blender), Editor = Avalonia.
+    net48  = Windows-Build mit Tekla (die Tekla Open API gibt es nur fuer .NET Framework) + FreeCAD + Blender
+    net8.0 = Linux / macOS / Windows ohne Tekla. Unter Linux wird nur net8.0 gebaut.
+    Der Host wird beim Start gewaehlt (Startfenster, Solution > Host program, oder Argument: Parametrus -\-host blender).
+  -->
+  <PropertyGroup>
+    <TargetFrameworks Condition="'$(OS)' == 'Windows_NT'">net48;net8.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(OS)' != 'Windows_NT'">net8.0</TargetFrameworks>
+    <RootNamespace>ParametrusApp</RootNamespace>
+    <AssemblyName>Parametrus</AssemblyName>
+    <ApplicationIcon>..\Parametrus.Editor\Assets\parametrus.ico</ApplicationIcon>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net48'">
+    <OutputType>WinExe</OutputType>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationManifest>..\Parametrus.Editor\app.manifest</ApplicationManifest>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <GenerateBindingRedirectsOutputType>true</GenerateBindingRedirectsOutputType>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0'">
+    <OutputType Condition="'$(OS)' == 'Windows_NT'">WinExe</OutputType>
+    <OutputType Condition="'$(OS)' != 'Windows_NT'">Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Parametrus.Editor.Avalonia\Parametrus.Editor.Avalonia.csproj" />
+    <ProjectReference Include="..\Parametrus.FreeCAD\Parametrus.FreeCAD.csproj" />
+    <ProjectReference Include="..\Parametrus.Blender\Parametrus.Blender.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <!-- Tekla-Bibliothek: Parametrus.Tekla.dll wird mitkopiert, die Tekla-DLLs selbst nicht (TeklaAssemblyResolver) -->
+    <ProjectReference Include="..\Parametrus.Tekla\Parametrus.Tekla.csproj" />
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>TeklaBinDir</_Parameter1>
+      <_Parameter2>$(TeklaBinDir)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'net48'">
+    <Compile Remove="TeklaAssemblyResolver.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Addons zusaetzlich als Dateien neben der exe (manuelle Installation) -->
+    <None Include="..\..\freecad\ParametrusBridge\*.py" Link="FreeCAD\ParametrusBridge\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\blender\parametrus_bridge\*.py" Link="Blender\parametrus_bridge\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'Debug' And '$(TargetFramework)' == 'net8.0'">
+    <!-- XAML hot reload while debugging (HotAvalonia, MIT): edit an .axaml file, save, the running app updates.
+         Debug + net8.0 only; Release builds and the net48 (Tekla) build do not contain it. -->
+    <PackageReference Include="Avalonia.Markup.Xaml.Loader" Version="11.3.23" PrivateAssets="All" Publish="True" />
+    <PackageReference Include="HotAvalonia" Version="3.1.5" PrivateAssets="All" Publish="True" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ParametrusRelease)' == 'true'">
+    <!-- set by tools/make-release.ps1 (-p:ParametrusRelease=true): only release builds look for updates -->
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>ParametrusRelease</_Parameter1>
+      <_Parameter2>true</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <PropertyGroup>
+    <!-- the AppBuilder is created in Parametrus.Editor.Avalonia (AvaloniaEditor.BuildApp), which enables hot reload itself -->
+    <HotAvaloniaAutoEnable>false</HotAvaloniaAutoEnable>
+  </PropertyGroup>
+</Project>

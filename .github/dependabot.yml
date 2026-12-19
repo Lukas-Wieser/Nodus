@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: "nuget"
-    directory: "/"            # findet Nodus.sln und alle .csproj
+    directory: "/"            # findet Parametrus.sln und alle .csproj
     schedule:
       interval: "weekly"
       day: "monday"

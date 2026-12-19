@@ -15,7 +15,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using J = System.Collections.Generic.Dictionary<string, object>;
 
-namespace Nodus.GhImport
+namespace Parametrus.GhImport
 {
     /// <summary>Result of a conversion: graph text and report.</summary>
     public sealed class ConvertResult
@@ -26,7 +26,7 @@ namespace Nodus.GhImport
     }
 
     /// <summary>
-    /// Converts a .gh definition into a .nodus graph (port of tools/ghimport/gh2nodus.py).
+    /// Converts a .gh definition into a .prmtrs graph (port of tools/ghimport/gh2parametrus.py).
     /// Clusters become embedded custom components; functions without counterpart become placeholder nodes.
     /// </summary>
     public sealed class Converter
@@ -55,7 +55,7 @@ namespace Nodus.GhImport
             foreach (var o in objs) ConvertObj(top, o);
             top.Resolve();
             AddGroups(top, objs);
-            var g = top.GraphJson(new J { ["description"] = $"Imported from {fileName} with gh2nodus. Tekla parts are created when \"Run\" is on (default)." });
+            var g = top.GraphJson(new J { ["description"] = $"Imported from {fileName} with gh2parametrus. Tekla parts are created when \"Run\" is on (default)." });
             g["components"] = defs.List.Select(d => d.Json).ToList();
             var lines = new List<string>
             {
@@ -63,7 +63,7 @@ namespace Nodus.GhImport
                 $"- objects read: {_stats["objects"]}", $"- top-level nodes: {top.Nodes.Count}, wires: {top.Wires.Count}, groups: {top.Groups.Count}",
                 $"- cluster definitions: {_stats["cluster definitions"]}, cluster instances: {_stats["cluster instances"]}",
                 $"- remote nodes: {_stats["remote"]}, output modifiers: {_stats["output modifiers"]}", "",
-                "## Placeholders (no Nodus counterpart)",
+                "## Placeholders (no Parametrus counterpart)",
             };
             lines.AddRange(_placeholders.MostCommon().Select(kv => $"- {kv.Key}: {kv.Value}"));
             lines.Add("");
@@ -350,7 +350,7 @@ namespace Nodus.GhImport
 
             public J GraphJson(J meta = null)
             {
-                var g = new J { ["format"] = "nodus-graph", ["version"] = 1, ["meta"] = meta ?? new J(), ["nodes"] = Nodes, ["wires"] = Wires };
+                var g = new J { ["format"] = "parametrus-graph", ["version"] = 1, ["meta"] = meta ?? new J(), ["nodes"] = Nodes, ["wires"] = Wires };
                 if (Groups.Count > 0) g["groups"] = Groups;
                 return g;
             }
@@ -537,7 +537,7 @@ namespace Nodus.GhImport
             {
                 var p = o.Inputs[k];
                 if (k < ins.Length && ins[k] != null) ctx.ConnectParam(p, n, ins[k].Value);
-                else if (p.Sources.Count > 0) _problems.Add($"{o.Type} \"{o.Nick}\": input {p.Name} has no Nodus counterpart (wire dropped)");
+                else if (p.Sources.Count > 0) _problems.Add($"{o.Type} \"{o.Nick}\": input {p.Name} has no Parametrus counterpart (wire dropped)");
             }
             for (int k = 0; k < o.Outputs.Count; k++)
                 if (k < outs.Length && outs[k] != null) ctx.Output(o, o.Outputs[k], n, outs[k].Value);
@@ -903,10 +903,10 @@ namespace Nodus.GhImport
             Placeholder(ctx, o);
         }
 
-        /// <summary>Marker JSON of a node that an export wrote as placeholder cluster (panel text "nodus-node:{...}"), else null.</summary>
+        /// <summary>Marker JSON of a node that an export wrote as placeholder cluster (panel text "parametrus-node:{...}"), else null.</summary>
         internal static string PlaceholderJson(GObj o)
         {
-            const string marker = "nodus-node:";
+            const string marker = "parametrus-node:";
             foreach (var io in o.Cluster ?? new List<GObj>())
             {
                 if (io.Type != "Panel" || !(Get(io.Items, "UserText") is string text)) continue;
@@ -1060,7 +1060,7 @@ namespace Nodus.GhImport
             {
                 Json = new J
                 {
-                    ["format"] = "nodus-component", ["id"] = $"custom.{slug}.{ch}", ["name"] = name, ["category"] = "Imported",
+                    ["format"] = "parametrus-component", ["id"] = $"custom.{slug}.{ch}", ["name"] = name, ["category"] = "Imported",
                     ["subcategory"] = "Clusters", ["description"] = $"Imported cluster \"{name}\".", ["keywords"] = "imported cluster",
                     ["symbol"] = "", ["revision"] = 1, ["kind"] = "component", ["graph"] = inner.GraphJson(),
                 },

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- netstandard2.0: keine FreeCAD-DLLs noetig, die Verbindung laeuft ueber TCP/JSON zur ParametrusBridge in FreeCAD -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>Parametrus.FreeCAD</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Parametrus.Core\Parametrus.Core.csproj" />
+    <ProjectReference Include="..\Parametrus.Bridge\Parametrus.Bridge.csproj" />
+  </ItemGroup>
+  <!-- FreeCAD-Addon (Python) eingebettet: "Install FreeCAD bridge" schreibt es nach %APPDATA%\FreeCAD\Mod\ParametrusBridge -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\freecad\ParametrusBridge\*.py" LogicalName="ParametrusBridge/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

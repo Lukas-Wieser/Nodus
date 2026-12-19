@@ -1,0 +1,757 @@
+// Copyright (c) 2026 Lukas Wieser
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+using Parametrus.Core.Data;
+using Parametrus.Core.Graph;
+using Parametrus.Core.Hosting;
+using Parametrus.Core.Nodes;
+using Parametrus.Core.Serialization;
+using Parametrus.Scripting;
+
+namespace Parametrus.Editor.Avalonia
+{
+    /// <summary>Main window of the cross-platform editor: menu, node canvas, inspector, status bar (layout: MainWindow.axaml).</summary>
+    public partial class MainWindow : Window
+    {
+        private readonly GraphCanvas _canvas = new GraphCanvas();
+        private readonly InspectorPanel _inspector = new InspectorPanel();
+        public NodeRibbon Ribbon => RibbonBar;
+        private PreviewView _preview;
+        private SideDock _dock;
+        public SideDock SidePanels => _dock;
+
+        private void ToggleSide() => _dock.ToggleSide();
+        private string _file, _suggestedName;
+
+        public MainWindow()
+        {
+            DesignData.EnsureLibraries();
+            InitializeComponent();
+
+            var solveWatch = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+            solveWatch.Tick += (s, e) =>
+            {
+                var secs = (DateTime.UtcNow - _canvas.SolveStarted).TotalSeconds;
+                bool show = _canvas.IsSolving && secs > 0.5;
+                CancelButton.IsVisible = show;
+                if (show) StatusText.Text = $"Solving… {secs:0} s";
+            };
+            solveWatch.Start();
+
+            // 3D preview above the inspector in a side column (left or right, resizable); each can float in its own window
+            _preview = new PreviewView(_canvas);
+            _dock = new SideDock(_canvas, AvaloniaEditor.ReadSetting("panelLayout"), AvaloniaEditor.ReadSetting("sidePanel") == "left", ("3D preview", _preview), ("Info", _inspector));
+            _dock.LayoutChanged += () => { AvaloniaEditor.WriteSetting("panelLayout", _dock.Serialize()); SyncPaneItems(); };
+            AddHandler(KeyDownEvent, (s, e) => { if (e.Key == Key.Escape && _canvas.IsSolving) { _canvas.CancelSolve(); e.Handled = true; } }, global::Avalonia.Interactivity.RoutingStrategies.Tunnel);
+            KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.F && e.KeyModifiers == KeyModifiers.Control) { RibbonBar.IsVisible = true; RibbonBar.FocusSearch(); e.Handled = true; }
+            };
+
+            _canvas.UndoChanged += (s, e) => { UndoItem.IsEnabled = _canvas.CanUndo; RedoItem.IsEnabled = _canvas.CanRedo; };
+            ColorSettings.Changed += SyncColorModes;
+            Setup();
+
+            _canvas.SelectionChanged += (s, e) => UpdateInspector();
+            _canvas.Solved += (s, e) =>
+            {
+                StatusText.Text = _canvas.LastSolveCancelled ? "Solution cancelled – not all nodes are solved. F5 solves again." : _canvas.LastReport?.ToString() ?? "Solve failed";
+                UpdateInspector();
+            };
+            _canvas.DirtyChanged += (s, e) => UpdateTitle();
+            _canvas.AddNodeRequested += p => ShowAddNode(p);
+            _canvas.EditTextRequested += (title, text, apply) => _ = EditText(title, text, apply);
+            _canvas.StatusMessage += m => StatusText.Text = m;
+            _canvas.PlacingChanged += name => StatusText.Text = name == null ? "" : $"Place '{name}': click on the canvas (Shift = place several), Esc or right click = cancel";
+            _canvas.AutoSolveChanged += (s, e) => AutoSolveItem.IsChecked = _canvas.AutoSolve;
+            _canvas.ComponentEditRequested += cn => _ = ComponentEditing.Edit(this, _canvas, cn);
+            try
+            {
+                var errors = ComponentFolders.Load();
+                if (errors.Count > 0) StatusText.Text = "Custom node warnings: " + string.Join(" | ", errors);
+            }
+            catch (Exception ex) { StatusText.Text = "Custom nodes not loaded: " + ex.Message; }
+            Closing += OnClosing;
+            KeyDown += OnKey;
+
+            UpdateInspector();
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+            timer.Tick += (s, e) => UpdateHostStatus();
+            timer.Start();
+            Opened += (s, e) => { UpdateHostStatus(); _canvas.Focus(); _ = AutoCheckForUpdate(); };
+        }
+
+        private Parametrus.Core.Update.UpdateInfo _update;
+
+        private async Task AutoCheckForUpdate()
+        {
+            SyncUpdateItems();
+            if (!UpdateService.AutoCheckDue()) return;
+            var (u, _) = await UpdateService.Check(false);   // network errors are silent here (offline use)
+            if (u != null) SetUpdate(u);
+        }
+
+        private void SetUpdate(Parametrus.Core.Update.UpdateInfo u)
+        {
+            _update = u;
+            UpdateText.Text = $"Update {u.Version} available";
+            UpdateText.IsVisible = true;
+        }
+
+        private void SyncUpdateItems()
+        {
+            AutoUpdateItem.IsChecked = UpdateService.AutoCheck;
+            ChannelStableItem.IsChecked = UpdateService.Channel == "stable";
+            ChannelBetaItem.IsChecked = UpdateService.Channel == "beta";
+        }
+
+        private void OnAutoUpdate(object sender, RoutedEventArgs e) { UpdateService.AutoCheck = !UpdateService.AutoCheck; SyncUpdateItems(); }
+        private void OnUpdateChannel(object sender, RoutedEventArgs e) { UpdateService.Channel = (string)((MenuItem)sender).Tag; SyncUpdateItems(); }
+        private void OnUpdateTextClick(object sender, PointerReleasedEventArgs e) { if (_update != null) _ = ShowUpdate(_update); }
+
+        private async void OnCheckUpdates(object sender, RoutedEventArgs e)
+        {
+            StatusText.Text = "Checking for updates…";
+            var (u, error) = await UpdateService.Check(true);
+            StatusText.Text = "";
+            if (error != null) { await Info("Updates", "Could not check for updates: " + error); return; }
+            if (u == null) { UpdateText.IsVisible = false; await Info("Updates", $"Parametrus {UpdateService.CurrentVersion} is up to date ({UpdateService.Channel} channel)."); return; }
+            SetUpdate(u);
+            await ShowUpdate(u);
+        }
+
+        private async Task ShowUpdate(Parametrus.Core.Update.UpdateInfo u)
+        {
+            var panel = new StackPanel { Spacing = 8, Width = 560 };
+            panel.Children.Add(new TextBlock { Text = $"Parametrus {u.Version}{(u.Prerelease ? " (pre-release)" : "")} is available (installed: {UpdateService.CurrentVersion}).", TextWrapping = TextWrapping.Wrap });
+            if (!string.IsNullOrWhiteSpace(u.Notes))
+                panel.Children.Add(new ScrollViewer { MaxHeight = 320, Content = new SelectableTextBlock { Text = Parametrus.Core.Update.UpdateChecker.MarkdownToText(u.Notes), TextWrapping = TextWrapping.Wrap } });
+            panel.Children.Add(new TextBlock { Text = "Download starts in your browser. Close Parametrus, run the installer, then start Parametrus after Tekla.", TextWrapping = TextWrapping.Wrap, Opacity = 0.7 });
+            var r = await Dialog("Update available", panel, "Download", "Skip this version", "Later");
+            if (r == 0) UpdateService.OpenDownload(u);
+            else if (r == 1) { UpdateService.Skip(u); UpdateText.IsVisible = false; _update = null; }
+        }
+
+        /// <summary>Fills the controls of MainWindow.axaml: canvas and panes, ribbon target, menu state, host menu entries.</summary>
+        private void Setup()
+        {
+            Icon = AvaloniaEditor.Icon();
+            RibbonBar.Canvas = _canvas;
+            if (_dock.Parent is ContentControl old) old.Content = null;
+            MainArea.Content = _dock;
+            SidePanelsItem.IsChecked = _dock.SideVisible;
+            UndoItem.IsEnabled = _canvas.CanUndo;
+            RedoItem.IsEnabled = _canvas.CanRedo;
+            AutoSolveItem.IsChecked = _canvas.AutoSolve;
+            SyncColorModes();
+            AddProjectSettingsMenu();
+            AddHostMenu();
+            UpdateTitle();
+        }
+
+#if HOTAVALONIA_ENABLE
+        /// <summary>Hot reload (Debug): the XAML was loaded again – look up the named controls and fill them again.</summary>
+        [HotAvalonia.AvaloniaHotReload]
+        private void OnHotReload() { InitializeComponent(false); Setup(); }
+#endif
+
+        // ------------------------------------------------------------------ menu (MainWindow.axaml)
+
+        private void OnNew(object sender, RoutedEventArgs e) => _ = New();
+        private void OnOpen(object sender, RoutedEventArgs e) => _ = Open();
+        private void OnSave(object sender, RoutedEventArgs e) => _ = Save(false);
+        private void OnSaveAs(object sender, RoutedEventArgs e) => _ = Save(true);
+        private void OnImportGh(object sender, RoutedEventArgs e) => _ = ImportGh();
+        private void OnExportGh(object sender, RoutedEventArgs e) => _ = ExportGh();
+        private void OnExit(object sender, RoutedEventArgs e) => Close();
+
+        private void OnUndo(object sender, RoutedEventArgs e) => _canvas.Undo();
+        private void OnRedo(object sender, RoutedEventArgs e) => _canvas.Redo();
+        private void OnAddNode(object sender, RoutedEventArgs e) => ShowAddNode(_canvas.ScreenCenterWorld);
+        private void OnCopy(object sender, RoutedEventArgs e) => _canvas.Copy();
+        private void OnPaste(object sender, RoutedEventArgs e) => _canvas.Paste();
+        private void OnDuplicate(object sender, RoutedEventArgs e) => _canvas.Duplicate();
+        private void OnDelete(object sender, RoutedEventArgs e) => _canvas.DeleteSelection();
+        private void OnSelectAll(object sender, RoutedEventArgs e) => _canvas.SetSelection(_canvas.Graph.Nodes.ToArray());
+        private void OnToggleEnabled(object sender, RoutedEventArgs e) => _canvas.SetEnabled(_canvas.Selection.ToList(), _canvas.Selection.Any(n => !n.Enabled));
+        private void OnTogglePreview(object sender, RoutedEventArgs e) => _canvas.SetPreview(_canvas.Selection.ToList(), _canvas.Selection.Any(n => !n.Preview));
+        private void OnGroup(object sender, RoutedEventArgs e) => _canvas.GroupSelection();
+        private void OnAlign(object sender, RoutedEventArgs e)
+        {
+            if ((sender as MenuItem)?.Tag is string t && Enum.TryParse<GraphCanvas.AlignMode>(t, out var mode)) _canvas.AlignSelection(mode);
+        }
+        private void OnCreateCustomNode(object sender, RoutedEventArgs e) => _ = ComponentEditing.CreateFromSelection(this, _canvas);
+        private void OnEditCustomNode(object sender, RoutedEventArgs e) { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _ = ComponentEditing.Edit(this, _canvas, cn); }
+        private void OnUnpackCustomNode(object sender, RoutedEventArgs e) { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _canvas.Unpack(cn); }
+        private void OnExportCustomNode(object sender, RoutedEventArgs e) { if (_canvas.Selection.FirstOrDefault() is ComponentNode cn) _ = ComponentEditing.Export(this, cn.Definition); }
+        private void OnEditScript(object sender, RoutedEventArgs e) { if (_canvas.Selection.FirstOrDefault() is ScriptNodeBase sn) _canvas.EditScript(sn); }
+
+        private void OnZoomToFit(object sender, RoutedEventArgs e) => _canvas.ZoomToFit();
+        private void OnToggleSide(object sender, RoutedEventArgs e) { ToggleSide(); SidePanelsItem.IsChecked = _dock.SideVisible; }
+        private void OnTogglePreviewPane(object sender, RoutedEventArgs e) { _dock.SetPaneOpen(_dock.Panes[0], !_dock.Panes[0].IsOpen); SyncPaneItems(); }
+        private void OnToggleInfoPane(object sender, RoutedEventArgs e) { _dock.SetPaneOpen(_dock.Panes[1], !_dock.Panes[1].IsOpen); SyncPaneItems(); }
+        private void OnViewOpened(object sender, RoutedEventArgs e) { SyncPaneItems(); SyncStyleItems(); }
+        private void SyncPaneItems()
+        {
+            PreviewPaneItem.IsChecked = _dock.Panes[0].IsOpen;
+            InfoPaneItem.IsChecked = _dock.Panes[1].IsOpen;
+            SidePanelsItem.IsChecked = _dock.SideVisible;
+        }
+        private void SyncStyleItems()
+        {
+            StyleClassicItem.IsChecked = UiSettings.NodeStyle == "Classic";
+            CompactRibbonItem.IsChecked = UiSettings.RibbonFontSize <= 11.5;
+            StyleFlatItem.IsChecked = UiSettings.NodeStyle == "Flat";
+            StyleSoftItem.IsChecked = UiSettings.NodeStyle == "Soft";
+            StyleOutlineItem.IsChecked = UiSettings.NodeStyle == "Outline";
+        }
+        private void OnNodeStyle(object sender, RoutedEventArgs e)
+        {
+            if ((sender as MenuItem)?.Tag is string s) { UiSettings.SetNodeStyle(s); _canvas.InvalidateVisual(); }
+            SyncStyleItems();
+        }
+        private void OnFloatPreview(object sender, RoutedEventArgs e) => _dock.FloatPane(_dock.Panes[0]);
+        private void OnFloatInfo(object sender, RoutedEventArgs e) => _dock.FloatPane(_dock.Panes[1]);
+        private void OnResetLayout(object sender, RoutedEventArgs e) => _dock.ResetLayout();
+        /// <summary>Compact ribbon: smaller labels and icons (11 / 13); unchecked = the default sizes.</summary>
+        private void OnCompactRibbon(object sender, RoutedEventArgs e)
+        {
+            bool on = UiSettings.RibbonFontSize > 11.5;
+            UiSettings.Set(UiSettings.NodeScale, on ? 11 : UiSettings.DefaultRibbonFont, on ? 13 : UiSettings.DefaultRibbonIcon, UiSettings.HeaderFontSize, UiSettings.HeaderIconSize);
+            CompactRibbonItem.IsChecked = on;
+        }
+
+        private void OnToggleRibbon(object sender, RoutedEventArgs e) { RibbonBar.IsVisible = !RibbonBar.IsVisible; RibbonItem.IsChecked = RibbonBar.IsVisible; }
+        private void OnSearchNodes(object sender, RoutedEventArgs e) { RibbonBar.IsVisible = true; RibbonBar.FocusSearch(); }
+        private void OnFit3D(object sender, RoutedEventArgs e) => _preview.Surface.Fit();
+        private void OnColorMode(object sender, RoutedEventArgs e) { if ((sender as MenuItem)?.Tag is string mode) _ = SetColorMode(mode); }
+        private void OnUiSizes(object sender, RoutedEventArgs e) => _ = EditUiSizes();
+        private void OnPreviewColors(object sender, RoutedEventArgs e) => _ = EditPreviewColors();
+
+        private void OnAutoSolve(object sender, RoutedEventArgs e) => SetAutoSolve(!_canvas.AutoSolve);
+        private void OnRecompute(object sender, RoutedEventArgs e) => _canvas.Recompute();
+        private void OnShortcuts(object sender, RoutedEventArgs e) => ShowShortcuts();
+        private void OnCancelSolve(object sender, RoutedEventArgs e) => _canvas.CancelSolve();
+
+        private void SyncColorModes()
+        {
+            DarkModeItem.IsChecked = ColorSettings.Mode == "dark";
+            LightModeItem.IsChecked = ColorSettings.Mode == "light";
+            UserModeItem.IsChecked = ColorSettings.Mode == "user";
+        }
+
+        private static MenuItem M(string header, Action a = null)
+        {
+            var mi = new MenuItem { Header = header };
+            if (a != null) mi.Click += (s, e) => a();
+            return mi;
+        }
+
+        /// <summary>Project settings dialogs contributed by libraries (stored in the graph's metadata, saved in the .prmtrs file).</summary>
+        private void AddProjectSettingsMenu()
+        {
+            var providers = NodeRegistry.SettingsProviders;
+            if (providers.Count == 0) return;
+            SolutionMenu.Items.Add(new Separator());
+            foreach (var p in providers)
+            {
+                var prov = p;
+                SolutionMenu.Items.Add(M(prov.SettingsTitle, () => _ = EditProjectSettings(prov)));
+            }
+        }
+
+        private async Task EditProjectSettings(IProjectSettingsProvider prov)
+        {
+            var meta = _canvas.Graph.Metadata;
+            var view = new ProjectSettingsView(prov, meta);
+            if (await Dialog(prov.SettingsTitle.TrimEnd('…', '.'), view, "OK", "Cancel") != 0) return;
+            var changed = false;
+            foreach (var kv in view.Values)
+                if (!meta.TryGetValue(kv.Key, out var old) || old != kv.Value) { meta[kv.Key] = kv.Value; changed = true; }
+            if (changed) { _canvas.IsDirty = true; _canvas.RequestSolve(); }
+        }
+
+        /// <summary>Entries of the Solution menu that depend on the host program (run on/off, connection, host commands, host switch).</summary>
+        private void AddHostMenu()
+        {
+            var solve = SolutionMenu;
+            var hosts = Hosts.Active;
+            if (hosts.Count > 0)
+            {
+                solve.Items.Add(new Separator());
+                solve.Items.Add(M($"{(hosts.Count > 1 ? "All hosts" : hosts[0].Name)}: Run _on for all nodes", () => SetRunAll(true)));
+                solve.Items.Add(M($"{(hosts.Count > 1 ? "All hosts" : hosts[0].Name)}: Run o_ff for all nodes", () => SetRunAll(false)));
+                foreach (var host in hosts)
+                {
+                    var h = host;
+                    solve.Items.Add(M($"{h.Name} _diagnostics…", () => { UpdateHostStatus(); _ = Info($"{h.Name} diagnostics", _hostSummary + "\n\n" + h.Diagnostics()); }));
+                    foreach (var hc in (h as HostAdapterBase)?.Commands ?? Enumerable.Empty<HostCommand>())
+                    {
+                        var cmd = hc;
+                        var mi = M(cmd.Name, () => { var msg = cmd.Execute(); UpdateHostStatus(); if (!string.IsNullOrEmpty(msg)) _ = Dialogs.Info(this, h.AppName, msg, cmd.BriefMessage && msg.StartsWith("Started") ? 3000 : 0); });
+                        if (cmd.Description != null) ToolTip.SetTip(mi, cmd.Description);
+                        solve.Items.Add(mi);
+                    }
+                }
+            }
+            if (AvaloniaEditor.Hosts != null)
+            {
+                solve.Items.Add(new Separator());
+                var hostMenu = M("_Host programs");
+                foreach (var h in AvaloniaEditor.Hosts)
+                {
+                    var opt = h;
+                    var mi = M(h.Title + (h.Unavailable != null ? " (not available)" : ""), () => _ = ToggleHost(opt));
+                    mi.ToggleType = MenuItemToggleType.CheckBox;
+                    mi.IsChecked = AvaloniaEditor.ActiveHosts.Contains(h);
+                    mi.IsEnabled = h.Unavailable == null;
+                    ToolTip.SetTip(mi, h.Unavailable ?? "Tick several to work with them at the same time (Parametrus restarts).");
+                    hostMenu.Items.Add(mi);
+                }
+                solve.Items.Add(hostMenu);
+            }
+        }
+
+        private void ShowShortcuts() => _ = Dialog("Shortcuts", new ShortcutsView(), "OK");
+
+        private void OnKey(object sender, KeyEventArgs e)
+        {
+            bool ctrl = (e.KeyModifiers & KeyModifiers.Control) != 0, shift = (e.KeyModifiers & KeyModifiers.Shift) != 0;
+            if (e.Source is TextBox) return;
+            if (ctrl && e.Key == Key.S) { _ = Save(shift); e.Handled = true; }
+            else if (ctrl && e.Key == Key.O) { _ = Open(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.N) { _ = New(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.Space) { ShowAddNode(_canvas.ScreenCenterWorld); e.Handled = true; }
+            else if (e.Key == Key.F5) { _canvas.Recompute(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.G && (e.KeyModifiers & KeyModifiers.Shift) != 0) { _ = ComponentEditing.CreateFromSelection(this, _canvas); e.Handled = true; }
+            else if (ctrl && e.Key == Key.G) { _canvas.GroupSelection(); e.Handled = true; }
+            else if (ctrl && shift && e.Key == Key.I) { _ = ExportGh(); e.Handled = true; }
+            else if (ctrl && e.Key == Key.I) { _ = ImportGh(); e.Handled = true; }
+        }
+
+        private void SetAutoSolve(bool on)
+        {
+            _canvas.SetAutoSolve(on);
+            AutoSolveItem.IsChecked = on;
+        }
+
+        private void SetRunAll(bool on)
+        {
+            int changed = 0, wired = 0;
+            _canvas.Snapshot();
+            foreach (var n in _canvas.Graph.Nodes.Where(Hosts.IncludeInRunAll))
+            {
+                var ip = n.Inputs.FirstOrDefault(i => i.Name == "Run");
+                if (ip == null) continue;
+                if (ip.Sources.Count > 0) { wired++; continue; }
+                ip.PersistentData = DataTree.FromItem(on);
+                n.Expire();
+                changed++;
+            }
+            if (changed > 0) { _canvas.IsDirty = true; _canvas.RequestSolve(); }
+            StatusText.Text = $"Run {(on ? "on" : "off")} for {changed} {Hosts.Names} node(s)" + (wired > 0 ? $", {wired} with a wired Run input unchanged" : "");
+        }
+
+        private bool _checking;
+
+        /// <summary>Click on the connection status (status bar): checks the connection now and reports the result.</summary>
+        private void OnHostTextClick(object sender, PointerReleasedEventArgs e)
+        {
+            if (e.InitialPressMouseButton != MouseButton.Left) return;
+            e.Handled = true;
+            UpdateHostStatus(report: true);
+        }
+
+        /// <summary>
+        /// Connection check off the UI thread (a refused or timing-out connect must not freeze the editor).
+        /// <paramref name="report"/>: asked by the user – shows "checking…" and the result in the status line.
+        /// </summary>
+        private void UpdateHostStatus() => UpdateHostStatus(false);
+
+        private void UpdateHostStatus(bool report)
+        {
+            var hosts = Hosts.Active.ToList();
+            if (hosts.Count == 0)
+            {
+                _hostSummary = "no host application"; HostText.Text = _hostSummary; HostText.Foreground = EditorTheme.TextDim;
+                if (report) StatusText.Text = "No host program – choose one under Solution › Host programs.";
+                return;
+            }
+            var names = Hosts.Names;
+            if (report)
+            {
+                _hostSummary = $"Checking {names}…";
+                HostText.Text = _hostSummary;
+                HostText.Foreground = EditorTheme.TextDim;
+                StatusText.Text = $"Checking the {names} connection…";
+            }
+            if (_checking) { if (report) _reportPending = true; return; }
+            _checking = true;
+            // all hosts at the same time: a program that is not running costs a connect timeout
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                var checks = hosts.Select(host => System.Threading.Tasks.Task.Run(() =>
+                {
+                    bool ok;
+                    string detail;
+                    try { ok = host.CheckConnection(out detail); }
+                    catch (Exception ex) { ok = false; detail = ex.Message; }
+                    return (host, ok, detail);
+                })).ToArray();
+                var results = System.Threading.Tasks.Task.WhenAll(checks).Result;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    _checking = false;
+                    // the host words it: "FreeCAD 1.1.0 connected (Bridge 0.8.2)"; the reason of a failure goes to the tooltip
+                    string One((IHostAdapter host, bool ok, string detail) r) =>
+                        r.ok ? (string.IsNullOrWhiteSpace(r.detail) ? $"{r.host.Name} connected" : r.detail) : $"{r.host.Name} not connected.";
+                    var up = results.Count(r => r.ok);
+                    // every host in its own colour: a connected one is green even while another is not
+                    HostText.Inlines.Clear();
+                    for (int i = 0; i < results.Length; i++)
+                    {
+                        if (i > 0) HostText.Inlines.Add(new global::Avalonia.Controls.Documents.Run("  |  ") { Foreground = EditorTheme.TextDim });
+                        var hc = results[i].ok ? EditorTheme.PortOut : EditorTheme.Warning;
+                        HostText.Inlines.Add(new global::Avalonia.Controls.Documents.Run(results[i].ok ? "● " : "○ ") { Foreground = hc });
+                        HostText.Inlines.Add(new global::Avalonia.Controls.Documents.Run(One(results[i])) { Foreground = hc });
+                    }
+                    _hostSummary = string.Join("  |  ", results.Select(One));
+                    ToolTip.SetTip(HostText, string.Join("\n", results.Where(r => !r.ok).Select(r => r.host.Name + ": " + r.detail)) + (up == results.Length ? "" : "\n\n") + "Click to check the connections.");
+                    if (report || _reportPending)
+                    {
+                        _reportPending = false;
+                        StatusText.Text = up == results.Length
+                            ? _hostSummary + "."
+                            : string.Join("  ", results.Where(r => !r.ok).Select(r => $"{r.host.Name} not connected" + (string.IsNullOrWhiteSpace(r.detail) ? "." : $": {r.detail}")));
+                    }
+                });
+            });
+        }
+
+        private bool _reportPending;
+        private string _hostSummary = "";
+
+        private void UpdateTitle() =>
+            Title = $"{Hosts.Primary.AppName} – {(_file == null ? "untitled" : Path.GetFileName(_file))}{(_canvas.IsDirty ? " *" : "")}";
+
+        // ------------------------------------------------------------------ inspector
+
+        /// <summary>Adds or removes a host program and restarts Parametrus (node libraries are loaded per host; the last one cannot be removed).</summary>
+        private async System.Threading.Tasks.Task ToggleHost(HostOption opt)
+        {
+            var set = AvaloniaEditor.ActiveHosts.ToList();
+            if (!set.Remove(opt)) set.Add(opt);
+            if (set.Count == 0) { StatusText.Text = "At least one host program must stay selected."; return; }
+            if (_canvas.IsDirty && !await Dialogs.Ask(this, "Parametrus", $"Work with {string.Join(" + ", set.Select(h => h.Title))}? Parametrus restarts; unsaved changes are lost.", "Switch", "Cancel")) return;
+            AvaloniaEditor.Restart(string.Join(",", set.Select(h => h.Id)), _canvas.IsDirty ? null : _file);
+            _canvas.IsDirty = false;
+            Close();
+        }
+
+        private void UpdateInspector() => _inspector.Update(_canvas);
+
+        // ------------------------------------------------------------------ dialogs
+
+        private void ShowAddNode(Point world) => Dialogs.AddNode(this, _canvas, world, s => StatusText.Text = s);
+        private Task EditText(string title, string text, Action<string> apply) => Dialogs.EditText(this, title, text, apply);
+        private Task<int> Info(string title, string text) => Dialogs.Info(this, title, text);
+        private Task<bool> Ask(string title, string text, string yes = "Yes", string no = "No") => Dialogs.Ask(this, title, text, yes, no);
+        private Task<int> Dialog(string title, Control content, params string[] buttons) => Dialogs.Dialog(this, title, content, buttons);
+        // ------------------------------------------------------------------ files
+
+        private static readonly FilePickerFileType ParametrusType = new FilePickerFileType("Parametrus graph") { Patterns = new[] { "*.prmtrs", "*.nodus" } };
+
+        private async Task New()
+        {
+            if (!await ConfirmDiscard()) return;
+            _canvas.NewGraph();
+            _file = null;
+            UpdateTitle();
+        }
+
+        private async Task Open()
+        {
+            if (!await ConfirmDiscard()) return;
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Open", FileTypeFilter = new[] { ParametrusType, FilePickerFileTypes.All } });
+            var path = files.FirstOrDefault()?.TryGetLocalPath();
+            if (path != null) await OpenFile(path);
+        }
+
+        public async Task OpenFile(string path, bool askModelWriters = true)
+        {
+            try
+            {
+                if (await ShowGraph(GraphSerializer.Load(path), askModelWriters)) { _file = path; _suggestedName = null; UpdateTitle(); }
+            }
+            catch (Exception ex) { await Info("Open failed", ex.Message); }
+        }
+
+        /// <summary>Dark, light or own canvas / node colours (dialog); stored in user-settings.json.</summary>
+        private async Task SetColorMode(string mode)
+        {
+            if (mode != "user") { ColorSettings.Set(mode); RefreshColors(); return; }
+            var view = new CustomColorsView(ColorSettings.UserCanvas, ColorSettings.UserNode, ColorSettings.UserRibbon);
+            // live: every valid colour shows at once; Cancel goes back to the colours from before
+            var old = (ColorSettings.Mode, ColorSettings.UserCanvas, ColorSettings.UserNode, ColorSettings.UserRibbon);
+            void Live()
+            {
+                if (!view.IsValid) return;
+                ColorSettings.Preview("user", view.CanvasColor, view.NodeColor, view.RibbonColor);
+                RefreshColors();
+            }
+            view.ColorsChanged += Live;
+            Live();
+            if (await Dialogs.Dialog(this, "Parametrus – custom colours", view, new[] { "OK", "Cancel" }) != 0)
+            {
+                ColorSettings.Preview(old.Item1, old.Item2, old.Item3, old.Item4);
+                RefreshColors();
+                return;
+            }
+            if (!view.IsValid) { await Info("Parametrus", "Colours not understood – use #RRGGBB."); return; }
+            ColorSettings.Set("user", view.CanvasColor, view.NodeColor, view.RibbonColor);
+            RefreshColors();
+        }
+
+        /// <summary>Node size (%), ribbon text size and ribbon icon size; stored in user-settings.json.</summary>
+        private async Task EditUiSizes()
+        {
+            var view = new UiSizesView();
+            // live: changes show at once; Cancel goes back to the sizes from before
+            var old = (UiSettings.NodeScale, UiSettings.RibbonFontSize, UiSettings.RibbonIconSize, UiSettings.HeaderFontSize, UiSettings.HeaderIconSize);
+            view.SizesChanged += () =>
+            {
+                UiSettings.Preview(view.NodeScale, view.RibbonFont, view.RibbonIcon, view.HeaderFont, view.HeaderIcon);
+                _canvas.InvalidateVisual();
+            };
+            if (await Dialog("Parametrus – UI sizes", view, "OK", "Cancel") != 0)
+            {
+                UiSettings.Preview(old.Item1, old.Item2, old.Item3, old.Item4, old.Item5);
+                _canvas.InvalidateVisual();
+                return;
+            }
+            UiSettings.Set(view.NodeScale, view.RibbonFont, view.RibbonIcon, view.HeaderFont, view.HeaderIcon);
+            _canvas.InvalidateVisual();
+        }
+
+        /// <summary>3D preview colours per category and selection; stored in user-settings.json (live, Cancel restores).</summary>
+        private async Task EditPreviewColors()
+        {
+            var view = new PreviewColorsView();
+            var old = PreviewColors.Snapshot();
+            view.ColorsChanged += () => PreviewColors.Preview(view.Colors);
+            var ok = await Dialog("Parametrus – 3D preview colours", view, "OK", "Cancel") == 0;
+            if (!ok || !view.IsValid)
+            {
+                PreviewColors.Preview(old);
+                if (ok) await Info("Parametrus", "Colours not understood – use #RRGGBB or leave the box empty.");
+                return;
+            }
+            PreviewColors.Set(view.Colors);
+        }
+
+        private void RefreshColors()
+        {
+            _canvas.InvalidateVisual();
+            _preview.InvalidateVisual();
+            _preview.Surface.InvalidateVisual();
+        }
+
+        private static readonly FilePickerFileType GhType = new FilePickerFileType(".gh definition") { Patterns = new[] { "*.gh" } };
+
+        /// <summary>Converts a .gh definition (see tools/ghimport) and opens the result as a new, unsaved graph.</summary>
+        private async Task ImportGh()
+        {
+            if (!await ConfirmDiscard()) return;
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Import .gh file", FileTypeFilter = new[] { GhType, FilePickerFileTypes.All } });
+            var path = files.FirstOrDefault()?.TryGetLocalPath();
+            if (path != null) await ImportGhFile(path);
+        }
+
+        /// <summary>Converts <paramref name="path"/> (.gh) and shows it as a new graph; <paramref name="ask"/> = false: no questions (tests).</summary>
+        public async Task ImportGhFile(string path, bool ask = true)
+        {
+            Parametrus.GhImport.ConvertResult r;
+            try { r = await Task.Run(() => Parametrus.GhImport.Converter.ConvertFile(path)); }
+            catch (Exception ex) { await Info("Import failed", ex.Message); return; }
+            try
+            {
+                if (!await ShowGraph(GraphSerializer.Deserialize(r.Json), askModelWriters: ask, showWarnings: ask)) return;
+                _file = null;
+                _suggestedName = Path.GetFileNameWithoutExtension(path) + ".prmtrs";
+                _canvas.IsDirty = true;
+                UpdateTitle();
+                var report = Path.ChangeExtension(path, null) + ".import-report.md";
+                if (ask && await Ask("Parametrus – import",
+                        $"Imported {Path.GetFileName(path)}\n\nObjects read: {r.Objects}\nTop-level nodes: {r.Nodes}, wires: {r.Wires}, groups: {r.Groups}\n" +
+                        $"Custom nodes: {r.ClusterDefinitions} definitions, {r.ClusterInstances} instances\nPlaceholders: {r.Placeholders}, problems: {r.Problems}\n\n" +
+                        $"Save the import report next to the .gh file?\n({Path.GetFileName(report)})"))
+                    File.WriteAllText(report, r.Report, new System.Text.UTF8Encoding(false));
+                StatusText.Text = $"Imported {Path.GetFileName(path)} – save it as .prmtrs (Ctrl+S).";
+            }
+            catch (Exception ex) { await Info("Import failed", ex.Message); }
+        }
+
+        /// <summary>Port names of a node type from the registry (used for nodes written as placeholders).</summary>
+        private static Parametrus.GhImport.PortNames PortNamesOf(string type)
+        {
+            try
+            {
+                var n = NodeRegistry.Create(type);
+                return new Parametrus.GhImport.PortNames { Inputs = n.Inputs.Select(i => i.Name).ToArray(), Outputs = n.Outputs.Select(o => o.Name).ToArray(),
+                    Defaults = n.Inputs.Select(i => i.IsSetting ? null : Parametrus.Core.Serialization.ValueSerializer.Write(i.DefaultValue)).ToArray() };
+            }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>Writes the graph as .gh definition (custom components become clusters, see tools/ghimport/GhImport.Lib/Exporter.cs).</summary>
+        private async Task ExportGh()
+        {
+            var name = Path.GetFileNameWithoutExtension(_file ?? _suggestedName ?? "graph") + ".gh";
+            var f = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = "Export as .gh file", DefaultExtension = "gh", FileTypeChoices = new[] { GhType }, SuggestedFileName = name });
+            var path = f?.TryGetLocalPath();
+            if (path != null) await ExportGhFile(path);
+        }
+
+        /// <summary>Writes the graph to <paramref name="path"/> (.gh); <paramref name="ask"/> = false: no questions (tests).</summary>
+        public async Task<Parametrus.GhImport.ExportResult> ExportGhFile(string path, bool ask = true)
+        {
+            Parametrus.GhImport.ExportResult r;
+            try
+            {
+                var json = GraphSerializer.Serialize(_canvas.Graph);
+                r = await Task.Run(() => Parametrus.GhImport.Exporter.ExportFile(json, Path.GetFileName(path), PortNamesOf));
+                File.WriteAllBytes(path, r.Data);
+            }
+            catch (Exception ex) { if (ask) await Info("Export failed", ex.Message); return null; }
+            var report = Path.ChangeExtension(path, null) + ".export-report.md";
+            if (ask && await Ask("Parametrus – export",
+                    $"Exported {Path.GetFileName(path)}\n\nObjects: {r.Objects} (top level), components: {r.Components}, clusters: {r.Clusters}, groups: {r.Groups}\n" +
+                    $"Wires: {r.Wires}, dropped: {r.DroppedWires}\nPlaceholders (no counterpart): {r.Placeholders}, notes: {r.Problems.Count}\n\n" +
+                    $"Save the export report next to the .gh file?\n({Path.GetFileName(report)})"))
+                File.WriteAllText(report, r.Report, new System.Text.UTF8Encoding(false));
+            StatusText.Text = $"Exported {Path.GetFileName(path)}.";
+            return r;
+        }
+
+        /// <summary>Shows a loaded graph (script and model-writer questions, warnings). False when nothing was loaded.</summary>
+        private async Task<bool> ShowGraph(LoadResult res, bool askModelWriters, bool showWarnings = true)
+        {
+            {
+                var scripts = FindScripts(res.Graph);
+                if (scripts.Count > 0 && askModelWriters &&
+                    !await Ask("Parametrus – scripts in file", $"This file contains {scripts.Count} script node(s) ({string.Join(", ", scripts.Select(x => x.Language).Distinct())}).\n\nScripts run with full rights on this computer and can change files and the {Hosts.Names} model. " +
+                                                         "Only run them if you trust the source of the file.\n\nRun the scripts?"))
+                    foreach (var sn in scripts) sn.Blocked = true;
+                int writers = CountModelWriters(res.Graph);
+                bool connected = writers > 0 && askModelWriters && await System.Threading.Tasks.Task.Run(() => { try { return Hosts.Active.Any(h => h.CheckConnection(out _)); } catch { return false; } });
+                if (writers > 0 && askModelWriters && !connected)
+                {
+                    // nothing can be written without a connection: solve anyway so the 3D preview shows the geometry
+                    SetAutoSolve(true);
+                    StatusText.Text = $"{Hosts.Names} is not connected – preview only, nothing was created.";
+                }
+                else if (writers > 0 && askModelWriters)
+                {
+                    var run = await Ask($"Parametrus – {Hosts.Names} objects",
+                        $"This file creates or changes objects in {Hosts.Names} ({writers} node(s) with Run on).\n\nSolve it now?\n\n" +
+                        "No = open with automatic solving switched off; press F5 or switch it on (Solution menu) to create the objects.");
+                    SetAutoSolve(run);
+                    if (!run) StatusText.Text = $"Automatic solving is off – nothing was created in {Hosts.Names}. F5 = solve now.";
+                }
+                _canvas.LoadGraph(res.Graph);
+                if (!showWarnings) foreach (var w in res.Warnings.Distinct()) Console.Error.WriteLine("warning: " + w);
+                else if (res.Warnings.Count > 0) await Info("Loaded with warnings", string.Join("\n", res.Warnings.Distinct().Take(40)) + (res.Warnings.Distinct().Count() > 40 ? "\n…" : ""));
+                return true;
+            }
+        }
+
+        private static List<ScriptNodeBase> FindScripts(NodeGraph g)
+        {
+            var list = g.Nodes.OfType<ScriptNodeBase>().ToList();
+            foreach (var c in g.Nodes.OfType<ComponentNode>()) if (c.InnerGraph != null) list.AddRange(FindScripts(c.InnerGraph));
+            return list;
+        }
+
+        private static int CountModelWriters(NodeGraph g, int depth = 0)
+        {
+            int count = 0;
+            foreach (var n in g.Nodes)
+            {
+                if (n is ComponentNode cn && cn.InnerGraph != null && depth < 20) { count += CountModelWriters(cn.InnerGraph, depth + 1); continue; }
+                if (!n.Enabled || !Hosts.IsModelWriter(n)) continue;
+                var run = n.Inputs.FirstOrDefault(i => i.Name == "Run");
+                if (run == null) continue;
+                if (run.Sources.Count > 0 || (run.PersistentData != null && run.PersistentData.AllData().Any(v => v is bool b && b))) count++;
+            }
+            return count;
+        }
+
+        private async Task<bool> Save(bool saveAs)
+        {
+            var path = _file;
+            if (path == null || saveAs)
+            {
+                var f = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions { Title = "Save", DefaultExtension = "prmtrs", FileTypeChoices = new[] { ParametrusType }, SuggestedFileName = _file == null ? (_suggestedName ?? "graph.prmtrs") : Path.GetFileName(_file) });
+                path = f?.TryGetLocalPath();
+                if (path == null) return false;
+            }
+            try
+            {
+                GraphSerializer.Save(_canvas.Graph, path);
+                try { GraphHistory.Snapshot(path, "save"); } catch (Exception) { /* the history must never block saving */ }
+                _file = path;
+                _canvas.IsDirty = false;
+                UpdateTitle();
+                StatusText.Text = "Saved " + path;
+                return true;
+            }
+            catch (Exception ex) { await Info("Save failed", ex.Message); return false; }
+        }
+
+        private async Task<bool> ConfirmDiscard()
+        {
+            if (!_canvas.IsDirty) return true;
+            var r = await Dialog("Unsaved changes", new TextBlock { Text = "Save the changes to the current graph?" }, "Save", "Discard", "Cancel");
+            if (r == 0) return await Save(false);
+            return r == 1;
+        }
+
+        private bool _closeConfirmed;
+
+        private async void OnClosing(object sender, WindowClosingEventArgs e)
+        {
+            if (_closeConfirmed || !_canvas.IsDirty || AvaloniaEditor.ScreenshotFile != null) return;
+            e.Cancel = true;
+            if (await ConfirmDiscard()) { _closeConfirmed = true; Close(); }
+        }
+
+        /// <summary>Renders the window into a PNG (used with --screenshot for checks without a display server UI).</summary>
+        public void SaveScreenshot(string file)
+        {
+            var size = new PixelSize((int)Bounds.Width, (int)Bounds.Height);
+            using (var bmp = new RenderTargetBitmap(size, new Vector(96, 96)))
+            {
+                bmp.Render(this);
+                bmp.Save(file);
+            }
+        }
+    }
+}

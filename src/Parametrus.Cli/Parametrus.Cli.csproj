@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Headless command line tool (no CAD program needed): node catalogue and validation of .prmtrs files.
+      dotnet run (two dashes) project src/Parametrus.Cli (two dashes) validate my.prmtrs   - see AGENTS.md
+    The Tekla nodes are loaded from Parametrus.Tekla.dll (net48, built with this project) for their port definitions only;
+    the Tekla Open API packages (netstandard2.0) are only needed to load those types, never to talk to Tekla.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <AssemblyName>parametrus-cli</AssemblyName>
+    <RootNamespace>Parametrus.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Parametrus.Core\Parametrus.Core.csproj" />
+    <ProjectReference Include="..\Parametrus.Nodes.Standard\Parametrus.Nodes.Standard.csproj" />
+    <ProjectReference Include="..\Parametrus.Scripting\Parametrus.Scripting.csproj" />
+    <ProjectReference Include="..\Parametrus.Bridge\Parametrus.Bridge.csproj" />
+    <ProjectReference Include="..\Parametrus.FreeCAD\Parametrus.FreeCAD.csproj" />
+    <ProjectReference Include="..\Parametrus.Blender\Parametrus.Blender.csproj" />
+    <!-- built, not referenced (net48): copied next to the tool and loaded by reflection -->
+    <ProjectReference Include="..\Parametrus.Tekla\Parametrus.Tekla.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" SetTargetFramework="TargetFramework=net48" />
+    <PackageReference Include="Tekla.Structures.Model" Version="$(TeklaVersion)" />
+    <PackageReference Include="Tekla.Structures.Drawing" Version="$(TeklaVersion)" />
+  </ItemGroup>
+  <Target Name="CopyTeklaNodes" AfterTargets="Build">
+    <ItemGroup>
+      <TeklaNodesDll Include="..\Parametrus.Tekla\bin\$(Configuration)\net48\Parametrus.Tekla.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(TeklaNodesDll)" DestinationFolder="$(OutDir)hosts" SkipUnchangedFiles="true" Condition="Exists('%(TeklaNodesDll.Identity)')" />
+  </Target>
+</Project>

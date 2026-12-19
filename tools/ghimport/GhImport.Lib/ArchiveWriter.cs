@@ -11,7 +11,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Text;
 
-namespace Nodus.GhImport
+namespace Parametrus.GhImport
 {
     /// <summary>Archive type codes used by the writer.</summary>
     public static class ArchiveType
