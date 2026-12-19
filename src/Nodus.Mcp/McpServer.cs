@@ -90,14 +90,32 @@ namespace Nodus.Mcp
                 ["protocolVersion"] = version,
                 ["capabilities"] = new JsonObject { ["tools"] = new JsonObject { ["listChanged"] = false } },
                 ["serverInfo"] = new JsonObject { ["name"] = "nodus", ["version"] = typeof(McpServer).Assembly.GetName().Version?.ToString(3) ?? "0.1.0" },
-                ["instructions"] =
-                    "Nodus is a visual programming tool (node graphs in .nodus files) for Tekla Structures, FreeCAD and Blender. " +
-                    "Start with docs_read, find nodes with catalog_search/node_describe (never guess ids or port names), change graphs with graph_patch " +
-                    "(preview first, then apply), and check with graph_validate and node_output after every change. " +
-                    (_tools.Options.Mode == ApplyMode.Propose
-                        ? "Writing needs the user's confirmation flow: preview with graph_patch, show the user the diff, then apply with the proposal token."
-                        : "Changes are written directly; every change is saved as a version first (history_list / history_restore)."),
+                ["instructions"] = Instructions(),
             };
+        }
+
+        /// <summary>Role and context text the client puts into the model's prompt ("you are now working in Nodus").</summary>
+        private string Instructions()
+        {
+            var o = _tools.Options;
+            var sb = new StringBuilder();
+            sb.AppendLine("You are working in Nodus: a visual programming tool (node graphs stored as .nodus JSON files) for Tekla Structures, FreeCAD and Blender. " +
+                          "You read, check and change these graphs with the nodus tools. Lengths are millimetres, angles degrees, Z is up.");
+            sb.AppendLine();
+            sb.AppendLine("Workflow: 1) docs_read once (file format, data model). 2) graph_get to see the graph. 3) Find nodes with catalog_search / node_describe - never guess node ids or port names. " +
+                          "4) Change with graph_patch: preview first (apply=false), read diff and validation, then apply. 5) After every change run graph_validate and node_output and check the numbers, not only the structure. " +
+                          "6) Keep changes small and tell the user what changed.");
+            sb.AppendLine();
+            sb.AppendLine(o.Mode == ApplyMode.Propose
+                ? "Apply mode: propose. graph_patch writes only after a preview: show the user the diff, then repeat the same ops with apply=true and the proposal token."
+                : "Apply mode: direct. graph_patch with apply=true writes at once; the previous state is saved as a version (history_restore undoes it).");
+            sb.AppendLine("Every change is saved as a version first; history_list / history_diff / history_restore take it back.");
+            if (o.ReadOnly) sb.AppendLine("This server is read-only: you can inspect and validate, not change files.");
+            sb.AppendLine("Solving (node_output) runs on a copy with all Tekla/FreeCAD/Blender nodes switched off: pure calculation works, nothing is created in a model. " +
+                          "Baking into a host program is not available to you; the user does that in the editor." +
+                          (o.AllowScripts ? "" : " Graphs with C#/Python script nodes are not solved here (the user can allow it with --allow-scripts); they are still compiled and checked."));
+            sb.AppendLine("Files: .nodus files in " + string.Join("; ", o.Roots) + (o.DefaultFile != null ? ". Default file: " + o.DefaultFile : ". Give \"file\" in every call."));
+            return sb.ToString().TrimEnd();
         }
 
         private JsonObject ToolsList() => new JsonObject

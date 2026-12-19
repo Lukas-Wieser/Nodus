@@ -273,6 +273,10 @@ namespace Nodus.Agent.Tests
                 var s = new McpServer(new AgentTools(o), TextReader.Null, TextWriter.Null, TextWriter.Null);
                 var init = (JsonObject)s.Handle(@"{""jsonrpc"":""2.0"",""id"":1,""method"":""initialize"",""params"":{""protocolVersion"":""2024-11-05""}}");
                 Assert.Equal("2024-11-05", (string)init["result"]["protocolVersion"]);
+                var instr = (string)init["result"]["instructions"];
+                Assert.Contains("You are working in Nodus", instr);
+                Assert.Contains("Apply mode: propose", instr);
+                Assert.Contains(d.Path, instr);
                 Assert.Null(s.Handle(@"{""jsonrpc"":""2.0"",""method"":""notifications/initialized""}"));
                 var list = (JsonObject)s.Handle(@"{""jsonrpc"":""2.0"",""id"":2,""method"":""tools/list""}");
                 var names = ((JsonArray)list["result"]["tools"]).Select(x => (string)x["name"]).ToList();

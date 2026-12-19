@@ -34,6 +34,13 @@ Claude Desktop (`claude_desktop_config.json`):
 Whether an agent may apply changes directly is the user's choice (`--apply-mode`); in both modes a version of the file
 is saved before every change.
 
+## Context prompt
+
+On `initialize` the server sends an `instructions` text (clients put it into the model's prompt): role ("you are working in Nodus"),
+units, the workflow (docs_read → graph_get → catalog → patch preview/apply → validate + node_output), the active apply mode,
+the allowed folders and the default file, and what is not available (baking, script solving). The embedded agent will build
+its system prompt from the same text plus the open file and node types.
+
 ## Tools
 
 | Tool | Purpose |
