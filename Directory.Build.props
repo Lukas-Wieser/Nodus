@@ -3,8 +3,8 @@
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <Company>Nodus</Company>
-    <Product>Nodus</Product>
+    <Company>Parametrus</Company>
+    <Product>Parametrus</Product>
     <Version>0.1.0</Version>
     <Authors>Lukas Wieser</Authors>
     <Copyright>Copyright (c) 2026 Lukas Wieser</Copyright>

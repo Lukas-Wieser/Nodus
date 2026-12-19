@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Plattformuebergreifender Editor (Linux, Windows, macOS) mit Avalonia (MIT).
+    Rahmen-UI (Fenster, Menue, Ribbon, Dialoge, Theme) in .axaml mit Designer-Vorschau; Canvas, Node-Darstellung und
+    3D-Vorschau bleiben Render-Code (GraphCanvas, PreviewView). Genutzt von der App Parametrus (src/Parametrus), net48 und net8.0.
+  -->
+  <PropertyGroup>
+    <!-- net48: Windows build of Parametrus with Tekla (Tekla's API is .NET Framework only); net8.0: Linux, Windows, macOS -->
+    <TargetFrameworks>net48;net8.0</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Parametrus.Editor.Avalonia</RootNamespace>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.AvaloniaEdit" Version="11.4.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.23" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="Microsoft.VisualBasic" />
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Parametrus.Core\Parametrus.Core.csproj" />
+    <ProjectReference Include="..\Parametrus.Nodes.Standard\Parametrus.Nodes.Standard.csproj" />
+    <ProjectReference Include="..\Parametrus.Scripting\Parametrus.Scripting.csproj" />
+    <ProjectReference Include="..\..\tools\ghimport\GhImport.Lib\GhImport.Lib.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\Parametrus.Editor\Assets\parametrus.png" LogicalName="Parametrus.Editor.Avalonia.parametrus.png" />
+    <EmbeddedResource Include="..\Parametrus.Editor\Assets\parametrus.ico" LogicalName="Parametrus.Editor.Avalonia.parametrus.ico" />
+    <!-- Icon-Tabelle des WPF-Editors (eine Quelle fuer beide Editoren, wird zur Laufzeit gelesen) -->
+    <EmbeddedResource Include="..\Parametrus.Editor\NodeIcons.cs" LogicalName="Parametrus.Editor.Avalonia.NodeIcons.wpf.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' == 'Debug' And '$(TargetFramework)' == 'net8.0'">
+    <!-- XAML hot reload while debugging (HotAvalonia, MIT): edit an .axaml file, save, the running app updates.
+         Debug + net8.0 only; Release builds and the net48 (Tekla) build do not contain it. -->
+    <PackageReference Include="Avalonia.Markup.Xaml.Loader" Version="11.3.23" PrivateAssets="All" Publish="True" />
+    <PackageReference Include="HotAvalonia" Version="3.1.5" PrivateAssets="All" Publish="True" />
+  </ItemGroup>
+  <PropertyGroup>
+    <!-- the AppBuilder is created here (AvaloniaEditor.BuildApp), so UseHotReload() is needed in this library -->
+    <HotAvaloniaIncludeExtensions>true</HotAvaloniaIncludeExtensions>
+  </PropertyGroup>
+</Project>

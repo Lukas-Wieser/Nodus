@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Lukas Wieser
 # SPDX-License-Identifier: MPL-2.0
-"""Generates src/Nodus.Scripting/Templates/StairTowerFrame.script.txt from StairTowerFrameNode.Solve.
+"""Generates src/Parametrus.Scripting/Templates/StairTowerFrame.script.txt from StairTowerFrameNode.Solve.
 
 The template is the code of the 'Stair Tower Frame' node as C# script (editor: right-click > 'Open as editable C# script').
 Port names = node port names without spaces. Run after changing StairTowerFrameNode.cs; the test
@@ -10,7 +10,7 @@ StairTowerFrameScriptMatchesNode checks that both give the same result.
 import re, sys, pathlib
 
 root = pathlib.Path(__file__).resolve().parent.parent
-src = (root / "src/Nodus.Nodes.Standard/StairTowerFrameNode.cs").read_text(encoding="utf-8").splitlines()
+src = (root / "src/Parametrus.Nodes.Standard/StairTowerFrameNode.cs").read_text(encoding="utf-8").splitlines()
 
 def ident(name):
     return re.sub(r"[^A-Za-z0-9_]", "", name)
@@ -60,6 +60,6 @@ head = [
     "// tools/gen-stair-tower-frame-script.py). Ports: see the lists on the left. Geometry only – no structural design.",
 ]
 text = "\n".join(head + body + ["", "// ---- members ----"] + members).rstrip() + "\n"
-dst = root / "src/Nodus.Scripting/Templates/StairTowerFrame.script.txt"
+dst = root / "src/Parametrus.Scripting/Templates/StairTowerFrame.script.txt"
 dst.write_text(text, encoding="utf-8")
 print(f"{dst.relative_to(root)}: {len(text.splitlines())} lines, {len(ins)} inputs, {len(outs)} outputs")

@@ -88,7 +88,7 @@ UDA=add("tekla.model.setuda",2150,1600,"Ausfuehrungsklasse setzen"); types[UDA]=
 wires.append({"from":COMB,"output":0,"to":UDA,"input":0})
 w(UDAN,0,UDA,"tekla.model.setuda","Name"); w(UDAV,0,UDA,"tekla.model.setuda","Value"); w(RUN,0,UDA,"tekla.model.setuda","Run")
 
-g={"format":"nodus-graph","version":1,"meta":{"description":
+g={"format":"parametrus-graph","version":1,"meta":{"description":
  "Vorlage: freistehender Industrie-Treppenturm (zweilaeufig gegenlaeufig, Podeste an beiden Enden). "
  "Geometrie ueber Slider, Profile/Material als Text. 'In Tekla erzeugen' einschalten, um die Teile anzulegen; "
  "Ausfuehrungsklasse EXC2 wird als UDA (Name/Wert anpassbar) auf alle Teile geschrieben. "

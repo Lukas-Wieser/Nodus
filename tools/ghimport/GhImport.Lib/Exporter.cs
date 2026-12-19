@@ -12,7 +12,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace Nodus.GhImport
+namespace Parametrus.GhImport
 {
     /// <summary>Port names of a node type (from the node registry of the application).</summary>
     public sealed class PortNames
@@ -32,7 +32,7 @@ namespace Nodus.GhImport
     }
 
     /// <summary>
-    /// Writes a .nodus graph as .gh definition (counterpart of <see cref="Converter"/>).
+    /// Writes a .prmtrs graph as .gh definition (counterpart of <see cref="Converter"/>).
     /// Nodes with a counterpart become that object, custom components become clusters with an embedded document,
     /// nodes without counterpart become placeholder clusters (same ports, a text panel inside names the node, and
     /// the import turns them back into the original node).
@@ -40,7 +40,7 @@ namespace Nodus.GhImport
     public sealed class Exporter
     {
         /// <summary>Text that starts the panel inside a placeholder cluster; the rest of the line is the node as JSON.</summary>
-        public const string PlaceholderMarker = "nodus-node:";
+        public const string PlaceholderMarker = "parametrus-node:";
 
         private const double SX = 2.2, SY = 1.8;
         private const string ExprParam = "ba80fd98-91a1-4958-b6a7-a94e40e52bdb";
@@ -62,7 +62,7 @@ namespace Nodus.GhImport
         public ExportResult Export(string json, string fileName)
         {
             var root = JsonNode.Parse(json) as JsonObject ?? throw new FormatException("Invalid graph file.");
-            if ((string)root["format"] != "nodus-graph") throw new FormatException("Not a Nodus graph file.");
+            if ((string)root["format"] != "parametrus-graph") throw new FormatException("Not a Parametrus graph file.");
             foreach (var d in (root["components"] as JsonArray ?? new JsonArray()).OfType<JsonObject>())
                 if (d["id"] != null) _defs[(string)d["id"]] = d;
 
@@ -93,7 +93,7 @@ namespace Nodus.GhImport
             h.Set("PreviewSelected", "#64009600", ArchiveType.Colour);
             var p = d.Add("DefinitionProperties");
             p.Set("Date", date ?? DateTime.Now.Ticks, ArchiveType.Date);
-            p.Set("Description", "Exported from Nodus.");
+            p.Set("Description", "Exported from Parametrus.");
             p.Set("KeepOpen", false);
             p.Set("Name", name ?? "");
             p.Add("Revisions").Set("RevisionCount", 0);
@@ -1388,10 +1388,10 @@ namespace Nodus.GhImport
             if (panelType != null)
             {
                 var pn = new JsonObject { ["id"] = "panel", ["type"] = "core.input.textbox", ["x"] = 300.0, ["y"] = emu != null ? -200.0 : 0.0 };
-                WriteFloating(inner, pn, panelType, "Nodus", c =>
+                WriteFloating(inner, pn, panelType, "Parametrus", c =>
                 {
-                    c.Set("UserText", text + "\r\n" + (emu != null ? $"Nodus node \"{Label(n) ?? type}\" ({type}), built from the objects below."
-                                                                         : $"Nodus node \"{Label(n) ?? type}\" ({type}) has no counterpart here."));
+                    c.Set("UserText", text + "\r\n" + (emu != null ? $"Parametrus node \"{Label(n) ?? type}\" ({type}), built from the objects below."
+                                                                         : $"Parametrus node \"{Label(n) ?? type}\" ({type}) has no counterpart here."));
                     var pp = c.Add("PanelProperties");
                     pp.Set("Colour", "#FFFFC8C8", ArchiveType.Colour);
                     pp.Set("DrawIndices", false);

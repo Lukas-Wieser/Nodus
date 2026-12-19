@@ -1,30 +1,30 @@
-# AGENTS.md – writing Nodus files with an AI agent
+# AGENTS.md – writing Parametrus files with an AI agent
 
-This file is for AI agents (and people) that create or edit Nodus graphs (`.nodus`) as text, without the editor.
+This file is for AI agents (and people) that create or edit Parametrus graphs (`.prmtrs`) as text, without the editor.
 It describes the file format, the data model and the tools that check a file. The catalogue and the examples are
-checked by tests (`tests/Nodus.Cli.Tests`).
+checked by tests (`tests/Parametrus.Cli.Tests`).
 
 **Workflow**
 
-1. Find the nodes you need: `nodus-cli list <text>` and `nodus-cli describe <node-id>`, or search
+1. Find the nodes you need: `parametrus-cli list <text>` and `parametrus-cli describe <node-id>`, or search
    [`docs/node-catalog.json`](docs/node-catalog.json) (all nodes with exact port names, types, defaults and state keys).
 2. Start from an example in [`examples/agents/`](examples/agents/) (smallest first).
 3. Write the file.
-4. Check it: `nodus-cli validate my.nodus --solve --print`. Fix every `error` and `warning`, then check again.
+4. Check it: `parametrus-cli validate my.prmtrs --solve --print`. Fix every `error` and `warning`, then check again.
    `--print` shows what every node computes, so you can verify the numbers, not only the structure.
 
 Never guess node ids or port names: a wrong name is not fatal for the editor (it keeps unknown nodes as inactive
 placeholders and drops broken wires), so mistakes stay invisible until someone opens the file. The validator reports them.
 
-## nodus-cli
+## parametrus-cli
 
-Headless tool in `src/Nodus.Cli` (.NET 8, no CAD program needed, Windows and Linux).
+Headless tool in `src/Parametrus.Cli` (.NET 8, no CAD program needed, Windows and Linux).
 
 ```bash
 # once: .NET SDK 8 (Ubuntu: apt-get update && apt-get install dotnet-sdk-8.0)
-dotnet build src/Nodus.Cli
-alias nodus-cli="dotnet $PWD/src/Nodus.Cli/bin/Debug/net8.0/nodus-cli.dll"
-# or without the build step: dotnet run --project src/Nodus.Cli -- <command>
+dotnet build src/Parametrus.Cli
+alias parametrus-cli="dotnet $PWD/src/Parametrus.Cli/bin/Debug/net8.0/parametrus-cli.dll"
+# or without the build step: dotnet run --project src/Parametrus.Cli -- <command>
 ```
 
 | Command | Purpose |
@@ -43,16 +43,16 @@ Blender) are switched off, everything else runs and reports its errors and warni
 ## MCP server
 
 Agents with MCP support (Claude Desktop, Claude Code, clients for local models) can use the same checks as tools,
-and change graphs with previewed patches and a version history: see [docs/AGENT-MCP.md](docs/AGENT-MCP.md) (`nodus-mcp`).
+and change graphs with previewed patches and a version history: see [docs/AGENT-MCP.md](docs/AGENT-MCP.md) (`parametrus-mcp`).
 
 ## File format
 
-A `.nodus` file is UTF-8 JSON (no comments, no trailing commas). Lengths are millimetres, angles degrees
+A `.prmtrs` file is UTF-8 JSON (no comments, no trailing commas). Lengths are millimetres, angles degrees
 (unless a port description says otherwise), coordinates are global with Z up.
 
 ```json
 {
-  "format": "nodus-graph",
+  "format": "parametrus-graph",
   "version": 1,
   "meta": { "description": "free text, values must be strings" },
   "nodes": [ ... ],
@@ -62,7 +62,7 @@ A `.nodus` file is UTF-8 JSON (no comments, no trailing commas). Lengths are mil
 }
 ```
 
-`format` is required and must be `"nodus-graph"`; `nodes` and `wires` are arrays (may be empty); `groups` and
+`format` is required and must be `"parametrus-graph"`; `nodes` and `wires` are arrays (may be empty); `groups` and
 `components` are optional.
 
 ### Nodes
@@ -153,14 +153,14 @@ input merge their data (in wire order). Cycles are not allowed. Remote Sender/Re
 A custom node is a graph with `core.component.input` / `core.component.output` nodes. Its definition travels in
 `components`; nodes use its `id` as `type`. Ports: the Component Input/Output nodes ordered by `y` (then `x`),
 named by their `label`. A Component Input's `Default` input value is used when the port is not connected (the port is
-then optional). See `examples/agents/05-custom-node.nodus`.
+then optional). See `examples/agents/05-custom-node.prmtrs`.
 
 ```json
 "components": [ {
-  "format": "nodus-component", "id": "custom.beam-depth.a1b2c3", "name": "Beam Depth",
+  "format": "parametrus-component", "id": "custom.beam-depth.a1b2c3", "name": "Beam Depth",
   "category": "Custom", "subcategory": "", "description": "", "keywords": "", "symbol": "BD",
   "revision": 1, "kind": "component",
-  "graph": { "format": "nodus-graph", "version": 1, "nodes": [ ... ], "wires": [ ... ] }
+  "graph": { "format": "parametrus-graph", "version": 1, "nodes": [ ... ], "wires": [ ... ] }
 } ]
 ```
 
@@ -185,7 +185,7 @@ Wires to an instance use the port indices of the component's inputs/outputs (top
 - Types: `object`, `double`, `int`, `bool`, `string`, `Point3`, `Vector3`, `Line3`, `Plane3`, `Polyline3`, `Interval`.
 - Access: `Item` (one value per run), `List` (`List<T>`), `Tree` (`DataTree`).
 - C#: inputs are variables, outputs are assigned (`points = ...;`), `Print()`, `Warn()`, `Error()`; `using` lines at the
-  top; helper methods below a line `// ---- members ----`. Namespaces `Nodus.Core.Geometry` and `Nodus.Core.Data` are
+  top; helper methods below a line `// ---- members ----`. Namespaces `Parametrus.Core.Geometry` and `Parametrus.Core.Data` are
   imported. Python (IronPython 3.4): the same with `print()`.
 - Port names must be valid identifiers and not `Log`, `Print`, `Warn`, `Error`.
 - When a file with scripts is opened, the editor asks the user before running them.
@@ -210,7 +210,7 @@ them instead of creating new ones.
   the shortest (`Truncate`), or every combination is made (`AllCombinations`). Branches are matched the same way; the
   input with the most branches gives the output paths.
 - A list output of a node that runs for several items gets one branch per run (e.g. `{0;0}`, `{0;1}`).
-- Typical shaping: `Separate` makes a grid out of two lists (`examples/agents/02-point-grid.nodus`), `Collapse`
+- Typical shaping: `Separate` makes a grid out of two lists (`examples/agents/02-point-grid.prmtrs`), `Collapse`
   flattens a tree into one list, the `std.tree.*` nodes restructure trees.
 - Text Box (`core.input.textbox`) without a wire outputs its text, one item per line (`state.multiline` `"0"`), or the
   whole text as one item (`"1"`). With a wire it shows the incoming data.
@@ -218,18 +218,18 @@ them instead of creating new ones.
 
 ## Checklist for generated files
 
-- [ ] Every `type` exists (`nodus-cli describe <id>`), no old ids.
+- [ ] Every `type` exists (`parametrus-cli describe <id>`), no old ids.
 - [ ] Every input `name` is the exact port name; wires use port **indices**.
 - [ ] Values are typed (`{"t": "num", "v": "5"}`), numbers with `.`, all `state` values are strings.
 - [ ] Required inputs (`required: true`, `*` in `list`) have a wire or a value.
-- [ ] `nodus-cli validate file.nodus --solve --print` shows no errors or warnings, and the printed values are right.
+- [ ] `parametrus-cli validate file.prmtrs --solve --print` shows no errors or warnings, and the printed values are right.
 
 ## Working on the code
 
-- Building and tests: see [README.md](README.md). `dotnet test tests/Nodus.Cli.Tests` checks the catalogue, the
+- Building and tests: see [README.md](README.md). `dotnet test tests/Parametrus.Cli.Tests` checks the catalogue, the
   validator and all examples.
 - After adding or changing nodes, regenerate the catalogue (a test fails otherwise):
-  `dotnet run --project src/Nodus.Cli -- catalog -o docs/node-catalog.json`.
+  `dotnet run --project src/Parametrus.Cli -- catalog -o docs/node-catalog.json`.
 - Node ids are stored in files and must never change; renamed ids go to `GraphSerializer.LegacyIds`.
 - Names: do not use names, terms, icons or code of other visual programming tools for nodes or UI.
 - New `.cs`/`.py` files start with the MPL-2.0 header used in the existing files. Contributions need the CLA (`CLA.md`).

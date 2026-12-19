@@ -6,7 +6,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 """Compares the Tekla measurement of tools/tekla-orientation-probe (tekla-orientation.json) with the placement rules of
-the FreeCAD/Blender bridges (member_frame in freecad/NodusBridge/nodus_profiles.py).
+the FreeCAD/Blender bridges (member_frame in freecad/ParametrusBridge/parametrus_profiles.py).
 
 For every test part the area centroid and the bounding box of the start face are compared. For a mismatch the script
 names the section transformation that would fit (mirror u, mirror v, 180 deg, 90 deg ...).
@@ -17,8 +17,8 @@ import math
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "freecad", "NodusBridge"))
-import nodus_profiles as P  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "freecad", "ParametrusBridge"))
+import parametrus_profiles as P  # noqa: E402
 
 
 def sub(a, b): return tuple(x - y for x, y in zip(a, b))

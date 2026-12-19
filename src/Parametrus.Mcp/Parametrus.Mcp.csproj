@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Parametrus MCP server (stdio): lets AI agents that speak the Model Context Protocol (Claude Desktop, Claude Code, and clients
+    for local models such as LM Studio / Open WebUI / Continue) read, check and change .prmtrs graphs. The tools live in
+    src/Parametrus.Agent; this project only speaks the protocol. See docs/AGENT-MCP.md.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <AssemblyName>parametrus-mcp</AssemblyName>
+    <RootNamespace>Parametrus.Mcp</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Parametrus.Agent\Parametrus.Agent.csproj" />
+  </ItemGroup>
+  <!-- the node libraries are loaded like in parametrus-cli (Parametrus.Tekla.dll next to the tool, for port definitions only) -->
+  <ItemGroup>
+    <ProjectReference Include="..\Parametrus.Tekla\Parametrus.Tekla.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" SetTargetFramework="TargetFramework=net48" />
+  </ItemGroup>
+  <Target Name="CopyTeklaNodes" AfterTargets="Build">
+    <ItemGroup>
+      <TeklaNodesDll Include="..\Parametrus.Tekla\bin\$(Configuration)\net48\Parametrus.Tekla.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(TeklaNodesDll)" DestinationFolder="$(OutDir)hosts" SkipUnchangedFiles="true" Condition="Exists('%(TeklaNodesDll.Identity)')" />
+  </Target>
+</Project>

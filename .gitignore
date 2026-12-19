@@ -10,5 +10,5 @@ __pycache__/
 *.ghx
 /publish/
 
-# version history of graph files (Nodus saves a snapshot at every save)
-*.nodus-history/
+# version history of graph files (Parametrus saves a snapshot at every save)
+*.prmtrs-history/

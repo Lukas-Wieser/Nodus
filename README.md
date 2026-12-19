@@ -1,6 +1,6 @@
-# Nodus
+# Parametrus
 
-Visual programming for structural modelling. Nodus is a node-graph editor with a data engine for lists and data trees
+Visual programming for structural modelling. Parametrus is a node-graph editor with a data engine for lists and data trees
 that drives **Tekla Structures**, **FreeCAD** and **Blender** from the same graph: beams, columns, plates, bolts, welds,
 components, attributes and grids in the model, plus drawings (GA, single part, assembly, views, dimensions, marks,
 texts) in Tekla.
@@ -10,20 +10,20 @@ texts) in Tekla.
 - "Live" objects: re-solving updates the objects created before instead of inserting new ones
 - C# and Python script nodes, custom nodes without code, plugin DLLs
 - Import and export of `.gh`-file definitions (export: custom nodes become clusters) - not fully supported yet
-- Same `.nodus` file, same result in all hosts
-- AI agents can write `.nodus` files: format reference in [AGENTS.md](AGENTS.md), node catalogue as JSON
-  ([docs/node-catalog.json](docs/node-catalog.json)) and a headless checker (`nodus-cli validate`) and an MCP server (`nodus-mcp`, [docs/AGENT-MCP.md](docs/AGENT-MCP.md))
+- Same `.prmtrs` file, same result in all hosts
+- AI agents can write `.prmtrs` files: format reference in [AGENTS.md](AGENTS.md), node catalogue as JSON
+  ([docs/node-catalog.json](docs/node-catalog.json)) and a headless checker (`parametrus-cli validate`) and an MCP server (`parametrus-mcp`, [docs/AGENT-MCP.md](docs/AGENT-MCP.md))
 
-![Nodus editor with a portal frame, connected to Blender](docs/images/editor-blender.png)
+![Parametrus editor with a portal frame, connected to Blender](docs/images/editor-blender.png)
 
 ## Quick start
 
 ```bash
-dotnet build src/Nodus -c Release
+dotnet build src/Parametrus -c Release
 # Windows (all hosts incl. Tekla):
-src\Nodus\bin\Release\net48\Nodus.exe --host tekla examples\portal-frame.nodus
+src\Parametrus\bin\Release\net48\Parametrus.exe --host tekla examples\portal-frame.prmtrs
 # Linux / Windows without Tekla:
-src/Nodus/bin/Release/net8.0/Nodus --host freecad examples/portal-frame.nodus
+src/Parametrus/bin/Release/net8.0/Parametrus --host freecad examples/portal-frame.prmtrs
 ```
 
 Without `--host`, a start window asks for the host program.
@@ -31,30 +31,30 @@ Without `--host`, a start window asks for the host program.
 ## Repository layout
 
 ```
-Nodus.sln
-├─ src/Nodus.Core                     netstandard2.0  graph, solver, DataTree/DataPath, conversion, geometry, JSON format, input nodes, hosting
-├─ src/Nodus.Nodes.Standard           netstandard2.0  math, logic, lists, sets, trees, text, geometry (no host dependency)
-├─ src/Nodus                          net48 + net8.0  the Nodus app: Avalonia editor + all hosts (Tekla only net48/Windows)
-├─ src/Nodus.Editor.Avalonia          net48 + net8.0  cross-platform editor (Avalonia, Linux/Windows/macOS; frame UI in XAML)
-├─ src/Nodus.Scripting                                C# (Roslyn) and Python (IronPython) script nodes
-├─ src/Nodus.Tekla                    net48           Tekla nodes (model + drawing), object tracking, type conversion
-├─ src/Nodus.Bridge                   netstandard2.0  shared base for Python bridge hosts: TCP/JSON client, object tracking, node logic
-├─ src/Nodus.FreeCAD                  netstandard2.0  FreeCAD nodes (IDs/names only, logic from Nodus.Bridge)
-├─ src/Nodus.Blender                  netstandard2.0  Blender nodes (IDs/names only, logic from Nodus.Bridge)
-├─ src/Nodus.Editor                   net48 library   legacy WPF editor (no longer used by any launcher)
-├─ src/Nodus.Agent                    net8.0          agent tools: graph patch + diff, validate, outputs, version history (no UI)
-├─ src/Nodus.Mcp                      net8.0          nodus-mcp: MCP server (stdio) on the agent tools (see docs/AGENT-MCP.md)
-├─ src/Nodus.Cli                      net8.0          nodus-cli: validate .nodus files, solve without host, node catalogue (see AGENTS.md)
-├─ freecad/NodusBridge                Python          FreeCAD add-on: socket server inside FreeCAD (127.0.0.1:47800)
-├─ blender/nodus_bridge               Python          Blender add-on: socket server inside Blender (127.0.0.1:47801)
-├─ tests/Nodus.Core.Tests             net8.0          xUnit tests for core + standard nodes (run without any host)
-├─ tests/Nodus.Editor.Avalonia.Tests  net8.0          headless UI tests of the editor (Avalonia.Headless)
-├─ tests/Nodus.FreeCAD.Tests          net8.0          integration tests against a real FreeCAD (freecadcmd)
-├─ tests/Nodus.Blender.Tests          net8.0          integration tests against a real Blender (blender -b)
-├─ tests/Nodus.Cli.Tests              net8.0          node catalogue up to date, validator, all examples valid
+Parametrus.sln
+├─ src/Parametrus.Core                     netstandard2.0  graph, solver, DataTree/DataPath, conversion, geometry, JSON format, input nodes, hosting
+├─ src/Parametrus.Nodes.Standard           netstandard2.0  math, logic, lists, sets, trees, text, geometry (no host dependency)
+├─ src/Parametrus                          net48 + net8.0  the Parametrus app: Avalonia editor + all hosts (Tekla only net48/Windows)
+├─ src/Parametrus.Editor.Avalonia          net48 + net8.0  cross-platform editor (Avalonia, Linux/Windows/macOS; frame UI in XAML)
+├─ src/Parametrus.Scripting                                C# (Roslyn) and Python (IronPython) script nodes
+├─ src/Parametrus.Tekla                    net48           Tekla nodes (model + drawing), object tracking, type conversion
+├─ src/Parametrus.Bridge                   netstandard2.0  shared base for Python bridge hosts: TCP/JSON client, object tracking, node logic
+├─ src/Parametrus.FreeCAD                  netstandard2.0  FreeCAD nodes (IDs/names only, logic from Parametrus.Bridge)
+├─ src/Parametrus.Blender                  netstandard2.0  Blender nodes (IDs/names only, logic from Parametrus.Bridge)
+├─ src/Parametrus.Editor                   net48 library   legacy WPF editor (no longer used by any launcher)
+├─ src/Parametrus.Agent                    net8.0          agent tools: graph patch + diff, validate, outputs, version history (no UI)
+├─ src/Parametrus.Mcp                      net8.0          parametrus-mcp: MCP server (stdio) on the agent tools (see docs/AGENT-MCP.md)
+├─ src/Parametrus.Cli                      net8.0          parametrus-cli: validate .prmtrs files, solve without host, node catalogue (see AGENTS.md)
+├─ freecad/ParametrusBridge                Python          FreeCAD add-on: socket server inside FreeCAD (127.0.0.1:47800)
+├─ blender/parametrus_bridge               Python          Blender add-on: socket server inside Blender (127.0.0.1:47801)
+├─ tests/Parametrus.Core.Tests             net8.0          xUnit tests for core + standard nodes (run without any host)
+├─ tests/Parametrus.Editor.Avalonia.Tests  net8.0          headless UI tests of the editor (Avalonia.Headless)
+├─ tests/Parametrus.FreeCAD.Tests          net8.0          integration tests against a real FreeCAD (freecadcmd)
+├─ tests/Parametrus.Blender.Tests          net8.0          integration tests against a real Blender (blender -b)
+├─ tests/Parametrus.Cli.Tests              net8.0          node catalogue up to date, validator, all examples valid
 ├─ examples/                                          portal frame, beam from picked point, stair tower EXC2, host compatibility check
 ├─ examples/agents/                                   small commented examples of the file format
-├─ tools/ghimport/                                    .gh → .nodus converter (Python reference + gh2nodus.exe)
+├─ tools/ghimport/                                    .gh → .prmtrs converter (Python reference + gh2parametrus.exe)
 ├─ docs/NODES.md                                      node catalogue
 ├─ docs/node-catalog.json                             node catalogue as JSON (generated: ports, types, defaults, state)
 └─ AGENTS.md, llms.txt                                file format and workflow for AI agents
@@ -65,18 +65,18 @@ The core knows nothing about any host. A host is just a node library loaded via 
 
 ## One app, several hosts
 
-There is one application, **Nodus** (`src/Nodus`). Exactly one host is active per session and only its node library is
-loaded. Everything host-specific goes through `Nodus.Core.Hosting.IHostAdapter` (connection state, diagnostics, which
+There is one application, **Parametrus** (`src/Parametrus`). Exactly one host is active per session and only its node library is
+loaded. Everything host-specific goes through `Parametrus.Core.Hosting.IHostAdapter` (connection state, diagnostics, which
 nodes change the model, extra commands in the *Solution* menu).
 
 | Host | Node library | Connection | Available on |
 |---|---|---|---|
-| Tekla Structures | `Nodus.Tekla` (`tekla.*`) | Tekla Open API (remoting) | Windows build (net48) only |
-| FreeCAD | `Nodus.FreeCAD` (`freecad.*`) | NodusBridge add-on, TCP/JSON on 127.0.0.1:47800 | Windows, Linux |
-| Blender | `Nodus.Blender` (`blender.*`) | nodus_bridge add-on, TCP/JSON on 127.0.0.1:47801 | Windows, Linux |
+| Tekla Structures | `Parametrus.Tekla` (`tekla.*`) | Tekla Open API (remoting) | Windows build (net48) only |
+| FreeCAD | `Parametrus.FreeCAD` (`freecad.*`) | ParametrusBridge add-on, TCP/JSON on 127.0.0.1:47800 | Windows, Linux |
+| Blender | `Parametrus.Blender` (`blender.*`) | parametrus_bridge add-on, TCP/JSON on 127.0.0.1:47801 | Windows, Linux |
 
 Host selection: `--host tekla|freecad|blender`, otherwise the start window. Switch via *Solution → Host programs*
-(Nodus restarts and reopens the current file).
+(Parametrus restarts and reopens the current file).
 
 **Several hosts at once:** tick more than one program in the start window or pass `--host tekla,freecad,blender`. Every
 host keeps its own connection (status bar shows all). Beam, Column, Poly Beam, Plate, ... then exist once and create
@@ -86,22 +86,22 @@ a node that needs a Tekla part or a FreeCAD object picks the matching one. Nodes
 (presets, Get/Set property, ...) use the first selected host. Thanks to the host groups (see below) every host opens files made with
 the others.
 
-Adding a host = new node library + adapter + an entry in `src/Nodus/Program.cs`, without changes to editor or core.
+Adding a host = new node library + adapter + an entry in `src/Parametrus/Program.cs`, without changes to editor or core.
 
-FreeCAD and Blender also share `Nodus.Bridge`: the node classes (Beam, Column, Plate, Box, …, Object Info, Python)
+FreeCAD and Blender also share `Parametrus.Bridge`: the node classes (Beam, Column, Plate, Box, …, Object Info, Python)
 exist there once, generically; each host only declares `[Node("<host>.…")] class X : BridgeBeamNode<Obj, Binding> { }`.
 Both Python bridges speak the same protocol (commands `beam`, `column`, `plate`, `solid`, `boolean`, `list`, `details`, …;
 lengths always in mm). A new Python-capable host therefore only needs a bridge add-on and a binding class.
 
 ### FreeCAD setup
 
-1. Start Nodus with host FreeCAD. Nodus installs the bridge addon itself at every start (copies `freecad/NodusBridge` to
+1. Start Parametrus with host FreeCAD. Parametrus installs the bridge addon itself at every start (copies `freecad/ParametrusBridge` to
    `%APPDATA%\FreeCAD\Mod` and every version folder such as `...\FreeCAD\v1-1\Mod` or `...\FreeCAD\v26-3\Mod`, on Linux
-   `~/.local/share/FreeCAD/Mod`, and updates existing copies). Alternatively copy the folder `FreeCAD\NodusBridge` next to the exe manually.
-2. Restart FreeCAD (1.0+). The bridge starts automatically (report view: "Nodus bridge … listening on 127.0.0.1:47800").
-   Commands `Nodus_StartBridge`/`Nodus_StopBridge` via *Tools → Customize*; autostart/port via the parameters
-   `BaseApp/Preferences/Mod/NodusBridge` (`Autostart`, `Port`).
-3. The Nodus status bar shows "FreeCAD 1.1.0 connected (Bridge 0.8.2)" (click it to check the connection again). Change the port with the environment variable `NODUS_FREECAD_PORT` (both sides).
+   `~/.local/share/FreeCAD/Mod`, and updates existing copies). Alternatively copy the folder `FreeCAD\ParametrusBridge` next to the exe manually.
+2. Restart FreeCAD (1.0+). The bridge starts automatically (report view: "Parametrus bridge … listening on 127.0.0.1:47800").
+   Commands `Parametrus_StartBridge`/`Parametrus_StopBridge` via *Tools → Customize*; autostart/port via the parameters
+   `BaseApp/Preferences/Mod/ParametrusBridge` (`Autostart`, `Port`).
+3. The Parametrus status bar shows "FreeCAD 1.1.0 connected (Bridge 0.8.2)" (click it to check the connection again). Change the port with the environment variable `PARAMETRUS_FREECAD_PORT` (both sides).
 
 FreeCAD nodes (category *FreeCAD*): Beam, Column, Plate (BIM/Arch structure with a profile from the FreeCAD catalogue
 such as HEA200/IPE300 or parametric `R200x100`, `PL20*200`, `RHS200x100x8`, `CHS114.3x6`, `D60`), Box, Cylinder, Sphere,
@@ -109,15 +109,15 @@ Extrude, Polyline, Boolean, Objects, Selected Objects, Object Info, Get/Set Prop
 Document, Recompute, Save Document. Created objects are tracked as in Tekla: re-solving updates the same objects,
 surplus ones are deleted, `Run = false` leaves them unchanged.
 
-**IFC:** Beam, Column, Poly Beam and Contour Plate carry IFC data (shared table `nodus_ifc.py`, Blender copy `ifc.py`):
+**IFC:** Beam, Column, Poly Beam and Contour Plate carry IFC data (shared table `parametrus_ifc.py`, Blender copy `ifc.py`):
 IFC type (IfcBeam/IfcColumn/IfcPlate), material, `Pset_BeamCommon`/`Pset_ColumnCommon`/`Pset_PlateCommon` (Reference =
-profile, LoadBearing), `Nodus Common` (Name, Profile, Material, Class, Finish, Phase, prefixes, user attributes) and
-`Nodus Quantity` (Length, Height, Width, CrossSectionArea, OuterSurfaceArea, GrossSurfaceArea, Volume, Density, Weight;
+profile, LoadBearing), `Parametrus Common` (Name, Profile, Material, Class, Finish, Phase, prefixes, user attributes) and
+`Parametrus Quantity` (Length, Height, Width, CrossSectionArea, OuterSurfaceArea, GrossSurfaceArea, Volume, Density, Weight;
 SI units; weight from the table cross-section incl. root radii and the density of the grade). Export with
-*File → Export → "IFC with Nodus quantities (\*.ifc)"*: FreeCAD's IFC export without Nodus' hidden helper objects,
+*File → Export → "IFC with Parametrus quantities (\*.ifc)"*: FreeCAD's IFC export without Parametrus' hidden helper objects,
 shared members (App::Link) as clones of their master, plus `Qto_*BaseQuantities` and the part name as IFC Name.
 FreeCAD's plain "IFC" export type writes no geometry or material for App::Links ("share equal beams" in the Solution
-menu); use the Nodus export type or switch sharing off. In Blender the same sets are custom properties of the object
+menu); use the Parametrus export type or switch sharing off. In Blender the same sets are custom properties of the object
 (`ifc_type`, one dictionary per set).
 
 **Bolt Group (optional addons):** the *Bolt Group* node needs the FreeCAD addons *Fasteners* and
@@ -127,12 +127,12 @@ Otherwise the node reports "AET4FreeCAD is not installed … No module named 'Fs
 
 ### Blender setup
 
-1. Start Nodus with host Blender. Nodus installs the bridge addon itself at every start (copies `blender/nodus_bridge` to
+1. Start Parametrus with host Blender. Parametrus installs the bridge addon itself at every start (copies `blender/parametrus_bridge` to
    `%APPDATA%\Blender Foundation\Blender\<version>\scripts\addons`, on Linux `~/.config/blender/<version>/scripts/addons`;
    Blender must have been started once before) and enables it once in Blender's preferences.
-2. Start Blender normally or with *Solution → Blender: start Blender with bridge* (`blender --addons nodus_bridge`).
-   Panel in the 3D view: sidebar → *Nodus* (start/stop). Port in the add-on preferences or `NODUS_BLENDER_PORT`.
-3. Units: Nodus works in mm, Blender in m (factor 0.001, `NODUS_BLENDER_SCALE`). Everything returned by the bridge is in mm.
+2. Start Blender normally or with *Solution → Blender: start Blender with bridge* (`blender --addons parametrus_bridge`).
+   Panel in the 3D view: sidebar → *Parametrus* (start/stop). Port in the add-on preferences or `PARAMETRUS_BLENDER_PORT`.
+3. Units: Parametrus works in mm, Blender in m (factor 0.001, `PARAMETRUS_BLENDER_SCALE`). Everything returned by the bridge is in mm.
 
 Blender nodes (category *Blender*): the same as for FreeCAD; beams/columns/plates are meshes (profiles: I/H catalogue
 HEA/HEB/HEM/IPE or parametric, additionally `I300x150x7x10`), Boolean with the exact solver, Get/Set Property also for
@@ -140,7 +140,7 @@ paths (`location`, `data.name`) and custom properties, material with colour (`#R
 
 ### Steel sections (FreeCAD and Blender)
 
-Own section table `blender/nodus_bridge/profiles.py` (identical copy `freecad/NodusBridge/nodus_profiles.py`, a test
+Own section table `blender/parametrus_bridge/profiles.py` (identical copy `freecad/ParametrusBridge/parametrus_profiles.py`, a test
 checks they match), written by hand from the standards and checked against public manufacturer tables; sources in the
 file header.
 
@@ -160,63 +160,63 @@ corner radii per standard (CF: ro = 2t/2.5t/3t, HF: ro = 1.5t), rolled and bent 
 parallel flanges (mean flange thickness). Names not in the table are looked up in FreeCAD's own catalogue.
 
 **Performance:** identical beams/columns (profile, length, attributes) share one geometry: in FreeCAD as App::Link to a
-hidden master (group "Nodus shared parts"), in Blender as shared mesh data. Can be switched off via
+hidden master (group "Parametrus shared parts"), in Blender as shared mesh data. Can be switched off via
 *Solution → FreeCAD/Blender: identical members …*. Python code in FreeCAD then sees links (`o.getLinkedObject(True)`).
 Properties are only written when they change (otherwise FreeCAD recomputes everything).
 
-Tests: `dotnet test tests/Nodus.Blender.Tests` starts `blender -b` (path via `NODUS_BLENDER_EXE`);
-`dotnet test tests/Nodus.FreeCAD.Tests` starts `freecadcmd` with the bridge (path via `NODUS_FREECADCMD`), without
+Tests: `dotnet test tests/Parametrus.Blender.Tests` starts `blender -b` (path via `PARAMETRUS_BLENDER_EXE`);
+`dotnet test tests/Parametrus.FreeCAD.Tests` starts `freecadcmd` with the bridge (path via `PARAMETRUS_FREECADCMD`), without
 FreeCAD only the offline tests run.
 
 ### Same file, same result in all hosts
 
 Beam, Column, Poly Beam, Contour Plate and the position pickers (Position Plane, Rotation, Position Depth, Part
 Position, Class) exist for Tekla, FreeCAD and Blender with identical ports (order, names, defaults as in Tekla). On
-load, a node ID of another host is mapped to the current one (`Nodus.Core.Hosting.HostNodes`, e.g.
-`tekla.model.beam` ↔ `freecad.bim.beam` ↔ `blender.struct.beam`), so a `.nodus` file yields the same parts everywhere.
+load, a node ID of another host is mapped to the current one (`Parametrus.Core.Hosting.HostNodes`, e.g.
+`tekla.model.beam` ↔ `freecad.bim.beam` ↔ `blender.struct.beam`), so a `.prmtrs` file yields the same parts everywhere.
 
-- Sections: shared table `profiles.py`/`nodus_profiles.py` (also R, PL, RHS, D, I parametric).
+- Sections: shared table `profiles.py`/`parametrus_profiles.py` (also R, PL, RHS, D, I parametric).
 - Placement follows the Tekla rules, implemented once in `member_frame`/`polybeam_rings`/`plate_solid` (work plane = global XY):
   depth direction F = global Z perpendicular to the axis (vertical members: −X), plane direction L = F × axis (left).
   Rotation TOP: profile top = F, FRONT = −L, BACK = +L, BELOW = −F. Plane LEFT/RIGHT and depth FRONT/BEHIND shift by
   half the profile extent, plane/depth offset along +L/+F, rotation offset rotates about the reference line.
 - Plate: thickness from the profile (PL20), chamfers per corner, normal +Z (otherwise from the point order).
 - Class → colour as the Tekla standard class colours; name, class, prefixes and finish as object properties.
-- Check file: `examples/host-compat-check.nodus` (expected bounding boxes in the text box). Verified by tests in FreeCAD
+- Check file: `examples/host-compat-check.prmtrs` (expected bounding boxes in the text box). Verified by tests in FreeCAD
   and Blender; still to be compared in Tekla (sign of offsets, orientation of U/L sections, PL orientation).
 
-| Portal frame from the graph above in Blender | Stair tower EXC2 (`examples/stair-tower-frame-exc2.nodus`) in FreeCAD |
+| Portal frame from the graph above in Blender | Stair tower EXC2 (`examples/stair-tower-frame-exc2.prmtrs`) in FreeCAD |
 |---|---|
 | ![Portal frame in Blender](docs/images/blender-portal.png) | ![Stair tower in FreeCAD](docs/images/stair-tower-freecad.png) |
 
 ## Linux
 
-On Linux Nodus (target `net8.0`) runs with the hosts FreeCAD and Blender: same graphs, nodes and bridges as on Windows,
+On Linux Parametrus (target `net8.0`) runs with the hosts FreeCAD and Blender: same graphs, nodes and bridges as on Windows,
 same editor features.
 
 ```bash
-dotnet build src/Nodus -c Release   # on Linux net8.0 only
-src/Nodus/bin/Release/net8.0/Nodus --host freecad examples/my-graph.nodus
+dotnet build src/Parametrus -c Release   # on Linux net8.0 only
+src/Parametrus/bin/Release/net8.0/Parametrus --host freecad examples/my-graph.prmtrs
 # self-contained package (no installed .NET needed):
-dotnet publish src/Nodus -c Release -f net8.0 -r linux-x64 --self-contained
+dotnet publish src/Parametrus -c Release -f net8.0 -r linux-x64 --self-contained
 ```
 
-- The host program is searched via `NODUS_FREECAD_EXE` / `NODUS_BLENDER_EXE`, `/usr/bin`, `/usr/local/bin`, Snap,
+- The host program is searched via `PARAMETRUS_FREECAD_EXE` / `PARAMETRUS_BLENDER_EXE`, `/usr/bin`, `/usr/local/bin`, Snap,
   Flatpak, `PATH` and AppImages in `~/Applications` or `~/Downloads`.
 - On Windows there are net48 (with Tekla) and net8.0 (without Tekla) builds.
-- Headless check: `xvfb-run Nodus --host freecad --screenshot out.png graph.nodus` loads, solves and saves an image of the window.
-- User settings and the component library live in `~/.config/Nodus` (`%AppData%\Nodus` on Windows).
+- Headless check: `xvfb-run Parametrus --host freecad --screenshot out.png graph.prmtrs` loads, solves and saves an image of the window.
+- User settings and the component library live in `~/.config/Parametrus` (`%AppData%\Parametrus` on Windows).
 
 ## Updates and installer
 
 *Help → Check for updates…* asks the GitHub releases of this repository (one anonymous request, nothing is sent about you)
-and shows the release notes with a **Download** button; Nodus never downloads or installs anything by itself. At start
+and shows the release notes with a **Download** button; Parametrus never downloads or installs anything by itself. At start
 the check runs at most once a day. Switch it off under *Help → Check for updates at start* or with the environment
-variable `NODUS_NO_UPDATE_CHECK=1`. *Update channel*: Stable (releases only) or Beta (also pre-releases).
+variable `PARAMETRUS_NO_UPDATE_CHECK=1`. *Update channel*: Stable (releases only) or Beta (also pre-releases).
 
-Windows releases contain an installer (`nodus-v<version>_win-x64-setup.exe`, Inno Setup, `installer/nodus.iss`) that asks
-for **all users** (Program Files, admin rights) or **this user only** (`%LocalAppData%\Programs\Nodus`, no admin rights).
-Close Nodus before updating and start it after Tekla. The FreeCAD/Blender bridges are updated by Nodus itself at the
+Windows releases contain an installer (`parametrus-v<version>_win-x64-setup.exe`, Inno Setup, `installer/parametrus.iss`) that asks
+for **all users** (Program Files, admin rights) or **this user only** (`%LocalAppData%\Programs\Parametrus`, no admin rights).
+Close Parametrus before updating and start it after Tekla. The FreeCAD/Blender bridges are updated by Parametrus itself at the
 next start. Release: push a tag `vX.Y.Z` (`-beta.1` suffix = pre-release); the *Release* workflow builds zip, installer
 and `SHA256SUMS` as a draft release. Locally: `tools\make-release.ps1 -Version X.Y.Z`.
 
@@ -226,16 +226,16 @@ Requirements: .NET SDK 8 (also builds the net48 projects). Tekla Structures for 
 Blender for the other hosts.
 
 ```powershell
-dotnet build Nodus.sln -c Release
-dotnet test  tests/Nodus.Core.Tests
-dotnet test  tests/Nodus.Editor.Avalonia.Tests
+dotnet build Parametrus.sln -c Release
+dotnet test  tests/Parametrus.Core.Tests
+dotnet test  tests/Parametrus.Editor.Avalonia.Tests
 ```
 
 **Tekla version:** `Directory.Build.props` sets `TeklaVersion` (default `2026.0.3`). Adjust it to the installed version
 or override it at build time: `dotnet build -p:TeklaVersion=2024.0.4`.
 
 **Tekla DLLs are referenced directly from the Tekla installation and are never shipped.**
-`Nodus.Tekla` references `Tekla.Structures*.dll` from `$(TeklaBinDir)` (default `C:\TeklaStructures\2026.0\bin` if it
+`Parametrus.Tekla` references `Tekla.Structures*.dll` from `$(TeklaBinDir)` (default `C:\TeklaStructures\2026.0\bin` if it
 exists, otherwise `C:\Program Files\Tekla Structures\2026.0\bin`; change via `TeklaInstallVersion`/`TeklaBinDir` in
 `Directory.Build.props` or `-p:TeklaBinDir=...`) with `Private=false`. This uses exactly the version of the installed
 Tekla, which the remoting connection to the open model requires. Without an installation (build server) it compiles
@@ -243,8 +243,8 @@ against the NuGet package `$(TeklaVersion)` only. A build message shows which so
 
 At runtime `TeklaAssemblyResolver` loads the DLLs from:
 0. the `TeklaBinDir` used at build time
-1. environment variable `NODUS_TEKLA_BIN`
-2. `nodus.settings.json` → `TeklaBinPath`
+1. environment variable `PARAMETRUS_TEKLA_BIN`
+2. `parametrus.settings.json` → `TeklaBinPath`
 3. the folder of the running `TeklaStructures.exe`
 4. registry `HKLM\SOFTWARE\Trimble\Tekla Structures`
 5. `C:\Program Files\Tekla Structures\<version>\bin` and `C:\TeklaStructures\<version>\bin`
@@ -286,7 +286,7 @@ Without Tekla the editor still starts; all non-Tekla nodes work, Tekla nodes rep
 ## Live objects
 
 Creating model nodes (Tekla: Beam, Column, Plate, Bolts, Weld, Component, Connection, Cuts, Grid; FreeCAD/Blender: all
-creating nodes) remember the IDs of their objects per iteration (stored in the `.nodus` file):
+creating nodes) remember the IDs of their objects per iteration (stored in the `.prmtrs` file):
 - re-solving → existing objects are **modified**, not inserted again;
 - fewer results → surplus objects are deleted;
 - `Run = false` → objects stay unchanged;
@@ -341,7 +341,7 @@ F2 or right-click → *Edit code…*):
   Print → output *Log*, `Warn(...)`/`Error(...)` flag the node.
 - **Check (F5)** lists errors with line numbers (double-click jumps there); *Apply* runs the node, *OK* (Ctrl+Enter)
   applies and closes. Every *Apply* is one undo step.
-- **Security:** scripts run with full rights. When opening a file with scripts Nodus asks first; with "No" they stay
+- **Security:** scripts run with full rights. When opening a file with scripts Parametrus asks first; with "No" they stay
   blocked (right-click → *Allow this script to run*).
 
 | | C# Script | Python Script |
@@ -368,8 +368,8 @@ Both work without a connected host program and on Windows and Linux.
   `DataPath` need no import; .NET via `import System` / `import clr`.
 - **Modules:** only the modules built into IronPython work out of the box (`math`, `cmath`, `re`, `time`, `itertools`,
   `sys`, …). The pure-Python standard library (`json`, `random`, `datetime`, `collections`, `functools`, …; PSF
-  licence) is not shipped: point the environment variable `NODUS_PYTHONPATH` to its `Lib` folder (e.g. from the
-  IronPython 3.4 release) or put modules into a folder `python-lib` next to the Nodus executable. For .NET equivalents
+  licence) is not shipped: point the environment variable `PARAMETRUS_PYTHONPATH` to its `Lib` folder (e.g. from the
+  IronPython 3.4 release) or put modules into a folder `python-lib` next to the Parametrus executable. For .NET equivalents
   use `import System` (e.g. `System.Random`). C extensions such as numpy do not work.
 
 ## Custom nodes (no code)
@@ -380,15 +380,15 @@ Both work without a connected host program and on Windows and Linux.
 
 | Topic | Behaviour |
 |---|---|
-| Location | `%AppData%\Nodus\Components\*.nodusc` (`~/.config/Nodus/Components` on Linux); more folders (e.g. a company share) in the settings |
-| Portability | used definitions are embedded in every `.nodus` file, so it opens without the library |
+| Location | `%AppData%\Parametrus\Components\*.prmtrsc` (`~/.config/Parametrus/Components` on Linux); more folders (e.g. a company share) in the settings |
+| Portability | used definitions are embedded in every `.prmtrs` file, so it opens without the library |
 | Single node as preset | select **one** node → *Create custom node…*: stores exactly this node with all settings as a ★ entry in the *Custom* tab |
 | Edit | Ctrl+double-click or right-click → *Edit custom node…* with live preview; *Save & update* updates all instances in the open file (wires kept by port name) |
 | Ports | *Params › Component › Component Input / Output*; label = port name, order = top to bottom; an input with a *Default* value (or state `optional`) is optional |
 | Remote | Remote Receivers inside a custom node also find senders in the surrounding file |
 | Model objects | belong to the instance, not the definition; deleting the instance deletes its objects |
 | Unpack | right-click → *Unpack* replaces the instance by its content |
-| Export / delete | right-click the ribbon button: *Export…* (.nodusc), *Delete from library…*, *Open containing folder* |
+| Export / delete | right-click the ribbon button: *Export…* (.prmtrsc), *Delete from library…*, *Open containing folder* |
 | Versions | `revision` in the definition; on load the newer revision wins (library vs. embedded) |
 
 ## Own nodes (C#)
@@ -417,19 +417,19 @@ from `TeklaBakeNode<T>` and implement only `DefineInputs()` + `Build()`. Put the
 
 ## Importing and exporting .gh definitions
 
-In Nodus: *File → Import .gh file…* (Ctrl+I) converts the file and opens it as a new, unsaved graph (report optionally
+In Parametrus: *File → Import .gh file…* (Ctrl+I) converts the file and opens it as a new, unsaved graph (report optionally
 next to the .gh file). A .gh path as start argument imports as well. The imported part nodes (Beam From Line, Part
 Attributes, Position Settings) exist in all hosts, so the file also runs with FreeCAD and Blender.
 
-**Windows without Python:** run `tools/ghimport/GhImport.App/bin/Release/net48/gh2nodus.exe` (built with the solution).
-It asks for the .gh file, converts it, asks where to save the .nodus file and offers to save the import report next to
-it. Without dialogs: `gh2nodus.exe file.gh file.nodus [--report report.md]`. The C# port (`GhImport.Lib`) produces the
+**Windows without Python:** run `tools/ghimport/GhImport.App/bin/Release/net48/gh2parametrus.exe` (built with the solution).
+It asks for the .gh file, converts it, asks where to save the .prmtrs file and offers to save the import report next to
+it. Without dialogs: `gh2parametrus.exe file.gh file.prmtrs [--report report.md]`. The C# port (`GhImport.Lib`) produces the
 same file as the Python script (checked byte for byte); change the mapping in both.
 
-`python3 tools/ghimport/gh2nodus.py file.gh file.nodus --report report.md` reads the binary format with its own parser
-and builds a Nodus graph: clusters become embedded custom nodes; remote senders/receivers, groups, panels, sliders,
+`python3 tools/ghimport/gh2parametrus.py file.gh file.prmtrs --report report.md` reads the binary format with its own parser
+and builds a Parametrus graph: clusters become embedded custom nodes; remote senders/receivers, groups, panels, sliders,
 value lists and path mappers are taken over; input/output flags become port modifiers. Functions
-without a Nodus counterpart become `Placeholder` nodes (ports and wires stay, warning "not available"). Tekla beams
+without a Parametrus counterpart become `Placeholder` nodes (ports and wires stay, warning "not available"). Tekla beams
 become `Beam From Line` with **Run = on** (default, as in the original), so the beams appear in the open model as soon
 as the graph solves. Customer files and generated graphs do not belong in the repository.
 
@@ -454,6 +454,23 @@ import of a real file gives the same graph (tested in `GhExportTests`).
 - Core, standard nodes, serialization: 81 tests; editor: 21 headless UI tests; FreeCAD and Blender: integration tests.
 - Not included yet: reinforcement (rebar), polygon cuts, drawing lines/symbols, undo for slider moves.
 
+## Formerly "Nodus"
+
+The program was called **Nodus** until December 2026. What changed and what still works:
+
+| | before | now |
+|---|---|---|
+| Project file | `.nodus` | `.prmtrs` |
+| Custom node file | `.nodusc` | `.prmtrsc` |
+| Settings folder | `%AppData%\Nodus` | `%AppData%\Parametrus` (the old folder is copied once at the first start and left untouched) |
+| Command line tools | `nodus-cli`, `nodus-mcp` | `parametrus-cli`, `parametrus-mcp` |
+| Environment variables | `NODUS_*` | `PARAMETRUS_*` (the old names are still read) |
+| FreeCAD / Blender addon | `NodusBridge` / `nodus_bridge` | `ParametrusBridge` / `parametrus_bridge` (the old addon folder is removed when the new one is installed) |
+
+Old `.nodus` and `.nodusc` files (and the old format names `nodus-graph` / `nodus-component` inside them) are still opened; new
+files are written with the new names. The properties that the bridges store on FreeCAD and Blender objects (`NodusShareKey`,
+`NodusKey`, `NodusProfile`, `nodus_kind` ...) keep their names so that models made before the rename are still recognised.
+
 ## Legal notes
 
 - Own implementation; no code, names, icons or UI elements from Grasshopper/McNeel or Trimble products. The feature set
@@ -464,21 +481,21 @@ import of a real file gives the same graph (tested in `GhExportTests`).
   Microsoft.NETFramework.ReferenceAssemblies (build only) under MIT; xUnit (tests only) under Apache-2.0.
 - Tekla, Tekla Structures and Trimble are trademarks of Trimble Inc.; Grasshopper and Rhino are trademarks of Robert
   McNeel & Associates; FreeCAD and Blender are trademarks of their respective owners. These names are used only to
-  describe compatibility and import. Nodus is an independent project, not affiliated with, endorsed or sponsored by
+  describe compatibility and import. Parametrus is an independent project, not affiliated with, endorsed or sponsored by
   these companies.
 
 ## Acknowledgements
 
-Nodus is developed by Lukas Wieser with the support of Claude, an AI assistant by Anthropic. XAML hot reload in Debug
+Parametrus is developed by Lukas Wieser with the support of Claude, an AI assistant by Anthropic. XAML hot reload in Debug
 builds uses [HotAvalonia](https://github.com/Kira-NT/HotAvalonia) (MIT).
 
 ## License
 
 Copyright (c) 2026 Lukas Wieser.
 
-Nodus is licensed under the [Mozilla Public License 2.0](LICENSE) (SPDX: `MPL-2.0`). In short: you may use, modify and
-distribute Nodus freely, also commercially. Modified Nodus files must stay available under the MPL-2.0 when you
-distribute them; your own files, node libraries and plugins that merely use Nodus may be under any license, including
+Parametrus is licensed under the [Mozilla Public License 2.0](LICENSE) (SPDX: `MPL-2.0`). In short: you may use, modify and
+distribute Parametrus freely, also commercially. Modified Parametrus files must stay available under the MPL-2.0 when you
+distribute them; your own files, node libraries and plugins that merely use Parametrus may be under any license, including
 proprietary ones. The MPL-2.0 is compatible with the GPL/LGPL (section 3.3, e.g. for the Blender add-on).
 
 Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Before your first pull request is merged you sign

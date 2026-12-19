@@ -5,9 +5,9 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Generates examples/stair-tower-frame-exc2.nodus: stair tower with connections for FreeCAD (AET4FreeCAD bolts).
+"""Generates examples/stair-tower-frame-exc2.prmtrs: stair tower with connections for FreeCAD (AET4FreeCAD bolts).
 
-    python3 tools/gen-stair-tower-frame.py examples/stair-tower-frame-exc2.nodus [--run]
+    python3 tools/gen-stair-tower-frame.py examples/stair-tower-frame-exc2.prmtrs [--run]
 
 --run switches 'In FreeCAD erzeugen' on (for tests). Profiles: change PROFILES below (result of the static check in
 docs/stair-tower-statics.md).
@@ -38,7 +38,7 @@ MAT_MAIN, MAT_SEC, FINISH = "S355J2", "S235JR", "FEUERVERZINKT"
 RUN = "--run" in sys.argv
 
 # ports of the Stair Tower Frame node, read from its source (no second list to keep in step)
-_SRC = (pathlib.Path(__file__).resolve().parent.parent / "src/Nodus.Nodes.Standard/StairTowerFrameNode.cs").read_text(encoding="utf-8")
+_SRC = (pathlib.Path(__file__).resolve().parent.parent / "src/Parametrus.Nodes.Standard/StairTowerFrameNode.cs").read_text(encoding="utf-8")
 FRAME_IN = re.findall(r'AddInput<[^>]+>\("([^"]+)"', _SRC)
 FRAME_OUT = re.findall(r'AddOutput<[^>]+>\("([^"]+)"', _SRC)
 
@@ -77,7 +77,7 @@ class Graph:
 
     def nid(self):
         self.n += 1
-        return str(uuid.uuid5(uuid.NAMESPACE_URL, "nodus-stairtowerframe/%s/%d" % (self.seed, self.n)))
+        return str(uuid.uuid5(uuid.NAMESPACE_URL, "parametrus-stairtowerframe/%s/%d" % (self.seed, self.n)))
 
     def add(self, t, x, y, label=None, state=None, data=None, extra=None):
         i = self.nid()
@@ -105,7 +105,7 @@ class Graph:
         self.wires.append({"from": a, "output": ao, "to": b, "input": bi})
 
     def json(self, desc=None):
-        g = {"format": "nodus-graph", "version": 1, "nodes": self.nodes, "wires": self.wires}
+        g = {"format": "parametrus-graph", "version": 1, "nodes": self.nodes, "wires": self.wires}
         if desc:
             g["meta"] = {"description": desc}
         return g
@@ -118,7 +118,7 @@ def component(cid, name, desc, build):
     # (older version in the components folder or from a file opened before) would otherwise replace this one on load.
     body = json.dumps([name, desc, g.json()], sort_keys=True, ensure_ascii=False)
     cid = cid + "." + hashlib.sha1(body.encode("utf-8")).hexdigest()[:10]
-    return {"format": "nodus-component", "id": cid, "name": name, "category": "Custom", "subcategory": "Treppenturm",
+    return {"format": "parametrus-component", "id": cid, "name": name, "category": "Custom", "subcategory": "Treppenturm",
             "description": desc, "keywords": "stair tower treppenturm", "symbol": "", "revision": 1, "kind": "component",
             "graph": g.json()}
 

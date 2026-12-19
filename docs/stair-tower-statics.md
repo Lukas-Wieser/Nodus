@@ -1,6 +1,6 @@
 # Treppenturm EXC2 – statische Vorbemessung und Profiloptimierung
 
-Vorlage: `examples/stair-tower-frame-exc2.nodus` (Node *Stair Tower Frame*), Rechnung: `tools/stair-tower-statics.py`
+Vorlage: `examples/stair-tower-frame-exc2.prmtrs` (Node *Stair Tower Frame*), Rechnung: `tools/stair-tower-statics.py`
 (läuft mit dem Python von FreeCAD 26.3: `python tools/stair-tower-statics.py geom.json statics.json 5`; `geom.json`
 sind die Ausgänge des Frame-Nodes). Stand 2026-12-07.
 

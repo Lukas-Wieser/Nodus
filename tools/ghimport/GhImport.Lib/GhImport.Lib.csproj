@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- .gh <-> .nodus conversion: import (port of gh2nodus.py) and export. Used by the editor. -->
+  <!-- .gh <-> .prmtrs conversion: import (port of gh2parametrus.py) and export. Used by the editor. -->
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
-    <RootNamespace>Nodus.GhImport</RootNamespace>
-    <AssemblyName>Nodus.GhImport</AssemblyName>
+    <RootNamespace>Parametrus.GhImport</RootNamespace>
+    <AssemblyName>Parametrus.GhImport</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.Text.Json" Version="11.0.1" />

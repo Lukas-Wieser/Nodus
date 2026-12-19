@@ -8,7 +8,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Nodus.GhImport
+namespace Parametrus.GhImport
 {
     public sealed class PBranch
     {

@@ -89,7 +89,7 @@ namespace TeklaOrientationProbe
                             b.EndPoint = new Tekla.Structures.Geometry3d.Point(ln.e[0], ln.e[1], ln.e[2]);
                             b.Profile.ProfileString = prof;
                             b.Material.MaterialString = "S235JR";
-                            b.Name = "NODUS_PROBE";
+                            b.Name = "PARAMETRUS_PROBE";
                             b.Position.Rotation = (Tekla.Structures.Model.Position.RotationEnum)Enum.Parse(typeof(Tekla.Structures.Model.Position.RotationEnum), rot);
                             b.Position.Plane = (Tekla.Structures.Model.Position.PlaneEnum)Enum.Parse(typeof(Tekla.Structures.Model.Position.PlaneEnum), ps.plane);
                             b.Position.Depth = (Tekla.Structures.Model.Position.DepthEnum)Enum.Parse(typeof(Tekla.Structures.Model.Position.DepthEnum), ps.depth);

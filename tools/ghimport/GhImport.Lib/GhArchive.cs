@@ -13,7 +13,7 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text;
 
-namespace Nodus.GhImport
+namespace Parametrus.GhImport
 {
     /// <summary>One value of a chunk (name, index, type code, value).</summary>
     public sealed class ArchiveItem
