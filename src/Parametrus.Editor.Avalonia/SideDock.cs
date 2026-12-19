@@ -11,7 +11,9 @@ using System.Globalization;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.VisualTree;
 using Avalonia.Media;
 
 namespace Parametrus.Editor.Avalonia
@@ -110,13 +112,134 @@ namespace Parametrus.Editor.Avalonia
             bar.MenuRequested += at => DockMenu(p, at);
             bar.FloatRequested += () => { if (p.IsFloating) DockPane(p); else FloatPane(p); };
             bar.CloseRequested += () => ClosePane(p);
-            bar.DragRequested += e => p.Float?.BeginMoveDrag(e);
+            bar.DragRequested += (e, at) => DragFloat(p, e, at);
+            bar.UndockRequested += (e, at) =>
+            {
+                if (p.IsFloating || p.Closed) return;
+                double scale = (VisualRoot as Window)?.RenderScaling ?? 1;
+                var grab = new PixelPoint((int)(at.X * scale), (int)(at.Y * scale));
+                var origin = p.Header.PointToScreen(at);
+                FloatPane(p, new PixelPoint(origin.X - grab.X, origin.Y - grab.Y));
+                DragFloat(p, e, at);
+            };
             bar.RightRequested += () => Move(p, +1);
             bar.LeftRequested += () => Move(p, -1);
             p.Header = bar;
             DockPanel.SetDock(bar, Dock.Top);
             p.Root = new DockPanel { Children = { bar, content } };
             return p;
+        }
+
+
+        // ------------------------------------------------------------------ floating windows
+
+        /// <summary>Content of a floating window: thin border plus invisible grips on the edges (the window has no frame of its own).</summary>
+        private static Control FloatFrame(Window w, Control content)
+        {
+            const double g = 5;
+            var grid = new Grid();
+            grid.Children.Add(content);
+            void Grip(WindowEdge edge, StandardCursorType cursor, HorizontalAlignment ha, VerticalAlignment va, double width, double height)
+            {
+                var b = new Border { Background = Brushes.Transparent, HorizontalAlignment = ha, VerticalAlignment = va, Cursor = new Cursor(cursor) };
+                if (!double.IsNaN(width)) b.Width = width;
+                if (!double.IsNaN(height)) b.Height = height;
+                b.PointerPressed += (s, e) =>
+                {
+                    if (!e.GetCurrentPoint(b).Properties.IsLeftButtonPressed) return;
+                    w.BeginResizeDrag(edge, e); e.Handled = true;
+                };
+                grid.Children.Add(b);
+            }
+            var L = HorizontalAlignment.Left; var R = HorizontalAlignment.Right; var HS = HorizontalAlignment.Stretch;
+            var T = VerticalAlignment.Top; var B = VerticalAlignment.Bottom; var VS = VerticalAlignment.Stretch;
+            double N = double.NaN;
+            Grip(WindowEdge.West, StandardCursorType.SizeWestEast, L, VS, g, N);
+            Grip(WindowEdge.East, StandardCursorType.SizeWestEast, R, VS, g, N);
+            Grip(WindowEdge.North, StandardCursorType.SizeNorthSouth, HS, T, N, g);
+            Grip(WindowEdge.South, StandardCursorType.SizeNorthSouth, HS, B, N, g);
+            Grip(WindowEdge.NorthWest, StandardCursorType.TopLeftCorner, L, T, 2 * g, 2 * g);
+            Grip(WindowEdge.NorthEast, StandardCursorType.TopRightCorner, R, T, 2 * g, 2 * g);
+            Grip(WindowEdge.SouthWest, StandardCursorType.BottomLeftCorner, L, B, 2 * g, 2 * g);
+            Grip(WindowEdge.SouthEast, StandardCursorType.BottomRightCorner, R, B, 2 * g, 2 * g);
+            return new Border { BorderThickness = new Thickness(1), BorderBrush = new SolidColorBrush(Color.FromArgb(120, 128, 128, 128)), Child = grid };
+        }
+
+        private sealed class DropTarget
+        {
+            public Rect Hint;
+            public Action Apply;
+        }
+
+        private Border _hint;
+
+        /// <summary>
+        /// Moves the floating window with the pane bar (blocks on Windows until the button is released). Near the canvas edge,
+        /// the outer edge of the dock area or another pane a frame shows where the pane would dock; releasing docks it there.
+        /// </summary>
+        private void DragFloat(Pane p, PointerPressedEventArgs e, Point headerPos)
+        {
+            var w = p.Float;
+            if (w == null) return;
+            var grab = new PixelPoint((int)(headerPos.X * w.RenderScaling), (int)(headerPos.Y * w.RenderScaling));
+            DropTarget current = null;
+            EventHandler<PixelPointEventArgs> moved = (s, a) =>
+            {
+                var cursor = w.Position + grab;
+                current = FindDrop(p, this.PointToClient(cursor));
+                ShowHint(current?.Hint);
+            };
+            w.PositionChanged += moved;
+            try { w.BeginMoveDrag(e); }
+            finally { w.PositionChanged -= moved; ShowHint(null); }
+            if (current != null && p.Float == w) current.Apply();
+        }
+
+        private void ShowHint(Rect? r)
+        {
+            if (_hint == null) return;
+            _hint.IsVisible = r.HasValue;
+            if (!r.HasValue) return;
+            _hint.Margin = new Thickness(r.Value.X, r.Value.Y, 0, 0);
+            _hint.Width = Math.Max(0, r.Value.Width); _hint.Height = Math.Max(0, r.Value.Height);
+        }
+
+        private Rect RectOf(Control c)
+        {
+            var o = c.TranslatePoint(new Point(0, 0), this);
+            return o.HasValue ? new Rect(o.Value, c.Bounds.Size) : default;
+        }
+
+        /// <summary>Docking target for a pane dragged to <paramref name="c"/> (in dock coordinates), or null.</summary>
+        private DropTarget FindDrop(Pane p, Point c)
+        {
+            const double edge = 60;
+            var dock = new Rect(Bounds.Size);
+            if (c.Y < -edge || c.Y > dock.Height + edge || c.X < -edge || c.X > dock.Width + edge) return null;
+            if (_hidden) return null;
+            foreach (var o in _panes)
+            {
+                if (o == p || o.IsFloating || o.Closed) continue;
+                var r = RectOf(o.Root);
+                if (r.Width <= 0 || !r.Contains(c)) continue;
+                int ci = ColumnOf(o);
+                if (ci < 0) continue;
+                bool left = ci < _canvasAt;
+                double q = r.Width / 4;
+                if (c.X < r.X + q) return new DropTarget { Hint = new Rect(r.X, r.Y, q, r.Height), Apply = () => PlaceColumn(p, ci, left) };
+                if (c.X > r.Right - q) return new DropTarget { Hint = new Rect(r.Right - q, r.Y, q, r.Height), Apply = () => PlaceColumn(p, ci + 1, left) };
+                return new DropTarget { Hint = r, Apply = () => Stack(p, o) };
+            }
+            double w = Math.Max(200, Math.Min(p.Width, dock.Width / 2));
+            if (c.X < edge) return new DropTarget { Hint = new Rect(0, 0, w, dock.Height), Apply = () => PlaceColumn(p, 0, true) };
+            if (c.X > dock.Width - edge) return new DropTarget { Hint = new Rect(dock.Width - w, 0, w, dock.Height), Apply = () => PlaceColumn(p, int.MaxValue, false) };
+            var cr = RectOf(_canvas);
+            if (cr.Width <= 0) return null;
+            if (c.X >= cr.X - 20 && c.X < cr.X + edge)
+                return new DropTarget { Hint = new Rect(cr.X, cr.Y, Math.Min(w, cr.Width / 2), cr.Height), Apply = () => PlaceColumn(p, _canvasAt, true) };
+            if (c.X <= cr.Right + 20 && c.X > cr.Right - edge)
+                return new DropTarget { Hint = new Rect(cr.Right - Math.Min(w, cr.Width / 2), cr.Y, Math.Min(w, cr.Width / 2), cr.Height), Apply = () => PlaceColumn(p, _canvasAt, false) };
+            return null;
         }
 
         private void DockMenu(Pane p, Control at)
@@ -208,7 +331,7 @@ namespace Parametrus.Editor.Avalonia
             Relayout();
         }
 
-        public void FloatPane(Pane p)
+        public void FloatPane(Pane p, PixelPoint? at = null)
         {
             p.Closed = false;
             if (p.IsFloating) { p.Float.Activate(); return; }
@@ -219,10 +342,12 @@ namespace Parametrus.Editor.Avalonia
             var w = new Window
             {
                 [!Window.BackgroundProperty] = new global::Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("Parametrus.Panel"),
-                Title = "Parametrus – " + p.Title, Content = p.Root, Icon = AvaloniaEditor.Icon(),
-                SystemDecorations = SystemDecorations.BorderOnly,   // no Windows title bar: the pane bar moves the window (border resizes)
+                Title = "Parametrus – " + p.Title, Icon = AvaloniaEditor.Icon(),
+                SystemDecorations = SystemDecorations.None,   // no Windows frame at all: the pane bar moves the window, the edge grips resize it
                 Width = Math.Max(320, size.Width), Height = Math.Max(240, size.Height),
             };
+            w.Content = FloatFrame(w, p.Root);
+            if (at.HasValue) { w.WindowStartupLocation = WindowStartupLocation.Manual; w.Position = at.Value; }
             p.Float = w;
             p.Header.Floating = true;
             w.Closing += (s, e) =>
@@ -388,6 +513,15 @@ namespace Parametrus.Editor.Avalonia
             SetColumn(_canvas, ColumnDefinitions.Count - 1);
             Children.Add(_canvas);
             for (int i = _canvasAt; show && i < _cols.Count; i++) { AddSplitter(); AddColumn(_cols[i]); }
+            _hint ??= new Border
+            {
+                IsHitTestVisible = false, IsVisible = false, ZIndex = 100,
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+                Background = new SolidColorBrush(Color.FromArgb(60, 0x3D, 0x9B, 0xFF)),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(0x3D, 0x9B, 0xFF)), BorderThickness = new Thickness(2),
+            };
+            SetColumnSpan(_hint, Math.Max(1, ColumnDefinitions.Count));
+            Children.Add(_hint);
             if (notify) LayoutChanged?.Invoke();
         }
 

@@ -21,8 +21,10 @@ namespace Parametrus.Editor.Avalonia
 
         /// <summary>Dock position menu; the argument is the button (menu anchor).</summary>
         public event Action<Control> MenuRequested;
-        /// <summary>Left button pressed on the bar (not on a button): a floating window without title bar is moved by it.</summary>
-        public event Action<global::Avalonia.Input.PointerPressedEventArgs> DragRequested;
+        /// <summary>Left button pressed on the bar of a floating pane (no title bar of its own): the dock moves the window. Arguments: press, position in the bar.</summary>
+        public event Action<global::Avalonia.Input.PointerPressedEventArgs, global::Avalonia.Point> DragRequested;
+        /// <summary>A docked pane was dragged by its bar beyond the threshold: it becomes a floating window that follows the pointer.</summary>
+        public event Action<global::Avalonia.Input.PointerPressedEventArgs, global::Avalonia.Point> UndockRequested;
         public event Action FloatRequested, CloseRequested, LeftRequested, RightRequested;
 
         public PaneHeader() : this("3D preview") { }
@@ -32,13 +34,30 @@ namespace Parametrus.Editor.Avalonia
             _title = title;
             InitializeComponent();
             Setup();
+            global::Avalonia.Input.PointerPressedEventArgs press = null;
+            global::Avalonia.Point start = default;
             PointerPressed += (s, e) =>
             {
-                if (!_floating || e.Source is global::Avalonia.Visual v && v.FindAncestorOfType<Button>() != null) return;
+                if (e.Source is global::Avalonia.Visual v && v.FindAncestorOfType<Button>() != null) return;
                 if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-                if (e.ClickCount == 2) FloatRequested?.Invoke(); else DragRequested?.Invoke(e);
+                if (_floating)
+                {
+                    if (e.ClickCount == 2) FloatRequested?.Invoke(); else DragRequested?.Invoke(e, e.GetPosition(this));
+                }
+                else if (e.ClickCount == 1) { press = e; start = e.GetPosition(this); e.Pointer.Capture(this); }
                 e.Handled = true;
             };
+            PointerMoved += (s, e) =>
+            {
+                if (press == null || _floating) return;
+                var d = e.GetPosition(this) - start;
+                if (d.X * d.X + d.Y * d.Y < 36) return;
+                var pr = press; press = null;
+                e.Pointer.Capture(null);
+                UndockRequested?.Invoke(pr, start);
+            };
+            PointerReleased += (s, e) => { if (press != null) { press = null; e.Pointer.Capture(null); } };
+            PointerCaptureLost += (s, e) => press = null;
         }
 
         /// <summary>Float button shows "⇥" (dock again) while the pane floats.</summary>
