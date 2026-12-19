@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Nodus MCP server (stdio): lets AI agents that speak the Model Context Protocol (Claude Desktop, Claude Code, and clients
+    for local models such as LM Studio / Open WebUI / Continue) read, check and change .nodus graphs. The tools live in
+    src/Nodus.Agent; this project only speaks the protocol. See docs/AGENT-MCP.md.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <AssemblyName>nodus-mcp</AssemblyName>
+    <RootNamespace>Nodus.Mcp</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nodus.Agent\Nodus.Agent.csproj" />
+  </ItemGroup>
+  <!-- the node libraries are loaded like in nodus-cli (Nodus.Tekla.dll next to the tool, for port definitions only) -->
+  <ItemGroup>
+    <ProjectReference Include="..\Nodus.Tekla\Nodus.Tekla.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" SetTargetFramework="TargetFramework=net48" />
+  </ItemGroup>
+  <Target Name="CopyTeklaNodes" AfterTargets="Build">
+    <ItemGroup>
+      <TeklaNodesDll Include="..\Nodus.Tekla\bin\$(Configuration)\net48\Nodus.Tekla.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(TeklaNodesDll)" DestinationFolder="$(OutDir)hosts" SkipUnchangedFiles="true" Condition="Exists('%(TeklaNodesDll.Identity)')" />
+  </Target>
+</Project>

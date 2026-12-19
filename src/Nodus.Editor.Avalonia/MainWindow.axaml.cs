@@ -716,6 +716,7 @@ namespace Nodus.Editor.Avalonia
             try
             {
                 GraphSerializer.Save(_canvas.Graph, path);
+                try { GraphHistory.Snapshot(path, "save"); } catch (Exception) { /* the history must never block saving */ }
                 _file = path;
                 _canvas.IsDirty = false;
                 UpdateTitle();

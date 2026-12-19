@@ -1,0 +1,78 @@
+// Copyright (c) 2026 Lukas Wieser
+// SPDX-License-Identifier: MPL-2.0
+//
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+using System;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using Nodus.Agent;
+
+namespace Nodus.Mcp
+{
+    public static class Program
+    {
+        private const string Usage = @"nodus-mcp - Model Context Protocol server (stdio) for Nodus graphs
+
+  nodus-mcp [--root <folder>]... [--file <graph.nodus>] [--apply-mode propose|direct]
+            [--read-only] [--allow-scripts]
+
+  --root <folder>      folder whose .nodus files the agent may read and write (repeatable; default: current folder)
+  --file <graph.nodus> graph used when a tool call gives no file (its folder is allowed too)
+  --apply-mode         propose (default): graph_patch needs a preview and its proposal token before it writes
+                       direct: graph_patch with apply=true writes at once (a version is saved first either way)
+  --read-only          no tool changes files
+  --allow-scripts      allow solving graphs with C#/Python script nodes (runs their code in this process)
+
+Client configuration (Claude Desktop, claude_desktop_config.json):
+  { ""mcpServers"": { ""nodus"": { ""command"": ""dotnet"", ""args"": [""<path>/nodus-mcp.dll"", ""--root"", ""<your folder>""] } } }";
+
+        public static int Main(string[] args)
+        {
+            CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+            var opt = new AgentOptions();
+            try
+            {
+                for (int i = 0; i < args.Length; i++)
+                    switch (args[i])
+                    {
+                        case "-h": case "--help": Console.Error.WriteLine(Usage); return 0;
+                        case "--root": opt.Roots.Add(Path.GetFullPath(Next(args, ref i))); break;
+                        case "--file":
+                            opt.DefaultFile = Path.GetFullPath(Next(args, ref i));
+                            opt.Roots.Add(Path.GetDirectoryName(opt.DefaultFile));
+                            break;
+                        case "--apply-mode":
+                            var m = Next(args, ref i).ToLowerInvariant();
+                            if (m != "propose" && m != "direct") throw new ArgumentException("--apply-mode must be propose or direct.");
+                            opt.Mode = m == "direct" ? ApplyMode.Direct : ApplyMode.Propose;
+                            break;
+                        case "--read-only": opt.ReadOnly = true; break;
+                        case "--allow-scripts": opt.AllowScripts = true; break;
+                        default: throw new ArgumentException($"Unknown option '{args[i]}'.");
+                    }
+            }
+            catch (ArgumentException ex)
+            {
+                Console.Error.WriteLine(ex.Message + "\n\n" + Usage);
+                return 2;
+            }
+            var stdin = new StreamReader(Console.OpenStandardInput(), new UTF8Encoding(false));
+            var stdout = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) { AutoFlush = true };
+            var tools = new AgentTools(opt);
+            Console.Error.WriteLine($"nodus-mcp: ready ({opt.Mode.ToString().ToLowerInvariant()} mode{(opt.ReadOnly ? ", read-only" : "")}); folders: {string.Join("; ", opt.Roots.Count == 0 ? new System.Collections.Generic.List<string> { Directory.GetCurrentDirectory() } : opt.Roots)}");
+            new McpServer(tools, stdin, stdout, Console.Error).Run();
+            return 0;
+        }
+
+        private static string Next(string[] a, ref int i)
+        {
+            if (i + 1 >= a.Length) throw new ArgumentException($"{a[i]} needs a value.");
+            return a[++i];
+        }
+    }
+}

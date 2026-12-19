@@ -20,6 +20,8 @@ using Nodus.Editor.Avalonia;
 using Xunit;
 
 [assembly: AvaloniaTestApplication(typeof(Nodus.Editor.Avalonia.Tests.TestApp))]
+// The headless session (one UI thread, static font/resource managers, SolveControl.Wait) is shared: tests must not overlap.
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
 
 namespace Nodus.Editor.Avalonia.Tests
 {

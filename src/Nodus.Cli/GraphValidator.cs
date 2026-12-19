@@ -566,7 +566,7 @@ namespace Nodus.Cli
         {
             var g = res.Graph;
             if (g == null) return;
-            var off = new HashSet<Node>(g.Nodes.Where(n => n is MissingNode || n is MultiHostNode || NodeLibraries.HostOf(n.Info) != null));
+            var off = new HashSet<Node>(g.Nodes.Where(n => n is MissingNode || n is MultiHostNode || n is Nodus.Core.Hosting.IHostBakeNode || NodeLibraries.HostOf(n.Info) != null));
             foreach (var n in off) n.Enabled = false;
             // nodes downstream of a switched off node get no data: their messages are not meaningful
             var after = new HashSet<Node>();
