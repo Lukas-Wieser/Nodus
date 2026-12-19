@@ -24,4 +24,12 @@
     </ItemGroup>
     <Copy SourceFiles="@(TeklaNodesDll)" DestinationFolder="$(OutDir)hosts" SkipUnchangedFiles="true" Condition="Exists('%(TeklaNodesDll.Identity)')" />
   </Target>
+  <!-- release: parametrus-mcp is published self-contained as one file (the Windows app is .NET Framework, a .NET 8 runtime is not needed on the computer)
+       and loads the Tekla node definitions from hosts\ next to it, like the build output does -->
+  <Target Name="CopyTeklaNodesToPublish" AfterTargets="Publish">
+    <ItemGroup>
+      <TeklaNodesDllPublish Include="..\Parametrus.Tekla\bin\$(Configuration)\net48\Parametrus.Tekla.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(TeklaNodesDllPublish)" DestinationFolder="$(PublishDir)hosts" SkipUnchangedFiles="true" Condition="Exists('%(TeklaNodesDllPublish.Identity)')" />
+  </Target>
 </Project>

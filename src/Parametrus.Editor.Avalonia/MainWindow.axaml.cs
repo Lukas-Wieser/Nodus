@@ -330,6 +330,8 @@ namespace Parametrus.Editor.Avalonia
             }
         }
 
+        private void OnConnectAgent(object sender, RoutedEventArgs e) => _ = Dialog("Connect AI agent (MCP)", new McpInstallView(), "Close");
+
         private void ShowShortcuts() => _ = Dialog("Shortcuts", new ShortcutsView(), "OK");
 
         private void OnKey(object sender, KeyEventArgs e)
