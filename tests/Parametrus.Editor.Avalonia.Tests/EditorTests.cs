@@ -20,6 +20,7 @@ using Parametrus.Editor.Avalonia;
 using Xunit;
 
 [assembly: AvaloniaTestApplication(typeof(Parametrus.Editor.Avalonia.Tests.TestApp))]
+[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerAssembly)]
 // The headless session (one UI thread, static font/resource managers, SolveControl.Wait) is shared: tests must not overlap.
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
 
