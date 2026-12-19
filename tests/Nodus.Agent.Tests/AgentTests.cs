@@ -218,6 +218,24 @@ namespace Nodus.Agent.Tests
         }
 
         [Fact]
+        public void Solving_never_runs_host_nodes()
+        {
+            using (var d = new TempDir())
+            {
+                var t = Tools(d, ApplyMode.Direct);
+                t.Call("graph_new", Obj(@"{""file"":""g.nodus""}"));
+                t.Call("graph_patch", new JsonObject { ["file"] = "g.nodus", ["apply"] = true, ["ops"] = Ops(@"[
+                  {""op"":""add_node"",""id"":""l"",""type"":""std.geo.line""},
+                  {""op"":""add_node"",""id"":""b"",""type"":""tekla.model.beam"",""inputs"":{""Profile"":""HEA200""}},
+                  {""op"":""connect"",""from"":""l"",""output"":0,""to"":""b"",""input"":0}]") });
+                var o = (JsonObject)t.Call("node_output", Obj(@"{""file"":""g.nodus""}"));
+                Assert.True((bool)o["solved"]);
+                Assert.DoesNotContain(((JsonArray)o["nodes"]).OfType<JsonObject>(), n => (string)n["type"] == "tekla.model.beam");
+                Assert.Contains("switched off", o["validation"].ToJsonString());
+            }
+        }
+
+        [Fact]
         public void Typed_values_and_branches_are_converted()
         {
             var tree = (JsonObject)GraphPatch.ToTree(JsonNode.Parse("[[1,2],[\"pt:0;0;0\"]]"));

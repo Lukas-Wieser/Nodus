@@ -47,6 +47,11 @@ is saved before every change.
 | `graph_patch` | Change a graph with small operations; see below. |
 | `history_list`, `history_diff`, `history_restore` | Versions of the file, differences, take a change back. |
 
+Solving for the agent (`node_output`, `graph_validate solve`) is a normal solve on a **separate copy** of the file with every
+node that talks to a host program switched off (Tekla/FreeCAD/Blender nodes, bake and Get Property nodes, unknown nodes).
+All pure computation runs, so the agent can look at intermediate values; nothing is created in a model and no bridge is
+contacted. Editing a graph (`graph_patch`) never solves at all.
+
 Bake / writing into Tekla, FreeCAD or Blender is deliberately **not** an agent tool: host nodes are switched off when the
 server solves, and creating model objects stays a button press by the user in the editor.
 
