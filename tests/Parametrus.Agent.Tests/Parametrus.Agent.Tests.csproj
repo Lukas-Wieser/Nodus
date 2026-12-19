@@ -9,7 +9,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Nodus.Agent\Nodus.Agent.csproj" />
-    <ProjectReference Include="..\..\src\Nodus.Mcp\Nodus.Mcp.csproj" />
+    <ProjectReference Include="..\..\src\Parametrus.Agent\Parametrus.Agent.csproj" />
+    <ProjectReference Include="..\..\src\Parametrus.Mcp\Parametrus.Mcp.csproj" />
   </ItemGroup>
 </Project>

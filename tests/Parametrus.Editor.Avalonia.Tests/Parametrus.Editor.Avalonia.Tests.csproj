@@ -12,10 +12,10 @@
     <PackageReference Include="Avalonia.Skia" Version="11.3.23" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Nodus.Editor.Avalonia\Nodus.Editor.Avalonia.csproj" />
-    <ProjectReference Include="..\..\src\Nodus.Blender\Nodus.Blender.csproj" />
+    <ProjectReference Include="..\..\src\Parametrus.Editor.Avalonia\Parametrus.Editor.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Parametrus.Blender\Parametrus.Blender.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\..\examples\portal-frame.nodus" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\examples\portal-frame.prmtrs" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

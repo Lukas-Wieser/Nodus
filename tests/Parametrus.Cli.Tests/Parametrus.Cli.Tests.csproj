@@ -9,6 +9,6 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Nodus.Cli\Nodus.Cli.csproj" />
+    <ProjectReference Include="..\..\src\Parametrus.Cli\Parametrus.Cli.csproj" />
   </ItemGroup>
 </Project>
