@@ -37,7 +37,7 @@ namespace Parametrus.Core.Update
     /// </summary>
     public static class UpdateChecker
     {
-        public const string Repository = "Lukas-Wieser/Nodus";
+        public const string Repository = "Lukas-Wieser/Parametrus";
         public const string StableChannel = "stable";
         public const string BetaChannel = "beta";
         public static string ApiUrl => $"https://api.github.com/repos/{Repository}/releases?per_page=20";
